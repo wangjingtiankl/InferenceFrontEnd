@@ -40,6 +40,7 @@ const Billing = lazy(() => import('@/pages/Billing').then((m) => ({ default: m.B
 const Contracts = lazy(() => import('@/pages/Contracts').then((m) => ({ default: m.Contracts })))
 const Notifications = lazy(() => import('@/pages/Notifications').then((m) => ({ default: m.Notifications })))
 const Observability = lazy(() => import('@/pages/Observability').then((m) => ({ default: m.Observability })))
+const Audit = lazy(() => import('@/pages/Audit').then((m) => ({ default: m.Audit })))
 const OrgMembers = lazy(() => import('@/pages/OrgMembers').then((m) => ({ default: m.OrgMembers })))
 const AdminAnnouncements = lazy(
   () => import('@/pages/AdminAnnouncements').then((m) => ({ default: m.AdminAnnouncements })),
@@ -65,6 +66,7 @@ const PAGES: Record<NavPath, LazyExoticComponent<ComponentType>> = {
   '/contracts': Contracts,
   '/projects': Projects,
   '/observability': Observability,
+  '/audit': Audit,
   '/members': OrgMembers,
 }
 

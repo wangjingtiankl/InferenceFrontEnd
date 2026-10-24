@@ -21,12 +21,18 @@ export function usageRecords(db: Ctx['db'], start: Date, end: Date): { periodSta
 }
 
 // Real wire shape (metering.queryUsage): {usage: {value, periodStart, periodEnd,
-// aggregation, source, rollupLag}} — one aggregate object, no record list. value is
-// GPU-seconds for the inference/training meters and the CNY charge for storage.
-export function meteredUsage(value: number, start: Date, end: Date, unit?: string) {
+// aggregation, source, rollupLag}} — one aggregate object, no record list.
+//
+// ADR-0060: the card-seconds are the platform's internal cost ledger — the
+// customer-facing faces publish MONEY plus the customer's own count. `unit`
+// is therefore always 'cny' on a tenant face, and `count` carries the
+// customer's own units (requests / jobs; null when the product is not
+// counted).
+export function meteredUsage(value: number, start: Date, end: Date, unit?: string, count?: number | null) {
   return {
     value: Number(value.toFixed(4)),
     ...(unit !== undefined ? { unit } : {}),
+    ...(count !== undefined ? { count } : {}),
     periodStart: start.toISOString(),
     periodEnd: end.toISOString(),
     aggregation: 'sum',
@@ -35,29 +41,52 @@ export function meteredUsage(value: number, start: Date, end: Date, unit?: strin
   }
 }
 
-// Inference GPU-seconds for the window — the billed lines carry real gpu-second
-// quantities (request forward-pass + occupancy cold/idle), same meter the real
-// backend rolls up.
-export function inferenceGpuSeconds(ctx: Ctx, orgId: string, start: Date, end: Date): number {
+// What the org was CHARGED for inference in the window (CNY) — the mock's
+// settled money, the same figure the platform reads from its settlement
+// ledger.
+export function inferenceChargedCny(ctx: Ctx, orgId: string, start: Date, end: Date): number {
   return ctx.db.billingLines
     .filter((l) => l.orgId === orgId)
     .filter((l) => {
       const t = new Date(l.billedAt).getTime()
       return t >= start.getTime() && t <= end.getTime()
     })
-    .reduce((s, l) => s + l.billedGpuSeconds, 0)
+    .reduce((s, l) => s + l.costCny, 0)
 }
 
-// Training GPU-seconds for the window — elapsed job time × gpuCount per job.
-export function trainingGpuSeconds(ctx: Ctx, orgId: string, start: Date, end: Date): number {
+// The customer's own traffic in the window — how many requests it served.
+export function inferenceRequestCount(ctx: Ctx, orgId: string, start: Date, end: Date): number {
+  return ctx.db.billingLines
+    .filter((l) => l.orgId === orgId && l.kind === 'request')
+    .filter((l) => {
+      const t = new Date(l.billedAt).getTime()
+      return t >= start.getTime() && t <= end.getTime()
+    }).length
+}
+
+// What the org was CHARGED for training in the window (CNY) — the mock prices
+// each job's elapsed card time at the card's own rate.
+export function trainingChargedCny(ctx: Ctx, orgId: string, start: Date, end: Date): number {
   return ctx.db.jobs
     .filter((j) => j.orgId === orgId)
     .map((j) => {
       const startT = Math.max(new Date(j.createdAt).getTime(), start.getTime())
       const endT = Math.min(ctx.db.now(), end.getTime())
-      return Math.max(0, Math.round((endT - startT) / 1000)) * j.gpuCount
+      const seconds = Math.max(0, Math.round((endT - startT) / 1000)) * j.gpuCount
+      const rate = ctx.db.gpuTypes.find((g) => g.id === j.gpuType)?.pricePerSecondCny ?? 0
+      return seconds * rate
     })
-    .reduce((s, q) => s + q, 0)
+    .reduce((s, c) => s + c, 0)
+}
+
+// The customer's own jobs in the window.
+export function trainingJobCount(ctx: Ctx, orgId: string, start: Date, end: Date): number {
+  return ctx.db.jobs
+    .filter((j) => j.orgId === orgId)
+    .filter((j) => {
+      const t = new Date(j.createdAt).getTime()
+      return t >= start.getTime() && t <= end.getTime()
+    }).length
 }
 
 // Storage charge (CNY) for the window — ~10% of the seeded inference cost basis.

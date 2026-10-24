@@ -6,18 +6,28 @@ import { fail, ok, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
 import type { ContractBalanceEntryRow, InvoiceRow, TradeRow } from '../../rows'
 import { bodyObject, ensurePooledBalance, requireFields, resolveOrg } from '../util'
-import { inferenceGpuSeconds, meteredUsage, storageCostCny, trainingGpuSeconds, windowFrom } from './meters'
+import { inferenceChargedCny, inferenceRequestCount, meteredUsage, storageCostCny, trainingChargedCny, trainingJobCount, windowFrom } from './meters'
 
 export const mlopsBillingRoutes: Route[] = [
   // ── Billing ──
   {
+    // GET /billing/inference/usage — the org's inference totals: MONEY plus
+    // its own request count (ADR-0060). The card-seconds stay on the meter.
     method: 'GET',
     pattern: '/billing/inference/usage',
     handler: (ctx) => {
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const { start, end } = windowFrom(ctx)
-      ok(ctx, 200, { usage: meteredUsage(inferenceGpuSeconds(ctx, org.orgId, start, end), start, end) })
+      ok(ctx, 200, {
+        usage: {
+          chargedCny: Number(inferenceChargedCny(ctx, org.orgId, start, end).toFixed(4)),
+          requestCount: inferenceRequestCount(ctx, org.orgId, start, end),
+          periodStart: start.toISOString(),
+          periodEnd: end.toISOString(),
+          linesAvailableFrom: '2026-09-15T00:00:00.000Z',
+        },
+      })
     },
   },
   {
@@ -60,8 +70,10 @@ export const mlopsBillingRoutes: Route[] = [
       const nextCursor = rows.length > limit ? page[page.length - 1]!.id : null
       // orgId is row-internal — the tenant line shape never carries it. So is
       // the CARD (ADR-0052 §billing face): the row keeps it as the metering
-      // basis, the tenant wire names no card type and no card count.
-      const lines = page.map(({ orgId: _orgId, gpuType: _gpuType, gpuCount: _gpuCount, ...line }) => line)
+      // basis, the tenant wire names no card type and no card count. So is the
+      // metered card-seconds (ADR-0060): a published quantity let a tenant
+      // divide their way back to the card count and the band rate.
+      const lines = page.map(({ orgId: _orgId, gpuType: _gpuType, gpuCount: _gpuCount, billedGpuSeconds: _billedGpuSeconds, ...line }) => line)
       ok(ctx, 200, {
         lines,
         nextCursor,
@@ -71,13 +83,22 @@ export const mlopsBillingRoutes: Route[] = [
     },
   },
   {
+    // GET /billing/training/usage — the org's training totals: MONEY plus
+    // its own job count (ADR-0060).
     method: 'GET',
     pattern: '/billing/training/usage',
     handler: (ctx) => {
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const { start, end } = windowFrom(ctx)
-      ok(ctx, 200, { usage: meteredUsage(trainingGpuSeconds(ctx, org.orgId, start, end), start, end) })
+      ok(ctx, 200, {
+        usage: {
+          chargedCny: Number(trainingChargedCny(ctx, org.orgId, start, end).toFixed(4)),
+          jobCount: trainingJobCount(ctx, org.orgId, start, end),
+          periodStart: start.toISOString(),
+          periodEnd: end.toISOString(),
+        },
+      })
     },
   },
   {

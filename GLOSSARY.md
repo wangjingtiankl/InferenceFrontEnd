@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-22
-verified-against: c6a8e7be08729cab8c68659426cf9ce8dd2bc0f7
+last-verified: 2026-10-24
+verified-against: cace308661715028e15fdc6176d86a6dbd428137
 agent-audience: context
 ---
 
@@ -71,7 +71,7 @@ _Avoid_: 超卖、超限（那是容量与门禁的话术）
 _Avoid_: 自动降级、等待名单
 
 **档位可得性（tier availability）**:
-四档各自的可开通状态——「可立即开通 / 需预热 / 暂不可用」。对内由容量与时效门决定，对客只说可用性，不解释硬件。
+四档各自的可开通状态——「可立即开通 / 暂不可用」。平台不发布预热状态（ADR-0060）：平台定价的档位一律可开通。对内由容量决定，对客只说可用性，不解释硬件。
 _Avoid_: 库存、卡数、预热天数（不报精确天数）
 
 **梯子（ladder）**:

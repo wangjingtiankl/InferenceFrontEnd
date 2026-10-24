@@ -318,8 +318,8 @@ components:
         priceCents: { type: integer, minimum: 0, description: "All-inclusive price for the tier, CNY cents." }
         availability:
           type: string
-          enum: [available, warmup_required, unavailable]
-          description: "Per-tier buyability: 可立即开通 / 需预热 / 暂不可用."
+          enum: [available, unavailable]
+          description: "Per-tier buyability: 可立即开通 / 暂不可用."
 
     ReservedQuoteSellable:
       type: object
@@ -565,7 +565,7 @@ components:
 
     MeteredUsage:
       type: object
-      description: "metering queryUsage aggregate for the requested window — value is GPU-seconds for the inference/training/eval meters and the CNY charge for storage"
+      description: "metering queryUsage aggregate for the requested window — the storage charge in CNY"
       required: [value, periodStart, periodEnd, aggregation, source, rollupLag]
       properties:
         value: { type: number }
@@ -575,13 +575,35 @@ components:
         source: { type: string, enum: [rollup, raw] }
         rollupLag: { type: number, nullable: true }
 
+    InferenceUsage:
+      type: object
+      description: "The org's inference totals for the window — money and their own request count. ADR-0060: the card-seconds stay on the meter; a published GPU-second aggregate let a tenant divide their way back to the card and the band rate."
+      required: [chargedCny, requestCount, periodStart, periodEnd, linesAvailableFrom]
+      properties:
+        chargedCny: { type: number, description: "What the org was charged for inference in the window (CNY). A reserved endpoint settles no per-request charge — its window was paid at purchase." }
+        requestCount: { type: integer, description: "The requests the window covers" }
+        periodStart: { type: string, format: date-time }
+        periodEnd: { type: string, format: date-time }
+        linesAvailableFrom: { type: string, format: date-time, description: "First instant request lines can exist; a window starting earlier is partial" }
+
+    TrainingUsage:
+      type: object
+      description: "The org's training totals for the window — money and their own job count (ADR-0060; ADR-0049 already made the card-seconds internal-only)."
+      required: [chargedCny, jobCount, periodStart, periodEnd]
+      properties:
+        chargedCny: { type: number, description: "What the org was charged for training in the window (CNY)" }
+        jobCount: { type: integer, description: "The jobs the window covers" }
+        periodStart: { type: string, format: date-time }
+        periodEnd: { type: string, format: date-time }
+
     UsageBreakdown:
       type: object
-      description: "MeteredUsage plus the display unit (observability/usage per-domain breakdown)"
-      required: [value, unit, periodStart, periodEnd, aggregation, source, rollupLag]
+      description: "One domain's usage in the window — money plus the customer's own count (observability/usage per-domain breakdown). ADR-0060: every domain is CNY; the card-seconds stay on the meters."
+      required: [value, unit, count, periodStart, periodEnd, aggregation, source, rollupLag]
       properties:
-        value: { type: number }
-        unit: { type: string, description: "gpu-second | cny" }
+        value: { type: number, description: "The window's settled amount in CNY" }
+        unit: { type: string, enum: [cny] }
+        count: { type: integer, nullable: true, description: "The customer's own units in the window (requests / jobs); null for storage, which is not counted" }
         periodStart: { type: string, format: date-time }
         periodEnd: { type: string, format: date-time }
         aggregation: { type: string }
@@ -1796,7 +1818,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { description: "BALANCE_NOT_FOUND — the org has no wallet row", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "409": { description: "BALANCE_INSUFFICIENT or DEPLOYMENT_NAME_TAKEN", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-        "409 (stale)": { description: "RESERVED_QUOTE_EXPIRED — the handle is absent, expired or belongs to another tenant / RESERVED_QUOTE_CONSUMED — the handle was already spent (a drifted payload is refused here) / RESERVED_NO_CAPACITY — the capacity behind the quote is gone / RESERVED_MODEL_COLD — a private version's first activation may not anchor on the day tier", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409 (stale)": { description: "RESERVED_QUOTE_EXPIRED — the handle is absent, expired or belongs to another tenant / RESERVED_QUOTE_CONSUMED — the handle was already spent (a drifted payload is refused here) / RESERVED_NO_CAPACITY — the capacity behind the quote is gone", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
   /api/deployments/{deploymentId}/reserved-price:
     get:
@@ -2420,7 +2442,7 @@ paths:
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: limit, in: query, schema: { type: integer, default: 20, maximum: 100 } }]
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { charges: { type: array, items: { $ref: "#/components/schemas/EvalRunCharge" } } } } } } } }
   /api/billing/inference/usage:
-    get: { tags: [Billing], summary: "Inference GPU-seconds aggregate (inference_gpu_seconds meter, windowed)", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { $ref: "#/components/schemas/MeteredUsage" } } } } } } } }
+    get: { tags: [Billing], summary: "The org's inference totals for the window: money + requests (ADR-0060 — the card-seconds stay on the meter)", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { $ref: "#/components/schemas/InferenceUsage" } } } } } } } }
   /api/billing/inference/lines:
     get:
       tags: [Billing]
@@ -2452,8 +2474,7 @@ paths:
                         requestId: { type: string, nullable: true }
                         cycleId: { type: string, nullable: true }
                         jobId: { type: string, nullable: true }
-                        billedGpuSeconds: { type: number }
-                        costCny: { type: number }
+                        costCny: { type: number, nullable: true, description: "What this unit cost the tenant (CNY); null when no per-request charge settled — a reserved window covers the request (ADR-0041/ADR-0060). ADR-0060: the metered card-seconds are NOT published; they were the divisor that turned this line into the band rate and the card count." }
                         isColdStart: { type: boolean, description: "Measured marker on the cycle — bring-up is reported, never charged (ADR-0036 decision 3)" }
                         forwardPassSeconds: { type: number, nullable: true }
                         coldStartSeconds: { type: number, nullable: true, description: "Bring-up seconds on the cycle: measured and recorded, contributes nothing to costCny (ADR-0036 decision 3)" }
@@ -2465,7 +2486,7 @@ paths:
                   linesAvailableFrom: { type: string, format: date-time, description: "First instant lines can exist (table deploy marker); a window starting earlier is partial vs the usage aggregate" }
                   snapshotTime: { type: string, format: date-time, description: "The billed_at upper bound this page walked; pass back as ?snapshotTime= with cursor" }
   /api/billing/training/usage:
-    get: { tags: [Billing], summary: "Training GPU-seconds aggregate (training_gpu_seconds meter)", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { $ref: "#/components/schemas/MeteredUsage" } } } } } } } }
+    get: { tags: [Billing], summary: "The org's training totals for the window: money + jobs (ADR-0060 — the card-seconds stay on the meter)", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { $ref: "#/components/schemas/TrainingUsage" } } } } } } } }
   /api/billing/training/estimate:
     post: { tags: [Billing], summary: "Estimate what a training job would cost — the job's shape only (ADR-0052 \u00a7the training face): the machine is the platform's, and the same price function the quote locks with prices this.", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [modelSizeB, datasetRows, method, epochs], properties: { modelSizeB: { type: number }, datasetRows: { type: integer }, method: { type: string, enum: [lora, qlora], description: "the two methods the platform trains (ADR-0045 decision 8) \u2014 the calculator prices what can be bought" }, epochs: { type: integer } } } } } }, responses: { "200": { content: { application/json: { schema: { type: object, properties: { estimate: { $ref: "#/components/schemas/TrainingCostEstimate" } } } } } }, "404": { description: "training-billing.SIZING_ENTRY_NOT_FOUND \u2014 no sizing entry covers the base's size band", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }, "422": { description: "training-billing.NO_MACHINE \u2014 no published card class can host the job", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } } } }
   /api/billing/storage/usage:
@@ -2477,7 +2498,7 @@ paths:
   /api/observability/training/{jobId}:
     get: { tags: [Observability], summary: "Training progress (training_jobs row + state-machine position; live step metrics are not persisted)", parameters: [{ $ref: "#/components/parameters/JobIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { content: { application/json: { schema: { type: object, required: [job], properties: { job: { $ref: "#/components/schemas/ObservabilityTrainingProgress" } } } } } } } }
   /api/observability/usage:
-    get: { tags: [Observability], summary: "Cost usage breakdown (inference/training GPU-seconds + storage CNY); advancedAccess is granted to every org (ADR-0036 decision 4)", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, required: [usage, advancedAccess], properties: { usage: { type: object, required: [inference, training, storage], properties: { inference: { $ref: "#/components/schemas/UsageBreakdown" }, training: { $ref: "#/components/schemas/UsageBreakdown" }, storage: { $ref: "#/components/schemas/UsageBreakdown" } } }, advancedAccess: { type: object, required: [granted], properties: { granted: { type: boolean } } } } } } } } } }
+    get: { tags: [Observability], summary: "Cost usage breakdown (inference/training/storage — all CNY plus the customer's own count; ADR-0060); advancedAccess is granted to every org (ADR-0036 decision 4)", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, required: [usage, advancedAccess], properties: { usage: { type: object, required: [inference, training, storage], properties: { inference: { $ref: "#/components/schemas/UsageBreakdown" }, training: { $ref: "#/components/schemas/UsageBreakdown" }, storage: { $ref: "#/components/schemas/UsageBreakdown" } } }, advancedAccess: { type: object, required: [granted], properties: { granted: { type: boolean } } } } } } } } } }
   /api/observability/sla-webhook:
     put: { tags: [Observability], summary: Upsert cold-start SLA webhook (free to every consuming org — ADR-0036 decision 4 / issue 29), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [url], properties: { url: { type: string }, secret: { type: string }, thresholdMs: { type: integer } } } } } }, responses: { "200": { description: webhook } } }
     get: { tags: [Observability], summary: Read cold-start SLA webhook config (free to every consuming org — ADR-0036 decision 4 / issue 29), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: webhook or null } } }

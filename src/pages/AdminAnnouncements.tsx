@@ -421,6 +421,8 @@ export function AdminAnnouncements() {
         title={t('announcements.admin.deleteTitle')}
         description={t('announcements.admin.deleteDesc', { title: deleting?.titleZh ?? '' })}
         confirmText={t('announcements.admin.delete')}
+        cancelText={t('common.cancel')}
+        variant="destructive"
         loading={deleteM.isPending}
         onConfirm={() => deleting && deleteM.mutate(deleting.id)}
       />

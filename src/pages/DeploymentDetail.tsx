@@ -433,6 +433,7 @@ export function DeploymentDetail() {
         }
         confirmText={t('deploymentDetail.reserved.renew')}
         cancelText={t('common.cancel')}
+        variant="default"
         loading={renew.isPending}
         onConfirm={() => renew.mutate(renewDuration)}
       />

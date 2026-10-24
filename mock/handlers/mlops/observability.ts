@@ -3,7 +3,7 @@
 
 import { ok, type Route } from '../../router'
 import { notFoundInOrg, resolveOrg } from '../util'
-import { inferenceGpuSeconds, meteredUsage, storageCostCny, trainingGpuSeconds, windowFrom } from './meters'
+import { inferenceChargedCny, inferenceRequestCount, meteredUsage, storageCostCny, trainingChargedCny, trainingJobCount, windowFrom } from './meters'
 
 export const mlopsObservabilityRoutes: Route[] = [
   // ── Observability ──
@@ -19,9 +19,11 @@ export const mlopsObservabilityRoutes: Route[] = [
       const { start, end } = windowFrom(ctx)
       ok(ctx, 200, {
         usage: {
-          inference: meteredUsage(inferenceGpuSeconds(ctx, org.orgId, start, end), start, end, 'gpu-second'),
-          training: meteredUsage(trainingGpuSeconds(ctx, org.orgId, start, end), start, end, 'gpu-second'),
-          storage: meteredUsage(storageCostCny(ctx, start, end), start, end, 'cny'),
+          // ADR-0060: every domain is MONEY (CNY) plus the customer's own
+          // count. The card-seconds stay on the meters.
+          inference: meteredUsage(inferenceChargedCny(ctx, org.orgId, start, end), start, end, 'cny', inferenceRequestCount(ctx, org.orgId, start, end)),
+          training: meteredUsage(trainingChargedCny(ctx, org.orgId, start, end), start, end, 'cny', trainingJobCount(ctx, org.orgId, start, end)),
+          storage: meteredUsage(storageCostCny(ctx, start, end), start, end, 'cny', null),
         },
         advancedAccess: { granted: true },
       })

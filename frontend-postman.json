@@ -27,6 +27,7 @@
     { "name": "Datasets — Create", "request": { "method": "POST", "url": "{{baseUrl}}/api/datasets", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"orgId\":\"{{orgId}}\",\"name\":\"my-ds\",\"format\":\"jsonl\",\"schema\":{\"fields\":{\"input\":\"text\"}},\"rowCount\":100,\"manifestUri\":\"datasets/{{orgId}}/ds/manifest.json\"}" } } },
     { "name": "Training — Submit", "request": { "method": "POST", "url": "{{baseUrl}}/api/training/jobs", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"orgId\":\"{{orgId}}\",\"baseModelId\":\"<m>\",\"baseVersionId\":\"<v>\",\"datasetId\":\"<d>\",\"method\":\"lora\"}" } } },
     { "name": "Training — Get (poll progress)", "request": { "method": "GET", "url": "{{baseUrl}}/api/training/jobs/:jobId?orgId={{orgId}}" } },
-    { "name": "Billing — Storage Usage", "request": { "method": "GET", "url": "{{baseUrl}}/api/billing/storage/usage?orgId={{orgId}}&startDate={{startDate}}&endDate={{endDate}}" } }
+    { "name": "Billing — Storage Usage", "request": { "method": "GET", "url": "{{baseUrl}}/api/billing/storage/usage?orgId={{orgId}}&startDate={{startDate}}&endDate={{endDate}}" } },
+    { "name": "Audit — Entries (keyset page, ?cursor= walks forward)", "request": { "method": "GET", "url": "{{baseUrl}}/api/audit/entries?orgId={{orgId}}&limit=50" } }
   ]
 }

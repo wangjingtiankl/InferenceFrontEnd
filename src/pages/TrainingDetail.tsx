@@ -5,7 +5,7 @@ import { useOrgQuery } from '@/lib/queries'
 import { trainingKeys, fetchTrainingJob } from '@/lib/resources/training'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { ConfirmDialog, CONFIRM_TOKEN } from '@/components/ui/confirm-dialog'
 import { ListError, ListSkeleton } from '@/components/ui/list-row'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -365,9 +365,10 @@ export function TrainingDetail() {
           }}
           title={t('training.confirm.cancelTitle')}
           description={t('training.confirm.cancelDesc', { id: confirmCancelId ?? '' })}
-          confirmText={t('training.confirm.confirmText')}
+          confirmText={t('training.confirm.confirmText', { id: shortId(confirmCancelId) })}
           cancelText={t('training.confirm.cancelText')}
           variant="destructive"
+          requirePhrase={CONFIRM_TOKEN.cancel}
           loading={cancel.isPending}
           onConfirm={() => {
             if (confirmCancelId) cancel.mutate(confirmCancelId)

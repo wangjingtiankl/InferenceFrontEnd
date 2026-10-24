@@ -13,7 +13,7 @@ import { ListError, ListSkeleton, ListEmpty, EmptyState } from '@/components/ui/
 import { NumberedRow } from '@/components/blueprint/NumberedRow'
 import { BlueprintGrid } from '@/components/blueprint/BlueprintGrid'
 import { JsonViewer } from '@/components/JsonViewer'
-import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { ConfirmDialog, CONFIRM_TOKEN } from '@/components/ui/confirm-dialog'
 import { useToast } from '@/components/ui/toast'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
@@ -238,9 +238,10 @@ export function KeyListSection({
       }}
       title={t('keys.revokeTitle')}
       description={t('keys.revokeDesc', { name: confirmRevoke?.name ?? '', prefix: confirmRevoke?.keyPrefix ?? 'sk-…' })}
-      confirmText={t('keys.revokeKey')}
+      confirmText={t('keys.revokeKey', { name: confirmRevoke?.name ?? '' })}
       cancelText={t('common.cancel')}
       variant="destructive"
+      requirePhrase={CONFIRM_TOKEN.revoke}
       loading={revoke.isPending}
       onConfirm={() => {
         if (confirmRevoke) revoke.mutate(confirmRevoke.id)

@@ -123,7 +123,7 @@ export type ReservedDurationRow = 'day' | 'week' | 'month' | 'quarter'
 export type ReservedTierRow = {
   duration: ReservedDurationRow
   priceCents: number
-  availability: 'available' | 'warmup_required' | 'unavailable'
+  availability: 'available' | 'unavailable'
 }
 
 /** A quote the platform will sell (ADR-0052 ticket #47) — the mock's quote
@@ -508,6 +508,22 @@ type NotificationRow = {
   createdAt: string
 }
 
+// audit_entries mirror — the framework's audit ledger, the wire shape
+// GET /audit/entries serves. `id` is a ULID (the keyset cursor AND the sort
+// key — newer rows sort higher); `actorId` is 'anonymous' for pre-session
+// rows; `details` is the free-form jsonb payload (the mutation-audit rows
+// carry {path, params, status, ms, traceId, requestId}).
+export type AuditEntryRow = {
+  id: string
+  orgId: string
+  actorId: string
+  action: string
+  resourceType: string | null
+  resourceId: string | null
+  details: Record<string, unknown> | null
+  createdAt: string
+}
+
 // platform announcements mirror — the backend's announcements module rows.
 // Platform-level broadcast board: deliberately NO orgId (identical for every
 // reader incl. unauthenticated landing visitors). startsAt/endsAt form the
@@ -589,6 +605,7 @@ export type Db = {
   projects: ProjectRow[]
   projectDeliveries: ProjectDeliveryRow[]
   notifications: NotificationRow[]
+  auditEntries: AuditEntryRow[]
   announcements: AnnouncementRow[]
   now: () => number
 }

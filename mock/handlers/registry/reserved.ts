@@ -99,14 +99,13 @@ export const registryReservedRoutes: Route[] = [
       // the version travel with the three raised rungs.
       const echo: ReservedDeclaration = { modelId: model.id, versionId: version.id, ...declaredSpec }
       const now = ctx.db.now()
-      // The four package tiers, day → week → month → quarter. A private
-      // version's first activation cannot cold-start inside 24h, so its day
-      // tier is offered but MARKED (ADR-0041 decision 11) — a fact, not a
-      // block.
+      // The four package tiers, day → week → month → quarter. The platform
+      // publishes no warm-up state: every tier it priced reads `available`
+      // (ADR-0060 retired the day-tier warm-up precondition).
       const tiers: ReservedTierRow[] = (Object.keys(RESERVED_TIER_WINDOWS) as ReservedDurationRow[]).map((duration) => ({
         duration,
         priceCents: reservedPriceCents(declaredSpec, duration),
-        availability: duration === 'day' && version.visibility === 'private' ? 'warmup_required' : 'available',
+        availability: 'available',
       }))
       const quote: ReservedQuoteRow = {
         handle: newId('quote'),

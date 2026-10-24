@@ -2800,7 +2800,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description RESERVED_QUOTE_EXPIRED — the handle is absent, expired or belongs to another tenant / RESERVED_QUOTE_CONSUMED — the handle was already spent (a drifted payload is refused here) / RESERVED_NO_CAPACITY — the capacity behind the quote is gone / RESERVED_MODEL_COLD — a private version's first activation may not anchor on the day tier */
+                /** @description RESERVED_QUOTE_EXPIRED — the handle is absent, expired or belongs to another tenant / RESERVED_QUOTE_CONSUMED — the handle was already spent (a drifted payload is refused here) / RESERVED_NO_CAPACITY — the capacity behind the quote is gone */
                 "409 (stale)": {
                     headers: {
                         [name: string]: unknown;
@@ -5866,7 +5866,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Inference GPU-seconds aggregate (inference_gpu_seconds meter, windowed) */
+        /** The org's inference totals for the window: money + requests (ADR-0060 — the card-seconds stay on the meter) */
         get: {
             parameters: {
                 query: {
@@ -5887,7 +5887,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            usage?: components["schemas"]["MeteredUsage"];
+                            usage?: components["schemas"]["InferenceUsage"];
                         };
                     };
                 };
@@ -5944,8 +5944,8 @@ export interface paths {
                                 requestId?: string | null;
                                 cycleId?: string | null;
                                 jobId?: string | null;
-                                billedGpuSeconds?: number;
-                                costCny?: number;
+                                /** @description What this unit cost the tenant (CNY); null when no per-request charge settled — a reserved window covers the request (ADR-0041/ADR-0060). ADR-0060: the metered card-seconds are NOT published; they were the divisor that turned this line into the band rate and the card count. */
+                                costCny?: number | null;
                                 /** @description Measured marker on the cycle — bring-up is reported, never charged (ADR-0036 decision 3) */
                                 isColdStart?: boolean;
                                 forwardPassSeconds?: number | null;
@@ -5996,7 +5996,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Training GPU-seconds aggregate (training_gpu_seconds meter) */
+        /** The org's training totals for the window: money + jobs (ADR-0060 — the card-seconds stay on the meter) */
         get: {
             parameters: {
                 query: {
@@ -6017,7 +6017,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            usage?: components["schemas"]["MeteredUsage"];
+                            usage?: components["schemas"]["TrainingUsage"];
                         };
                     };
                 };
@@ -6235,7 +6235,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Cost usage breakdown (inference/training GPU-seconds + storage CNY); advancedAccess is granted to every org (ADR-0036 decision 4) */
+        /** Cost usage breakdown (inference/training/storage — all CNY plus the customer's own count; ADR-0060); advancedAccess is granted to every org (ADR-0036 decision 4) */
         get: {
             parameters: {
                 query: {
@@ -7402,10 +7402,10 @@ export interface components {
             /** @description All-inclusive price for the tier, CNY cents. */
             priceCents: number;
             /**
-             * @description Per-tier buyability: 可立即开通 / 需预热 / 暂不可用.
+             * @description Per-tier buyability: 可立即开通 / 暂不可用.
              * @enum {string}
              */
-            availability: "available" | "warmup_required" | "unavailable";
+            availability: "available" | "unavailable";
         };
         /** @description A sellable declaration. The handle is opaque, tenant-bound, expiring and single-use; it names the frozen arrangement, and it is the ONLY thing POST /api/deployments/reserved needs. */
         ReservedQuoteSellable: {
@@ -7577,7 +7577,7 @@ export interface components {
                 running: number;
             };
         };
-        /** @description metering queryUsage aggregate for the requested window — value is GPU-seconds for the inference/training/eval meters and the CNY charge for storage */
+        /** @description metering queryUsage aggregate for the requested window — the storage charge in CNY */
         MeteredUsage: {
             value: number;
             /** Format: date-time */
@@ -7589,11 +7589,41 @@ export interface components {
             source: "rollup" | "raw";
             rollupLag: number | null;
         };
-        /** @description MeteredUsage plus the display unit (observability/usage per-domain breakdown) */
+        /** @description The org's inference totals for the window — money and their own request count. ADR-0060: the card-seconds stay on the meter; a published GPU-second aggregate let a tenant divide their way back to the card and the band rate. */
+        InferenceUsage: {
+            /** @description What the org was charged for inference in the window (CNY). A reserved endpoint settles no per-request charge — its window was paid at purchase. */
+            chargedCny: number;
+            /** @description The requests the window covers */
+            requestCount: number;
+            /** Format: date-time */
+            periodStart: string;
+            /** Format: date-time */
+            periodEnd: string;
+            /**
+             * Format: date-time
+             * @description First instant request lines can exist; a window starting earlier is partial
+             */
+            linesAvailableFrom: string;
+        };
+        /** @description The org's training totals for the window — money and their own job count (ADR-0060; ADR-0049 already made the card-seconds internal-only). */
+        TrainingUsage: {
+            /** @description What the org was charged for training in the window (CNY) */
+            chargedCny: number;
+            /** @description The jobs the window covers */
+            jobCount: number;
+            /** Format: date-time */
+            periodStart: string;
+            /** Format: date-time */
+            periodEnd: string;
+        };
+        /** @description One domain's usage in the window — money plus the customer's own count (observability/usage per-domain breakdown). ADR-0060: every domain is CNY; the card-seconds stay on the meters. */
         UsageBreakdown: {
+            /** @description The window's settled amount in CNY */
             value: number;
-            /** @description gpu-second | cny */
-            unit: string;
+            /** @enum {string} */
+            unit: "cny";
+            /** @description The customer's own units in the window (requests / jobs); null for storage, which is not counted */
+            count: number | null;
             /** Format: date-time */
             periodStart: string;
             /** Format: date-time */

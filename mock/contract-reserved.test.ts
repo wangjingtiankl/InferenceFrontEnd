@@ -96,7 +96,7 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
     // Exactly four tiers, day → week → month → quarter.
     expect(sellable.tiers.map((t) => t.duration)).toEqual(['day', 'week', 'month', 'quarter'])
     expect(sellable.tiers.every((t) => t.priceCents > 0)).toBe(true)
-    expect(sellable.tiers.every((t) => ['available', 'warmup_required', 'unavailable'].includes(t.availability))).toBe(true)
+    expect(sellable.tiers.every((t) => t.availability === 'available')).toBe(true)
     expect(sellable.warnings).toEqual([])
   })
 
@@ -351,6 +351,16 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
     const raw = JSON.stringify(menu)
     expect(raw).not.toMatch(/price|cents/i)
     expect(raw).not.toMatch(/gpu|vram|band|tensor|pipeline/i)
+  })
+
+  // The menu route validates its query BEFORE any org-scoped lookup: a call
+  // missing modelId/versionId is a 400 core.INVALID_ARGUMENT — not a 404 and
+  // never a crash. The console's wizard guards this with `enabled`, so only
+  // direct API callers ever see it.
+  it('GET /deployments/reserved/options refuses a call without modelId/versionId with 400 core.INVALID_ARGUMENT', async () => {
+    const { res } = await callAsync(db, 'GET', `/deployments/reserved/options?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(400)
+    expect(errorCode(res)).toBe('core.INVALID_ARGUMENT')
   })
 
   it('GET /deployments/reserved/options answers an EMPTY menu with the REFUSAL PACKET — 暂不可售 is a body, not an error', async () => {

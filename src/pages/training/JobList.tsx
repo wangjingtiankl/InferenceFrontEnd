@@ -2,12 +2,13 @@ import { useMemo, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useLocale } from '@/stores/locale'
 import { formatCount, formatPrice } from '@/lib/format'
+import { shortId } from '@/lib/unwrap'
 import { formatApiError } from '@/lib/api'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ListEmpty, ListError, ListSkeleton } from '@/components/ui/list-row'
 import { CopyableId } from '@/components/CopyableId'
-import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { ConfirmDialog, CONFIRM_TOKEN } from '@/components/ui/confirm-dialog'
 import { BlueprintGrid } from '@/components/blueprint/BlueprintGrid'
 import { NumberedRow } from '@/components/blueprint/NumberedRow'
 import { isTrainingActive, isTrainingTerminal, TRAINING_CANCELLABLE_STATES, type TrainingState } from '@/lib/states'
@@ -187,9 +188,10 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
         }}
         title={t('training.confirm.cancelTitle')}
         description={t('training.confirm.cancelDesc', { id: confirmCancelId ?? '' })}
-        confirmText={t('training.confirm.confirmText')}
+        confirmText={t('training.confirm.confirmText', { id: shortId(confirmCancelId) })}
         cancelText={t('training.confirm.cancelText')}
         variant="destructive"
+        requirePhrase={CONFIRM_TOKEN.cancel}
         loading={cancel.isPending}
         onConfirm={() => {
           if (confirmCancelId) cancel.mutate(confirmCancelId)

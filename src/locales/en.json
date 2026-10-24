@@ -20,6 +20,8 @@
     "billingSub": "Billing",
     "notifications": "Notifications",
     "notificationsSub": "Inbox",
+    "audit": "Audit Log",
+    "auditSub": "Change trail",
     "observability": "Observability",
     "observabilitySub": "Observability",
     "members": "Org Members",
@@ -88,6 +90,7 @@
     "copied": "Copied",
     "confirm": "Confirm",
     "cancel": "Cancel",
+    "confirmPhraseLabel": "Type the token to confirm",
     "noData": "No data",
     "error": "Error",
     "failed": "Failed",
@@ -625,7 +628,6 @@
       "pricesNote": "Each price includes cold start, staging and storage. The tier you pick is what the purchase debits — the quote and the bill come from one number.",
       "availability": {
         "available": "Available now",
-        "warmup_required": "Needs warm-up",
         "unavailable": "Not available"
       },
       "refusal": {
@@ -866,7 +868,7 @@
     "confirm": {
       "cancelTitle": "Stop this training?",
       "cancelDesc": "Stop job {{id}} now? Unsaved progress is lost and no new version is created.",
-      "confirmText": "Stop job",
+      "confirmText": "Stop training {{id}}",
       "cancelText": "Keep running"
     },
     "quotaHint": "No room? Come back later",
@@ -1194,7 +1196,7 @@
     "revoke": "Revoke",
     "revokeDesc": "Stop “{{name}}” ({{prefix}})? Calls with it fail at once. This can't be undone — you'll need a new key.",
     "revokeFailedTitle": "Couldn't revoke",
-    "revokeKey": "Revoke key",
+    "revokeKey": "Revoke “{{name}}”",
     "revokeTitle": "Revoke this key?",
     "savedDismiss": "Saved — dismiss",
     "scope": {
@@ -1366,6 +1368,7 @@
       "forwardPass": "fwd {{seconds}}s",
       "cycleBreakdown": "cold {{cold}}s · idle {{idle}}s",
       "grantRetired": "grant −{{amount}} ({{reasons}})",
+      "windowCovered": "covered by the purchased window — this unit is inside it",
       "grantReasons": {
         "launch": "launch grant",
         "licence": "licence grant",
@@ -1609,6 +1612,47 @@
     "noOrgTitle": "No organization selected",
     "noOrgDesc": "Notifications are per organization — pick one to read its inbox.",
     "noOrgSecondary": "Billing"
+  },
+  "audit": {
+    "title": "Audit Log",
+    "count_one": "{{count}} entry",
+    "count_other": "{{count}} entries",
+    "description": "The organization's record of change — every mutating request and platform event, newest first. Filter by action, actor, resource family and date range.",
+    "tableCaption": "Audit log",
+    "loadedCount_one": "Loaded {{count}} entry",
+    "loadedCount_other": "Loaded {{count}} entries",
+    "columns": {
+      "time": "Time",
+      "actor": "Actor",
+      "action": "Action",
+      "resource": "Resource",
+      "details": "Details"
+    },
+    "actorAnonymous": "Anonymous",
+    "detailsTitle": "Details",
+    "detailsCollapsedLabel": "expand",
+    "filters": {
+      "label": "Filter audit entries",
+      "action": "Action",
+      "actionPlaceholder": "e.g. POST /deployments or member.*",
+      "resourceType": "Resource type",
+      "resourceTypePlaceholder": "e.g. deployments",
+      "actor": "Actor",
+      "actorPlaceholder": "User id or anonymous",
+      "from": "From",
+      "to": "To",
+      "apply": "Apply filters"
+    },
+    "loadMore": "Load more",
+    "loadingMore": "Loading…",
+    "loadMoreFailed": "Couldn't load more",
+    "loadFailed": "Couldn't load the audit log",
+    "empty": "No audit entries yet",
+    "emptyDesc": "Entries appear here once this organization makes a change or the platform records an event.",
+    "emptyFiltered": "Nothing in this view",
+    "noOrgTitle": "No organization selected",
+    "noOrgDesc": "The audit log is per organization — pick one to read its trail.",
+    "noOrgSecondary": "Notifications"
   },
   "playground": {
     "title": "Playground",
@@ -2349,7 +2393,7 @@
       "pin": "Pin",
       "unpin": "Unpin",
       "deleteTitle": "Delete announcement",
-      "deleteDesc": "Delete \"{{title}}\"? It disappears from every surface immediately.",
+      "deleteDesc": "Delete \"{{title}}\"? It disappears from every surface immediately and cannot be restored.",
       "notOperator": "This account is not on the operator roster and cannot manage platform announcements.",
       "loadFailed": "Failed to load announcements",
       "listLabel": "Announcement list",

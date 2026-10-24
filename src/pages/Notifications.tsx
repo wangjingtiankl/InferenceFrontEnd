@@ -32,6 +32,20 @@ import { useOrg } from '@/stores/org'
  *  stable across pages) — same pattern as billing's inference lines. */
 const INBOX_PAGE_SIZE = 50
 
+/** The walk's own state — the pages it appended, the cursor it will ask with
+ *  next, and its error. `sig` names the inbox it belongs to (the org + the
+ *  status filter), so a page from a walk that is no longer on screen can never
+ *  be mixed into the current one. */
+type WalkState = {
+  sig: string
+  extra: Notification[]
+  cursor: string | null
+  err: string | null
+  loading: boolean
+}
+
+const EMPTY_WALK: Omit<WalkState, 'sig'> = { extra: [], cursor: null, err: null, loading: false }
+
 /**
  * In-app notifications inbox — the console's read surface for the notifications
  * hub (`GET /notifications/inbox`).
@@ -60,21 +74,30 @@ export function Notifications() {
     fetchInbox(orgId, { status, limit: INBOX_PAGE_SIZE }),
   )
 
-  // "Load more" walk state: page 1 is the query; appended pages live here.
-  // A refetched page 1 (new data, filter change, post-mutation invalidate)
-  // starts a fresh walk and drops the appended pages.
-  const [extraItems, setExtraItems] = useState<Notification[]>([])
-  const [walkCursor, setWalkCursor] = useState<string | null>(null)
-  const [moreLoading, setMoreLoading] = useState(false)
-  const [moreErr, setMoreErr] = useState<string | null>(null)
+  // "Load more" walk state: page 1 is the query; the appended pages live in
+  // the walk's own state.
+  //
+  // A walk is identified by the org + the status filter it belongs to, and the
+  // state CARRIES that identity. A page that lands after the walk moved on (an
+  // org switch, a status change) therefore belongs to an inbox that is no
+  // longer on screen: it is never rendered, never appended to the current
+  // walk, and never advances the current cursor. No ref, no reset race — the
+  // identity decides what is visible.
+  const walkSig = `${activeOrgId ?? ''}|${status}`
+  const [walk, setWalk] = useState<WalkState>({ ...EMPTY_WALK, sig: walkSig })
 
   const firstData = inbox.data
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- a refetched page 1 starts a new walk; the reset belongs to the data, not to a render
-    setExtraItems([])
-    setMoreErr(null)
-    setWalkCursor(firstData?.nextCursor ?? null)
-  }, [firstData])
+    setWalk({ ...EMPTY_WALK, sig: walkSig, cursor: firstData?.nextCursor ?? null })
+  }, [firstData, walkSig])
+
+  // Only the CURRENT walk's state reaches the screen.
+  const isCurrent = walk.sig === walkSig
+  const extraItems = isCurrent ? walk.extra : EMPTY_WALK.extra
+  const walkCursor = isCurrent ? walk.cursor : (firstData?.nextCursor ?? null)
+  const moreErr = isCurrent ? walk.err : null
+  const moreLoading = isCurrent && walk.loading
 
   const items = useMemo(
     () => [...(firstData?.inbox ?? []), ...extraItems],
@@ -84,20 +107,31 @@ export function Notifications() {
 
   const loadMore = async () => {
     if (!activeOrgId || !walkCursor) return
-    setMoreLoading(true)
-    setMoreErr(null)
+    // The walk this page belongs to — captured at the click, so a response
+    // that arrives after the walk moved on knows which inbox it serves.
+    const sig = walkSig
+    const cursor = walkCursor
+    setWalk((prev) => (prev.sig === sig ? { ...prev, loading: true, err: null } : prev))
     try {
       const next = await fetchInbox(activeOrgId, {
         status,
         limit: INBOX_PAGE_SIZE,
-        cursor: walkCursor,
+        cursor,
       })
-      setExtraItems((prev) => [...prev, ...next.inbox])
-      setWalkCursor(next.nextCursor)
+      setWalk((prev) => {
+        // The walk moved on under us (an org switch or a status change): this
+        // page belongs to an inbox that is no longer on screen. Dropping it
+        // keeps ONE org's notices under ONE header and keeps the cursor from
+        // advancing a walk that no longer exists.
+        if (prev.sig !== sig) return prev
+        return { ...prev, extra: [...prev.extra, ...next.inbox], cursor: next.nextCursor, loading: false }
+      })
     } catch (e) {
-      setMoreErr(formatApiError(e, t('notifications.loadMoreFailed')))
-    } finally {
-      setMoreLoading(false)
+      setWalk((prev) =>
+        prev.sig === sig
+          ? { ...prev, err: formatApiError(e, t('notifications.loadMoreFailed')), loading: false }
+          : prev,
+      )
     }
   }
 

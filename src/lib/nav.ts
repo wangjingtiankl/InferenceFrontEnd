@@ -36,6 +36,7 @@ export const ROUTE_MANIFEST = [
   { to: '/api-keys', labelKey: 'nav.keys', subKey: 'nav.keysSub', keywords: 'miyue miyao keys apikeys my 密钥', group: 'integrate', mobile: 'overflow' },
   { to: '/observability', labelKey: 'nav.observability', subKey: 'nav.observabilitySub', keywords: 'guanche guance observability gc 观测 监控', group: 'observe', mobile: 'overflow' },
   { to: '/notifications', labelKey: 'nav.notifications', subKey: 'nav.notificationsSub', keywords: 'tongzhi xiaoxi notifications inbox tzxx 通知 消息 收件箱', group: 'observe', mobile: 'overflow' },
+  { to: '/audit', labelKey: 'nav.audit', subKey: 'nav.auditSub', keywords: 'shenji audit auditlog shj 审计 日志 操作记录', group: 'observe', mobile: 'overflow' },
   { to: '/projects', labelKey: 'nav.projects', subKey: 'nav.projectsSub', keywords: 'jiaofang xiangmu projects client workbench jf 交付 项目 甲方 工作台', group: 'account', mobile: 'overflow' },
   { to: '/members', labelKey: 'nav.members', subKey: 'nav.membersSub', keywords: 'chengyuan members org team cy 组织 成员 团队', group: 'account', mobile: 'overflow' },
   { to: '/billing', labelKey: 'nav.billing', subKey: 'nav.billingSub', keywords: 'zhangdan billing zd 账单 费用 用量', group: 'account', mobile: 'overflow' },

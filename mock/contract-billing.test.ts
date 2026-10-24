@@ -18,20 +18,37 @@ beforeEach(async () => {
 })
 
 describe('billing & observability', () => {
-  it('billing usage returns the aggregate MeteredUsage object (GPU-seconds)', async () => {
+  it('billing usage returns money plus the customer\'s own count (ADR-0060)', async () => {
     const { res } = await callAsync(db, 'GET', `/billing/inference/usage?orgId=${ORG}&startDate=2020-01-01T00:00:00Z&endDate=2030-01-01T00:00:00Z`, { cookie })
     expect(res.statusCode).toBe(200)
     // `usage` is an OBJECT — the envelope peel keeps the wrapper for the
     // billing fetcher to read verbatim.
-    const data = peelEnvelope<{ usage: { value: number; periodStart: string; periodEnd: string; aggregation: string; source: string; rollupLag: number | null } }>(res.json())
-    expect(data.usage.value).toBeGreaterThan(0)
-    expect(data.usage.periodStart).toBeTruthy()
-    expect(data.usage.periodEnd).toBeTruthy()
-    expect(data.usage.source).toBe('rollup')
+    const data = peelEnvelope<{ usage: { chargedCny: number; requestCount: number; periodStart: string; periodEnd: string; linesAvailableFrom: string } }>(res.json())
+    expect(data.usage.chargedCny).toBeGreaterThan(0)
+    expect(data.usage.requestCount).toBeGreaterThan(0)
+    expect(data.usage.periodStart).toBe('2020-01-01T00:00:00.000Z')
+    expect(data.usage.periodEnd).toBe('2030-01-01T00:00:00.000Z')
+    expect(data.usage.linesAvailableFrom).toBe('2026-09-15T00:00:00.000Z')
+    // The card-seconds never reach the tenant wire.
+    expect('value' in data.usage).toBe(false)
+  })
+
+  it('training usage returns the money the org was charged plus its own job count (ADR-0060)', async () => {
+    const { res } = await callAsync(db, 'GET', `/billing/training/usage?orgId=${ORG}&startDate=2020-01-01T00:00:00Z&endDate=2030-01-01T00:00:00Z`, { cookie })
+    expect(res.statusCode).toBe(200)
+    const data = peelEnvelope<{ usage: { chargedCny: number; jobCount: number; periodStart: string; periodEnd: string } }>(res.json())
+    // The MONEY is real: the seeded jobs are priced at their card's own rate.
+    // A zero here means the rate lookup missed the catalog row.
+    expect(data.usage.chargedCny).toBeGreaterThan(0)
+    expect(data.usage.jobCount).toBeGreaterThan(0)
+    expect(data.usage.periodStart).toBe('2020-01-01T00:00:00.000Z')
+    expect(data.usage.periodEnd).toBe('2030-01-01T00:00:00.000Z')
+    // The card-seconds never reach the tenant wire.
+    expect('value' in data.usage).toBe(false)
   })
 
   it('POST /billing/topup answers 201 {checkout} with a same-origin url; the mock settles instantly (balance credited, bounds enforced)', async () => {
-    const before = dig<{ balance: { balanceCents: number } | null }>(
+    const before = dig<{ balanceCents: number } | null>(
       (await callAsync(db, 'GET', `/balances?orgId=${ORG}`, { cookie })).res.json(),
       'balance',
     )
@@ -78,12 +95,19 @@ describe('billing & observability', () => {
   it('observability usage returns the three-domain breakdown + advancedAccess gate', async () => {
     const { res } = await callAsync(db, 'GET', `/observability/usage?orgId=${ORG}`, { cookie })
     const data = peelEnvelope<{
-      usage: { inference: { value: number; unit: string }; training: { value: number; unit: string }; storage: { value: number; unit: string } }
+      usage: { inference: { value: number; unit: string; count: number | null }; training: { value: number; unit: string; count: number | null }; storage: { value: number; unit: string; count: number | null } }
       advancedAccess: { granted: boolean }
     }>(res.json())
-    expect(data.usage.inference.unit).toBe('gpu-second')
+    // ADR-0060: every domain is MONEY plus the customer's own count — the
+    // card-seconds stay on the meters.
+    expect(data.usage.inference.unit).toBe('cny')
     expect(data.usage.inference.value).toBeGreaterThan(0)
+    expect(data.usage.inference.count).toBeGreaterThan(0)
+    expect(data.usage.training.unit).toBe('cny')
+    expect(data.usage.training.value).toBeGreaterThan(0)
+    expect(data.usage.training.count).toBeGreaterThan(0)
     expect(data.usage.storage.unit).toBe('cny')
+    expect(data.usage.storage.count).toBeNull()
     expect(data.advancedAccess.granted).toBe(true)
   })
 
@@ -120,6 +144,9 @@ describe('inference billing lines', () => {
     // The CARD is machine (ADR-0052 §billing face): the row keeps it as the
     // metering basis, the tenant line names no card type and no card count.
     expect(page.lines.every((l) => !('gpuType' in l) && !('gpuCount' in l))).toBe(true)
+    // ADR-0060: the metered card-seconds stay on the row too — publishing
+    // them let a tenant divide their way back to the card and the band rate.
+    expect(page.lines.every((l) => !('billedGpuSeconds' in l))).toBe(true)
   })
 
   it('keyset walk: cursor + echoed snapshotTime pages through without overlap', async () => {

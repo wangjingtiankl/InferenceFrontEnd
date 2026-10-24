@@ -32,7 +32,7 @@ const SELLABLE = {
   tiers: [
     { duration: 'day', priceCents: 77_760, availability: 'available' },
     { duration: 'week', priceCents: 121_190, availability: 'available' },
-    { duration: 'month', priceCents: 215_256, availability: 'warmup_required' },
+    { duration: 'month', priceCents: 215_256, availability: 'available' },
     { duration: 'quarter', priceCents: 476_832, availability: 'unavailable' },
   ],
   warnings: [],
@@ -159,7 +159,7 @@ describe('resources/reservedEndpoints — the reserved wire contract (ADR-0052)'
 
     expect(f.mock.calls[0]![0]).toBe('/api/deployments/dep-1/reserved-price?orgId=org1')
     expect(table.tiers.map((tier) => tier.duration)).toEqual(['day', 'week', 'month', 'quarter'])
-    expect(table.tiers[2]!.availability).toBe('warmup_required')
+    expect(table.tiers[3]!.availability).toBe('unavailable')
   })
 
   it('renews with the CAS base and no client key', async () => {

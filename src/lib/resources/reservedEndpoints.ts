@@ -46,10 +46,10 @@ export type ReservedDeclarationInput = {
   peakConcurrency: number
 }
 
-/** A tier's buyability. `warmup_required` is a fact, not an estimate: a
- *  private version's first activation cannot cold-start inside 24h, so the day
- *  tier is offered but marked (ADR-0041 / decision 11). */
-export type ReservedTierAvailability = 'available' | 'warmup_required' | 'unavailable'
+/** A tier's buyability. The platform publishes no warm-up state: every tier it
+ *  priced reads `available`, and `unavailable` means the platform will not open
+ *  that window (ADR-0060 retired the per-tier warm-up precondition). */
+export type ReservedTierAvailability = 'available' | 'unavailable'
 
 /** One purchasable window: its all-inclusive price (CNY cents) and whether it
  *  can be bought right now. */

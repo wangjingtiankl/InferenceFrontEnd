@@ -115,8 +115,11 @@ export type DeploymentTimeline = components['schemas']['DeploymentTimeline']
 // detail (issue 11 item 2, ADR-0027). Tenant-facing reconcile surface: no
 // providerId / source-cost / per-second-rate fields cross the wire, and the
 // CARD does not either (ADR-0052 §billing face — no card type, no card count).
-// Hand-refined: the spec's inline response marks every field optional; the
-// reconcile UI dereferences them (formatCount(l.billedGpuSeconds) in Billing).
+// Hand-refined: the spec's inline response marks every field optional.
+// ADR-0060: the wire carries the MONEY only — the metered card-seconds are
+// the platform's internal cost ledger and never cross it — and `costCny` is
+// null for a unit the tenant was never charged for (a purchased window
+// covers it).
 type GenInferenceLinesPage = paths['/api/billing/inference/lines']['get']['responses'][200]['content']['application/json']
 export type InferenceBillingLine = Omit<Required<NonNullable<GenInferenceLinesPage['lines']>[number]>, 'grantSources'> & {
   /** Grant legs this charge retired, labelled by source programme

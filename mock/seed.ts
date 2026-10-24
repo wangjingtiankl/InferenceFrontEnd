@@ -21,6 +21,7 @@ import { seedEval } from './seed/eval'
 import { seedBilling } from './seed/billing'
 import { seedContracts } from './seed/contracts'
 import { seedNotifications } from './seed/notifications'
+import { seedAudit } from './seed/audit'
 import { seedAnnouncements } from './seed/announcements'
 
 export { DEMO } from './seed/identity'
@@ -37,11 +38,13 @@ export function seedDb(now: () => number = Date.now): Db {
   seedBilling(ctx)
   seedContracts(ctx)
   seedNotifications(ctx)
+  seedAudit(ctx)
   seedAnnouncements(ctx)
 
-  // No /audit or /webhooks seeds — neither route exists on the real backend
-  // (the framework's audit module ships no HTTP surface; webhook CRUD lives at
-  // /observability/sla-webhook), so the mock serves neither.
+  // No /webhooks seed — webhook CRUD lives at /observability/sla-webhook.
+  // The audit ledger IS seeded (mock/seed/audit.ts): the framework's audit
+  // module mounts GET /audit/entries (SaasKit 2.2.0), so the console's audit
+  // page has a real surface to read.
 
   return db
 }

@@ -10,6 +10,7 @@ import type { Db } from './rows.js'
 import { coreAuthRoutes } from './handlers/core/auth.js'
 import { coreOrgRoutes } from './handlers/core/orgs.js'
 import { coreKeyNotifyRoutes } from './handlers/core/keysNotify.js'
+import { coreAuditRoutes } from './handlers/core/audit.js'
 import { registryModelRoutes } from './handlers/registry/models.js'
 import { registryArtifactRoutes } from './handlers/registry/artifacts.js'
 import { registrySizingRoutes } from './handlers/registry/sizing.js'
@@ -131,6 +132,7 @@ export function allRoutes(): Route[] {
     ...coreAuthRoutes,
     ...coreOrgRoutes,
     ...coreKeyNotifyRoutes,
+    ...coreAuditRoutes,
     ...registryModelRoutes,
     ...registryArtifactRoutes,
     ...registrySizingRoutes,

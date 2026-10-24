@@ -20,6 +20,8 @@
     "billingSub": "Billing",
     "notifications": "通知",
     "notificationsSub": "收件箱",
+    "audit": "审计日志",
+    "auditSub": "操作留痕",
     "observability": "观测",
     "observabilitySub": "Observability",
     "members": "组织成员",
@@ -88,6 +90,7 @@
     "copied": "已复制",
     "confirm": "确认",
     "cancel": "取消",
+    "confirmPhraseLabel": "输入令牌以确认",
     "noData": "暂无数据",
     "error": "出错了",
     "failed": "失败",
@@ -625,7 +628,6 @@
       "pricesNote": "四档价格已包含冷启动、上架与存储；购买时按所选档位一次性扣款，报价与账单同源。",
       "availability": {
         "available": "可立即开通",
-        "warmup_required": "需预热",
         "unavailable": "暂不可用"
       },
       "refusal": {
@@ -866,7 +868,7 @@
     "confirm": {
       "cancelTitle": "停掉这次训练？",
       "cancelDesc": "现在停掉任务 {{id}}？没存下的进度会丢，也不会生成新版本。",
-      "confirmText": "停掉",
+      "confirmText": "停掉训练 {{id}}",
       "cancelText": "继续跑"
     },
     "quotaHint": "没位置了？稍后再来",
@@ -1194,7 +1196,7 @@
     "revoke": "撤销",
     "revokeDesc": "停用“{{name}}”({{prefix}})？用它的调用会立刻失败。这个操作不可撤销 — 需要再建一个新的。",
     "revokeFailedTitle": "撤销失败",
-    "revokeKey": "撤销密钥",
+    "revokeKey": "撤销「{{name}}」",
     "revokeTitle": "撤销这把密钥？",
     "savedDismiss": "存好了 — 关闭",
     "scope": {
@@ -1366,6 +1368,7 @@
       "forwardPass": "前向 {{seconds}} 秒",
       "cycleBreakdown": "冷启动 {{cold}} 秒 · 空闲 {{idle}} 秒",
       "grantRetired": "赠金抵扣 {{amount}}（{{reasons}}）",
+      "windowCovered": "包内计费 — 该单元已含在购买的专享窗口里",
       "grantReasons": {
         "launch": "启动赠金",
         "licence": "许可赠金",
@@ -1609,6 +1612,47 @@
     "noOrgTitle": "未选择组织",
     "noOrgDesc": "通知按组织划分 — 请先选择一个组织再查看收件箱。",
     "noOrgSecondary": "账单"
+  },
+  "audit": {
+    "title": "审计日志",
+    "count_one": "{{count}} 条记录",
+    "count_other": "{{count}} 条记录",
+    "description": "本组织的操作留痕 — 每一次变更请求与平台事件，按时间倒序。可按操作、操作人、资源类型与时间范围筛选。",
+    "tableCaption": "审计日志",
+    "loadedCount_one": "已加载 {{count}} 条",
+    "loadedCount_other": "已加载 {{count}} 条",
+    "columns": {
+      "time": "时间",
+      "actor": "操作人",
+      "action": "操作",
+      "resource": "资源",
+      "details": "详情"
+    },
+    "actorAnonymous": "匿名",
+    "detailsTitle": "详情",
+    "detailsCollapsedLabel": "展开",
+    "filters": {
+      "label": "筛选审计记录",
+      "action": "操作",
+      "actionPlaceholder": "如 POST /deployments 或 member.*",
+      "resourceType": "资源类型",
+      "resourceTypePlaceholder": "如 deployments",
+      "actor": "操作人",
+      "actorPlaceholder": "用户 ID 或 anonymous",
+      "from": "起始日期",
+      "to": "结束日期",
+      "apply": "应用筛选"
+    },
+    "loadMore": "加载更多",
+    "loadingMore": "加载中…",
+    "loadMoreFailed": "加载更多失败",
+    "loadFailed": "审计日志加载失败",
+    "empty": "暂无审计记录",
+    "emptyDesc": "本组织发生变更请求或平台事件后，这里会出现记录。",
+    "emptyFiltered": "该筛选下暂无审计记录",
+    "noOrgTitle": "未选择组织",
+    "noOrgDesc": "审计日志按组织划分 — 请先选择一个组织再查看。",
+    "noOrgSecondary": "通知"
   },
   "playground": {
     "title": "演练场",

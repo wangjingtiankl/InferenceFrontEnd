@@ -4,9 +4,11 @@
 //    aggregate {value, periodStart, periodEnd, aggregation, source, rollupLag}.
 //    value is the settled CNY charge. The {usage: …} object IS
 //    BillingUsageResponse — no dig.
-//    The inference/training usage aggregates (GPU-seconds) are deliberately NOT
-//    consumed: the per-second card unit is retired from every customer face
-//    (GLOSSARY 机器信息), so the console never asks for it.
+//    This is the ONLY usage aggregate the console reads. The inference and
+//    training aggregates publish MONEY plus the customer's own count
+//    (ADR-0060 — the metered card-seconds stay on the platform's meter and
+//    never cross the customer face), and the console reads their lines
+//    instead, from GET /billing/inference/lines.
 //  - POST /billing/training/estimate → {estimate: TrainingCostEstimate} —
 //    keyed wrapper, dug explicitly (bare estimate tolerated).
 import { apiFetch } from '@/lib/api'
@@ -19,7 +21,8 @@ import type { CheckoutSession, ContractBalance } from '@/lib/resources/contracts
 export type MeteredUsage = components['schemas']['MeteredUsage']
 export type TrainingCostEstimate = components['schemas']['TrainingCostEstimate']
 
-/** Peeled shape of GET /billing/{inference,training,storage}/usage. */
+/** Peeled shape of GET /billing/storage/usage — the only usage aggregate the
+ *  console reads. */
 export type BillingUsageResponse = { usage: MeteredUsage }
 
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.

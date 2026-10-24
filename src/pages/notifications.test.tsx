@@ -12,7 +12,7 @@ import { makeQueryClient, seedOrg, resetOrg, flush } from '@/test/testkit'
 import { Notifications } from './Notifications'
 import { formatRelativeTimeLocale } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
-import type { Notification } from '@/lib/resources/notifications'
+import type { InboxStatus, Notification } from '@/lib/resources/notifications'
 
 vi.mock('react-i18next', async () => {
   // The real module stays real (the locale store calls initReactI18next); only
@@ -36,6 +36,11 @@ const state = vi.hoisted(() => ({
   // Page size the paginated scenarios get served in — smaller than the page's
   // own INBOX_PAGE_SIZE so a two-page walk fits in a handful of fixtures.
   pageSize: 50,
+  /** Every inbox read the page made, in order — the cursor it asked for. */
+  calls: [] as Array<{ cursor?: string; status?: string }>,
+  /** Holds the next CURSOR-bearing read open, so a test can move the walk on
+   *  while its page is still in flight. */
+  gate: null as null | Promise<void>,
 }))
 
 const unreadTotalOf = () =>
@@ -50,19 +55,34 @@ vi.mock('@/lib/resources/notifications', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/resources/notifications')>()
   return {
     ...actual,
-    fetchInbox: vi.fn(async (_orgId: string, params?: { cursor?: string }) => {
-      const items = state.items as Notification[]
-      const start = params?.cursor ? items.findIndex((i) => i.id === params.cursor) + 1 : 0
-      const page = items.slice(start, start + state.pageSize)
-      const nextCursor = start + state.pageSize < items.length ? (page[page.length - 1]?.id ?? null) : null
-      return {
-        inbox: page,
-        nextCursor,
-        // Mirrors the hub: the org-wide unread count (read_at IS NULL AND
-        // archived_at IS NULL), not a page statistic.
-        unreadTotal: unreadTotalOf(),
-      }
-    }),
+    fetchInbox: vi.fn(
+      async (_orgId: string, params?: { status?: InboxStatus; cursor?: string }) => {
+        const all = state.items as Notification[]
+        // The hub splits the inbox by status: unread = never read and never
+        // archived, read = read and not archived, archived = archived.
+        const status = params?.status ?? 'all'
+        const items = all.filter((i) => {
+          if (status === 'unread') return i.readAt === null && i.archivedAt === null
+          if (status === 'read') return i.readAt !== null && i.archivedAt === null
+          if (status === 'archived') return i.archivedAt !== null
+          return true
+        })
+        const start = params?.cursor ? items.findIndex((i) => i.id === params.cursor) + 1 : 0
+        const page = items.slice(start, start + state.pageSize)
+        const nextCursor = start + state.pageSize < items.length ? (page[page.length - 1]?.id ?? null) : null
+        state.calls.push({ cursor: params?.cursor, status })
+        // A held gate keeps a cursor-bearing read open, so a test can move the
+        // walk on while the page is still in flight.
+        if (params?.cursor && state.gate) await state.gate
+        return {
+          inbox: page,
+          nextCursor,
+          // Mirrors the hub: the org-wide unread count (read_at IS NULL AND
+          // archived_at IS NULL), not a page statistic.
+          unreadTotal: unreadTotalOf(),
+        }
+      },
+    ),
     markNotificationRead: vi.fn(async (orgId: string, notificationId: string) => {
       state.readCalls.push([orgId, notificationId])
       // Mirrors the backend: the POST flips read_at, the next list read shows it.
@@ -173,6 +193,8 @@ beforeEach(() => {
   state.readAllCalls = []
   state.archiveCalls = []
   state.pageSize = 50
+  state.calls = []
+  state.gate = null
   location = null
   localStorage.clear()
   resetOrg()
@@ -353,5 +375,47 @@ describe('Notifications inbox', () => {
     expect(text()).toContain('Notice 5')
     // Walk exhausted — the affordance is gone.
     expect(buttonByText(container, 'notifications.loadMore')).toBeNull()
+  })
+
+  it('drops a page whose walk changed under it — another filter never lands under this header', async () => {
+    state.pageSize = 2
+    state.items = [
+      notice({ id: 'ntf_pending_1', title: 'Pending one' }),
+      notice({ id: 'ntf_pending_2', title: 'Pending two' }),
+      notice({ id: 'ntf_settled_1', title: 'Settled one', readAt: '2026-09-20T00:00:00.000Z' }),
+      notice({ id: 'ntf_settled_2', title: 'Settled two', readAt: '2026-09-20T00:00:00.000Z' }),
+    ]
+
+    const { container, text } = mount()
+    await settle()
+    expect(container.querySelectorAll('li')).toHaveLength(2)
+
+    // Hold the walk's request open, then change the status filter underneath it.
+    const gate = Promise.withResolvers<void>()
+    state.gate = gate.promise
+    await act(async () => {
+      buttonByText(container, 'notifications.loadMore')!.click()
+    })
+    await flush()
+
+    await act(async () => {
+      buttonByText(container, 'notifications.filters.unread')!.click()
+    })
+    await settle()
+
+    // The new walk's page 1 — the unread notices.
+    expect(container.querySelectorAll('li')).toHaveLength(2)
+    expect(text()).toContain('Pending one')
+
+    // Now the stale page lands. It belongs to the OLD (status=all) walk, so it
+    // must be dropped: the read notices are not part of this inbox, and the
+    // current walk's cursor must not advance on a page it never asked for.
+    await act(async () => {
+      gate.resolve()
+    })
+    await settle()
+
+    expect(container.querySelectorAll('li')).toHaveLength(2)
+    expect(text()).not.toContain('Settled one')
   })
 })

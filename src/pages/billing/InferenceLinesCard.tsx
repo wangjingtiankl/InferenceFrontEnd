@@ -90,7 +90,15 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
             .join(' · ')
           return (
             <span className="flex flex-col">
-              <span className="font-mono tabular-nums">{formatPrice(l.costCny, { locale })}</span>
+              {l.costCny === null ? (
+                // No per-unit charge: the unit sits inside the purchased
+                // window (ADR-0060) — the platform never billed it.
+                <span className="text-enterprise-muted" title={t('billing.lines.windowCovered')}>
+                  —
+                </span>
+              ) : (
+                <span className="font-mono tabular-nums">{formatPrice(l.costCny, { locale })}</span>
+              )}
               {grantCents > 0 ? (
                 <span className="font-mono text-xs tabular-nums text-enterprise-muted">
                   {t('billing.lines.grantRetired', {
