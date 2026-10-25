@@ -1,9 +1,10 @@
 ---
 doc-type: change-spec
-status: point-in-time record — 2026-10-18 已施工完毕（九段 → 五块 → **四块 + 一块不编号的收尾**；第五块 `paths` 当日整块退场，见 §2.3 收尾块）。文中点名的待删文件（`landing/sections.tsx`、`cta.tsx`、`faq.tsx`、`TickerTape.tsx`）已删除，因此路径检查对它们报「not found」属预期；2026-10-21 公开面切流时删掉的静态价表镜像同理（它在本记录里是那套「带 × 时长」的手抄价表，本记录描述的是当时的结构，不随切流改写）；当前结构与主张分配以 `docs/landing-copy.md` 为准
+status: point-in-time record — 2026-10-18 已施工完毕（九段 → 五块 → **四块 + 一块不编号的收尾**；第五块 `paths` 当日整块退场，见 §2.3 收尾块）。文中点名的待删文件（`landing/sections.tsx`、`cta.tsx`、`faq.tsx`、`TickerTape.tsx`）已删除，因此路径检查对它们报「not found」属预期 —— 这些路径由 `paths-retired:` 声明；2026-10-21 公开面切流时删掉的静态价表镜像同理（它在本记录里是那套「带 × 时长」的手抄价表，本记录描述的是当时的结构，不随切流改写）；当前结构与主张分配以 `docs/landing-copy.md` 为准
 paths-scope: frontend
-last-verified: 2026-10-23
-verified-against: 03a3efd3cd73fcadf22870dc98c51d090af92f5d
+paths-retired: sections.tsx, cta.tsx, faq.tsx, TickerTape.tsx, reservedPackages.ts, reservedPackages.test.ts, landing-serif-coverage.test.ts
+last-verified: 2026-10-25
+verified-against: d1ddd8568abf6034a857e958b22fc3c63806d060
 ---
 
 # 落地页重写 brief — 四块结构 / 三件套 / 证明位

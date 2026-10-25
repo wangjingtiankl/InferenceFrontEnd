@@ -1,9 +1,10 @@
 ---
 doc-type: decision-record
-status: landed — 读者声明负载、平台发布价格（2026-10-21 公开面切流后）；自建侧机器形态退役、只留读者自己填的月成本一个数（2026-10-24）；文中点名的已退役静态价表镜像路径检查报「not found」属预期（该镜像在本次切流中删除）
+status: landed — 读者声明负载、平台发布价格（2026-10-21 公开面切流后）；自建侧机器形态退役、只留读者自己填的月成本一个数（2026-10-24）；文中点名的已退役静态价表镜像由 `paths-retired:` 声明（路径检查对它报「not found」属预期，不再是待修的坏指针）
 paths-scope: frontend
-last-verified: 2026-10-24
-verified-against: 08775273d0b8326056dc17b4118e007f7a39654c
+paths-retired: reservedPackages.ts
+last-verified: 2026-10-25
+verified-against: d1ddd8568abf6034a857e958b22fc3c63806d060
 ---
 
 # 「算账」计算器 `/calculator`（GH #189）
