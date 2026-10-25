@@ -91,9 +91,13 @@ export type ReservedDeclaration = {
 export type ReservedRefusal = { code: 'no_measurement' | 'over_limit'; detail: string }
 
 /** A counterfactual the buyer can adopt as ONE CLICK. `params` is a complete
- *  re-sendable declaration; it carries no price. */
+ *  re-sendable declaration; it carries no price.
+ *
+ *  The direction comes from the axis that bound the arrangement — a
+ *  concurrency-bound declaration is answered with a lower concurrency rung
+ *  (ADR-0072), because the promise is per-stream AT the declared concurrency. */
 export type ReservedAlternative = {
-  kind: 'lower_speed' | 'lower_context' | 'other_version'
+  kind: 'lower_speed' | 'lower_context' | 'lower_concurrency' | 'other_version'
   params: ReservedDeclaration
 }
 
@@ -142,6 +146,14 @@ export function reservedAlternatives(
   }
   if (ladderRung(RESERVED_CONTEXT_LADDER, decl.contextLength) === null) {
     candidates.push({ kind: 'lower_context', params: { ...decl, contextLength: RESERVED_CONTEXT_LADDER.at(-1)! } })
+  }
+  if (ladderRung(RESERVED_CONCURRENCY_LADDER, decl.peakConcurrency) === null) {
+    // The promise is per-stream AT the declared concurrency, so a concurrency
+    // the platform never rung is answered with the rung it did measure.
+    candidates.push({
+      kind: 'lower_concurrency',
+      params: { ...decl, peakConcurrency: RESERVED_CONCURRENCY_LADDER.at(-1)! },
+    })
   }
   if (!version.detectionResult?.architecture) {
     // A sibling version of the SAME model that HAS been measured — the one

@@ -31,7 +31,8 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
     setDepFilter,
     first,
     lines,
-    walk,
+    nextCursor,
+    linesAvailableFrom,
     moreLoading,
     moreErr,
     loadMore,
@@ -171,7 +172,7 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
           </div>
         {partialWindow ? (
           <p className="border-b border-enterprise-border bg-enterprise-raised px-4 py-2 text-xs text-enterprise-muted">
-            {t('billing.lines.partialWindow', { from: formatDateLocale(walk.linesAvailableFrom ?? '', locale) })}
+            {t('billing.lines.partialWindow', { from: formatDateLocale(linesAvailableFrom ?? '', locale) })}
           </p>
         ) : null}
         {first.isLoading ? (
@@ -203,7 +204,7 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
                     {t('common.retry')}
                   </Button>
                 </span>
-              ) : walk.nextCursor ? (
+              ) : nextCursor ? (
                 <Button variant="outline" size="sm" loading={moreLoading} onClick={() => void loadMore()} className="text-xs">
                   {moreLoading ? t('billing.lines.loadingMore') : t('billing.lines.loadMore')}
                 </Button>

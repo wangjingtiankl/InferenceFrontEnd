@@ -2,8 +2,8 @@
 doc-type: reference-index
 status: living — mirrors the codebase; update when files are added/renamed
 paths-scope: frontend
-last-verified: 2026-10-24
-verified-against: cace308661715028e15fdc6176d86a6dbd428137
+last-verified: 2026-10-25
+verified-against: b12e2a63ce77938b9fe0e3b09878bdb7a0c5c35c
 ---
 
 # Key Files & Directories
@@ -25,6 +25,7 @@ Reference index for the frontend repo. Lifted out of `AGENTS.md` to keep the res
 | `src/lib/storageKeys.ts` | `SK` registry — every persisted browser key (fixed + param factories), tenant/prefs retention split, `v0→v1` `migrateLegacyStorage()` boot hook |
 | `src/lib/session.ts` | `teardownSession()` — wipes org store, active-org pointer, `sk-*` keys (`togence:api-key:*` in session/localStorage), `togence:mpu:*`, query cache; called on logout / definitive 401 / every session-establishing phone login+register |
 | `src/lib/states.ts` | Resource state machines — enums, pollable/terminal sets, flow order; single source for pages + mock |
+| `src/lib/keyset-walk.ts` | The keyset walk — `walkSig(...)` (a walk's identity: org + filter set, length-prefixed so a filter value cannot collide with a different split), `startWalk` / `isCurrentWalk` / `beginWalkLoad` / `appendWalkPage` / `failWalkLoad`. Pure leaf, no React: the walk's ONE rule is that a response may only touch the walk still on screen. The audit trail (`src/pages/Audit.tsx`), the notification inbox (`src/pages/Notifications.tsx`) and the billing inference lines (`src/pages/billing/useInferenceLines.ts`) all ask it — they used to carry three copies of the logic, one of them without the guard |
 | `src/lib/upload.ts` | Upload pipeline — `uploadBlob(file, orgId, {signal,onProgress})`: Worker sha256 (`hash.worker.ts`→`hash.ts` incremental 64 MiB slices) → single presigned PUT < `MULTIPART_THRESHOLD`, S3 multipart ≥ (batched sign-parts, 4-way part pool, localStorage resume `togence:mpu:{sha256}`); `UploadError` codes `FILE_TOO_LARGE`/`UPLOAD_FAILED` |
 | `src/lib/presign-download.ts` | Retrieval leg (gh #198) — `downloadPresignedBlob(url, filename, {signal,onBytes})`: cross-origin presigned GET with `credentials:'omit'` → chunks → same-origin Blob → `a[download]`, so `originalPath` survives as the real filename (SaasKit cannot sign `response-content-disposition`); bare `fetch` is registered in `.oxlintrc.json`'s override list, `PresignDownloadError` codes `PRESIGN_NETWORK`/`PRESIGN_STATUS` |
 | `src/lib/constants.ts` | `ACTIVE_ORG_KEY`, polling intervals `DEPLOYMENT_POLL_MS`/`TRAINING_POLL_MS`/`EVAL_POLL_MS` (values live here — single source; consumed via `useOrgQuery` `pollWhile`) |

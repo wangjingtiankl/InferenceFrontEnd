@@ -645,6 +645,7 @@
       "alternative": {
         "lower_speed": "降低速度",
         "lower_context": "缩短上下文",
+        "lower_concurrency": "降低并发",
         "other_version": "换用其他版本"
       },
       "menuLoading": "正在读取平台可售规格…",

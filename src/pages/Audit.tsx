@@ -13,6 +13,15 @@ import { ListEmpty, ListError, ListSkeleton } from '@/components/ui/list-row'
 import { Table, type Column } from '@/components/ui/table'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { formatApiError } from '@/lib/api'
+import {
+  appendWalkPage,
+  beginWalkLoad,
+  failWalkLoad,
+  isCurrentWalk,
+  startWalk,
+  walkSig,
+  type WalkState,
+} from '@/lib/keyset-walk'
 import { useOrgQuery } from '@/lib/queries'
 import {
   auditKeys,
@@ -28,19 +37,10 @@ import { useOrg } from '@/stores/org'
  *  readable and the keyset walk honest. */
 const PAGE_SIZE = 50
 
-/** The walk's own state — the pages it appended, the cursor it will ask with
- *  next, and its error. `sig` names the trail it belongs to (the org + the
- *  filter set), so a page from a walk that is no longer on screen can never
- *  be mixed into the current one. */
-type WalkState = {
-  sig: string
-  extra: AuditEntry[]
-  cursor: string | null
-  err: string | null
-  loading: boolean
-}
-
-const EMPTY_WALK: Omit<WalkState, 'sig'> = { extra: [], cursor: null, err: null, loading: false }
+/** The empty appended-pages list — a module-level constant so the memo over
+ *  the rows below actually holds (an inline `[]` is a new identity every
+ *  render). */
+const NO_EXTRA: AuditEntry[] = []
 
 /** The filter set the URL carries — `from`/`to` are calendar days, the wire
  *  wants instants, so the page converts at the edge. */
@@ -116,19 +116,20 @@ export function Audit() {
   // org switch, a filter change) therefore belongs to a trail that is no longer
   // on screen: it is never rendered, never appended to the current walk, and
   // never advances the current cursor. No ref, no reset race — the identity
-  // decides what is visible.
-  const walkSig = `${activeOrgId ?? ''}|${action}|${resourceType}|${actorId}|${from}|${to}`
-  const [walk, setWalk] = useState<WalkState>({ ...EMPTY_WALK, sig: walkSig })
+  // decides what is visible. The identity and the guarded transitions live in
+  // @/lib/keyset-walk (one owner; the inbox and the billing lines share it).
+  const sig = walkSig(activeOrgId, action, resourceType, actorId, from, to)
+  const [walk, setWalk] = useState<WalkState<AuditEntry>>(startWalk<AuditEntry>(sig))
 
   const firstData = entries.data
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- a refetched page 1 starts a new walk; the reset belongs to the data, not to a render
-    setWalk({ ...EMPTY_WALK, sig: walkSig, cursor: firstData?.nextCursor ?? null })
-  }, [firstData, walkSig])
+    setWalk(startWalk<AuditEntry>(sig, firstData?.nextCursor ?? null))
+  }, [firstData, sig])
 
   // Only the CURRENT walk's state reaches the screen.
-  const isCurrent = walk.sig === walkSig
-  const extra = isCurrent ? walk.extra : EMPTY_WALK.extra
+  const isCurrent = isCurrentWalk(walk, sig)
+  const extra = isCurrent ? walk.extra : NO_EXTRA
   const walkCursor = isCurrent ? walk.cursor : (firstData?.nextCursor ?? null)
   const moreErr = isCurrent ? walk.err : null
   const moreLoading = isCurrent && walk.loading
@@ -164,28 +165,21 @@ export function Audit() {
     if (!activeOrgId || !walkCursor) return
     // The walk this page belongs to — captured at the click, so a response
     // that arrives after the walk moved on knows which trail it serves.
-    const sig = walkSig
+    const responseSig = sig
     const cursor = walkCursor
-    setWalk((prev) => (prev.sig === sig ? { ...prev, loading: true, err: null } : prev))
+    setWalk((prev) => beginWalkLoad(prev, responseSig))
     try {
       const next = await fetchAuditEntries(activeOrgId, filters, {
         limit: PAGE_SIZE,
         cursor,
       })
-      setWalk((prev) => {
-        // The walk moved on under us (an org switch or a filter change): this
-        // page belongs to a trail that is no longer on screen. Dropping it keeps
-        // ONE org's ledger under ONE header and keeps the cursor from advancing
-        // a walk that no longer exists.
-        if (prev.sig !== sig) return prev
-        return { ...prev, extra: [...prev.extra, ...next.entries], cursor: next.nextCursor, loading: false }
-      })
+      // The walk moved on under us (an org switch or a filter change): this
+      // page belongs to a trail that is no longer on screen. Dropping it keeps
+      // ONE org's ledger under ONE header and keeps the cursor from advancing
+      // a walk that no longer exists.
+      setWalk((prev) => appendWalkPage(prev, responseSig, next.entries, next.nextCursor))
     } catch (e) {
-      setWalk((prev) =>
-        prev.sig === sig
-          ? { ...prev, err: formatApiError(e, t('audit.loadMoreFailed')), loading: false }
-          : prev,
-      )
+      setWalk((prev) => failWalkLoad(prev, responseSig, formatApiError(e, t('audit.loadMoreFailed'))))
     }
   }
 

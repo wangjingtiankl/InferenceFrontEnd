@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-10-25
-verified-against: 08775273d0b8326056dc17b4118e007f7a39654c
+verified-against: ceadf34b135c65cb772fc21818b40bd96e501e04
 agent-audience: constraint
 ---
 

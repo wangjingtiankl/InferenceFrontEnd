@@ -10,6 +10,15 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { ListEmpty, ListError, ListSkeleton } from '@/components/ui/list-row'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { formatApiError } from '@/lib/api'
+import {
+  appendWalkPage,
+  beginWalkLoad,
+  failWalkLoad,
+  isCurrentWalk,
+  startWalk,
+  walkSig,
+  type WalkState,
+} from '@/lib/keyset-walk'
 import { useOrgMutation, useOrgQuery } from '@/lib/queries'
 import {
   archiveNotification,
@@ -32,19 +41,10 @@ import { useOrg } from '@/stores/org'
  *  stable across pages) — same pattern as billing's inference lines. */
 const INBOX_PAGE_SIZE = 50
 
-/** The walk's own state — the pages it appended, the cursor it will ask with
- *  next, and its error. `sig` names the inbox it belongs to (the org + the
- *  status filter), so a page from a walk that is no longer on screen can never
- *  be mixed into the current one. */
-type WalkState = {
-  sig: string
-  extra: Notification[]
-  cursor: string | null
-  err: string | null
-  loading: boolean
-}
-
-const EMPTY_WALK: Omit<WalkState, 'sig'> = { extra: [], cursor: null, err: null, loading: false }
+/** The empty appended-pages list — a module-level constant so the memo over
+ *  the items below actually holds (an inline `[]` is a new identity every
+ *  render). */
+const NO_EXTRA: Notification[] = []
 
 /**
  * In-app notifications inbox — the console's read surface for the notifications
@@ -82,19 +82,21 @@ export function Notifications() {
   // org switch, a status change) therefore belongs to an inbox that is no
   // longer on screen: it is never rendered, never appended to the current
   // walk, and never advances the current cursor. No ref, no reset race — the
-  // identity decides what is visible.
-  const walkSig = `${activeOrgId ?? ''}|${status}`
-  const [walk, setWalk] = useState<WalkState>({ ...EMPTY_WALK, sig: walkSig })
+  // identity decides what is visible. The identity and the guarded transitions
+  // live in @/lib/keyset-walk (one owner; the audit trail and the billing
+  // lines share it).
+  const sig = walkSig(activeOrgId, status)
+  const [walk, setWalk] = useState<WalkState<Notification>>(startWalk<Notification>(sig))
 
   const firstData = inbox.data
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- a refetched page 1 starts a new walk; the reset belongs to the data, not to a render
-    setWalk({ ...EMPTY_WALK, sig: walkSig, cursor: firstData?.nextCursor ?? null })
-  }, [firstData, walkSig])
+    setWalk(startWalk<Notification>(sig, firstData?.nextCursor ?? null))
+  }, [firstData, sig])
 
   // Only the CURRENT walk's state reaches the screen.
-  const isCurrent = walk.sig === walkSig
-  const extraItems = isCurrent ? walk.extra : EMPTY_WALK.extra
+  const isCurrent = isCurrentWalk(walk, sig)
+  const extraItems = isCurrent ? walk.extra : NO_EXTRA
   const walkCursor = isCurrent ? walk.cursor : (firstData?.nextCursor ?? null)
   const moreErr = isCurrent ? walk.err : null
   const moreLoading = isCurrent && walk.loading
@@ -109,9 +111,9 @@ export function Notifications() {
     if (!activeOrgId || !walkCursor) return
     // The walk this page belongs to — captured at the click, so a response
     // that arrives after the walk moved on knows which inbox it serves.
-    const sig = walkSig
+    const responseSig = sig
     const cursor = walkCursor
-    setWalk((prev) => (prev.sig === sig ? { ...prev, loading: true, err: null } : prev))
+    setWalk((prev) => beginWalkLoad(prev, responseSig))
     try {
       const next = await fetchInbox(activeOrgId, {
         status,
@@ -123,14 +125,11 @@ export function Notifications() {
         // page belongs to an inbox that is no longer on screen. Dropping it
         // keeps ONE org's notices under ONE header and keeps the cursor from
         // advancing a walk that no longer exists.
-        if (prev.sig !== sig) return prev
-        return { ...prev, extra: [...prev.extra, ...next.inbox], cursor: next.nextCursor, loading: false }
+        return appendWalkPage(prev, responseSig, next.inbox, next.nextCursor)
       })
     } catch (e) {
       setWalk((prev) =>
-        prev.sig === sig
-          ? { ...prev, err: formatApiError(e, t('notifications.loadMoreFailed')), loading: false }
-          : prev,
+        failWalkLoad(prev, responseSig, formatApiError(e, t('notifications.loadMoreFailed'))),
       )
     }
   }

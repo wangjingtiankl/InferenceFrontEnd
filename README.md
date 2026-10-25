@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-10-25
-verified-against: 08775273d0b8326056dc17b4118e007f7a39654c
+verified-against: ceadf34b135c65cb772fc21818b40bd96e501e04
 ---
 
 # Togence Console
@@ -13,8 +13,8 @@ Vite 6 + React 19 SPA console for the Togence LLM lifecycle — model hub-import
 corepack enable && pnpm install --frozen-lockfile   # install — also enables the .githooks pre-push gate
 pnpm dev                                            # Vite dev server :5173, /api + /health /ready proxied to :3000
 pnpm typecheck && npx vitest run                    # type check + tests (no "test" script — run vitest via npx)
-pnpm verify                                         # full pre-push gate: check:tokens + check:design-tokens + typecheck + lint + vitest + sync:openapi:check + check:public-rate-card + check:gpu-bands (needs ../InferenceAndTrain)
-pnpm check:docs                                     # doc stamps + links + strike-text ban — deliberately OUTSIDE verify; run it after editing any .md
+pnpm verify                                         # full pre-push gate: check:tokens + check:design-tokens + typecheck + lint + vitest + sync:openapi:check + check:public-rate-card + check:gpu-bands + check:docs (needs ../InferenceAndTrain)
+pnpm check:docs                                     # doc stamps + links + strike-text ban + "a body edited without re-verifying it" — part of verify; run it on its own while editing docs
 ```
 
 Backend-less mode: set `VITE_MOCK=true` in `.env` → the in-process `mock/` serves `/api`; the console signs in with phone `13900139000` and the mock's `devCode` hint. See `.env.example` for all env vars.

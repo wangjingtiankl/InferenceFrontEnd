@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Doc guard — freshness of `verified-against` stamps + relative-link integrity + doc-truth.
-// Errors (exit 1): verified-against not 40-hex / not a HEAD ancestor; markdown-link target missing;
+// Errors (exit 1): verified-against not 40-hex / not a HEAD ancestor; a doc's BODY changed
+//   after its stamp (the stamp is a lie — re-verify and bump it); markdown-link target missing;
 //   legacy strike markup (~~) in a truth surface — rewrite to current truth, keep history in git/ADRs.
 // Warnings (exit 0 unless DOC_STRICT=1): stamp > DOC_STALE_COMMITS behind HEAD (point-in-time records exempt); repo path not found.
-// Info (never fails): `docs/…` paths (convention: backend repo) or files declaring `paths-scope: backend`.
+// Info (never fails): `docs/…` paths (convention: backend repo) or files declaring `paths-scope: backend`;
+//   a path the doc declares retired (`paths-retired:`).
 // Exempt from the ~~ ban: `status:`-frontmatter point-in-time records (docs/archive/ is never scanned).
 // Bare filenames and suffix paths resolve via a unique-match index over the repo (badge.tsx → src/components/ui/badge.tsx).
 import { execFileSync } from 'node:child_process';
@@ -14,7 +16,7 @@ import { parse as parseYaml } from 'yaml';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const STALE_COMMITS = Number(process.env.DOC_STALE_COMMITS || 20);
+const STALE_COMMITS = Number(process.env.DOC_STALE_COMMITS || 5);
 const STRICT = process.env.DOC_STRICT === '1';
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '.tmp', 'coverage']);
 
@@ -94,6 +96,16 @@ function resolveToken(token, file) {
 
 function checkPaths(file, text, fm) {
   const backendScoped = fm['paths-scope'] === 'backend';
+  // A doc may NAME a path that no longer exists — a retired module, a file a
+  // rewrite deleted. It declares them here, so "not found" is a fact the doc
+  // already states rather than a pointer that rots. Matched by basename, so
+  // `src/lib/reservedPackages.ts` and `reservedPackages.ts` both land.
+  const retired = new Set(
+    String(fm['paths-retired'] ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
   for (const m of text.matchAll(MD_LINK)) {
     const target = m[1];
     if (/^(https?:|mailto:|#)/.test(target) || /^[A-Za-z]:/.test(target)) continue;
@@ -107,6 +119,8 @@ function checkPaths(file, text, fm) {
     if (res.ok) continue;
     if (backendScoped) report('info', file, `backend-repo path (paths-scope: backend): ${token}`);
     else if (token.startsWith('docs/')) report('info', file, `backend-repo path (not expected locally): ${token}`);
+    else if (retired.has(path.basename(token)))
+      report('info', file, `declared retired path (paths-retired): ${token}`);
     else report('warn', file, `repo path ${res.reason}: ${token}`);
   }
 }
@@ -115,6 +129,28 @@ function checkTruth(file, text, fm) {
   if (fm['status']) return; // status:* files are point-in-time records — exempt from the rewrite rule
   const hits = (text.match(STRIKE) || []).length;
   if (hits) report('err', file, `${hits} strike-markup delimiter(s) (~~) — truth surfaces state only what is true today; rewrite, keep history in git/ADRs`);
+}
+
+/** A doc's body — frontmatter stripped, line endings normalized. The stamp
+ *  lives in the frontmatter, so comparing BODIES is what separates "the doc was
+ *  edited" from "the stamp was bumped". The normalization matters: git stores
+ *  LF while a working tree can hold CRLF (core.autocrlf), and git calls those
+ *  the same file — so a raw comparison would read every doc as edited. */
+function body(text) {
+  const m = /^---\r?\n[\s\S]*?\r?\n---\r?\n?/.exec(text);
+  return (m ? text.slice(m[0].length) : text).replace(/\r\n/g, '\n').trim();
+}
+
+/** A doc's `verified-against` value. */
+function stampOf(text) {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+  if (!m) return null;
+  try {
+    const fm = parseYaml(m[1]);
+    return fm && typeof fm === 'object' ? (fm['verified-against'] ?? null) : null;
+  } catch {
+    return null;
+  }
 }
 
 function checkFreshness(file, fm) {
@@ -134,6 +170,69 @@ function checkFreshness(file, fm) {
   } catch {
     report('err', file, `verified-against ${sha.slice(0, 8)} is not an ancestor of HEAD`);
     return;
+  }
+  // A doc's body may only change in a commit that RE-VERIFIED it: the stamp in
+  // that commit must name the tree the edit was made against (its parent).
+  // This is the mechanical form of the repo's own rule ("bump both on
+  // substantive edits") — without it a doc can be rewritten and its stamp keeps
+  // pointing at a tree it no longer describes.
+  //
+  // The stamp can never be the commit that contains the body it verifies (the
+  // sha changes when you amend), so the comparison is against the PARENT —
+  // which is exactly "HEAD at edit time".
+  const rel = path.relative(ROOT, file).replaceAll('\\', '/');
+  const history = git(['log', '--format=%H', '--', rel]).split('\n').filter(Boolean);
+  for (const c of history) {
+    let atC;
+    let atParent;
+    let parentSha;
+    try {
+      atC = git(['show', `${c}:${rel}`]);
+      atParent = git(['show', `${c}^:${rel}`]);
+      parentSha = git(['rev-parse', `${c}^`]);
+    } catch {
+      continue; // the doc was added here — there is no earlier body to compare
+    }
+    if (body(atC) === body(atParent)) continue; // this commit did not touch the body
+    // The doc is honest if EITHER:
+    //   (a) the stamp names the tree the edit was made against (C's parent) —
+    //       the convention, "verified-against = HEAD at edit time"; or
+    //   (b) the stamp names a tree that INCLUDES the edit — the doc was
+    //       re-verified afterwards (a stamp-only commit).
+    // What it must NOT be: a tree older than the edit, with nobody looking
+    // at the doc since — that is the stamp lying.
+    const stampIsNewer = (() => {
+      try {
+        git(['merge-base', '--is-ancestor', c, sha]); // C is an ancestor of the stamp
+        return true;
+      } catch {
+        return false;
+      }
+    })();
+    if (stampOf(atC) !== parentSha && !stampIsNewer) {
+      report(
+        'err',
+        file,
+        `the body changed in ${c.slice(0, 8)} and the stamp (${sha.slice(0, 8)}) is older than that edit — re-verify the doc and bump the stamp to the tree it was written against (${parentSha.slice(0, 8)})`,
+      );
+    }
+    break; // only the newest body change matters
+  }
+  // The same rule for an edit still in the working tree: its stamp must name
+  // HEAD, the tree it was written against.
+  const headSha = git(['rev-parse', 'HEAD']);
+  try {
+    const atHead = git(['show', `HEAD:${rel}`]);
+    const current = fs.readFileSync(file, 'utf8');
+    if (body(atHead) !== body(current) && stampOf(current) !== headSha) {
+      report(
+        'err',
+        file,
+        `the body has an uncommitted change without re-verifying it — the stamp must name the tree it was written against (${headSha.slice(0, 8)})`,
+      );
+    }
+  } catch {
+    // the doc is not in HEAD yet — nothing to compare
   }
   if (behind > STALE_COMMITS) {
     // A point-in-time record describes the tree it was written against, not HEAD:
