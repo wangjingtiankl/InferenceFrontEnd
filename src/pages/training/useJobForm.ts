@@ -56,7 +56,8 @@ export function useJobForm() {
   const availableVersions = ((versionsQ.data as unknown as ModelVersion[] | undefined) ?? []).filter(
     (v) => (v as unknown as Record<string, unknown>).lifecycleState === 'available',
   )
-  // ADR-0045 base admission: available AND detected ≤14B — missing detection
+  // ADR-0045 base admission, bound ADR-0071: available AND detected ≤16B —
+  // missing detection
   // hides the version (never guess). availableVersionCount keeps the raw
   // available count so the form can distinguish "no versions at all" from
   // "versions exist but none in training scope".

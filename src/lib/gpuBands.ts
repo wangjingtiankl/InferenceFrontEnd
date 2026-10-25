@@ -1,12 +1,14 @@
 // GPU capability bands — the ADR-0036 rate card, demoted by ADR-0041 to the
-// **internal cost ledger** + Track B price basis (NOT a customer-facing unit;
-// every tenant-facing display here is gated on `metered-eligibility`). The
-// customer-facing unit is the reserved endpoint package (band × duration).
-// React-free leaf (same contract as @/lib/states): pages, the deploy picker and
-// the operator pricing surfaces read every band figure from here.
-//
-// The tenant catalog wire carries {id,name,vramGb} only (issue 11 — no provider
-// identity, no source cost, and the published rate is per band, never per card).
+// **internal cost ledger**. NOT a customer-facing unit: a tenant's price is the
+// quote for their own declaration (ADR-0052 — `POST /deployments/reserved/quote`),
+// and the published band × duration table is retired, so no customer-facing
+// surface reads a band figure. The one display is the operator card-hour ledger
+// on the Billing page, gated on the operator roster read
+// (`GET /deployments/metered-eligibility`).
+// React-free leaf (same contract as @/lib/states): the operator pricing surface
+// reads every band figure from here. There is no deploy picker left — the wizard
+// is reserved-only since 2026-10-20 — and the console has no GPU catalog client
+// (`GET /gpu/catalog` has no console consumer).
 //
 // The rates and the order are NOT hand-kept here: the platform owns them
 // (`DEFAULT_PRICING_TABLE`), the backend's `scripts/gpu-band-rates.ts` renders

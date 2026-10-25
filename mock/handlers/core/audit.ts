@@ -12,9 +12,13 @@
 // The ledger is READ-ONLY here: the real backend writes a row per mutating
 // request through its mutation-audit middleware; the mock's rows are seeded.
 //
-// The route is MEMBER-VISIBLE (the backend mounts it behind the org-guard
-// membership gate): a session in an org the caller does not belong to is a
-// 404, never a 403 and never an empty ledger.
+// The route is MEMBER-VISIBLE: the backend mounts it behind the org-guard
+// membership gate — its own spec says so ("Member-visible (the org-guard
+// membership gate)"). A session claiming an org it does not belong to — or an
+// unknown orgId — is `403 org.NOT_A_MEMBER` (the shared resolveOrg answers it,
+// fail-closed like the backend's guard). Inside an org you DO belong to, the
+// ledger is that org's own rows: never another org's, never empty for a
+// visible org.
 import { fail, ok, type Route } from '../../router'
 import type { AuditEntryRow } from '../../rows'
 import { resolveOrg } from '../util'
@@ -27,15 +31,6 @@ export const coreAuditRoutes: Route[] = [
       const org = resolveOrg(ctx)
       if (!org.ok) return
       if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Not authenticated')
-      // Org isolation: the org must exist AND the caller must be one of its
-      // members — the same 404 the backend's org guard answers for a
-      // cross-org read (never a 403).
-      const member = ctx.db.memberships.some(
-        (m) => m.orgId === org.orgId && m.userId === ctx.user!.id,
-      )
-      if (!member) {
-        return void fail(ctx, 404, 'org.ORG_NOT_FOUND', `Org ${org.orgId} not found`, null)
-      }
 
       const action = ctx.query.get('action') ?? undefined
       const actorId = ctx.query.get('actorId') ?? undefined

@@ -1,7 +1,7 @@
 /**
  * /calculator — 公开「算账」页（GH #189，原落地页 06 节）：读者声明一个负载（模型规模 ·
- * 上下文 · 并发）与时长档，并可改自建月租 → 该负载的四档发布价 + 自建月成本（六项明细）
- * + 迁移工作量。
+ * 上下文 · 并发）与时长档，并可填自己那套的每月成本 → 该负载的四档发布价 + 自建月成本
+ * （六项明细）+ 迁移工作量。
  * **算式纯前端、不取业务数据** —— 控制面的价格端点（`POST /deployments/reserved/quote`）
  * 挂 `requireUser`，未登录的获客面调不到，
  * 发布价因此由后端生成成静态产物（`@/lib/publicRateCard.generated`，真源见
@@ -14,7 +14,10 @@
  * · 成本论证只作佐证，不作主张 —— 结论句落在「省心 / 全流程」，不落在「最便宜」；
  * · **倍数句是有条件的**（`MonthlyComparison.ratio` 为 null 就不出现）：自建现金合计低于
  *   同一负载包月发布价的格子上没有这句，也不代之以任何反向陈述；六项明细永远显示，它是这条
- *   条件唯一可核的凭据。判定绑读者当前填的月租，作用域行随之换写法；
+ *   条件唯一可核的凭据。判定绑读者当前填的月成本，作用域行随之换写法；
+ * · **自建侧不带机器形态**（2026-10-24 裁定）：读者只填**他自己那套每月要花多少钱**一个数
+ *   （默认留空 = 自建侧还没有合计，也没有倍数），没有卡型、没有卡数、没有每卡月租 ——
+ *   公开面因此不出现任何机器词汇（显存 / 卡型 / 卡数 / 卡时 / GPU）；
  * · **本页不做容量判定**（参数量 / 并发 / 常驻小时三条推导已退役）：「装得下吗」是控制台
  *   预留向导的活（声明需求 → 平台报价），匿名页给不出可核的证；
  * · 价格只走 @/lib/publicRateCard（发布价），内部卡时费率绝不出现；公开面也不出现我们的
@@ -51,14 +54,8 @@ import {
   CALC_ASSUMPTIONS,
   estimateMigration,
   monthlyComparison,
-  RENT_BASIS,
-  RENT_POINT_VALUE_PROVENANCE,
-  SELF_HOST_CARD_CLASSES,
-  SELF_HOST_CARD_COUNTS,
   STACK_OPTIONS,
   type CalculatorInput,
-  type SelfHostCardClass,
-  type SelfHostCards,
   type StackOption,
 } from '@/lib/tcoCalculator'
 import { SectionHeader } from './landing/chrome'
@@ -84,34 +81,28 @@ export function Calculator() {
     document.title = `${String(t('calculator.title'))} · Togence`
   }, [t])
 
-  const [stack, setStack] = useState<StackOption>('cloud-gpu')
+  const [stack, setStack] = useState<StackOption>('cloud-self')
   // 读者声明的负载 —— 三条阶梯就是发布价的量化档（向上取整，公开价不会比实际要的小）。
   const [modelSizeB, setModelSizeB] = useState<number>(7)
   const [contextTokens, setContextTokens] = useState<number>(32768)
   const [peakConcurrency, setPeakConcurrency] = useState<number>(8)
   const [tier, setTier] = useState<PublicTier>('month')
-  // 自建侧是**读者自己的机器**：他的卡型、卡数与月租。
-  const [cardClass, setCardClass] = useState<SelfHostCardClass>('48GB')
-  const [cards, setCards] = useState<SelfHostCards>(1)
-  // 月租是唯一可改的数：默认是那一档的公开挂牌点值（来源行常驻在它下面）。换档时重置回新档的
-  // 点值 —— 保留上一档改过的数会让「来源行」与输入框说两件事。
-  const [rentRaw, setRentRaw] = useState(String(CALC_ASSUMPTIONS.rentCnyPerCardMonth['48GB']))
+  // 自建侧只有**一个数**：读者自己那套每月要花多少钱。公开面不带机器形态 ——
+  // 没有卡型、没有卡数、没有每卡月租（那四个显存桶恰好就是平台自己的档位阶梯，
+  // 印在公开页上等于把我们的能力表发了出去）。默认留空：读者填了自己的数，
+  // 自建侧才有合计、才有倍数。
+  const [machineCostRaw, setMachineCostRaw] = useState('')
 
   const input: CalculatorInput = {
     stack,
     workload: { modelSizeB, contextTokens, peakConcurrency },
-    selfHost: { cardClass, cards },
+    selfHost: { machineMonthlyCny: machineCostRaw.trim() === '' ? null : Number(machineCostRaw) },
     tier,
-    // 空输入框 = 还没填，按点值算（不留一屏 ¥0 的自建现金）
-    rentCnyPerCardMonth: rentRaw.trim() === '' ? undefined : Number(rentRaw),
   }
 
   // 纯算术、无副作用 —— 每次渲染直接算（比 useMemo 更简单，也没有依赖数组可漂移）。
-  const { selfHost, packageCents: monthlyCents, tierCents, tierPrices, ratio, rentCnyPerCardMonth } = monthlyComparison(input)
+  const { selfHost, packageCents: monthlyCents, tierCents, tierPrices, ratio } = monthlyComparison(input)
   const migration = estimateMigration(stack)
-
-  const pointValue = CALC_ASSUMPTIONS.rentCnyPerCardMonth[cardClass]
-  const rentIsCustom = rentCnyPerCardMonth !== pointValue
 
   // 归因：渠道仍是 `landing`（ACQUISITION_CHANNELS 是后端枚举，见 ADR-0042 —— 前端不能
   // 自己加一个 'calculator'），用 source slug 把入口面区分出来。
@@ -128,24 +119,28 @@ export function Calculator() {
   const a = CALC_ASSUMPTIONS
   const num = (n: number) => formatCount(n, locale)
   const shDetail: Record<string, string> = {
-    rent: t('calculator.shDetail.rent', { cards, rent: num(rentCnyPerCardMonth) }),
+    machine: t('calculator.shDetail.machine'),
     labor: t('calculator.shDetail.labor', { fte: a.opsFte, salary: num(a.loadedEngineerMonthlyCny) }),
-    idle: t('calculator.shDetail.idle', { pct: Math.round(a.idleShareOfRent * 100) }),
+    idle: t('calculator.shDetail.idle', { pct: Math.round(a.idleShareOfMachineCost * 100) }),
     driver: t('calculator.shDetail.driver', { days: a.driverMaintenanceManDays, rate: num(a.manDayCny) }),
     incident: t('calculator.shDetail.incident', { days: a.incidentManDays, rate: num(a.manDayCny) }),
     coldStart: t('calculator.shDetail.coldStart', { starts: a.coldStartsPerDay, minutes: a.coldStartMinutes }),
   }
 
-  // 屏上自洽：闲置行是 GPU 月租的拆解（derived），不参与合计；合计 = 各分项取整后之和，
+  // 屏上自洽：闲置行是设备月成本的拆解（derived），不参与合计；合计 = 各分项取整后之和，
   // 差额 = 显示合计 − 显示包价 —— 两个数都由这里产出，读者按屏幕数字即可复算。
-  const selfHostDisplayTotal = selfHost.lines.reduce((sum, line) => (line.derived ? sum : sum + Math.round(line.cny)), 0)
+  // 读者还没填设备月成本 ⇒ 自建侧没有合计（屏上是「—」，不是 ¥0）。
+  const selfHostDisplayTotal =
+    selfHost.cashTotalCny === null
+      ? null
+      : selfHost.lines.reduce((sum, line) => (line.derived || line.cny === null ? sum : sum + Math.round(line.cny)), 0)
   const ourDisplayPrice = monthlyCents != null ? Math.round(monthlyCents / 100) : 0
-  const differenceCny = selfHostDisplayTotal - ourDisplayPrice
-  // 明细顺序：GPU 月租 → 其拆解（闲置，缩进子行，不参与合计）→ 其余四项。
+  const differenceCny = selfHostDisplayTotal === null ? null : selfHostDisplayTotal - ourDisplayPrice
+  // 明细顺序：设备月成本 → 其拆解（闲置，缩进子行，不参与合计）→ 其余四项。
   const breakdownLines = [
-    ...selfHost.lines.filter((l) => l.key === 'rent'),
+    ...selfHost.lines.filter((l) => l.key === 'machine'),
     ...selfHost.lines.filter((l) => l.key === 'idle'),
-    ...selfHost.lines.filter((l) => l.key !== 'rent' && l.key !== 'idle'),
+    ...selfHost.lines.filter((l) => l.key !== 'machine' && l.key !== 'idle'),
   ]
 
   // 返回位：从落地页入口进来 → 真回退。历史 traversal 自带浏览器滚动复原，落回离开时的
@@ -284,60 +279,18 @@ export function Calculator() {
                   </Select>
                 </div>
                 <div>
-                  <Label htmlFor="calc-card-class">{t('calculator.selfHostCardLabel')}</Label>
-                  <Select
-                    id="calc-card-class"
-                    className="mt-2 rounded-none"
-                    value={cardClass}
-                    onChange={(e) => {
-                      const next = e.target.value as SelfHostCardClass
-                      setCardClass(next)
-                      setRentRaw(String(CALC_ASSUMPTIONS.rentCnyPerCardMonth[next]))
-                    }}
-                  >
-                    {SELF_HOST_CARD_CLASSES.map((b) => (
-                      <option key={b} value={b}>
-                        {b}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-                <div>
-                  <Label htmlFor="calc-cards">{t('calculator.selfHostCardsLabel')}</Label>
-                  <Select
-                    id="calc-cards"
-                    className="mt-2 rounded-none"
-                    value={cards}
-                    onChange={(e) => setCards(Number(e.target.value) as SelfHostCards)}
-                  >
-                    {SELF_HOST_CARD_COUNTS.map((c) => (
-                      <option key={c} value={c}>
-                        {t('calculator.cardsUnit', { count: c })}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-                {/* 自建月租 — 页面上唯一可改的数。破线判定与六项明细都绑这个值，
-                    所以它旁边必须站着「这个数从哪来、你可以换成自己的」。 */}
-                <div>
-                  <Label htmlFor="calc-rent">{t('calculator.rentLabel')}</Label>
+                  <Label htmlFor="calc-machine-cost">{t('calculator.machineCostLabel')}</Label>
                   <Input
-                    id="calc-rent"
+                    id="calc-machine-cost"
                     type="number"
                     min={0}
                     step={100}
                     inputMode="numeric"
                     className="mt-2 rounded-none tabular-nums"
-                    value={rentRaw}
-                    onChange={(e) => setRentRaw(e.target.value)}
+                    value={machineCostRaw}
+                    onChange={(e) => setMachineCostRaw(e.target.value)}
                   />
-                  <p className="mt-1.5 font-mono text-xs leading-5 text-enterprise-subtle">{t('calculator.rentHint')}</p>
-                  <p className="mt-1.5 font-mono text-xs leading-5 text-enterprise-subtle">
-                    {t(`calculator.rentSource.${RENT_BASIS[cardClass]}`, {
-                      month: RENT_POINT_VALUE_PROVENANCE.baseMonth,
-                      fx: RENT_POINT_VALUE_PROVENANCE.fxCnyPerUsd,
-                    })}
-                  </p>
+                  <p className="mt-1.5 font-mono text-xs leading-5 text-enterprise-subtle">{t('calculator.machineCostHint')}</p>
                 </div>
               </div>
               <p className="mt-6 border-t border-enterprise-border pt-4 font-mono text-xs leading-5 text-enterprise-subtle">
@@ -419,7 +372,7 @@ export function Calculator() {
                   <div>
                     <p className="font-mono text-xs text-enterprise-subtle">{t('calculator.shTotalLabel')}</p>
                     <p className="mt-1 text-xl font-semibold tabular-nums text-enterprise-text">
-                      {yuan(selfHostDisplayTotal)}
+                      {selfHostDisplayTotal === null ? '—' : yuan(selfHostDisplayTotal)}
                     </p>
                   </div>
                   <div>
@@ -439,16 +392,19 @@ export function Calculator() {
                   </p>
                 ) : null}
                 {/* 没有发布价就没有「这个负载的包月发布价」可谈，作用域行（它谈的是那句话
-                    为什么会撤下）也就无处可指 —— 那一栏写「按需报价」，理由在上面的发布价卡。 */}
+                    为什么会撤下）也就无处可指 —— 那一栏写「按需报价」，理由在上面的发布价卡。
+                    读者还没填设备月成本时，这句话还没到能发的时候：作用域行改成告诉他填什么。 */}
                 {monthlyCents != null ? (
                   <p className="mt-3 font-mono text-xs leading-5 text-enterprise-subtle">
-                    {t(rentIsCustom ? 'calculator.conclusionScopeCustom' : 'calculator.conclusionScopeDefault')}
+                    {selfHostDisplayTotal === null
+                      ? t('calculator.conclusionScopePending')
+                      : t('calculator.conclusionScope')}
                   </p>
                 ) : null}
 
                 {/* 差额随倍数句一起出现：它与倍数是同一条声称的两个形式，
                     破线时印出来就成了「自建更便宜」的反向陈述。 */}
-                {ratio != null ? (
+                {ratio != null && differenceCny !== null ? (
                   <p className="mt-3 flex items-baseline justify-between gap-4 border-t border-enterprise-border pt-3 text-sm">
                     <span className="text-enterprise-muted">{t('calculator.differenceLabel')}</span>
                     <span className="shrink-0 font-medium tabular-nums text-enterprise-text">{yuan(differenceCny)}</span>
@@ -482,7 +438,9 @@ export function Calculator() {
                           ) : null}
                           <span className="mt-0.5 block font-mono text-xs text-enterprise-subtle">{shDetail[line.key]}</span>
                         </dt>
-                        <dd className="shrink-0 tabular-nums text-sm text-enterprise-text">{yuan(line.cny)}</dd>
+                        <dd className="shrink-0 tabular-nums text-sm text-enterprise-text">
+                          {line.cny === null ? '—' : yuan(line.cny)}
+                        </dd>
                       </div>
                     ))}
                   </dl>

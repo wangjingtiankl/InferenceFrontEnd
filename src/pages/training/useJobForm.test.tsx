@@ -1,7 +1,7 @@
 // useJobForm — ADR-0045 training-scope narrowing: the method picker offers
 // LoRA/QLoRA only (lora default), and base-version options admit only
-// `available` versions whose detection states a parameterCount ≤14 (wire unit
-// is BILLIONS — a 15B base hides, a hub-imported detected base selects).
+// `available` versions whose detection states a parameterCount ≤16 (wire unit
+// is BILLIONS — a 16.5B base hides, a hub-imported detected base selects).
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { MemoryRouter } from 'react-router-dom'
@@ -29,10 +29,10 @@ const versions: ModelVersion[] = [
     createdAt: '', updatedAt: '',
   },
   {
-    // 15B — one over the ADR-0045 ceiling (wire unit billions)
+    // 16.5B — one over the ADR-0071 ceiling (wire unit billions)
     id: 'v_big', orgId: 'org-1', modelId: 'm1', versionNumber: 2, lifecycleState: 'available',
     visibility: 'private', manifestUri: 'm/2', lineageType: 'upload',
-    detectionResult: { family: 'llama', parameterCount: 15, confidence: 'high' },
+    detectionResult: { family: 'llama', parameterCount: 16.5, confidence: 'high' },
     createdAt: '', updatedAt: '',
   },
   {
@@ -42,10 +42,10 @@ const versions: ModelVersion[] = [
     createdAt: '', updatedAt: '',
   },
   {
-    // exactly at the 14B boundary — admitted
+    // exactly at the 16B boundary — admitted
     id: 'v_boundary', orgId: 'org-1', modelId: 'm1', versionNumber: 4, lifecycleState: 'available',
     visibility: 'private', manifestUri: 'm/4', lineageType: 'upload',
-    detectionResult: { family: 'qwen', parameterCount: 14, confidence: 'medium' },
+    detectionResult: { family: 'qwen', parameterCount: 16, confidence: 'medium' },
     createdAt: '', updatedAt: '',
   },
   {
@@ -88,7 +88,7 @@ describe('useJobForm ADR-0045 narrowing', () => {
     expect(result.current.method).toBe('lora')
   })
 
-  it('base options admit only available + detected ≤14B; the raw available count stays visible', async () => {
+  it('base options admit only available + detected ≤16B; the raw available count stays visible', async () => {
     const { result } = setup()
     act(() => {
       result.current.setBaseModelId('m1')
@@ -106,6 +106,7 @@ describe('useJobForm ADR-0045 narrowing', () => {
     expect(isTrainableBase(undefined)).toBe(false)
     expect(isTrainableBase({})).toBe(false)
     expect(isTrainableBase({ parameterCount: 0 })).toBe(false)
-    expect(isTrainableBase({ parameterCount: 14 })).toBe(true)
+    expect(isTrainableBase({ parameterCount: 16 })).toBe(true)
+    expect(isTrainableBase({ parameterCount: 16.5 })).toBe(false)
   })
 })

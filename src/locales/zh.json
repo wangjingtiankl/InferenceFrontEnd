@@ -41,6 +41,7 @@
     "skipToContent": "跳至主内容",
     "backToHome": "返回首页",
     "backToHomeTitle": "返回首页 Landing",
+    "brandCaption": "企业级 LLM 平台",
     "selectOrg": "选择组织",
     "selectOrgPlaceholder": "选择组织…",
     "noOrg": "暂无组织",
@@ -584,7 +585,6 @@
       "deployFailedTitle": "部署失败"
     },
     "error": {
-      "selectOrg": "请先选择组织",
       "needIds": "先选模型和版本",
       "deployFailed": "部署失败",
       "loadModelsFailed": "加载模型失败",
@@ -593,6 +593,9 @@
       "upstreamUnreachable": "模型链接已失效 — 请在 ModelScope 修复该仓库或重新导入。",
       "operatorOnly": "该购买方式仅限平台运营，请改用预付的专属（包时）端点。",
       "noMeasurement": "该端点当前无法续费 —— 其承诺的配置暂无当前实测数据。端点会继续服务至当前窗口结束。",
+      "modelOutOfScope": "专属（包时）端点只售卖 400 亿参数以内的模型 —— 该模型超出范围。请改用更小的模型版本，或直接调用更大模型的 API。",
+      "balanceNotFound": "该组织还没有预付余额 —— 先充值，再购买专属（包时）端点。",
+      "balanceInsufficient": "预付余额不足以支付本次包期 —— 充值后可重新购买。",
       "needQuote": "先报价再购买",
       "reservedQuoteFailed": "报价失败",
       "reservedOptionsFailed": "读取平台可售规格失败"
@@ -812,7 +815,6 @@
     "datasetsCount": "共 {{count}} 个数据集",
     "clear": "清空",
     "loadFailed": "加载失败",
-    "retry": "重试",
     "advanced": "高级",
     "availableVersionPaste": "就绪版本 · 可粘贴",
     "pasteOrSelect": "粘贴或从上方选择",
@@ -880,7 +882,7 @@
       "baseModel": "基础模型",
       "baseVersion": "基础版本 · 只要就绪的",
       "noAvailableVersion": "暂无就绪版本",
-      "noEligibleBase": "没有符合训练范围的基础版本（≤14B 且已检测）",
+      "noEligibleBase": "没有符合训练范围的基础版本（≤16B 且已检测）",
       "dataset": "数据集",
       "datasetHint": "选个数据集 — 高级里也可手动填",
       "selectMethod": "选个调优方法",
@@ -913,7 +915,6 @@
     "clearSelection": "清除",
     "advancedCollapse": "— 收起",
     "advancedExpand": "— 手动输入、更多筛选",
-    "freeTextOverride": "在这里打字会覆盖上面的选择",
     "clientFilterNoResult": "没有匹配 “{{filter}}” 的 · 共 {{count}} 个任务",
     "placeholders": {
       "modelUlid": "模型 ULID",
@@ -1266,19 +1267,8 @@
       "alreadyMember": "该用户已是本组织成员",
       "lastOwner": "不能降级或移除组织的最后一位所有者",
       "userNotFound": "没有该 ID 对应的注册用户 — 请对方先注册",
-      "notAMember": "该用户不是本组织成员"
-    }
-  },
-  "pricing": {
-    "rateUnit": "/卡片小时",
-    "billingRule": "自就绪（ready）到释放按卡片小时计费 · 冷启动免费 · 窗口内空闲照常计费",
-    "packageRule": "专属端点按包期一价结算，价格以报价为准：含上架 / 冷启动 / 存储，期内常驻保温，到期前续费即可延长",
-    "desc": {
-      "24G": "≥24GB 显存 · 入门级",
-      "48G": "≥48GB 显存 · 专业级",
-      "80G": "≥80GB 显存 · 数据中心级",
-      "96G": "≥96GB 显存 · 数据中心级",
-      "80G-H": "≥80GB HBM · 顶级数据中心"
+      "notAMember": "该用户不是本组织成员",
+      "sessionNotInOrg": "当前会话不属于该组织 — 请切换到你所属的组织，或重新登录"
     }
   },
   "billing": {
@@ -1893,7 +1883,7 @@
       "scaleLimits": {
         "title": "认得出的家族，LoRA / QLoRA 训得动的底座",
         "families": "13 个模型家族都认得出，不认识的落到 other 并说明原因。",
-        "fineTuneBase": "微调底座 ≤14B。"
+        "fineTuneBase": "微调底座 ≤16B。"
       },
       "evalGate": {
         "title": "微调有没有用，跑一次就知道",
@@ -1946,23 +1936,23 @@
     },
     "compare": {
       "eyebrow": "对比 · 只与自建比",
-      "title": "省下来的是运维，不是机器钱。",
+      "title": "省下来的是运维，不是设备成本。",
       "rowOpsAllIn": "运维与全含价",
-      "colSelf": "自己租卡",
+      "colSelf": "自己搭一套",
       "colTogence": "Togence",
       "self": {
-        "ops": "选卡、扩缩容、盯账单、驱动升级与故障响应全自管；月租按天付，冷启动与存储另算。"
+        "ops": "选型、扩缩容、盯账单、升级与故障响应全自管；按天付费，冷启动与存储另算。"
       },
       "ours": {
-        "ops": "以上都不用你。一个价包住这段时间：卡、上线、下线、第一次唤醒与存储都在里面——闲置那天也在价里。"
+        "ops": "以上都不用你。一个价包住这段时间：上线、下线、第一次唤醒与存储都在里面——闲置那天也在价里。"
       },
       "calcHook": {
         "caption": "示例账 · 同样在你的浏览器里现算",
         "example": "例如",
         "cta": "打开算账计算器",
-        "opsShare": "自建那笔现金里 {{cny}} 是人的时间（{{pct}}%）——人力、驱动升级与故障响应。",
+        "opsShare": "自建那笔现金里 {{cny}} 是人的时间（{{pct}}%）——人力、升级与故障响应。",
         "migration": "从{{stack}}搬过来：{{days}} {{unit}}。",
-        "scope": "这份账算的是：同一个声明的负载、同一段时长；自建那侧是你自己机房的卡与人力，不是我们的机器。"
+        "scope": "这份账算的是：同一个声明的负载、同一段时长；自建那侧是你自己那套环境与人力。"
       }
     },
     "pricing": {
@@ -2044,7 +2034,7 @@
       "aria": "怎么开工",
       "lines": [
         "不用配环境。",
-        "不猜卡多大。",
+        "不猜规格多大。",
         "不自己盯账单。"
       ],
       "cta": "联系我们"
@@ -2408,7 +2398,7 @@
     "stackLabel": "你现在怎么跑",
     "stack": {
       "public-api": "调公共 API（按量付费）",
-      "cloud-gpu": "云上自建 GPU",
+      "cloud-self": "云上自己搭一套",
       "own-server": "自有 / 托管服务器",
       "none": "还没上线"
     },
@@ -2416,15 +2406,9 @@
     "contextLabel": "上下文长度",
     "concurrencyLabel": "峰值并发",
     "tierLabel": "时长",
-    "selfHostCardLabel": "你自己的卡（显存）",
-    "selfHostCardsLabel": "你自己的卡数",
     "streamsUnit": "峰值并发",
-    "rentLabel": "自建每卡月租",
-    "rentHint": "默认是那一类卡的公开挂牌点值，可以改成你自己的数——六项明细与倍数都跟着它走。",
-    "rentSource": {
-      "sampled": "点值＝一手按需挂牌折 ¥/卡时后取中位数 × 720 h（基准月 {{month}}、汇率 {{fx}}）；样本以境外卡为主，境内挂牌更便宜。",
-      "magnitude": "这一档只有量级值，没有行级样本（基准月 {{month}}、汇率 {{fx}}）——请按你自己的挂牌价改。"
-    },
+    "machineCostLabel": "你自建这套每月成本",
+    "machineCostHint": "填你自己那套每月要花多少钱（设备、存储、网络都算进去）——六项明细与倍数都跟着它走。留空则只有我们这一侧的价。",
     "privacy": "不采集、不上传——计算全在你的浏览器里。",
     "resTitle": "这个负载的发布价",
     "priceLabel": "这段时间的总价",
@@ -2432,11 +2416,9 @@
     "priceUnavailable": "按需报价",
     "priceUnavailableNote": "这个负载在公开价目表里没有对应的价——公开面不猜价；控制台会按你声明的速度、上下文与并发报出价。",
     "tierPicked": "你选的",
-    "cardsUnit_one": "{{count}} 卡",
-    "cardsUnit_other": "{{count}} 卡",
     "migTitle": "迁移工作量",
     "mig": {
-      "wire": "接入改造（端点与密钥）",
+      "wire": "接入改造（API 与密钥）",
       "weights": "权重与数据迁移",
       "accept": "验收回归"
     },
@@ -2448,7 +2430,7 @@
     "differenceLabel": "每月差额",
     "breakdownTitle": "明细与口径",
     "sh": {
-      "rent": "GPU 月租",
+      "machine": "设备月成本",
       "labor": "运维人力",
       "idle": "闲置浪费",
       "driver": "驱动与框架维护",
@@ -2456,19 +2438,19 @@
       "coldStart": "冷启动"
     },
     "shDetail": {
-      "rent": "{{cards}} 卡 × ¥{{rent}}/月（默认点值，可改）",
+      "machine": "你填的每月成本（设备、存储、网络都在里面）",
       "labor": "{{fte}} FTE × ¥{{salary}}/月（工程师月全成本）",
-      "idle": "{{pct}}% × GPU 月租（自建无缩容到零）",
+      "idle": "{{pct}}% × 设备月成本（自建不会缩容到零）",
       "driver": "{{days}} 人日/月 × ¥{{rate}}",
       "incident": "{{days}} 人日/月 × ¥{{rate}}",
-      "coldStart": "{{starts}} 次/天 × {{minutes}} 分钟 × 30 天 × 卡时价"
+      "coldStart": "{{starts}} 次/天 × {{minutes}} 分钟 × 30 天 × 每小时成本"
     },
-    "shIdleTag": "已含在 GPU 月租内",
-    "ratioNote": "同一个负载、同一段时长：你自己拼的这套每月约是我们的 {{x}} 倍——差额几乎全在运维人力上；机器钱两边都在付，谁也没省下来。",
-    "conclusionScopeDefault": "上面这个倍数按默认点值算，你改月租它就跟着变；自建现金低于这个负载的包月发布价时，这句话会撤下——两栏的数都在下面。",
-    "conclusionScopeCustom": "上面这个倍数按你填的月租算；自建现金低于这个负载的包月发布价时，这句话会撤下——两栏的数都在下面。",
+    "shIdleTag": "已含在设备月成本内",
+    "ratioNote": "同一个负载、同一段时长：你自己拼的这套每月约是我们的 {{x}} 倍——差额几乎全在运维人力上；设备成本两边都在付，谁也没省下来。",
+    "conclusionScope": "上面这个倍数按你填的月成本算；自建现金低于这个负载的包月发布价时，这句话会撤下——两栏的数都在下面。",
+    "conclusionScopePending": "填上你自建这套的月成本，倍数与差额就会出现在这里。",
     "cta": "按这个负载去部署",
-    "footnote": "口径：自建侧 0.25 FTE 运维、2 人日/月 驱动与框架维护、1.5 人日/月 故障响应、20 次/天 冷启动；GPU 月租的取法见输入框下面的来源行，可以改。我们的价格取发布费率卡里这个负载的包月全含价。此表用来说明「自己拼链路」的总成本，不是与第三方单品单价的对比。",
+    "footnote": "口径：自建侧 0.25 FTE 运维、2 人日/月 驱动与框架维护、1.5 人日/月 故障响应、20 次/天 冷启动；设备月成本由你自己填。我们的价格取发布费率卡里这个负载的包月全含价。此表用来说明「自己拼链路」的总成本，不是与第三方单品单价的对比。",
     "tier": {
       "day": "包天",
       "week": "包周",

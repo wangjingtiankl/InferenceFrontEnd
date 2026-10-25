@@ -34,14 +34,16 @@ async function page(query = ''): Promise<Page> {
 }
 
 describe('mock GET /audit/entries', () => {
-  it('is org-scoped: no ?orgId= → 400, unknown org → 404', async () => {
+  it('is org-scoped: no ?orgId= → 400, unknown org → 403 (the guard fails closed)', async () => {
     const noOrg = await callAsync(db, 'GET', '/audit/entries', { cookie })
     expect(noOrg.res.statusCode).toBe(400)
     expect(errorCode(noOrg.res)).toBe('core.INVALID_ARGUMENT')
 
+    // The backend's org-guard looks up one org_members row and finds none for
+    // an unknown orgId — so an unknown org is 403, not 404 (fail closed).
     const unknown = await callAsync(db, 'GET', '/audit/entries?orgId=org_nope', { cookie })
-    expect(unknown.res.statusCode).toBe(404)
-    expect(errorCode(unknown.res)).toBe('org.ORG_NOT_FOUND')
+    expect(unknown.res.statusCode).toBe(403)
+    expect(errorCode(unknown.res)).toBe('org.NOT_A_MEMBER')
   })
 
   it('needs a session — the route mounts the org membership gate', async () => {
@@ -50,13 +52,14 @@ describe('mock GET /audit/entries', () => {
     expect(errorCode(res)).toBe('auth.UNAUTHENTICATED')
   })
 
-  it('is invisible to a non-member — 404, never 403 and never an empty ledger', async () => {
+  it('is invisible to a non-member — 403 org.NOT_A_MEMBER, never an empty ledger', async () => {
     // The seed's second org (the referral inviter) has no membership row for
-    // the demo user — the org exists, so the guard is what hides it.
+    // the demo user — the org exists, so the guard is what hides it. The
+    // backend's guard answers 403 (org-guard/service.ts), so the mock does too.
     const other = 'f47ac10b-58cc-4372-a567-0e02b2c3d479'
     const { res } = await callAsync(db, 'GET', `/audit/entries?orgId=${other}`, { cookie })
-    expect(res.statusCode).toBe(404)
-    expect(errorCode(res)).toBe('org.ORG_NOT_FOUND')
+    expect(res.statusCode).toBe(403)
+    expect(errorCode(res)).toBe('org.NOT_A_MEMBER')
   })
 
   it('peels to {entries,total,nextCursor} and sorts newest first', async () => {

@@ -59,21 +59,43 @@ describe('serverless (ADR-0041)', () => {
     expect(pending.status).toBe('needs_attention')
 
     // Demo trigger: a model named *soldout* maps NO_CAPACITY to queuing — no row.
-    const modelRes = await callAsync(db, 'POST', `/models?orgId=${ORG}`, { cookie, body: { name: 'qwen-soldout-demo' } })
-    const model = dig<{ id: string }>(modelRes.res.json(), 'model')
-    const verRes = await callAsync(db, 'POST', `/models/${model!.id}/versions?orgId=${ORG}`, {
+    // ADR-0051: a base weight enters as a hub link, and the IMPORT route is
+    // what creates a model together with its detected version (the version
+    // route only accepts a fine_tune adapter on an existing base).
+    const importRes = await callAsync(db, 'POST', `/hub-import/models?orgId=${ORG}`, {
       cookie,
-      body: { manifestUri: `models/x/1/manifest.json`, tag: 'v1' },
+      body: { source: 'Qwen/Qwen3.8-0.6B-Instruct', name: 'qwen-soldout-demo' },
     })
-    const version = dig<{ id: string }>(verRes.res.json(), 'version')
+    const imported = peelEnvelope<{ model: { id: string }; version: { id: string } }>(importRes.res.json())
     const soldout = await callAsync(db, 'POST', `/deployments/serverless?orgId=${ORG}`, {
       cookie,
-      body: { modelId: model!.id, versionId: version!.id },
+      body: { modelId: imported.model.id, versionId: imported.version.id },
     })
     expect(soldout.res.statusCode).toBe(200)
     const queued = peelEnvelope<{ deploymentId: string; status: string }>(soldout.res.json())
     expect(queued.deploymentId).toBe('pending')
     expect(queued.status).toBe('queuing')
+  }, 10_000)
+
+  it('a metered create is operator-only: a plain member gets 403 deployment-lifecycle.OPERATOR_ONLY', async () => {
+    // ADR-0041: the metered creates (POST /deployments and the serverless one)
+    // sit behind `requireMeteredOperator`. The mock used to let any tenant
+    // session create one — so a client could ship a metered-deploy path that
+    // prod refuses with 403.
+    const member = sessionCookie(db, 'usr_member000000000000000')
+    const create = await callAsync(db, 'POST', `/deployments?orgId=${ORG}`, {
+      cookie: member,
+      body: { modelId: 'mdl_qwentest000000000000000', versionId: 'ver_qwenv10000000000000000', name: 'member-create', gpuType: 'A100-80G', gpuCount: 1 },
+    })
+    expect(create.res.statusCode).toBe(403)
+    expect((create.res.json() as { error: { code: string } }).error.code).toBe('deployment-lifecycle.OPERATOR_ONLY')
+
+    const serverless = await callAsync(db, 'POST', `/deployments/serverless?orgId=${ORG}`, {
+      cookie: member,
+      body: { modelId: 'mdl_qwentest000000000000000', versionId: 'ver_qwenv10000000000000000' },
+    })
+    expect(serverless.res.statusCode).toBe(403)
+    expect((serverless.res.json() as { error: { code: string } }).error.code).toBe('deployment-lifecycle.OPERATOR_ONLY')
   })
 
   it('GET /deployments/metered-eligibility answers {meteredCreateAllowed:true} — the demo session IS on the platform-wide operator roster (ADR-0041)', async () => {

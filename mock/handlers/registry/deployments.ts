@@ -92,6 +92,15 @@ export const registryDeploymentRoutes: Route[] = [
     handler: (ctx) => {
       const org = resolveOrg(ctx)
       if (!org.ok) return
+      // ADR-0041: a metered create is operator-roster-gated
+      // (`requireMeteredOperator` → 403 deployment-lifecycle.OPERATOR_ONLY). The
+      // console's deploy path is reserved-only, so this surface is an operator
+      // tool — a tenant session must be refused here, exactly like the backend.
+      if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
+      if (!isOperator(ctx.user.id)) {
+        fail(ctx, 403, 'deployment-lifecycle.OPERATOR_ONLY', 'Metered endpoint creation is operator-only')
+        return
+      }
       const b = bodyObject(ctx)
       if (!requireFields(ctx, b, ['modelId', 'versionId', 'name'])) return
       const model = ctx.db.models.find((m) => m.id === b.modelId && m.orgId === org.orgId && m.lifecycleState !== 'deleted')

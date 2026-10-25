@@ -1,7 +1,11 @@
 // /calculator 的「装不下就不给数」纪律（ADR-0052 §公开面 / docs/landing-calculator.md）：
 // 读者声明的负载若在平台公开的负载包络之外，页面**不给数**，也不写破折号 ——
 // 破折号是死数，读者看不出是装不下还是页面坏了。回落语是「按需报价」，
-// 同时倍数句与差额一起撤下（没有分母就没有倍数），自建那一侧照旧算数（六项明细仍在）。
+// 同时倍数句与差额一起撤下（没有分母就没有倍数）。
+//
+// ⚠ 自建侧（2026-10-24）：它只由**读者自己填的月成本**决定，默认留空 ——
+// 没填时自建侧是「—」，不是 ¥0。所以这一份的每个用例都要先填那个数，
+// 否则断言会落在「还没填」的状态上，而不是落在它要钉的那件事上。
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { ReactElement } from 'react'
@@ -76,6 +80,20 @@ function setSelect(id: string, value: string) {
   })
 }
 
+/** React 的受控 <input>：同上，走原生 setter + input 事件。 */
+function setInput(id: string, value: string) {
+  const el = document.getElementById(id) as HTMLInputElement | null
+  if (!el) throw new Error(`no input #${id}`)
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set
+  setter?.call(el, value)
+  act(() => {
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+}
+
+/** 示例账的自建侧：读者自己那套每月 3,000（与落地页钩子同一个数）。 */
+const fillSelfHostCost = (value = '3000') => setInput('calc-machine-cost', value)
+
 beforeEach(() => {
   act(() => {
     useAuth.setState({ user: null, refresh: async () => {} } as never)
@@ -86,9 +104,33 @@ afterEach(() => {
   while (mounted.length) mounted.pop()!()
 })
 
+describe('/calculator 自建侧：读者填了才有数', () => {
+  it('默认留空：自建侧是「—」，没有倍数句也没有差额', () => {
+    const { text } = mount()
+    expect(text()).toContain('9,734') // 我们这一侧的发布价照旧
+    expect(text()).toContain('calculator.shTotalLabel')
+    expect(text()).toContain('—')
+    expect(text()).not.toContain('calculator.ratioNote')
+    expect(text()).not.toContain('calculator.differenceLabel')
+    // 没填数时的作用域行告诉他填什么
+    expect(text()).toContain('calculator.conclusionScopePending')
+  })
+
+  it('填了月成本：自建合计、倍数句与差额一起出现', () => {
+    const { text } = mount()
+    fillSelfHostCost()
+    expect(text()).toContain('13,658') // 3,000 + 人 6,250 + 驱动 2,400 + 故障 1,800 + 冷启 208
+    expect(text()).toContain('calculator.ratioNote')
+    expect(text()).toContain('calculator.differenceLabel')
+    expect(text()).toContain('calculator.conclusionScope')
+    expect(text()).not.toContain('calculator.conclusionScopePending')
+  })
+})
+
 describe('/calculator 装不下的负载', () => {
   it('包络内的负载给价，并给倍数句与差额', () => {
     const { text } = mount()
+    fillSelfHostCost()
     // 7B · 32K · 8 并发 · 包月 = ¥9,734（发布费率卡里的 c3 价类）
     expect(text()).toContain('9,734')
     expect(text()).toContain('calculator.ratioNote')
@@ -98,6 +140,7 @@ describe('/calculator 装不下的负载', () => {
 
   it('装不下的负载不给数：写「按需报价」，倍数句与差额一起撤下，自建那一侧照旧', () => {
     const { text } = mount()
+    fillSelfHostCost()
     setSelect('calc-model-size', '200')
     setSelect('calc-context', '262144')
     setSelect('calc-concurrency', '64')

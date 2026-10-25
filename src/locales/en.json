@@ -41,6 +41,7 @@
     "skipToContent": "Skip to content",
     "backToHome": "Back to home",
     "backToHomeTitle": "Back to home · Landing",
+    "brandCaption": "Enterprise LLM Platform",
     "selectOrg": "Select organization",
     "selectOrgPlaceholder": "Select organization…",
     "noOrg": "No organization",
@@ -584,7 +585,6 @@
       "deployFailedTitle": "Deploy failed"
     },
     "error": {
-      "selectOrg": "Select an organization first",
       "needIds": "Pick a model and version first",
       "deployFailed": "Deploy failed",
       "loadModelsFailed": "Failed to load models",
@@ -593,6 +593,9 @@
       "upstreamUnreachable": "The model link is no longer reachable — fix the repo on ModelScope or re-import it.",
       "operatorOnly": "This purchase option is platform-operations only. Use a prepaid dedicated (reserved) endpoint instead.",
       "noMeasurement": "This endpoint cannot be renewed right now — its promised configuration has no current measurement. It keeps serving until its current window ends.",
+      "modelOutOfScope": "Dedicated endpoints are sold for models up to 40B parameters — this model is larger. Pick a smaller model version, or call the API of a larger one.",
+      "balanceNotFound": "This organization has no prepaid balance yet — top up before buying a dedicated (reserved) endpoint.",
+      "balanceInsufficient": "The prepaid balance does not cover this window — top up and buy again.",
       "needQuote": "Quote first, then buy",
       "reservedQuoteFailed": "Quote failed",
       "reservedOptionsFailed": "Failed to read the sellable specs"
@@ -812,7 +815,6 @@
     "datasetsCount": "{{count}} datasets",
     "clear": "Clear",
     "loadFailed": "Load failed",
-    "retry": "Retry",
     "advanced": "Advanced",
     "availableVersionPaste": "Ready version · can paste",
     "pasteOrSelect": "Paste or select from above",
@@ -880,7 +882,7 @@
       "baseModel": "Base model",
       "baseVersion": "Base version — ready ones only",
       "noAvailableVersion": "No ready version yet",
-      "noEligibleBase": "No in-scope base version (≤14B, detection required)",
+      "noEligibleBase": "No in-scope base version (≤16B, detection required)",
       "dataset": "Dataset",
       "datasetHint": "Pick a dataset — or enter one under Advanced",
       "selectMethod": "Pick a tuning method",
@@ -913,7 +915,6 @@
     "clearSelection": "Clear",
     "advancedCollapse": "— Collapse",
     "advancedExpand": "— Manual input, more filters",
-    "freeTextOverride": "Typing here overrides the choice above",
     "clientFilterNoResult": "Nothing matches “{{filter}}” · {{count}} jobs total",
     "placeholders": {
       "modelUlid": "model ULID",
@@ -1266,19 +1267,8 @@
       "alreadyMember": "This user is already a member of the organization",
       "lastOwner": "Cannot demote or remove the last owner of the organization",
       "userNotFound": "No registered user with this id — ask them to sign up first",
-      "notAMember": "This user is not a member of the organization"
-    }
-  },
-  "pricing": {
-    "rateUnit": "/card-hour",
-    "billingRule": "Billed per card-hour from ready to release · cold start free · idle inside the window billed",
-    "packageRule": "Reserved endpoints settle as one price per package period, quoted for your declaration: staging, cold start and storage included, kept warm inside the window — renew before expiry to extend",
-    "desc": {
-      "24G": "≥24 GB VRAM · entry class",
-      "48G": "≥48 GB VRAM · professional class",
-      "80G": "≥80 GB VRAM · datacenter class",
-      "96G": "≥96 GB VRAM · datacenter class",
-      "80G-H": "≥80 GB HBM · top-tier datacenter"
+      "notAMember": "This user is not a member of the organization",
+      "sessionNotInOrg": "Your session does not belong to this organization — switch to an organization you belong to, or sign in again"
     }
   },
   "billing": {
@@ -1893,7 +1883,7 @@
       "scaleLimits": {
         "title": "The families we recognize, the bases you can fine-tune with LoRA / QLoRA",
         "families": "13 model families are recognized; anything else falls to other with a reason.",
-        "fineTuneBase": "Fine-tuning bases up to 14B."
+        "fineTuneBase": "Fine-tuning bases up to 16B."
       },
       "evalGate": {
         "title": "Did the fine-tune help? One run tells you",
@@ -1946,23 +1936,23 @@
     },
     "compare": {
       "eyebrow": "Compare · only against self-hosting",
-      "title": "What you save is the ops, not the machine money.",
+      "title": "What you save is the ops, not the equipment money.",
       "rowOpsAllIn": "Ops and the all-in price",
-      "colSelf": "Rent your own cards",
+      "colSelf": "Build your own stack",
       "colTogence": "Togence",
       "self": {
-        "ops": "Card choice, scaling, bill-watching, driver upgrades and incident response are all yours; rent is charged per day, cold starts and storage billed separately."
+        "ops": "Selection, scaling, bill-watching, upgrades and incident response are all yours; charged per day, with cold starts and storage billed separately."
       },
       "ours": {
-        "ops": "None of that is yours. One price for the whole term — card, going live, taking it down, the first wake-up and storage are all inside it, so an idle day is a billed day."
+        "ops": "None of that is yours. One price for the whole term — going live, taking it down, the first wake-up and storage are all inside it, so an idle day is a billed day."
       },
       "calcHook": {
         "caption": "An example bill — also computed in your browser",
         "example": "e.g.",
         "cta": "Open the cost calculator",
-        "opsShare": "{{cny}} of the self-host cash total is people's time ({{pct}}%) — labour, driver upgrades and incident response.",
+        "opsShare": "{{cny}} of the self-host cash total is people's time ({{pct}}%) — labour, upgrades and incident response.",
         "migration": "Moving from {{stack}}: {{days}} {{unit}}.",
-        "scope": "What this bill covers: the same declared workload and the same term; the self-host column is your own hardware and your own people, not our machine."
+        "scope": "What this bill covers: the same declared workload and the same term; the self-host column is your own setup and your own people."
       }
     },
     "pricing": {
@@ -2044,7 +2034,7 @@
       "aria": "Start here",
       "lines": [
         "No setup on your side.",
-        "No guessing at cards.",
+        "No guessing at the size.",
         "No bill-watching."
       ],
       "cta": "Contact us"
@@ -2408,7 +2398,7 @@
     "stackLabel": "How you run it now",
     "stack": {
       "public-api": "A public API (pay-as-you-go)",
-      "cloud-gpu": "Self-built GPU on a cloud",
+      "cloud-self": "A stack you run yourself in the cloud",
       "own-server": "Your own / colocated server",
       "none": "Not in production yet"
     },
@@ -2416,15 +2406,9 @@
     "contextLabel": "Context length",
     "concurrencyLabel": "Peak concurrency",
     "tierLabel": "Term",
-    "selfHostCardLabel": "Your own card (memory)",
-    "selfHostCardsLabel": "Your own card count",
     "streamsUnit": "peak concurrency",
-    "rentLabel": "Self-host rent per card, monthly",
-    "rentHint": "Defaults to the public list point value for that card class — put your own number in and the breakdown and the multiple both move.",
-    "rentSource": {
-      "sampled": "Point value = median of first-party on-demand listings converted to ¥/card-hour, times 720 h (base month {{month}}, FX {{fx}}). The sample leans on overseas cards; domestic listings rent for less.",
-      "magnitude": "This band carries an order-of-magnitude figure only, with no row-level sample behind it (base month {{month}}, FX {{fx}}) — put your own listing in."
-    },
+    "machineCostLabel": "What your own setup costs per month",
+    "machineCostHint": "Put in what your own stack costs you per month (hardware, storage and network all in) — the six-item breakdown and the multiple both follow it. Leave it blank and you only get our side of the price.",
     "privacy": "Nothing is collected or uploaded — the math runs in your browser.",
     "resTitle": "The published price for that workload",
     "priceLabel": "Total price for that period",
@@ -2432,11 +2416,9 @@
     "priceUnavailable": "Quote on demand",
     "priceUnavailableNote": "This workload has no matching price in the published price list — the public page will not guess a price; the console quotes it from the speed, context and concurrency you declare.",
     "tierPicked": "your pick",
-    "cardsUnit_one": "{{count}} card",
-    "cardsUnit_other": "{{count}} cards",
     "migTitle": "Migration effort",
     "mig": {
-      "wire": "Wire-up (endpoint & key)",
+      "wire": "Wire-up (API & key)",
       "weights": "Weights & data move",
       "accept": "Acceptance regression"
     },
@@ -2448,7 +2430,7 @@
     "differenceLabel": "Monthly difference",
     "breakdownTitle": "Breakdown & basis",
     "sh": {
-      "rent": "GPU rental",
+      "machine": "Monthly equipment cost",
       "labor": "Ops labour",
       "idle": "Idle waste",
       "driver": "Driver & framework upkeep",
@@ -2456,19 +2438,19 @@
       "coldStart": "Cold start"
     },
     "shDetail": {
-      "rent": "{{cards}} × ¥{{rent}}/month (default point value — editable)",
+      "machine": "What you entered per month (hardware, storage and network included)",
       "labor": "{{fte}} FTE × ¥{{salary}}/month (fully loaded engineer)",
-      "idle": "{{pct}}% × GPU rental (self-hosting never scales to zero)",
+      "idle": "{{pct}}% × equipment cost (self-hosting never scales to zero)",
       "driver": "{{days}} person-days/month × ¥{{rate}}",
       "incident": "{{days}} person-days/month × ¥{{rate}}",
-      "coldStart": "{{starts}}/day × {{minutes}} min × 30 days × card-hour cost"
+      "coldStart": "{{starts}}/day × {{minutes}} min × 30 days × hourly cost"
     },
-    "shIdleTag": "already inside GPU rental",
-    "ratioNote": "Same workload, same term: assembling it yourself runs about {{x}}× our monthly price — the gap is almost entirely ops labour. The machine money you pay either way — nobody saved that.",
-    "conclusionScopeDefault": "The multiple above follows the default point value and moves when you edit the rent. When self-host cash lands under this workload’s published monthly price the sentence comes off — both totals stay on screen.",
-    "conclusionScopeCustom": "The multiple above uses the rent you entered. When self-host cash lands under this workload’s published monthly price the sentence comes off — both totals stay on screen.",
+    "shIdleTag": "already inside the equipment cost",
+    "ratioNote": "Same workload, same term: assembling it yourself runs about {{x}}× our monthly price — the gap is almost entirely ops labour. The equipment money you pay either way — nobody saved that.",
+    "conclusionScope": "The multiple above follows the monthly cost you entered; when self-host cash lands under this workload’s published monthly price the sentence comes off — both totals stay on screen.",
+    "conclusionScopePending": "Fill in what your own setup costs per month and the multiple and the difference appear here.",
     "cta": "Deploy on this workload",
-    "footnote": "Basis: the self-hosted column uses 0.25 FTE ops, 2 person-days/month driver & framework upkeep, 1.5 person-days/month incident response and 20 cold starts/day; the GPU rental basis is the source line under the input, and it is editable. Our price is the published rate card’s all-inclusive monthly price for this workload. This table explains the total cost of assembling the stack yourself; it is not a per-unit comparison against a third party.",
+    "footnote": "Basis: the self-hosted column uses 0.25 FTE ops, 2 person-days/month driver & framework upkeep, 1.5 person-days/month incident response and 20 cold starts/day; the monthly equipment cost is yours to fill in. Our price is the published rate card’s all-inclusive monthly price for this workload. This table explains the total cost of assembling the stack yourself; it is not a per-unit comparison against a third party.",
     "tier": {
       "day": "Day",
       "week": "Week",

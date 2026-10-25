@@ -190,8 +190,18 @@ export const registryReservedRoutes: Route[] = [
       const paidCents = quote.tiers.find((t) => t.duration === duration)?.priceCents ?? 0
       const nowIso = isoNow(ctx.db.now)
       const reservedUntil = new Date(ctx.db.now() + RESERVED_TIER_WINDOWS[duration].seconds * 1000).toISOString()
+      const deploymentId = newId('dep')
+      // STRICT DEBIT FIRST: the wallet pays the tier price before the row
+      // lands (the backend's order — name check -> debit -> create, one
+      // transaction). A refusal leaves NO deployment row, NO spent handle and
+      // NO ledger row: the endpoint is not free.
+      const debit = debitReservedEndpoint(ctx, org.orgId, paidCents, projectId, `reserved-purchase:${deploymentId}`)
+      if (!debit.ok) {
+        fail(ctx, debit.status, debit.code, debit.message)
+        return
+      }
       const deployment: DeploymentRow = {
-        id: newId('dep'),
+        id: deploymentId,
         orgId: org.orgId,
         // The arrangement comes from the quote — the client never names the
         // model, the version or the numbers again.
@@ -227,11 +237,6 @@ export const registryReservedRoutes: Route[] = [
       ctx.db.deployments.push(deployment)
       // The handle is spent by this purchase — the replay ledger.
       quote.consumedBy = { deploymentId: deployment.id, duration, name, paidCents }
-      // The prepaid draw lands as a `reserved_endpoint` ledger debit — the
-      // wallet pays the tier price, attributed to the client project when
-      // there is one (gh #199; what /projects/:id/usage sums). The key is
-      // derived from the purchase itself, so a replay never debits twice.
-      debitReservedEndpoint(ctx, org.orgId, paidCents, projectId, `reserved-purchase:${deployment.id}`)
       ok(ctx, 200, { deployment: toWireDeployment(deployment), paidCents, reservedUntil, duration })
     },
   },

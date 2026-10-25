@@ -11,7 +11,8 @@ export type OrgRouteSyncState = 'loading' | 'switching' | 'synced'
  * Contract (single mechanism; pages/links never hand-write `?orgId=`):
  * - Deep link / fresh navigation with a member org in the URL wins: the store
  *   switches to it (membership validated against the `GET /orgs` list; the
- *   backend still enforces the real boundary with 404 cross-org).
+ *   backend still enforces the real boundary — a claimed org the session does
+ *   not belong to answers 403 `org.NOT_A_MEMBER`, fail-closed).
  * - A param that is absent or not a member org converges to the active org, so
  *   every protected URL carries shareable, truthful org context.
  * - Store-driven org changes (header switcher, createOrg) converge the URL —

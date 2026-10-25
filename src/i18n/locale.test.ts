@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import zh from '@/locales/zh.json'
 import en from '@/locales/en.json'
+import operatorZh from '@/locales/operator.zh.json'
+import operatorEn from '@/locales/operator.en.json'
+import { GPU_BANDS } from '@/lib/gpuBands'
 import { resolveInitialLocale, LOCALE_KEY, FALLBACK_LOCALE } from './config'
 
 function flatten(obj: Record<string, unknown>, prefix = '', out: Record<string, unknown> = {}): Record<string, unknown> {
@@ -55,6 +58,70 @@ describe('i18n locales', () => {
       expect(desc, `${file}: meta description 与 landing.hero.subtitle 已漂移`).toBe(subtitle)
       expect(og, `${file}: og:description 与 landing.hero.subtitle 已漂移`).toBe(subtitle)
     }
+  })
+})
+
+describe('operator locale — the console-only book (ADR-0041 ledger copy)', () => {
+  // The operator card-hour ledger's copy (the five band rungs + the card-hour
+  // unit) is OUR capability table. The public entry chunk ships the whole
+  // public book to every anonymous visitor, so a key that stays in that book
+  // is a key the reader can read — the ledger's copy therefore lives in its
+  // own file, imported only by the console's Billing route chunk.
+
+  it('zh and en operator books have identical key sets', () => {
+    expect(Object.keys(flatten(operatorEn)).sort()).toEqual(Object.keys(flatten(operatorZh)).sort())
+  })
+
+  it('no empty translation values in the operator books', () => {
+    for (const [lang, book] of [['zh', operatorZh], ['en', operatorEn]] as const) {
+      for (const [k, v] of Object.entries(flatten(book as Record<string, unknown>))) {
+        if (typeof v === 'string') expect(v.trim().length, `${lang}: ${k} empty`).toBeGreaterThan(0)
+      }
+    }
+  })
+
+  it('the operator book covers exactly the published band rungs (one owner)', () => {
+    // The copy and the ledger are two views of one list: a rung with no copy
+    // would render a raw key on the operator's billing page.
+    expect(Object.keys(operatorZh.desc).sort()).toEqual(Object.keys(GPU_BANDS).sort())
+    expect(Object.keys(operatorEn.desc).sort()).toEqual(Object.keys(GPU_BANDS).sort())
+  })
+})
+
+describe('public locale — no capability table ships to the reader', () => {
+  // The public books are the whole bundle of the public entry (`index.html` +
+  // `en/index.html` share one chunk). Machine form AND our band ladder must
+  // not be in them: 2026-10-24 ruled that publishing the VRAM buckets
+  // published our capability table.
+  const CAPABILITY: Record<'zh' | 'en', RegExp> = {
+    zh: /显存|卡片小时|卡时|卡型|卡数|每卡|租卡|选卡/,
+    en: /VRAM|card[ -]hour/i,
+  }
+
+  /** Every string the book carries — the values AND the key names (the
+   *  ladder's rungs are key names: `desc.24G`). */
+  const strings = (book: Record<string, unknown>): string[] => {
+    const flat = flatten(book)
+    const out: string[] = []
+    for (const [key, value] of Object.entries(flat)) {
+      out.push(key)
+      if (typeof value === 'string') out.push(value)
+      else if (Array.isArray(value)) for (const item of value) if (typeof item === 'string') out.push(item)
+    }
+    return out
+  }
+
+  for (const locale of ['zh', 'en'] as const) {
+    it(`${locale}: the public book carries no band ladder and no card-hour unit`, () => {
+      const book = (locale === 'zh' ? zh : en) as Record<string, unknown>
+      const hits = strings(book).filter((s) => CAPABILITY[locale].test(s))
+      expect(hits, `${locale}: 公开本里出现了机器形态或能力表：${[...new Set(hits)].join(' / ')}`).toEqual([])
+    })
+  }
+
+  it('the operator book IS where the capability table lives (the guard is not vacuous)', () => {
+    expect(strings(operatorZh as Record<string, unknown>).some((s) => CAPABILITY.zh.test(s))).toBe(true)
+    expect(strings(operatorEn as Record<string, unknown>).some((s) => CAPABILITY.en.test(s))).toBe(true)
   })
 })
 

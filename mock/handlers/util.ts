@@ -1,7 +1,7 @@
 // Shared helpers for mock handlers: org scoping, deterministic detection, sizing.
 
 import { fail, type Ctx } from '../router'
-import { findOrg, GPU_CATALOG, newId, isoNow } from '../db'
+import { GPU_CATALOG, newId, isoNow } from '../db'
 import type { ContractBalanceRow, DeploymentRow, DetectionResultRow, ModelRow, ModelVersionRow, ProjectRow } from '../rows'
 
 /** The org's pooled prepaid balance — created on first credit (ADR-0036). */
@@ -19,7 +19,19 @@ export function bodyObject(ctx: Ctx): Record<string, unknown> {
 }
 
 // Org scope: `?orgId=` query wins (resolveOrg semantics), body.orgId accepted.
-// Missing → 400 core.INVALID_ARGUMENT; unknown org → 404 org.ORG_NOT_FOUND.
+// Missing → 400 core.INVALID_ARGUMENT.
+//
+// MEMBERSHIP IS THE GATE — this mirrors the backend's org-guard, which is
+// mounted at route position on EVERY declared route
+// (F:/InferenceAndTrain/src/modules/org-guard/service.ts:49-51,105-108): the
+// orgId resolves, the guard looks up one org_members row, and no row means
+// `403 org.NOT_A_MEMBER` — fail closed, so an UNKNOWN orgId 403s too (it has
+// no membership row either). No session user → the guard passes through and
+// the route's own requireUser answers 401.
+//
+// The other half of isolation is unchanged and lives at the resource filter: a
+// row that belongs to ANOTHER org, read inside an org you DO belong to, is
+// still 404 (same as missing — no existence leak).
 export function resolveOrg(ctx: Ctx): { ok: true; orgId: string } | { ok: false } {
   const fromQuery = ctx.query.get('orgId') ?? undefined
   const fromBody = bodyObject(ctx).orgId
@@ -28,11 +40,35 @@ export function resolveOrg(ctx: Ctx): { ok: true; orgId: string } | { ok: false 
     fail(ctx, 400, 'core.INVALID_ARGUMENT', 'Missing ?orgId= — every org-scoped route requires it', { param: 'orgId' })
     return { ok: false }
   }
-  if (!findOrg(ctx.db, orgId)) {
-    fail(ctx, 404, 'org.ORG_NOT_FOUND', `Org ${orgId} not found`, null)
+  const member = ctx.user
+    ? ctx.db.memberships.some((m) => m.orgId === orgId && m.userId === ctx.user!.id)
+    : true
+  if (!member) {
+    fail(ctx, 403, 'org.NOT_A_MEMBER', `User is not a member of org ${orgId}`)
     return { ok: false }
   }
   return { ok: true, orgId }
+}
+
+/** The org-guard's PATH branch — the same gate as `resolveOrg`, one level up:
+ *  the backend resolves the org from the path (`param("orgId") || param("id")`,
+ *  @saaskit/lib-context) and looks up ONE membership row; no row means
+ *  `403 org.NOT_A_MEMBER` — fail closed, so an UNKNOWN orgId 403s too (it has
+ *  no membership row either). No session user → the guard passes through and
+ *  the route's own requireUser answers 401.
+ *
+ *  Note the two DIFFERENT facts the same wire leaf carries (the console
+ *  separates them by status — see src/lib/error-taxonomy.ts):
+ *    403 org.NOT_A_MEMBER — the CALLER's session is not in that org;
+ *    404 org.NOT_A_MEMBER — the TARGET user is not in that org. */
+export function requirePathOrgMembership(ctx: Ctx, orgId: string | undefined): boolean {
+  if (!ctx.user) return true
+  const member = ctx.db.memberships.some((m) => m.orgId === orgId && m.userId === ctx.user!.id)
+  if (!member) {
+    fail(ctx, 403, 'org.NOT_A_MEMBER', `User is not a member of org ${orgId}`)
+    return false
+  }
+  return true
 }
 
 const FAMILY_HINTS: [RegExp, string][] = [

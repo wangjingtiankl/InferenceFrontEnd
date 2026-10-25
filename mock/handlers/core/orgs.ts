@@ -3,7 +3,7 @@
 
 import { fail, ok, json, type Ctx, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
-import { bodyObject, requireFields, slugify } from '../util'
+import { bodyObject, requireFields, requirePathOrgMembership, slugify } from '../util'
 
 /** orgMemberSchema wire shape (module-org): joinedAt falls back to the org's
  * createdAt for seed rows that never recorded one. */
@@ -60,14 +60,24 @@ export const coreOrgRoutes: Route[] = [
 
   // ── Org members (framework @saaskit/module-org) — orgId is a PATH param on these
   // routes (resolveOrg steals :orgId), so the console calls /orgs/{orgId}/members
-  // WITHOUT ?orgId=. Statuses mirror the module: USER_NOT_FOUND/NOT_A_MEMBER → 404,
-  // ALREADY_MEMBER → 409, LAST_OWNER → 400. Like the real module, mutations do NOT
-  // check the caller's role — the console gates its affordances on myRole instead.
+  // WITHOUT ?orgId=. TWO gates ride on this path, in this order:
+  //  1. the org-guard's membership gate → 403 org.NOT_A_MEMBER when the CALLER
+  //     is not a member of :orgId (an unknown orgId has no membership row
+  //     either, so it fails closed to the same 403);
+  //  2. the module's own row checks → USER_NOT_FOUND/NOT_A_MEMBER → 404,
+  //     ALREADY_MEMBER → 409, LAST_OWNER → 400.
+  // The 403 and the 404 NOT_A_MEMBER are DIFFERENT facts: the 403 is about the
+  // CALLER ("your session is not in this org"), the 404 about the TARGET user
+  // ("that user is not in this org"). The console separates them by status.
+  //
+  // The mock does NOT enforce the module's requireOrgAdmin on the mutations
+  // (the backend does) — the console gates its affordances on myRole instead.
   {
     method: 'GET',
     pattern: '/orgs/:orgId',
     handler: (ctx) => {
       if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
+      if (!requirePathOrgMembership(ctx, ctx.params.orgId)) return
       const org = ctx.db.orgs.find((o) => o.id === ctx.params.orgId)
       if (!org) return void fail(ctx, 404, 'org.NOT_FOUND', `Organization not found: ${ctx.params.orgId}`)
       const rows = ctx.db.memberships.filter((m) => m.orgId === org.id)
@@ -84,6 +94,7 @@ export const coreOrgRoutes: Route[] = [
     pattern: '/orgs/:orgId/members',
     handler: (ctx) => {
       if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
+      if (!requirePathOrgMembership(ctx, ctx.params.orgId)) return
       const org = ctx.db.orgs.find((o) => o.id === ctx.params.orgId)
       if (!org) return void fail(ctx, 404, 'org.NOT_FOUND', `Organization not found: ${ctx.params.orgId}`)
       const page = Math.max(1, Number(ctx.query.get('page') ?? '1') || 1)
@@ -103,6 +114,7 @@ export const coreOrgRoutes: Route[] = [
     pattern: '/orgs/:orgId/members',
     handler: (ctx) => {
       if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
+      if (!requirePathOrgMembership(ctx, ctx.params.orgId)) return
       const org = ctx.db.orgs.find((o) => o.id === ctx.params.orgId)
       if (!org) return void fail(ctx, 404, 'org.NOT_FOUND', `Organization not found: ${ctx.params.orgId}`)
       const b = bodyObject(ctx)
@@ -132,6 +144,7 @@ export const coreOrgRoutes: Route[] = [
     pattern: '/orgs/:orgId/members/:userId',
     handler: (ctx) => {
       if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
+      if (!requirePathOrgMembership(ctx, ctx.params.orgId)) return
       const org = ctx.db.orgs.find((o) => o.id === ctx.params.orgId)
       if (!org) return void fail(ctx, 404, 'org.NOT_FOUND', `Organization not found: ${ctx.params.orgId}`)
       const b = bodyObject(ctx)
@@ -157,6 +170,7 @@ export const coreOrgRoutes: Route[] = [
     pattern: '/orgs/:orgId/members/:userId',
     handler: (ctx) => {
       if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
+      if (!requirePathOrgMembership(ctx, ctx.params.orgId)) return
       const org = ctx.db.orgs.find((o) => o.id === ctx.params.orgId)
       if (!org) return void fail(ctx, 404, 'org.NOT_FOUND', `Organization not found: ${ctx.params.orgId}`)
       const row = ctx.db.memberships.find((m) => m.orgId === org.id && m.userId === ctx.params.userId)

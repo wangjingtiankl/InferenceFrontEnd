@@ -324,7 +324,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Email register — 403 auth.FORBIDDEN unless AUTH_EMAIL_AUTH_ENABLED (phone-only deployment) */
+        /** Email register — 501 auth.EMAIL_AUTH_DISABLED unless AUTH_EMAIL_AUTH_ENABLED (phone-only deployment) */
         post: {
             parameters: {
                 query?: never;
@@ -351,8 +351,8 @@ export interface paths {
                     content?: never;
                 };
                 400: components["responses"]["BadRequest"];
-                /** @description auth.FORBIDDEN — email auth gated off on this deployment */
-                403: {
+                /** @description auth.EMAIL_AUTH_DISABLED — email auth gated off on this deployment */
+                501: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -375,7 +375,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Email login — 403 auth.FORBIDDEN unless AUTH_EMAIL_AUTH_ENABLED (phone-only deployment) */
+        /** Email login — 501 auth.EMAIL_AUTH_DISABLED unless AUTH_EMAIL_AUTH_ENABLED (phone-only deployment) */
         post: {
             parameters: {
                 query?: never;
@@ -404,8 +404,8 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
-                /** @description auth.FORBIDDEN — email auth gated off on this deployment */
-                403: {
+                /** @description auth.EMAIL_AUTH_DISABLED — email auth gated off on this deployment */
+                501: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2686,6 +2686,15 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 404: components["responses"]["NotFound"];
+                /** @description deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE — the model is above the platform's serving scope (ADR-0069: dedicated endpoints are sold for models up to 40B parameters). A product boundary, not a verdict about the declaration */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -2730,6 +2739,15 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
+                /** @description deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE — the model is above the platform's serving scope (ADR-0069: dedicated endpoints are sold for models up to 40B parameters). A product boundary, not an empty menu */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         put?: never;
@@ -2791,17 +2809,8 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description BALANCE_INSUFFICIENT or DEPLOYMENT_NAME_TAKEN */
+                /** @description BALANCE_INSUFFICIENT / DEPLOYMENT_NAME_TAKEN / RESERVED_QUOTE_EXPIRED — the handle is absent, expired or belongs to another tenant / RESERVED_QUOTE_CONSUMED — the handle was already spent (a drifted payload is refused here) / RESERVED_NO_CAPACITY — the capacity behind the quote is gone */
                 409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description RESERVED_QUOTE_EXPIRED — the handle is absent, expired or belongs to another tenant / RESERVED_QUOTE_CONSUMED — the handle was already spent (a drifted payload is refused here) / RESERVED_NO_CAPACITY — the capacity behind the quote is gone */
-                "409 (stale)": {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -3282,7 +3291,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Submit training job — ADR-0045 scope: method ∈ {lora, qlora} only; base ≤14B parameters */
+        /** Submit training job — ADR-0045 scope: method ∈ {lora, qlora} only; base ≤16B parameters (ADR-0071) */
         post: {
             parameters: {
                 query?: never;
@@ -3321,7 +3330,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Out of the ADR-0045 training scope — training-lifecycle.METHOD_OUT_OF_SCOPE (non-LoRA method) or training-lifecycle.BASE_MODEL_OUT_OF_SCOPE (base >14e9 parameters or no detection result) */
+                /** @description Out of the ADR-0045 training scope — training-lifecycle.METHOD_OUT_OF_SCOPE (non-LoRA method) or training-lifecycle.BASE_MODEL_OUT_OF_SCOPE (base >16e9 parameters or no detection result) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -7306,6 +7315,10 @@ export interface components {
              * @description Track B reservation window end — null on metered/internal rows
              */
             reservedUntil?: string | null;
+            /** @description The client project this deployment is attributable to (gh #199); null = unattributed */
+            projectId?: string | null;
+            /** @description The training job holding this reserved deployment's node while serving is paused ('training_hold'); null otherwise */
+            trainingJobId?: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -7393,7 +7406,7 @@ export interface components {
             speedTps: number;
             /** @description Context window the endpoint must serve, in tokens. Quantized UP to the nearest ladder rung (1 KiB…256 KiB). */
             contextLength: number;
-            /** @description Peak simultaneous streams. Quantized UP to the nearest ladder rung (1…64). */
+            /** @description Peak simultaneous streams. Quantized UP to the nearest ladder rung (1…64). A declared value beyond the ladder is NOT a validation error — the quote answers 200 with the `over_limit` verdict. */
             peakConcurrency: number;
         };
         /** @description One all-inclusive package tier. The price is what the purchase debits — preview ≡ bill (ADR-0052 decision 12). */

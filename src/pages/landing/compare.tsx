@@ -1,4 +1,4 @@
-// 块 03 `compare`（图号 03）— 省下来的是运维，不是机器钱。
+// 块 03 `compare`（图号 03）— 省下来的是运维，不是设备成本。
 //
 // 从三行降到一行：数据边界那一行不迁移（主张归块 01 的三段边界，对照位再复述一遍
 // 就是第三处），验收签字行迁到块 05。公共 MaaS 列整列删 —— 那是一个能力不等价的
@@ -6,11 +6,11 @@
 //
 // **这一行为什么不再拿闲置当轴（2026-10-18）**：块 04 的包天/包周/包月/包季是预付一价，
 // 期内常驻保温（`keepWarm`，openapi ADR-0041），租户侧不存在「端点空闲归零」——
-// 唯一会缩容到零的 metered 路径是 operator-only。所以闲置卡时在两列都是同一笔不可压缩的
-// 机器钱，我们那格的包价还高于自建月租点值。拿它当对比轴等于宣布「我们赢了」，而实际
-// 差额几乎全在运维人力（算账盒的 `opsShare` 就是这个数）。轴因此换成运维与全含价。
-// 「闲置那天也在价里」必须留在 ours 那格（docs/landing-copy.md §2.5 第一条）——它现在
-// 是全含价的组成部分，不是这一行的卖点。
+// 唯一会缩容到零的 metered 路径是 operator-only。所以闲置那笔设备钱在两列都是同一笔
+// 不可压缩的支出，我们那格的包价还高于读者自己那套的月成本。拿它当对比轴等于宣布
+// 「我们赢了」，而实际差额几乎全在运维人力（算账盒的 `opsShare` 就是这个数）。轴因此
+// 换成运维与全含价。「闲置那天也在价里」必须留在 ours 那格（docs/landing-copy.md §2.5
+// 第一条）——它现在是全含价的组成部分，不是这一行的卖点。
 //
 // 算账盒整体落在这里（07 §8 覆盖旧块表两格）：对照与它的钱在同一块，读者不用跨屏
 // 合成。盒子与 /calculator 的价格面同形是有意的 —— 两块读同一份包价数据，构造上
@@ -29,18 +29,22 @@ import { SectionHeader } from './chrome'
 import { sectionIndex } from './content'
 import { CALC_ENTRY_STATE, eyebrowLabel, onCalcEntryClick, secondaryBtn, sectionShell } from './shared'
 
-// 算账盒的示例账 —— 与 /calculator 的默认值同一个负载，派生走同一个
+// 算账盒的示例账 —— 与 /calculator 用的是同一个负载，派生走同一个
 // monthlyComparison（公式不在这里重落一次）。**框定它的是一个声明的负载**：公开面
 // 不再让读者选机器（档位 / 卡数 / 卡型全部退役，ADR-0052 §公开面），读者只声明
 // 「这个规模的模型、这个上下文、这个并发」。窗口固定「月」，与 ratioNote 同口径。
+//
+// 自建侧同样不带机器形态（2026-10-24）：只有**一个数** —— 读者自己那套每月要花多少。
+// 这里的 3,000 是一个示例账的设备月成本（一个可复算的示例值，口径见
+// docs/landing-calculator.md §2），读者在 /calculator 里换成自己的数。
 const HOOK_EXAMPLE: CalculatorInput = {
-  stack: 'cloud-gpu',
+  stack: 'cloud-self',
   workload: { modelSizeB: 7, contextTokens: 32768, peakConcurrency: 8 },
-  selfHost: { cardClass: '48GB', cards: 1 },
+  selfHost: { machineMonthlyCny: 3000 },
   tier: 'month',
 }
 
-// 一条横带。oursIndex=1：自己租卡在前、Togence 在后（MaaS 列已删，索引不再写死
+// 一条横带。oursIndex=1：自己搭一套在前、Togence 在后（MaaS 列已删，索引不再写死
 // 「第 3 格」——渲染器由调用方给 oursIndex）。
 const ROWS: ReadonlyArray<BandRow> = [
   {

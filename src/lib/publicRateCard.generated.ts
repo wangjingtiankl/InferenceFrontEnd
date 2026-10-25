@@ -7,7 +7,7 @@
 // Verify     (in the console repo): pnpm check:public-rate-card
 
 export const PUBLIC_RATE_CARD = {
-  sizeLadder: [0.5, 1, 3, 7, 13, 30, 70, 200],
+  sizeLadder: [0.5, 1, 3, 7, 13, 30, 40],
   contextLadder: [1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144],
   concurrencyLadder: [1, 2, 4, 8, 16, 32, 64],
   durations: ["day", "week", "month", "quarter"],
@@ -53,16 +53,11 @@ export const PUBLIC_RATE_CARD = {
     "c3", "c3", "c3", "c3", "c3", "c4", "c4", "c3", "c3", "c3", "c3", "c4",
     "c4", "c5", "c3", "c3", "c3", "c4", "c4", "c5", "c6", "c3", "c3", "c4",
     "c4", "c5", "c6", null, "c3", "c4", "c4", "c5", "c6", null, null, "c4",
-    "c4", "c5", "c6", null, null, null, "c4", "c4", "c4", "c4", "c4", "c4",
-    "c4", "c4", "c4", "c4", "c4", "c4", "c4", "c7", "c4", "c4", "c4", "c4",
-    "c4", "c7", "c5", "c4", "c4", "c4", "c4", "c7", "c5", "c5", "c4", "c4",
-    "c4", "c7", "c5", "c5", "c6", "c4", "c4", "c7", "c5", "c5", "c6", "c8",
-    "c4", "c7", "c5", "c5", "c6", "c8", null, "c7", "c5", "c5", "c6", "c8",
-    null, null, "c5", "c5", "c6", "c8", null, null, null, "c6", "c6", "c6",
-    "c6", "c6", "c6", "c6", "c6", "c6", "c6", "c6", "c6", "c6", "c6", "c6",
-    "c6", "c6", "c6", "c6", "c6", "c6", "c6", "c6", "c6", "c6", "c6", "c6",
-    "c6", "c6", "c6", "c6", "c6", "c6", "c6", null, "c6", "c6", "c6", "c6",
-    "c6", null, null, "c6", "c6", "c6", "c6", null, null, null, "c6", "c6",
-    "c6", null, null, null, null, "c6", "c6", null, null, null, null, null,
+    "c4", "c5", "c6", null, null, null, "c3", "c3", "c3", "c3", "c4", "c4",
+    "c4", "c3", "c3", "c3", "c4", "c4", "c4", "c4", "c3", "c3", "c4", "c4",
+    "c4", "c4", "c4", "c3", "c4", "c4", "c4", "c4", "c4", "c5", "c4", "c4",
+    "c4", "c4", "c4", "c5", "c6", "c4", "c4", "c4", "c4", "c5", "c6", "c8",
+    "c4", "c4", "c4", "c5", "c6", "c8", null, "c4", "c4", "c5", "c6", "c8",
+    null, null, "c4", "c5", "c6", "c8", null, null, null,
   ],
 } as const

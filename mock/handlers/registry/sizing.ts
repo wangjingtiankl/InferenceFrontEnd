@@ -7,6 +7,7 @@
 
 import { fail, ok, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
+import { isOperator } from '../../operators'
 import type { DeploymentRow } from '../../rows'
 import { bodyObject, detectFromName, planFromDetection, requireFields, resolveOrg, serverlessEstimate } from '../util'
 
@@ -44,6 +45,15 @@ export const registrySizingRoutes: Route[] = [
     handler: (ctx) => {
       const org = resolveOrg(ctx)
       if (!org.ok) return
+      // ADR-0041: the serverless CREATE is operator-roster-gated
+      // (`requireMeteredOperator` → 403 deployment-lifecycle.OPERATOR_ONLY) —
+      // like the metered create. The FREE ESTIMATE above is not: it publishes
+      // no row and no machine.
+      if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
+      if (!isOperator(ctx.user.id)) {
+        fail(ctx, 403, 'deployment-lifecycle.OPERATOR_ONLY', 'Metered endpoint creation is operator-only')
+        return
+      }
       const b = bodyObject(ctx)
       if (!requireFields(ctx, b, ['modelId', 'versionId'])) return
       const model = ctx.db.models.find((m) => m.id === b.modelId && m.orgId === org.orgId && m.lifecycleState !== 'deleted')

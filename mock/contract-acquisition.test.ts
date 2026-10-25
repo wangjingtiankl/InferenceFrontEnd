@@ -5,7 +5,7 @@
 
 import { beforeEach, describe, expect, it } from 'vitest'
 import { peelEnvelope } from '../src/lib/transport'
-import { callAsync, makeDb, demoCookie, ORG } from './testkit'
+import { callAsync, makeDb, demoCookie, errorCode, ORG } from './testkit'
 import type { Db } from './rows'
 
 let db: Db
@@ -50,20 +50,32 @@ describe('acquisition — deposit-gated referral (ADR-0042)', () => {
   })
 
   it('refusals are 200 decisions: self-referral and unknown inviter write nothing', async () => {
-    // The demo org id is not a uuid, so seed a uuid-shaped org id by pushing
-    // a row then pointing the org's own code at itself via a fresh binding
-    // target: simplest self-referral is code === the ?orgId= itself — but
-    // org_acme… isn't a uuid. Exercise the self path against the phantom
-    // inviter instead: bind INVITER to INVITER.
-    const self = await callAsync(db, 'POST', `/acquisition/referral-bind?orgId=${INVITER}`, {
+    // A self-referral needs the caller's OWN org id as the code, and the code
+    // must be a uuid — the demo org (org_acme…) is not uuid-shaped. So seed a
+    // uuid-shaped org the demo user BELONGS to (the org guard 403s an org it
+    // does not, exactly like the backend) and point its code at itself.
+    const SELF = '22222222-2222-2222-2222-222222222222'
+    db.orgs.push({ id: SELF, name: 'Self', slug: 'self', createdAt: new Date(db.now()).toISOString() })
+    db.memberships.push({ orgId: SELF, userId: 'usr_test000000000000000000', role: 'owner' })
+
+    const self = await callAsync(db, 'POST', `/acquisition/referral-bind?orgId=${SELF}`, {
       cookie,
-      body: { code: INVITER },
+      body: { code: SELF },
     })
     expect(self.res.statusCode).toBe(200)
     expect(peelEnvelope<{ bound: boolean; reason: string }>(self.res.json())).toMatchObject({
       bound: false,
       reason: 'self_referral',
     })
+
+    // Claiming an org you are NOT a member of is the guard's 403 — it never
+    // reaches the handler, so it is not a decision.
+    const notMine = await callAsync(db, 'POST', `/acquisition/referral-bind?orgId=${INVITER}`, {
+      cookie,
+      body: { code: INVITER },
+    })
+    expect(notMine.res.statusCode).toBe(403)
+    expect(errorCode(notMine.res)).toBe('org.NOT_A_MEMBER')
 
     const unknown = await callAsync(db, 'POST', `/acquisition/referral-bind?orgId=${ORG}`, {
       cookie,

@@ -114,11 +114,11 @@ export function seedAudit(ctx: SeedCtx): void {
     [7 * DAY, 'POST /api-keys', OWNER, 'api-keys', null, mutation('/api/api-keys', {}, 201, 96, 7)],
     [
       8 * DAY,
-      'DELETE /api-keys/:id',
+      'DELETE /api-keys/:keyId',
       OWNER,
       'api-keys',
       KEY,
-      mutation('/api/api-keys/' + KEY, { id: KEY }, 200, 74, 8),
+      mutation('/api/api-keys/' + KEY, { keyId: KEY }, 200, 74, 8),
     ],
     [
       9 * DAY,

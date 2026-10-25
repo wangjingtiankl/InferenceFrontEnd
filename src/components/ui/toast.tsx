@@ -2,6 +2,7 @@ import * as React from 'react'
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X, CheckCircle2, AlertTriangle, Info } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 
 type ToastVariant = 'success' | 'error' | 'info'
@@ -98,6 +99,7 @@ function IconFor({ variant }: { variant: ToastVariant }): React.ReactElement {
 
 function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: () => void }): React.ReactElement {
   // auto-focus close button for screen reader? no, keep polite.
+  const { t } = useTranslation()
   return (
     <div
       role="status"
@@ -118,7 +120,7 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: () => void
       <button
         type="button"
         onClick={onDismiss}
-        aria-label="Dismiss notification"
+        aria-label={t('common.dismiss')}
         className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-transparent bg-transparent text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
       >
         <X className="h-3.5 w-3.5" aria-hidden="true" />

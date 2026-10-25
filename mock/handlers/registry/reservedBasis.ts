@@ -15,7 +15,6 @@ import type {
   ModelVersionRow,
   ReservedDurationRow,
 } from '../../rows'
-import { ensurePooledBalance } from '../util'
 
 /** The ladders the platform prices — powers of two, and the platform sells
  *  the NEXT rung up: a declared 100 tok/s is sold as the 128 rung. */
@@ -23,20 +22,27 @@ export const RESERVED_SPEED_LADDER = [8, 16, 32, 64, 128, 256, 512, 1024, 2048, 
 export const RESERVED_CONTEXT_LADDER = [1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144]
 export const RESERVED_CONCURRENCY_LADDER = [1, 2, 4, 8, 16, 32, 64]
 
-/** The window a tier buys (seconds) and how much more a longer commitment
- *  costs. The factor is SUB-linear: a longer commitment costs more, but the
- *  standing arrangement is already paid for. */
-export const RESERVED_TIER_WINDOWS: Record<ReservedDurationRow, { seconds: number; factor: number }> = {
-  day: { seconds: 86_400, factor: 1 },
-  week: { seconds: 604_800, factor: 1.6 },
-  month: { seconds: 2_592_000, factor: 2.8 },
-  quarter: { seconds: 7_776_000, factor: 6 },
+/** The window a tier buys (seconds) and the duration multiplier over the base
+ *  rate — the SAME shape the platform prices with
+ *  (F:/InferenceAndTrain/src/modules/deployment-lifecycle/service.ts:669-677,
+ *  766-776): the package is all-inclusive, so the unit multiplier DECAYS with
+ *  the window and the TOTAL price grows ~linearly with it. A quarter is ~57×
+ *  a day, not 6× — the earlier mock factors (1 / 1.6 / 2.8 / 6) had the shape
+ *  backwards, so every price a developer read in dev taught the wrong
+ *  economics ("a longer commitment is nearly free"). */
+export const RESERVED_TIER_WINDOWS: Record<ReservedDurationRow, { seconds: number; multiplier: number }> = {
+  day: { seconds: 86_400, multiplier: 1.8 },
+  week: { seconds: 604_800, multiplier: 1.4 },
+  month: { seconds: 2_592_000, multiplier: 1.3 },
+  quarter: { seconds: 7_776_000, multiplier: 1.15 },
 }
 
 /** The mock's ONE price function (ADR-0052 decision 12 — preview ≡ bill). It
  *  prices the PROMISE (the three ladder rungs) and the window; it never
  *  prices a machine. The unit is one "promise weight" — the smallest rung on
- *  each ladder, once. */
+ *  each ladder, once. The BASE RATE is the mock's own (the platform's rate is
+ *  per card-second, and the mock never names a card) — but the shape around
+ *  it is the platform's. */
 const RESERVED_CENTS_PER_WEIGHT_DAY = 76
 
 /** The handle's window: 30 minutes, single use. */
@@ -49,14 +55,16 @@ export function ladderRung(ladder: number[], value: number): number | null {
   return null
 }
 
-/** The price of one window for one promise (CNY cents). */
+/** The price of one window for one promise (CNY cents) — base rate × window
+ *  length × the duration multiplier, the platform's own shape. */
 export function reservedPriceCents(spec: DeclaredSpecRow, duration: ReservedDurationRow): number {
   const weight =
     (spec.speedTps / RESERVED_SPEED_LADDER[0]!) *
     (spec.contextLength / RESERVED_CONTEXT_LADDER[0]!) *
     spec.peakConcurrency
-  const dayCents = Math.ceil(RESERVED_CENTS_PER_WEIGHT_DAY * weight)
-  return Math.ceil(dayCents * RESERVED_TIER_WINDOWS[duration].factor)
+  const window = RESERVED_TIER_WINDOWS[duration]
+  const dayCents = RESERVED_CENTS_PER_WEIGHT_DAY * weight
+  return Math.ceil(dayCents * (window.seconds / 86_400) * window.multiplier)
 }
 
 
@@ -158,17 +166,54 @@ export function reservedAlternatives(
 /** The `reserved_endpoint` ledger debit — the wallet pays the tier price, and
  *  the charge is attributed to the client project when there is one (gh #199).
  *  The key is server-derived and stable, so the same order is never billed
- *  twice. */
+ *  twice.
+ *
+ *  STRICT DEBIT — the mirror of the backend's `debitBalance`
+ *  (`contract-settlement/service.ts:828-873`): the pooled prepaid balance pays
+ *  the tier price BEFORE the row lands. No balance row -> 404
+ *  BALANCE_NOT_FOUND; not enough money -> 409 BALANCE_INSUFFICIENT. A refused
+ *  debit leaves NO ledger row and NO change to the balance, and the caller
+ *  refuses the whole purchase. The mock used to write a debit row and leave
+ *  the balance untouched, which made every purchase free and hid the one
+ *  refusal the console must be able to render.
+ *
+ *  The result is returned instead of thrown: the caller owns the HTTP answer
+ *  (the mock's `fail()` envelope), and a refusal must leave no row behind. */
+export type DebitResult =
+  | { ok: true }
+  | { ok: false; status: 404 | 409; code: string; message: string }
 export function debitReservedEndpoint(
   ctx: Ctx,
   orgId: string,
   amountCents: number,
   projectId: string | null,
   idempotencyKey: string,
-): void {
-  if (ctx.db.contractBalanceEntries.some((e) => e.idempotencyKey === idempotencyKey)) return
+): DebitResult {
+  // A replayed order was already billed: it is not billed twice, and it is
+  // not refused for money either (the money already left).
+  if (ctx.db.contractBalanceEntries.some((e) => e.idempotencyKey === idempotencyKey)) return { ok: true }
+  // No auto-created zero balance here: the backend refuses a debit for an org
+  // with no balance row at all (404), and a zero balance would hide that.
+  const balance = ctx.db.contractBalances.find((b) => b.orgId === orgId)
+  if (!balance) {
+    return {
+      ok: false,
+      status: 404,
+      code: 'contract-settlement.BALANCE_NOT_FOUND',
+      message: 'No prepaid balance for this organization',
+    }
+  }
+  if (balance.balanceCents < amountCents) {
+    return {
+      ok: false,
+      status: 409,
+      code: 'contract-settlement.BALANCE_INSUFFICIENT',
+      message: `Debit of ${amountCents} exceeds balance ${balance.balanceCents}`,
+    }
+  }
   const nowIso = isoNow(ctx.db.now)
-  const balance = ensurePooledBalance(ctx, orgId)
+  balance.balanceCents -= amountCents
+  balance.updatedAt = nowIso
   ctx.db.contractBalanceEntries.push({
     id: newId('ent'),
     orgId,
@@ -180,4 +225,5 @@ export function debitReservedEndpoint(
     idempotencyKey,
     createdAt: nowIso,
   })
+  return { ok: true }
 }

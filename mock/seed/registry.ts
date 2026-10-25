@@ -149,7 +149,24 @@ export function seedRegistry(ctx: SeedCtx): void {
       lifecycleState: 'available',
       visibility: 'private',
       manifestUri: 'models/org_acme000000000000000000/mdl_hubqwen00000000000000/2/manifest.json',
-      detectionResult: null,
+      // The hub import runs the SAME detection pipeline as an upload, so the row
+      // carries a parameter count — "unstaged" is about the WEIGHTS' storage
+      // (stagedAt: null), not about detection. A base with no usable parameter
+      // count is a 400 (training-lifecycle.BASE_MODEL_OUT_OF_SCOPE), so this
+      // row has to be detected for the gh #198 demo to be the backend's shape.
+      detectionResult: {
+        family: 'qwen',
+        architecture: 'Qwen3ForCausalLM',
+        parameterCount: 0.6,
+        confidence: 'high',
+        warnings: [],
+        compatibleRuntimes: [
+          { runtime: 'vllm', priority: 1 },
+          { runtime: 'sglang', priority: 2 },
+        ],
+        minVramMb: 2048,
+        detectedVia: 2,
+      },
       lineageType: 'upload',
       source: 'hub',
       hubRef: 'Qwen/Qwen3.8-0.6B-Instruct@master',

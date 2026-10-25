@@ -16,12 +16,22 @@ function bearerToken(ctx: Ctx): string | null {
   return token || null
 }
 
-function resolveKey(ctx: Ctx): { orgId: string; keyId: string } | null {
+function resolveKey(ctx: Ctx): { orgId: string; keyId: string; scopes: string[] } | null {
   const token = bearerToken(ctx)
   if (!token) return null
   const row = ctx.db.apiKeys.find((k) => k.key === token && !k.revoked)
   if (!row) return null
-  return { orgId: row.orgId, keyId: row.id }
+  return { orgId: row.orgId, keyId: row.id, scopes: row.scopes }
+}
+
+/**
+ * The scope vocabulary the api-keys module uses (gh #106): `inference:read`,
+ * the `inference:*` and `**` wildcards — and nothing else. An EMPTY list means
+ * DENY-ALL (the framework's matchScope semantics, which the backend's
+ * `requireInferenceScope` calls).
+ */
+function admitsInferenceRead(scopes: readonly string[]): boolean {
+  return scopes.some((s) => s === '**' || s === 'inference:*' || s === 'inference:read')
 }
 
 function lastUserText(body: Record<string, unknown>): string {
@@ -177,6 +187,14 @@ async function authorize(ctx: Ctx): Promise<{ orgId: string; deployment: Deploym
     const bearer = bearerToken(ctx)
     if (!bearer) fail(ctx, 401, 'api-keys.KEY_MISSING', 'API key required')
     else fail(ctx, 401, 'api-keys.KEY_INVALID', 'Invalid or revoked API key')
+    return null
+  }
+  // gh #106 scope gate: the key's scopes must admit the attempted operation
+  // (`inference:read`, or the `inference:*` / `**` wildcards). An absent/empty
+  // scope list is DENIED — fail closed — and the refusal rides the gateway's
+  // own Appendix-C shape (permission_error / auth.FORBIDDEN), like the backend.
+  if (!admitsInferenceRead(key.scopes)) {
+    gatewayError(ctx, 403, 'permission_error', 'auth.FORBIDDEN', 'Forbidden: read on inference')
     return null
   }
   const b = bodyObject(ctx)

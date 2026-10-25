@@ -22,6 +22,22 @@ import { InvoicesCard } from './billing/InvoicesCard'
 import { useUsageRange } from './billing/useUsageRange'
 import { useOrgQuery } from '@/lib/queries'
 import { deploymentsKeys, fetchMeteredEligibility } from '@/lib/resources/deployments'
+import i18n from '@/i18n'
+import operatorZh from '@/locales/operator.zh.json'
+import operatorEn from '@/locales/operator.en.json'
+
+// The operator card-hour ledger's copy (ADR-0041) lives in its OWN locale file,
+// not in the public book. The public entry chunk ships the whole public book to
+// every anonymous visitor, so a key that stays there is a key the reader can
+// read — and these keys ARE our capability table (the five band rungs and the
+// card-hour unit). The console-only book is imported here, on the console's own
+// lazy route chunk, so it never reaches a visitor of the landing pages.
+//
+// The namespace is registered at module scope: this module is evaluated before
+// the component renders (React.lazy resolves the module first), so the bundle
+// is in place before the first `t('pricing:…')` call.
+i18n.addResourceBundle('zh', 'pricing', operatorZh, true, true)
+i18n.addResourceBundle('en', 'pricing', operatorEn, true, true)
 
 export function Billing() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
@@ -75,9 +91,9 @@ export function Billing() {
     ...(meteredAllowed
       ? GPU_BAND_ORDER.map((key) => ({
           title: key,
-          description: t(`pricing.desc.${key}`),
+          description: t(`pricing:desc.${key}`),
           price: formatPrice(GPU_BANDS[key], { locale }),
-          period: t('pricing.rateUnit'),
+          period: t('pricing:rateUnit'),
           badge: '¥',
         }))
       : []),
@@ -244,7 +260,7 @@ export function Billing() {
           </div>
           <div className="border-t border-enterprise-border bg-enterprise-raised px-3 py-2 text-sm text-enterprise-muted">
             {t('billing.tiersNote')}
-            <span className="mt-1 block">{meteredAllowed ? t('pricing.billingRule') : t('pricing.packageRule')}</span>
+            <span className="mt-1 block">{meteredAllowed ? t('pricing:billingRule') : t('pricing:packageRule')}</span>
           </div>
         </BlueprintGridCell>
       </BlueprintGrid>

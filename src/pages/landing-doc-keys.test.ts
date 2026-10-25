@@ -65,7 +65,7 @@ const RETIRED: Record<string, string> = {
   'sovereignty.verifyNote': '已删的校验说明',
   'mechanism.useCase.pathNote': '已删的用例路径说明',
   'mechanism.curlCard': '2026-10-18 命令卡整张删除（含 curlCard.*）',
-  'pricing.billingRule': '计费口径行已从落地页退场（现在只归控制台与法务页）',
+  'pricing.billingRule': '计费口径行已从落地页退场（现在只归控制台的 operator locale 本：`src/locales/operator.*.json`）',
   'pricing.packageRule': '包期规则行已退役',
   'landing.paths.comp1': '2026-10-18 第五块 paths 整块退场',
   'landing.how.loopNote': '已退役',
@@ -73,6 +73,16 @@ const RETIRED: Record<string, string> = {
   'landing.trust': 'trust 段整体删除（2026-10-14）',
   'landing.hero.closedLoop.footTop': '2026-10-23 首屏闭环图的顶部注脚删掉（用户点名）',
   'landing.hero.closedLoop.footBottom': '同上：顶部注脚第二行',
+  'calculator.sh.rent': '2026-10-24 自建侧机器形态退役：设备那一行改成 `calculator.sh.machine`（读者自己填的月成本）',
+  'calculator.shDetail.rent': '同上：设备那一行的口径文案改成 `calculator.shDetail.machine`',
+  'calculator.rentHint': '2026-10-24 取数机制整体退场（读者自己填数，我们不替他取）',
+  'calculator.rentSource': '2026-10-24 来源等级与那两条来源文案随取数机制一起退场',
+  'calculator.cardsUnit': '2026-10-24 卡数下拉退役（读者只填一个数）',
+  'calculator.selfHostCardLabel': '2026-10-24 卡型下拉退役',
+  'calculator.selfHostCardsLabel': '2026-10-24 卡数下拉退役',
+  'calculator.conclusionScopeDefault': '2026-10-24 没有「默认点值」了，作用域行按填没填分成两种写法',
+  'calculator.conclusionScopeCustom': '同上：并成 `calculator.conclusionScope`',
+  'calculator.stack.cloud-gpu': '2026-10-24 公开面不出现 GPU：键改名 cloud-self',
 }
 
 /**

@@ -1,0 +1,12 @@
+{
+  "rateUnit": "/card-hour",
+  "billingRule": "Billed per card-hour from ready to release · cold start free · idle inside the window billed",
+  "packageRule": "Reserved endpoints settle as one price per package period, quoted for your declaration: staging, cold start and storage included, kept warm inside the window — renew before expiry to extend",
+  "desc": {
+    "24G": "≥24 GB VRAM · entry class",
+    "48G": "≥48 GB VRAM · professional class",
+    "80G": "≥80 GB VRAM · datacenter class",
+    "96G": "≥96 GB VRAM · datacenter class",
+    "80G-H": "≥80 GB HBM · top-tier datacenter"
+  }
+}

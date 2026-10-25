@@ -230,7 +230,7 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                   {datasetsQ.isError ? (
                     <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 text-xs text-enterprise-muted">
                       {t('eval.loadFailed')} {formatApiError(datasetsQ.error, t('common.failed'))}
-                      <button type="button" onClick={() => datasetsQ.refetch()} className="ml-2 inline-flex min-h-6 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 text-xs font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('common.retry')}</button>
+                      <Button type="button" variant="secondary" size="sm" onClick={() => datasetsQ.refetch()} className="ml-2 h-6 min-h-6 px-2.5 text-xs">{t('common.retry')}</Button>
                     </div>
                   ) : filteredDatasets.length === 0 ? (
                     <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4 text-center">

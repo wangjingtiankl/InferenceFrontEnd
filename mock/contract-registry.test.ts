@@ -201,16 +201,36 @@ describe('upload flow', () => {
     expect(peelEnvelope<{ aborted: boolean }>(aborted.res.json()).aborted).toBe(true)
   })
 
-  it('created versions are born available with detectionResult (synchronous detection)', async () => {
+  it('the legal body creates the version available, carrying the base\'s detection (ADR-0051 / ADR-0045)', async () => {
+    const sha = 'e'.repeat(64)
+    db.blobs.set(sha, { sha256: sha, orgId: ORG, sizeBytes: 1024, refcount: 1, createdAt: new Date().toISOString() })
+    const created = await callAsync(db, 'POST', `/models/mdl_llamademo0000000000000/versions?orgId=${ORG}`, {
+      cookie,
+      body: {
+        blobs: [{ sha256: sha, size: 1024, originalPath: 'a.safetensors' }],
+        lineageType: 'fine_tune',
+        parentVersionId: 'ver_llamav100000000000000',
+      },
+    })
+    expect(created.res.statusCode).toBe(200)
+    // apiFetch peels {success,data:{version,…}} → resources/models digs .version.
+    const version = dig<{ id: string; lifecycleState: string; lineageType: string; detectionResult: { family: string } | null }>(created.res.json(), 'version')
+    expect(version?.lifecycleState).toBe('available')
+    expect(version?.lineageType).toBe('fine_tune')
+    // The adapter inherits its base's detection verbatim.
+    expect(version?.detectionResult?.family).toBe('llama')
+  })
+
+  it('the retired weight body is refused: a manifestUri-only body is 400 core.INVALID_ARGUMENT (ADR-0051)', async () => {
+    // Base weights enter as hub links, never as uploads — so the version route
+    // has exactly ONE legal body, and the old manifestUri shape is a schema
+    // 400 for every session (the operator escape hatch went with it).
     const created = await callAsync(db, 'POST', `/models/mdl_qwentest000000000000000/versions?orgId=${ORG}`, {
       cookie,
       body: { orgId: ORG, manifestUri: 'models/x/9/manifest.json', tag: 'v9' },
     })
-    expect(created.res.statusCode).toBe(200)
-    // apiFetch peels {success,data:{version,…}} → resources/models digs .version.
-    const version = dig<{ id: string; lifecycleState: string; detectionResult: { family: string } | null }>(created.res.json(), 'version')
-    expect(version?.lifecycleState).toBe('available')
-    expect(version?.detectionResult?.family).toBe('qwen')
+    expect(created.res.statusCode).toBe(400)
+    expect((created.res.json() as { error: { code: string } }).error.code).toBe('core.INVALID_ARGUMENT')
   })
 
   it('console adapter body creates the version: fine_tune + parentVersionId, inherited detection (ADR-0045)', async () => {
@@ -258,7 +278,7 @@ describe('upload flow', () => {
     expect(empty.res.statusCode).toBe(400)
     const missing = await callAsync(db, 'POST', `/models/mdl_llamademo0000000000000/versions?orgId=${ORG}`, {
       cookie,
-      body: { blobs: [{ sha256: 'd'.repeat(64), size: 1, originalPath: 'w' }] },
+      body: { blobs: [{ sha256: 'd'.repeat(64), size: 1, originalPath: 'w' }], lineageType: 'fine_tune', parentVersionId: 'ver_llamav100000000000000' },
     })
     expect(missing.res.statusCode).toBe(404)
     expect((missing.res.json() as { error: { code: string } }).error.code).toBe('artifact-storage.BLOB_NOT_FOUND')

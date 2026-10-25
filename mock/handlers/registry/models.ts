@@ -82,16 +82,19 @@ export const registryModelRoutes: Route[] = [
       const model = orgModel(ctx, org.orgId, ctx.params.modelId!)
       if (!model) return
       const b = bodyObject(ctx)
-      // Two accepted bodies (frontend-contract §7.1 — the console sends the
-      // first: it cannot mint a manifestUri before the version id exists, the
-      // real backend assembles the manifest server-side from the uploaded blob
-      // list):
-      //   { blobs: [{sha256, size, originalPath}] } — manifest assembled here
-      //   { manifestUri } — explicit pre-staged manifest (hub/ops path)
+      // ADR-0051: the ONLY version shape a session may register is a LoRA
+      // adapter — { blobs, lineageType:'fine_tune', parentVersionId } — with the
+      // manifest assembled server-side. A weight body (a manifestUri-only body,
+      // or lineageType upload/absent) is a schema 400 for EVERY session: the
+      // backend retired the operator escape hatch together with the shape it
+      // gated, so there is no second legal body to accept here.
       const rawBlobs = Array.isArray(b.blobs) ? (b.blobs as unknown[]) : null
-      const explicitUri = typeof b.manifestUri === 'string' && b.manifestUri ? b.manifestUri : null
-      if ((!rawBlobs || rawBlobs.length === 0) && !explicitUri) {
-        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'Provide blobs:[{sha256,size,originalPath}] or an explicit manifestUri')
+      if (!rawBlobs || rawBlobs.length === 0) {
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'blobs:[{sha256,size,originalPath}] is required — a manifestUri-only body is refused (ADR-0051)')
+        return
+      }
+      if (b.lineageType !== 'fine_tune') {
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'lineageType must be "fine_tune" — the only legal value (ADR-0051)')
         return
       }
       const blobRows: Array<{ sha256: string; size: number; originalPath: string }> = []
@@ -125,20 +128,20 @@ export const registryModelRoutes: Route[] = [
       // model and inherit its detectionResult verbatim (adapter manifests hold
       // only safetensors, detection cannot run on them). The manifest/upload
       // machinery itself stays — operator-only on the real backend.
+      // An adapter version inherits its base's detection verbatim (detection
+      // cannot run on an adapter manifest) — the backend's ADR-0045 rule.
       let detection = detectFromName(model.name)
       const parentVersionId = typeof b.parentVersionId === 'string' ? b.parentVersionId : null
-      if (b.lineageType === 'fine_tune') {
-        if (!parentVersionId) {
-          fail(ctx, 422, 'model-registry.INVALID_BASE_VERSION', 'fine_tune versions require parentVersionId')
-          return
-        }
-        const parent = ctx.db.versions.find((v) => v.id === parentVersionId && v.modelId === model.id && v.orgId === org.orgId)
-        if (!parent || parent.lifecycleState !== 'available' || parent.detectionResult == null) {
-          fail(ctx, 422, 'model-registry.INVALID_BASE_VERSION', 'parentVersionId must resolve to an available, detected version of this model')
-          return
-        }
-        detection = parent.detectionResult
+      if (!parentVersionId) {
+        fail(ctx, 422, 'model-registry.INVALID_BASE_VERSION', 'fine_tune versions require parentVersionId')
+        return
       }
+      const parent = ctx.db.versions.find((v) => v.id === parentVersionId && v.modelId === model.id && v.orgId === org.orgId)
+      if (!parent || parent.lifecycleState !== 'available' || parent.detectionResult == null) {
+        fail(ctx, 422, 'model-registry.INVALID_BASE_VERSION', 'parentVersionId must resolve to an available, detected version of this model')
+        return
+      }
+      detection = parent.detectionResult
       // Detection runs synchronously (composition with detectionDeps): version is
       // born `available` with detectionResult filled, per the real module.
       const version: ModelVersionRow = {
@@ -149,9 +152,9 @@ export const registryModelRoutes: Route[] = [
         tag: typeof b.tag === 'string' ? b.tag : null,
         lifecycleState: 'available',
         visibility: 'private',
-        manifestUri: explicitUri ?? `models/${org.orgId}/${model.id}/${versionNumber}/manifest.json`,
+        manifestUri: `models/${org.orgId}/${model.id}/${versionNumber}/manifest.json`,
         detectionResult: detection,
-        lineageType: b.lineageType === 'fine_tune' ? 'fine_tune' : 'upload',
+        lineageType: 'fine_tune',
         parentModelId: typeof b.parentModelId === 'string' ? b.parentModelId : null,
         parentVersionId,
         sourceJobId: typeof b.sourceJobId === 'string' ? b.sourceJobId : null,

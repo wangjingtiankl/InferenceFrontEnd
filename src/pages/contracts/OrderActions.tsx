@@ -28,9 +28,12 @@ export function OrderActions({
     <div className="flex items-center justify-end gap-2">
       {order.state === 'draft' ? (
         order.settlementPeriodDays === null ? (
-          <Button variant="secondary" size="sm" onClick={() => onPay(order.id)} disabled={paying} className="text-xs">
-            {t('contracts.checkout.payNow')}
-          </Button>
+          <>
+            <Button variant="secondary" size="sm" onClick={() => onPay(order.id)} disabled={paying} className="text-xs">
+              {t('contracts.payNow')}
+            </Button>
+            <span className="text-xs text-enterprise-muted">{t('contracts.payHintPrepay')}</span>
+          </>
         ) : (
           <span className="text-xs text-enterprise-muted">{t('contracts.operatorActionHint')}</span>
         )

@@ -225,6 +225,8 @@ components:
         billingMode: { type: string, enum: [metered, internal, prepaid], description: "metered = paygo card-hours; internal = platform-owned (system org); prepaid = reserved endpoint (wallet already paid the window)" }
         keepWarm: { type: boolean, description: "Pinned out of the idle sweep (platform warm set / prepaid reserved endpoints)" }
         reservedUntil: { type: string, format: date-time, nullable: true, description: "Track B reservation window end — null on metered/internal rows" }
+        projectId: { type: string, nullable: true, description: "The client project this deployment is attributable to (gh #199); null = unattributed" }
+        trainingJobId: { type: string, nullable: true, description: "The training job holding this reserved deployment's node while serving is paused ('training_hold'); null otherwise" }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
 
@@ -307,7 +309,7 @@ components:
         versionId: { type: string }
         speedTps: { type: number, exclusiveMinimum: 0, description: "Promised tokens/s for ONE stream. Quantized UP to the nearest ladder rung (8…4096)." }
         contextLength: { type: integer, minimum: 1, description: "Context window the endpoint must serve, in tokens. Quantized UP to the nearest ladder rung (1 KiB…256 KiB)." }
-        peakConcurrency: { type: integer, minimum: 1, maximum: 64, description: "Peak simultaneous streams. Quantized UP to the nearest ladder rung (1…64)." }
+        peakConcurrency: { type: integer, minimum: 1, description: "Peak simultaneous streams. Quantized UP to the nearest ladder rung (1…64). A declared value beyond the ladder is NOT a validation error — the quote answers 200 with the `over_limit` verdict." }
 
     ReservedQuoteTier:
       type: object
@@ -1179,7 +1181,9 @@ paths:
 
   # ── Auth (SaasKit @saaskit/module-auth) ──
   # Phone-OTP is the ONLY auth on this deployment: the email routes below
-  # answer 403 auth.FORBIDDEN unless the operator sets AUTH_EMAIL_AUTH_ENABLED.
+  # answer 501 auth.EMAIL_AUTH_DISABLED unless the operator sets
+  # AUTH_EMAIL_AUTH_ENABLED (the framework's own switch — see
+  # docs/api-contract.md §2.1).
   # The phone flow is: send-code → register-or-login (either mints the session).
   /api/auth/phone/send-code:
     post:
@@ -1229,16 +1233,16 @@ paths:
     post:
       tags: [Auth]
       security: []
-      summary: "Email register — 403 auth.FORBIDDEN unless AUTH_EMAIL_AUTH_ENABLED (phone-only deployment)"
+      summary: "Email register — 501 auth.EMAIL_AUTH_DISABLED unless AUTH_EMAIL_AUTH_ENABLED (phone-only deployment)"
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [email, password], properties: { email: { type: string, format: email }, password: { type: string, minLength: 8 }, name: { type: string } } } } } }
-      responses: { "201": { description: user created }, "400": { $ref: "#/components/responses/BadRequest" }, "403": { description: "auth.FORBIDDEN — email auth gated off on this deployment" } }
+      responses: { "201": { description: user created }, "400": { $ref: "#/components/responses/BadRequest" }, "501": { description: "auth.EMAIL_AUTH_DISABLED — email auth gated off on this deployment" } }
   /api/auth/login:
     post:
       tags: [Auth]
       security: []
-      summary: "Email login — 403 auth.FORBIDDEN unless AUTH_EMAIL_AUTH_ENABLED (phone-only deployment)"
+      summary: "Email login — 501 auth.EMAIL_AUTH_DISABLED unless AUTH_EMAIL_AUTH_ENABLED (phone-only deployment)"
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [email, password], properties: { email: { type: string }, password: { type: string } } } } } }
-      responses: { "200": { description: sets Set-Cookie session, content: { application/json: { schema: { type: object, properties: { user: { type: object } } } } } }, "401": { $ref: "#/components/responses/Unauthorized" }, "403": { description: "auth.FORBIDDEN — email auth gated off on this deployment" } }
+      responses: { "200": { description: sets Set-Cookie session, content: { application/json: { schema: { type: object, properties: { user: { type: object } } } } } }, "401": { $ref: "#/components/responses/Unauthorized" }, "501": { description: "auth.EMAIL_AUTH_DISABLED — email auth gated off on this deployment" } }
   /api/auth/refresh:
     post:
       tags: [Auth]
@@ -1748,6 +1752,7 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/ReservedQuoteResponse" } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "422": { description: "deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE — the model is above the platform's serving scope (ADR-0069: dedicated endpoints are sold for models up to 40B parameters). A product boundary, not a verdict about the declaration", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
   /api/deployments/reserved/options:
     get:
@@ -1779,6 +1784,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "422": { description: "deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE — the model is above the platform's serving scope (ADR-0069: dedicated endpoints are sold for models up to 40B parameters). A product boundary, not an empty menu", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
   /api/deployments/reserved:
     post:
@@ -1817,8 +1823,7 @@ paths:
         "200": { content: { application/json: { schema: { $ref: "#/components/schemas/ReservedEndpointPurchase" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { description: "BALANCE_NOT_FOUND — the org has no wallet row", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-        "409": { description: "BALANCE_INSUFFICIENT or DEPLOYMENT_NAME_TAKEN", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-        "409 (stale)": { description: "RESERVED_QUOTE_EXPIRED — the handle is absent, expired or belongs to another tenant / RESERVED_QUOTE_CONSUMED — the handle was already spent (a drifted payload is refused here) / RESERVED_NO_CAPACITY — the capacity behind the quote is gone", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "BALANCE_INSUFFICIENT / DEPLOYMENT_NAME_TAKEN / RESERVED_QUOTE_EXPIRED — the handle is absent, expired or belongs to another tenant / RESERVED_QUOTE_CONSUMED — the handle was already spent (a drifted payload is refused here) / RESERVED_NO_CAPACITY — the capacity behind the quote is gone", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
   /api/deployments/{deploymentId}/reserved-price:
     get:
@@ -1947,11 +1952,11 @@ paths:
       responses: { "200": { content: { application/json: { schema: { type: object, required: [jobs, total], properties: { jobs: { type: array, items: { $ref: "#/components/schemas/TrainingJob" } }, total: { type: integer, description: "Count matching ?state= filter, not capped by limit" } } } } } } }
     post:
       tags: [Training]
-      summary: "Submit training job — ADR-0045 scope: method ∈ {lora, qlora} only; base ≤14B parameters"
+      summary: "Submit training job — ADR-0045 scope: method ∈ {lora, qlora} only; base ≤16B parameters (ADR-0071)"
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, baseModelId, baseVersionId, datasetId, method], properties: { orgId: { type: string }, baseModelId: { type: string }, baseVersionId: { type: string }, datasetId: { type: string }, method: { type: string, enum: [sft, dpo, lora, qlora, full_ft, ppo], description: "server accepts lora|qlora only (ADR-0045) — other enum values answer 400 training-lifecycle.METHOD_OUT_OF_SCOPE" }, hyperparameters: { type: object }, expectedDurationSec: { type: integer, description: "honest wall-clock estimate (ADR-0043), rides the acquire" }, reservedDeploymentId: { type: string, description: "ADR-0049 Phase 4: bind to the org's prepaid reserved deployment — it must already be paused (POST /deployments/{deploymentId}/training-hold); the job consumes the paid window and never settles a quote" } } } } } }
       responses:
         "200": { content: { application/json: { schema: { type: object, properties: { job: { $ref: "#/components/schemas/TrainingJob" } } } } } }
-        "400": { description: "Out of the ADR-0045 training scope — training-lifecycle.METHOD_OUT_OF_SCOPE (non-LoRA method) or training-lifecycle.BASE_MODEL_OUT_OF_SCOPE (base >14e9 parameters or no detection result)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "400": { description: "Out of the ADR-0045 training scope — training-lifecycle.METHOD_OUT_OF_SCOPE (non-LoRA method) or training-lifecycle.BASE_MODEL_OUT_OF_SCOPE (base >16e9 parameters or no detection result)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "422": { description: "training-lifecycle.NO_MACHINE — no published card class can host the job (ADR-0052 §the training face); training-lifecycle.RESERVED_DEPLOYMENT_UNAVAILABLE — the org's reserved deployment cannot host the job", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "429": { description: "Quota or balance gate refused (training-lifecycle.QUOTA_EXCEEDED — concurrency cap or exhausted balance; the overdue-terms and receivables-cap branches are retired, ADR-0036 decision 5)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 

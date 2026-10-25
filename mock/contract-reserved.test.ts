@@ -208,6 +208,61 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
     expect(errorCode(res)).toBe('deployment-lifecycle.RESERVED_QUOTE_EXPIRED')
   })
 
+  it('POST /deployments/reserved debits the prepaid balance by the tier price — the wallet pays for the endpoint', async () => {
+    const quoted = sellableQuote((await quote(db, cookie, { ...MEASURED, speedTps: 128, contextLength: 8192, peakConcurrency: 8 })).body)
+    const balanceOf = () => db.contractBalances.find((b) => b.orgId === ORG)!
+    const before = balanceOf().balanceCents
+
+    const bought = await callAsync(db, 'POST', `/deployments/reserved?orgId=${ORG}`, {
+      cookie,
+      body: { handle: quoted.handle, duration: 'month', name: 'reserved-1' },
+    })
+    expect(bought.res.statusCode).toBe(200)
+    const receipt = peelEnvelope<Purchase>(bought.res.json())
+    // The balance moved by exactly the quoted tier price — preview ≡ bill, and
+    // the money actually left.
+    expect(balanceOf().balanceCents).toBe(before - receipt.paidCents)
+    const debit = db.contractBalanceEntries.find((e) => e.idempotencyKey === `reserved-purchase:${receipt.deployment.id}`)
+    expect(debit?.direction).toBe('debit')
+    expect(debit?.amountCents).toBe(receipt.paidCents)
+  })
+
+  it('a replayed purchase does not debit twice — the handle is the idempotency key', async () => {
+    const quoted = sellableQuote((await quote(db, cookie, { ...MEASURED, speedTps: 128, contextLength: 8192, peakConcurrency: 8 })).body)
+    const balanceOf = () => db.contractBalances.find((b) => b.orgId === ORG)!
+    const body = { handle: quoted.handle, duration: 'month', name: 'reserved-1' }
+    const first = await callAsync(db, 'POST', `/deployments/reserved?orgId=${ORG}`, { cookie, body })
+    expect(first.res.statusCode).toBe(200)
+    const afterFirst = balanceOf().balanceCents
+
+    const replay = await callAsync(db, 'POST', `/deployments/reserved?orgId=${ORG}`, { cookie, body })
+    expect(replay.res.statusCode).toBe(200)
+    // The replay returns the original deployment and does not bill again.
+    expect(balanceOf().balanceCents).toBe(afterFirst)
+    expect(db.contractBalanceEntries.filter((e) => e.meterKey === 'reserved_endpoint')).toHaveLength(1)
+  })
+
+  it('an unfunded org is refused with contract-settlement.BALANCE_INSUFFICIENT and leaves no endpoint behind', async () => {
+    const quoted = sellableQuote((await quote(db, cookie, { ...MEASURED, speedTps: 128, contextLength: 8192, peakConcurrency: 8 })).body)
+    const balance = db.contractBalances.find((b) => b.orgId === ORG)!
+    balance.balanceCents = 100 // the tier costs more than this
+    const deploymentsBefore = db.deployments.length
+    const entriesBefore = db.contractBalanceEntries.length
+
+    const bought = await callAsync(db, 'POST', `/deployments/reserved?orgId=${ORG}`, {
+      cookie,
+      body: { handle: quoted.handle, duration: 'month', name: 'reserved-1' },
+    })
+    expect(bought.res.statusCode).toBe(409)
+    expect(errorCode(bought.res)).toBe('contract-settlement.BALANCE_INSUFFICIENT')
+    // A refused purchase leaves NOTHING: no endpoint, no ledger row, no spent
+    // handle — and the balance is untouched.
+    expect(db.deployments.length).toBe(deploymentsBefore)
+    expect(db.contractBalanceEntries.length).toBe(entriesBefore)
+    expect(balance.balanceCents).toBe(100)
+    expect(db.reservedQuotes.find((q) => q.handle === quoted.handle)?.consumedBy).toBeNull()
+  })
+
   it('POST /deployments/:id/renew extends the window on a CAS base and debits it once', async () => {
     const quoted = sellableQuote((await quote(db, cookie, { ...MEASURED, speedTps: 128, contextLength: 8192, peakConcurrency: 8 })).body)
     const bought = await callAsync(db, 'POST', `/deployments/reserved?orgId=${ORG}`, {

@@ -29,7 +29,7 @@ import { safeHttpUrl } from '@/lib/utils'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import type { Deployment } from '@/types/api'
-import { isDeploymentPollable } from '@/lib/states'
+import { isDeploymentPollable, PLAYGROUND_ENTRY_STATES } from '@/lib/states'
 import { DEPLOYMENT_POLL_MS } from '@/lib/constants'
 
 const backLinkCls =
@@ -356,7 +356,7 @@ export function DeploymentDetail() {
             <div className="mt-3 flex flex-wrap gap-2">
               <Link
                 to={`/playground?deployment=${encodeURIComponent(d.name)}`}
-                className={`inline-flex min-h-9 items-center rounded-full px-4 text-xs font-medium tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none ${['ready', 'idle', 'scaled_to_zero'].includes(d.state) ? 'bg-enterprise-indigo text-white shadow-none hover:bg-enterprise-strong' : 'border border-enterprise-border bg-enterprise-surface text-enterprise-muted cursor-not-allowed opacity-50'}`}
+                className={`inline-flex min-h-9 items-center rounded-full px-4 text-xs font-medium tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none ${PLAYGROUND_ENTRY_STATES.has(d.state) ? 'bg-enterprise-indigo text-white shadow-none hover:bg-enterprise-strong' : 'border border-enterprise-border bg-enterprise-surface text-enterprise-muted cursor-not-allowed opacity-50'}`}
               >
                 {t('deploymentDetail.playground')}
               </Link>

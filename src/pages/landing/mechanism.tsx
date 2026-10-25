@@ -7,7 +7,7 @@
 // ⚠ 纪律（docs/landing-rewrite-brief.md §2.3 块 02）：
 //   · 第一句接住「有数据没模型」那一类（04 硬要求）：副标题已经说过「贴链接」，
 //     这里不能重复链接，要往下走一格到训练；
-//   · 规模上限只有两句（13 家族 / ≤14B），180B 那句不上页（账本判未实证）；
+//   · 规模上限只有两句（13 家族 / ≤16B），180B 那句不上页（账本判未实证）；
 //     承载它们的那张卡与右邻求值门卡同形（图标 + 标题 + 正文），标题只做解码不带数字；
 //   · 有界 demo 面在公开面零字 —— 不放评估面、不写零承诺路径、不给它留占位行，
 //     也不加否认句（那会把已删的销售异议请回来）。
@@ -74,7 +74,7 @@ export function MechanismSection() {
       </RevealGrid>
 
       {/* 规模上限两句 + 求值门 —— 都回答「能不能开始 / 有没有用」，不是疑虑。
-          两句限定词（13 个家族 + other、≤14B）一个字都不能少（§7.4 钉死）。 */}
+          两句限定词（13 个家族 + other、≤16B）一个字都不能少（§7.4 钉死）。 */}
       <div className="mx-auto mt-16 grid max-w-4xl gap-3 px-4 sm:px-6 lg:grid-cols-2">
         <div className={cardCls + ' flex flex-col p-6'}>
           <div className="flex items-center gap-3">

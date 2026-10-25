@@ -4,6 +4,8 @@
 // 读者在三个一模一样的选项里挑自己有几张卡。
 // 这份测试钉住整类事故：凡是拿 count 调 t() 的键，zh 与 en 都必须解析得到，
 // 且 count=1 与 count=2 渲染出**不同的字**（渲染成同一串字 = 数字丢了）。
+// 2026-10-24：那个下拉随自建侧的机器形态一起退役了（读者只填一个数），但事故的
+// 形状没有退役 —— 下面那条断言守着退役，通用守卫继续管住仓里剩下的每一个 count 键。
 import { describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -58,14 +60,15 @@ describe('拿 count 调 t() 的键', () => {
     }
   })
 
-  it('/calculator 的卡数下拉：1 / 2 / 4 各是一个可辨的选项', async () => {
-    await i18n.changeLanguage('zh')
-    const zh = [1, 2, 4].map((c) => i18n.t('calculator.cardsUnit', { count: c }))
-    await i18n.changeLanguage('en')
-    const en = [1, 2, 4].map((c) => i18n.t('calculator.cardsUnit', { count: c }))
-    for (const labels of [zh, en]) {
-      expect(new Set(labels).size, '三个选项渲染成了同一串字').toBe(3)
-      ;[1, 2, 4].forEach((count, i) => expect(labels[i], `第 ${count} 个选项没印出这个数`).toContain(String(count)))
+  it('/calculator 的卡数下拉已退役：那把量词与它的复数变体都不许回来', () => {
+    for (const locale of ['zh', 'en'] as const) {
+      const doc = JSON.parse(readFileSync(join(SRC, 'locales', `${locale}.json`), 'utf8')) as {
+        calculator?: Record<string, unknown>
+      }
+      expect(doc.calculator, `${locale} 的 calculator 命名空间不见了`).toBeTypeOf('object')
+      expect(doc.calculator, `${locale} 的卡数量词键回来了`).not.toHaveProperty('cardsUnit')
+      expect(doc.calculator, `${locale} 的卡数量词键回来了`).not.toHaveProperty('cardsUnit_one')
+      expect(doc.calculator, `${locale} 的卡数量词键回来了`).not.toHaveProperty('cardsUnit_other')
     }
   })
 })

@@ -2,8 +2,8 @@
 doc-type: runbook
 status: living — run modes + deployment topology; update when compose/nginx/env/auth surfaces change
 paths-scope: frontend
-last-verified: 2026-10-22
-verified-against: 517cf534cd2eb3f3a4804065fc0be220cff0043a
+last-verified: 2026-10-24
+verified-against: 08775273d0b8326056dc17b4118e007f7a39654c
 ---
 
 # Deploy & Ops — Togence console
@@ -40,16 +40,28 @@ is the phone path: `13900139000` + the `devCode` hint (same account as
 `sk-demo-0123456789abcdef0123456789abcdef`.
 Seeds, triggers and fidelity notes: `mock/README.md`.
 
-**Smoke test** (real backend; needs `AUTH_EMAIL_AUTH_ENABLED=true` for the
-email-only curl path):
+**Smoke test** (real backend; needs `PHONE_AUTH_ENABLED=true` — the console's
+only sign-in surface). The OTP does **not** come back in the response: without
+`SMS_ALIYUN_*` the backend logs it to the SERVER console
+(`[sms-console-dev] OTP for <phone>: <code>`), so read the code from there
+between the two calls:
 
 ```bash
 BASE=http://localhost:3000
-curl -s -X POST $BASE/api/auth/register -H "Content-Type: application/json" -d '{"email":"fe-test@example.com","password":"Test1234!","name":"FE"}'
-curl -c jar.txt -X POST $BASE/api/auth/login -H "Content-Type: application/json" -d '{"email":"fe-test@example.com","password":"Test1234!"}'
+PHONE=13900139000
+curl -s -X POST $BASE/api/auth/phone/send-code -H "Content-Type: application/json" -d "{\"phone\":\"$PHONE\"}"
+# → read the 6-digit code from the backend log line above, then:
+curl -s -X POST $BASE/api/auth/phone/register -H "Content-Type: application/json" -d "{\"phone\":\"$PHONE\",\"code\":\"<CODE>\",\"name\":\"FE\"}"
+curl -c jar.txt -X POST $BASE/api/auth/phone/login -H "Content-Type: application/json" -d "{\"phone\":\"$PHONE\",\"code\":\"<CODE>\"}"
 ORGID=$(curl -s -b jar.txt -X POST $BASE/api/orgs -H "Content-Type: application/json" -d '{"name":"acme-fe"}' | jq -r .data.org.id)
 curl -b jar.txt "$BASE/api/models?orgId=$ORGID" | jq .
 ```
+
+The email path (`POST /auth/login` + `POST /auth/register`) is **not** the
+console's surface and is closed by default: `AUTH_EMAIL_AUTH_ENABLED` defaults
+to false (the routes answer `501 auth.EMAIL_AUTH_DISABLED`), and enabling it
+under `NODE_ENV=production` makes the backend refuse to boot — the only wired
+verify/reset callbacks are dev stubs that log the live token.
 
 Verify before handoff: `pnpm typecheck && npx vitest run` (there is no `pnpm
 test` script) + `curl http://localhost:3000/ready`; OpenAPI validity is checked

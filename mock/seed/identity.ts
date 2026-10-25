@@ -47,7 +47,7 @@ export function seedIdentity(ctx: SeedCtx): void {
     name: 'prod-demo',
     prefix: 'sk-demo',
     key: DEMO.apiKey,
-    scopes: ['inference'],
+    scopes: ['**'],
     createdAt: iso(t0 + 864e5),
   })
 }

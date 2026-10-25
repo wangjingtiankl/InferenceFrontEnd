@@ -23,7 +23,7 @@
 import { ApiError, GatewayApiError, formatApiError, type TranslateFn } from '@/lib/api'
 
 /** Exactly what callers branch on today: runner (rate-limit/cold-start), job hints (quota/dead-link), auth copy, missing-field recovery, unknown. */
-export type ErrorKind = 'quota' | 'cold-start' | 'rate-limit' | 'auth' | 'not-found' | 'validation' | 'unknown'
+export type ErrorKind = 'quota' | 'cold-start' | 'rate-limit' | 'auth' | 'forbidden' | 'not-found' | 'validation' | 'unknown'
 
 /** Behavioral recoveries callers act on (Playground field focus/select-org). The training dead-hub-base hint keys on `isUpstreamUnreachableCode(errCode)`, not an action. */
 export type ErrorAction = 'focus-model-field' | 'focus-api-key' | 'select-org'
@@ -120,6 +120,10 @@ const KIND_RULES: readonly KindRule[] = [
   { codes: ['COLD_START_IN_PROGRESS', 'COLD_START'], kind: 'cold-start' },
   { codes: ['TOKEN_RATE_LIMITED', 'RATE_LIMITED', 'TOO_MANY', 'OTP_RATE_LIMITED', 'OTP_ATTEMPTS_EXCEEDED'], kind: 'rate-limit' },
   { codes: ['QUOTA_EXCEEDED', 'NO_CAPACITY'], kind: 'quota' },
+  // The prepaid balance is the spending cap: a purchase that the wallet cannot
+  // cover is a consumption gate, not a defect (the balance is topped up, then
+  // the purchase is retried).
+  { codes: ['BALANCE_INSUFFICIENT'], kind: 'quota' },
   // actionable request-shape / precondition failures
   { codes: ['MODEL_FIELD_MISSING'], kind: 'validation', action: 'focus-model-field' },
   { codes: ['AUTH_MISSING'], kind: 'auth', action: 'focus-api-key' },
@@ -127,7 +131,15 @@ const KIND_RULES: readonly KindRule[] = [
   // auth
   { codes: ['INVALID_CREDENTIALS', 'UNAUTHORIZED', 'UNAUTHENTICATED'], kind: 'auth' },
   // not-found
-  { codes: ['USER_NOT_FOUND', 'ORDER_NOT_FOUND', 'TRADE_NOT_FOUND', 'OBLIGATION_NOT_FOUND', 'RESERVATION_NOT_FOUND', 'DEPLOYMENT_NOT_FOUND', 'JOB_NOT_FOUND', 'NOT_A_MEMBER'], kind: 'not-found' },
+  // NOTE: `NOT_A_MEMBER` is deliberately NOT in this bucket. One wire leaf,
+  // two different facts, and only the STATUS tells them apart:
+  //   403 org.NOT_A_MEMBER — the org-guard's membership gate: the CALLER's
+  //     session does not belong to the claimed org (fail-closed, an unknown
+  //     orgId included) → kind 'forbidden';
+  //   404 org.NOT_A_MEMBER — module-org's row check: the TARGET user is not
+  //     in the org → kind 'not-found' (the status row below).
+  // The code alone cannot decide, so the leaf rides the status rows.
+  { codes: ['USER_NOT_FOUND', 'ORDER_NOT_FOUND', 'TRADE_NOT_FOUND', 'OBLIGATION_NOT_FOUND', 'RESERVATION_NOT_FOUND', 'DEPLOYMENT_NOT_FOUND', 'JOB_NOT_FOUND'], kind: 'not-found' },
   // validation — bad input or bad state
   {
     codes: [
@@ -157,6 +169,11 @@ function kindFromStatus(status: number | null): ErrorKind {
   if (status === 429) return 'rate-limit'
   if (status === 503) return 'cold-start'
   if (status === 401) return 'auth'
+  // 403 is the org-guard's / the permission gates' answer — the caller is
+  // known, the request is simply not allowed (a session that does not belong
+  // to the claimed org, an operator-only route, a scope the key does not
+  // admit). It is NOT a missing resource.
+  if (status === 403) return 'forbidden'
   if (status === 404) return 'not-found'
   if (status === 400 || status === 422) return 'validation'
   return 'unknown'
@@ -208,9 +225,14 @@ type MessageRule = {
 const SCOPE_NS: Record<ErrorScope, readonly string[]> = {
   auth: ['auth', 'core'], // core.INVALID_ARGUMENT is the shared Zod shape
   members: ['org'],
-  contracts: ['contractSettlement'],
+  // The backend's settlement domain is hyphenated (`contract-settlement.*`,
+  // src/modules/contract-settlement/errors.ts) — the camelCase form is the
+  // legacy mock dialect and is kept accepted so an old mock answer still maps.
+  contracts: ['contract-settlement', 'contractSettlement'],
   invoices: ['invoicing'],
-  deployments: ['deployment-lifecycle'],
+  // A purchase is paid out of the prepaid balance, so the settlement domain
+  // answers on the deploy path too (BALANCE_INSUFFICIENT / BALANCE_NOT_FOUND).
+  deployments: ['deployment-lifecycle', 'contract-settlement'],
   training: ['training-lifecycle'],
 }
 
@@ -259,7 +281,14 @@ const SCOPE_RULES: Record<ErrorScope, readonly MessageRule[]> = {
     { codes: ['ALREADY_MEMBER'], copy: { key: 'members.errors.alreadyMember' } },
     { codes: ['LAST_OWNER'], copy: { key: 'members.errors.lastOwner' } },
     { codes: ['USER_NOT_FOUND'], copy: { key: 'members.errors.userNotFound' } },
-    { codes: ['NOT_A_MEMBER'], copy: { key: 'members.errors.notAMember' } },
+    // ONE leaf, TWO facts — the status separates them (the kind does too:
+    // 403 → 'forbidden', 404 → 'not-found'):
+    //   403 → the org-guard's membership gate: YOUR session does not belong
+    //          to this organization (a stale or foreign session);
+    //   404 → module-org's row check: THAT user is not in the organization.
+    // The 403 copy names the caller, the 404 copy names the target — one
+    // subject each, because the old single copy reversed the 403's subject.
+    { codes: ['NOT_A_MEMBER'], copy: (f) => ({ key: f.status === 403 ? 'members.errors.sessionNotInOrg' : 'members.errors.notAMember' }) },
   ],
   contracts: [
     { codes: ['ORDER_INVALID_STATE'], copy: { key: 'contracts.errors.invalidState' } },
@@ -291,6 +320,17 @@ const SCOPE_RULES: Record<ErrorScope, readonly MessageRule[]> = {
     // keeps serving until its window ends, and the alternatives that ARE
     // sellable ride the refusal body.
     { codes: ['RESERVED_NO_MEASUREMENT'], copy: { key: 'deployments.error.noMeasurement' } },
+    // ADR-0069: the platform sells dedicated endpoints for models up to 40B
+    // parameters. A bigger model is a PRODUCT boundary, not a fault and not a
+    // retry — the remedy is a smaller model, so the copy says so.
+    { codes: ['RESERVED_MODEL_OUT_OF_SCOPE'], copy: { key: 'deployments.error.modelOutOfScope' } },
+    // The purchase is paid out of the prepaid balance: the settlement domain
+    // refuses it when the org has no balance row at all (404) or when the
+    // balance cannot cover the tier price (409). Both are answered in words —
+    // the remedy is the same (top up), and the wire leaf stays in the debug
+    // line, never in the headline.
+    { codes: ['BALANCE_NOT_FOUND'], copy: { key: 'deployments.error.balanceNotFound' } },
+    { codes: ['BALANCE_INSUFFICIENT'], copy: { key: 'deployments.error.balanceInsufficient' } },
   ],
   training: [
     // A job that is gone (deleted, or never existed under this org) has no

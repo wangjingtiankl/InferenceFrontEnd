@@ -51,7 +51,12 @@ export const coreKeyNotifyRoutes: Route[] = [
         name: String(b.name),
         prefix: plaintext.slice(0, 7),
         key: plaintext,
-        scopes: Array.isArray(b.scopes) ? (b.scopes as unknown[]).map(String) : ['inference'],
+        // gh #106: a create that leaves scopes unspecified (absent, or the
+        // legacy empty list) is stamped with the explicit unrestricted marker —
+        // the backend's `scopesOrUnrestrictedDefault`. The mock used to write
+        // ['inference'], a scope the platform never issues, so a key copied out
+        // of the mock would 403 on every /v1/* call in prod.
+        scopes: Array.isArray(b.scopes) && b.scopes.length > 0 ? (b.scopes as unknown[]).map(String) : ['**'],
         createdAt: isoNow(ctx.db.now),
       }
       ctx.db.apiKeys.push(row)
@@ -61,11 +66,11 @@ export const coreKeyNotifyRoutes: Route[] = [
   },
   {
     method: 'DELETE',
-    pattern: '/api-keys/:id',
+    pattern: '/api-keys/:keyId',
     handler: (ctx) => {
       const org = resolveOrgRef(ctx)
       if (!org) return
-      const row = ctx.db.apiKeys.find((k) => k.id === ctx.params.id && k.orgId === org)
+      const row = ctx.db.apiKeys.find((k) => k.id === ctx.params.keyId && k.orgId === org)
       if (!row) return void fail(ctx, 404, 'api-keys.KEY_NOT_FOUND', 'API key not found')
       row.revoked = true
       ok(ctx, 200, { revoked: true })
@@ -159,6 +164,9 @@ export const coreKeyNotifyRoutes: Route[] = [
 ]
 
 // Org resolution for framework surfaces: ?orgId= query wins, body.orgId accepted.
+// Same gate as the shared resolveOrg — the backend's org-guard answers a
+// claimed org the session does not belong to (or an unknown orgId) with
+// `403 org.NOT_A_MEMBER`, fail-closed.
 function resolveOrgRef(ctx: Ctx): string | null {
   const fromQuery = ctx.query.get('orgId')
   const fromBody = bodyObject(ctx).orgId
@@ -167,8 +175,11 @@ function resolveOrgRef(ctx: Ctx): string | null {
     fail(ctx, 400, 'core.INVALID_ARGUMENT', 'Missing ?orgId= — every org-scoped route requires it', { param: 'orgId' })
     return null
   }
-  if (!ctx.db.orgs.some((o) => o.id === orgId)) {
-    fail(ctx, 404, 'org.ORG_NOT_FOUND', `Org ${orgId} not found`)
+  const member = ctx.user
+    ? ctx.db.memberships.some((m) => m.orgId === orgId && m.userId === ctx.user!.id)
+    : true
+  if (!member) {
+    fail(ctx, 403, 'org.NOT_A_MEMBER', `User is not a member of org ${orgId}`)
     return null
   }
   return orgId

@@ -63,6 +63,23 @@ describe('gateway auth & routing', () => {
     expect(res.statusCode).toBe(404)
     expect((res.json() as { error: { code: string } }).error.code).toBe('api-gateway.DEPLOYMENT_NOT_FOUND')
   })
+  it('a key whose scopes do not admit an inference read → 403 permission_error (gh #106 scope gate)', async () => {
+    const db = makeDb().db
+    // The scope vocabulary is `inference:read` / `inference:*` / `**` — and an
+    // EMPTY list means DENY-ALL (the backend's requireInferenceScope fails
+    // closed). The mock used to resolve a key by value alone, so a scope that
+    // prod would refuse worked here.
+    const row = db.apiKeys.find((k) => k.key === DEMO.apiKey)!
+    row.scopes = ['inference:write']
+    const { res } = await callAsync(db, 'POST', '/v1/chat/completions', {
+      auth: KEY,
+      body: { model: 'qwen-test', messages: [{ role: 'user', content: 'hi' }] },
+    })
+    expect(res.statusCode).toBe(403)
+    const err = (res.json() as { error: { type: string; code: string } }).error
+    expect(err.type).toBe('permission_error')
+    expect(err.code).toBe('auth.FORBIDDEN')
+  })
 })
 
 describe('cold start & rate limit', () => {

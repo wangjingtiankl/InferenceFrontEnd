@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-22
-verified-against: cdc04629dcaa5c2e55a765f3adba97ee2d17c730
+last-verified: 2026-10-25
+verified-against: 08775273d0b8326056dc17b4118e007f7a39654c
 agent-audience: constraint
 ---
 
@@ -33,16 +33,28 @@ colors:
   enterprise-terminal: "#11112b"
   enterprise-border: "#222225"
   enterprise-border-strong: "#2a2a2e"
+  enterprise-border-subtle: "#1a1a1e"
   enterprise-text: "#FAFAFA"
   enterprise-muted: "#A1A1AA"
-  enterprise-subtle: "#76767E"
-  enterprise-dim: "#3f3f46"
-  enterprise-indigo: "#6366F1"
+  enterprise-subtle: "#8A8A93"
+  enterprise-dim: "#5a5a63"
+  enterprise-indigo: "#4F46E5"
   enterprise-indigo-ink: "#818CF8"
   enterprise-indigo-solid: "#4F46E5"
   enterprise-indigo-strong: "#4338CA"
   enterprise-on-accent: "#FFFFFF"
   enterprise-success: "#22c55e"
+  enterprise-success-ink: "#22c55e"
+  enterprise-success-solid: "#15803d"
+  enterprise-warning: "#f59e0b"
+  enterprise-warning-ink: "#f59e0b"
+  enterprise-warning-solid: "#b45309"
+  enterprise-danger: "#ef4444"
+  enterprise-danger-ink: "#f87171"
+  enterprise-danger-solid: "#dc2626"
+  enterprise-danger-strong: "#b91c1c"
+  enterprise-inverse-bg: "#FAFAFA"
+  enterprise-inverse-text: "#000000"
   destructive: "oklch(0.62 0.19 25)"
 typography:
   display:
@@ -136,7 +148,7 @@ components:
 
 # Design System: Togence Console
 
-> The token block above is the machine-readable surface the `.impeccable` toolchain reads (it generates `.impeccable/design.json`, whose `colorMeta.canonical`/`tonalRamp` values come from it), **and** it restates `src/index.css`. Two consequences: don't hand-edit a value here — change `src/index.css` and mirror the block; and the prose below should name *roles*, not re-quote numbers, because every extra copy of a value is another place that can go stale (measured 2026-09-30: 25 of the 26 hex literals this file quoted also live in `index.css`, and the one that didn't — a light-theme terminal tint — was wrong).
+> The token block above is the machine-readable surface the `.impeccable` toolchain reads (it generates `.impeccable/design.json`, whose `colorMeta.canonical`/`tonalRamp` values come from it), **and** it mirrors the enterprise ramp of `src/index.css`. Two consequences: don't hand-edit a value here — change `src/index.css` and mirror the block (and `pnpm check:design-tokens` fails the push when the two drift); and the prose below should name *roles*, not re-quote numbers, because every extra copy of a value is another place that can go stale (measured 2026-09-30: 25 of the 26 hex literals this file quoted also live in `index.css`, and the one that didn't — a light-theme terminal tint — was wrong).
 
 ## 1. Overview
 
@@ -157,16 +169,16 @@ What this system rejects is explicit in code, not taste: the SaaS cream body (`o
 
 ## 2. Colors
 
-Restrained: the enterprise neutral ramp carries ~all surface; indigo is the sole saturated carrier for primary action and focus — split into AA roles (`-ink` text, `-solid` `#4F46E5` fill, `#6366F1` base hue for rings). All values via `src/index.css` vars → `tailwind.config.js`; `check:tokens` guards drift (baseline `.token-baseline.json`). The Paper×Clay×Sage + shadcn token block (`--ink`/`--clay`/`--sage`/`--goat`/`--venom`/`--surface*`/`--primary`/`--card`/`--muted`) is still registered in `index.css`/`tailwind.config.js` but has zero `src/` consumers — live components use `enterprise-*` classes only.
+Restrained: the enterprise neutral ramp carries ~all surface; indigo is the sole saturated carrier for primary action and focus — split into AA roles (`-ink` text, `-solid` `#4F46E5` fill, `#4F46E5` base hue for rings). All values via `src/index.css` vars → `tailwind.config.js`; `check:tokens` guards drift (baseline `.token-baseline.json`). The Paper×Clay×Sage + shadcn token block (`--ink`/`--clay`/`--sage`/`--goat`/`--venom`/`--surface*`/`--primary`/`--card`/`--muted`) is still registered in `index.css`/`tailwind.config.js` but has zero `src/` consumers — live components use `enterprise-*` classes only.
 
 ### Primary
-- **Enterprise Indigo** (role split since the AA pass — `bg-`/`border-enterprise-indigo` → `-solid` `#4F46E5`, `text-enterprise-indigo` → `-ink` `#818CF8` dark / `#4f46e5` light, `ring-enterprise-indigo` → base hue `#6366F1` dark / `#4f46e5` light, strong `#4338CA`, text on fills `text-enterprise-on-accent` `#fff`): Primary action, active nav pill fill, focus ring (`focus-visible:ring-enterprise-indigo`), landing rhythm accent. Used on ≤10% of any screen; its rarity is the point.
+- **Enterprise Indigo** (role split since the AA pass — `bg-`/`border-enterprise-indigo` → `-solid` `#4F46E5`, `text-enterprise-indigo` → `-ink` `#818CF8` dark / `#4f46e5` light, `ring-enterprise-indigo` → base hue `#4F46E5` (the base hue is theme-invariant — only `-ink` splits dark/light), strong `#4338CA`, text on fills `text-enterprise-on-accent` `#fff`): Primary action, active nav pill fill, focus ring (`focus-visible:ring-enterprise-indigo`), landing rhythm accent. Used on ≤10% of any screen; its rarity is the point.
 
 ### Registered palette (no current `src/` consumers)
 Clay / Sage / Goat / Venom and the shadcn `--primary`/`--card`/`--muted` aliases stay defined in `src/index.css` → `tailwind.config.js` with zero consumers in `src/` (verified 2026-09-30 — `--ring` is likewise defined while focus uses `ring-enterprise-indigo`). Don't revive them on a new surface; the ledger itself is the CSS file, not this doc.
 
 ### Neutral — enterprise ramp (live)
-Exact numbers live in two places only: the token block at the top of this file and `src/index.css`. Roles on black: **Black** `--enterprise-bg` is the body; **Surface** (with `raised`, `terminal`) carries cards/panels/inputs and code blocks; **Border** (+`strong`/`subtle`) carries every hairline, including the `1px` rhythm band and `BlueprintGrid` `gap-px` rules; the **Text ramp** text→muted→subtle→dim is the only gray ramp (never `zinc-*` Tailwind ramps); **Inverse** `--enterprise-inverse-bg`/`-text` is for counter-fill marks (logo, skip-link); **Destructive** `--enterprise-danger` (with the legacy `--destructive` oklch alias) is for error states, `failed` deployments and `NON_RECOVERABLE_FAILURE` — never a large fill.
+Exact numbers live in two places only: **`src/index.css` is the ledger**, and the token block at the top of this file is its curated enterprise-ramp mirror — `pnpm check:design-tokens` fails the push when a mirrored value drifts from the ledger. Roles on black: **Black** `--enterprise-bg` is the body; **Surface** (with `raised`, `terminal`) carries cards/panels/inputs and code blocks; **Border** (+`strong`/`subtle`) carries every hairline, including the `1px` rhythm band and `BlueprintGrid` `gap-px` rules; the **Text ramp** text→muted→subtle→dim is the only gray ramp (never `zinc-*` Tailwind ramps); **Inverse** `--enterprise-inverse-bg`/`-text` is for counter-fill marks (logo, skip-link); **Destructive** `--enterprise-danger` (with the legacy `--destructive` oklch alias) is for error states, `failed` deployments and `NON_RECOVERABLE_FAILURE` — never a large fill.
 
 `.light` remaps the same token names: bg `#fafafa`, surface `#ffffff`, raised `#f4f4f5`, border `#e2e2e6`/`#cfcfd6`/`#ececef`, text ramp `#17171b`→`#55555f`→`#70707a`→`#c6c6cf`, indigo `#4f46e5`. **`--enterprise-terminal` deliberately stays `#11112b` in every theme** — code panels keep a dark base (the `index.css` “代码块暗色基底” precedent), so do not “fix” it to a pale gray.
 
@@ -248,6 +260,11 @@ Product-UI vocabulary: one family of shape, one focus treatment, one nav pattern
 - **TerminalCard:** `border-enterprise-border bg-enterprise-surface` with `bg-enterprise-raised` header, `font-mono` — ambient `data-bar`/scan detail is a liveness indicator, not decoration. `pre` inside scrolls `overflow-x:auto; max-width:100%`.
 - **NumberedRow:** `mono n + title + desc + mono comment`, used in Landing `FEATURES` and `TRAIN_TABS`. Numbers earned (process order), never eyebrow scaffolding.
 - **HealthProbe:** Header liveness dot polling `GET /ready` every 30s via TanStack Query `refetchInterval: 30000` (HealthProbe.tsx); states `ok|checking|down` with `motion-status` crossfade.
+
+### Motion
+- **Ledger:** `src/index.css` `:root` (the `/* 17 动效体系 */` block) owns every duration, ease and stagger-step token; `src/styles/motion.css` owns the keyframes and the global `prefers-reduced-motion` fallback. **This file names the roles, not the values** — the motion tiers are not mirrored here, so there is no second copy to drift.
+- **Roles:** three routine duration tiers (fast / base / slow) for transitions; a scene family (reveal, reveal-cells, fade, grid, stagger-fade, sheen, ambient) for entrances and liveness; six ease curves (default / enter / exit / deck, plus in-out for looping ambience and linear for constant-rate indicators); four stagger steps (list / head / cells / generic).
+- **Rule:** animate `transform` + `opacity` only, and gate every tier behind `prefers-reduced-motion` (§6 Do).
 
 ## 6. Do's and Don'ts
 

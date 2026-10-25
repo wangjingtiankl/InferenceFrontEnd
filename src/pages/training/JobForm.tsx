@@ -258,7 +258,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                   ) : datasets.isError ? (
                     <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 text-xs text-enterprise-muted">
                       {t('training.loadFailed')} {formatApiError(datasets.error, t('common.failed'))}
-                      <button type="button" onClick={() => datasets.refetch()} className="ml-2 inline-flex min-h-6 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 text-xs font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('training.retry')}</button>
+                      <Button type="button" variant="secondary" size="sm" onClick={() => datasets.refetch()} className="ml-2 h-6 min-h-6 px-2.5 text-xs">{t('common.retry')}</Button>
                     </div>
                   ) : filteredDatasets.length === 0 ? (
                     <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4 text-center">
@@ -297,7 +297,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                     <div className="flex flex-wrap items-center gap-1.5 text-xs text-enterprise-muted">
                       <span>{t('training.selected')}</span>
                       <CopyableId id={datasetId} />
-                      <button type="button" onClick={() => handleDatasetPick('')} className="ml-1 inline-flex h-6 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 text-xs text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('training.clearSelection')}</button>
+                      <Button type="button" variant="secondary" size="sm" onClick={() => handleDatasetPick('')} className="ml-1 h-6 min-h-6 px-2.5 text-xs text-enterprise-muted">{t('training.clearSelection')}</Button>
                     </div>
                   ) : (
                     <span className="block text-xs leading-none text-enterprise-muted">{t('training.form.datasetHint')}</span>

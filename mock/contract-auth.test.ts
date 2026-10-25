@@ -100,16 +100,65 @@ describe('orgs & api keys', () => {
 })
 
 describe('org isolation', () => {
-  it('cross-org reads are invisible (404, same as missing)', async () => {
+  it('claiming an org you do not belong to is 403 org.NOT_A_MEMBER (the backend org-guard)', async () => {
     // create a second user+org
     const reg = await callAsync(db, 'POST', '/auth/register', { body: { email: 'other@example.com', password: 'Password1!', name: 'Other' } })
     const otherCookie = { session: /session=([^;]+)/.exec(reg.res.header('set-cookie') ?? '')?.[1] ?? '' }
     const { res: orgsRes } = await callAsync(db, 'GET', '/orgs', { cookie: otherCookie })
     const otherOrg = dig<{ id: string }[]>(orgsRes.json(), 'orgs')[0]!.id
 
+    // The demo session is not a member of that org → the guard refuses the
+    // claim with 403 (fail closed). It never reaches the resource, so no row
+    // of that org leaks.
     const { res } = await callAsync(db, 'GET', `/models/mdl_qwentest000000000000000?orgId=${otherOrg}`, { cookie })
+    expect(res.statusCode).toBe(403)
+    expect((res.json() as { error: { code: string } }).error.code).toBe('org.NOT_A_MEMBER')
+  })
+
+  it('a row of another org, read inside an org you DO belong to, is 404 (no existence leak)', async () => {
+    // The demo session claims its OWN org, but names a model id that is not in
+    // it: the membership gate passes, the resource filter answers 404 — the
+    // same code a missing model gets.
+    const { res } = await callAsync(db, 'GET', `/models/mdl_notintheart0000000000?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(404)
     expect((res.json() as { error: { code: string } }).error.code).toBe('model-registry.MODEL_NOT_FOUND')
+  })
+
+  it('path-scoped org routes carry the SAME gate — the org-guard resolves the org from the PATH', async () => {
+    // create a second user+org
+    const reg = await callAsync(db, 'POST', '/auth/register', { body: { email: 'other@example.com', password: 'Password1!', name: 'Other' } })
+    const otherCookie = { session: /session=([^;]+)/.exec(reg.res.header('set-cookie') ?? '')?.[1] ?? '' }
+    const { res: orgsRes } = await callAsync(db, 'GET', '/orgs', { cookie: otherCookie })
+    const otherOrg = dig<{ id: string }[]>(orgsRes.json(), 'orgs')[0]!.id
+
+    // the outsider is refused BEFORE the org is read — no member list, no org
+    // summary, no member row leaks
+    for (const path of [`/orgs/${otherOrg}`, `/orgs/${otherOrg}/members`]) {
+      const { res } = await callAsync(db, 'GET', path, { cookie })
+      expect(res.statusCode, path).toBe(403)
+      expect((res.json() as { error: { code: string } }).error.code, path).toBe('org.NOT_A_MEMBER')
+    }
+    // the mutations carry the same gate
+    const { res: invited } = await callAsync(db, 'POST', `/orgs/${otherOrg}/members`, {
+      cookie,
+      body: { userId: 'usr_test000000000000000000' },
+    })
+    expect(invited.statusCode).toBe(403)
+    expect((invited.json() as { error: { code: string } }).error.code).toBe('org.NOT_A_MEMBER')
+  })
+
+  it('an UNKNOWN orgId on a path-scoped route is 403 too (fail closed — no membership row)', async () => {
+    const { res } = await callAsync(db, 'GET', '/orgs/org_nosuchorg00000000000/members', { cookie })
+    expect(res.statusCode).toBe(403)
+    expect((res.json() as { error: { code: string } }).error.code).toBe('org.NOT_A_MEMBER')
+  })
+
+  it('a MEMBER still reads its own org and its own member list', async () => {
+    const { res } = await callAsync(db, 'GET', `/orgs/${ORG}`, { cookie })
+    expect(res.statusCode).toBe(200)
+    const { res: list } = await callAsync(db, 'GET', `/orgs/${ORG}/members`, { cookie })
+    expect(list.statusCode).toBe(200)
+    expect(dig<unknown[]>(list.json(), 'members').length).toBeGreaterThan(0)
   })
 })
 

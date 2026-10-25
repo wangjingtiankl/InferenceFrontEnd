@@ -113,15 +113,59 @@ describe('error taxonomy — members family', () => {
     expect(missing.message).toBe('«members.errors.userNotFound»')
     expect(explainError(api('org.ALREADY_MEMBER', 409), { scope: 'members', t }).kind).toBe('validation')
   })
+
+  it('org.NOT_A_MEMBER is TWO facts — the 403 names the caller, the 404 names the target', () => {
+    // 403 = the org-guard's membership gate: YOUR session does not belong to
+    // that org (fail-closed, an unknown orgId included)
+    const forbidden = explainError(api('org.NOT_A_MEMBER', 403), { scope: 'members', t })
+    expect(forbidden.kind).toBe('forbidden')
+    expect(forbidden.message).toBe('«members.errors.sessionNotInOrg»')
+    // 404 = module-org's row check: THAT user is not in the org
+    const missing = explainError(api('org.NOT_A_MEMBER', 404), { scope: 'members', t })
+    expect(missing.kind).toBe('not-found')
+    expect(missing.message).toBe('«members.errors.notAMember»')
+    // the code alone cannot tell them apart, so classifyCode (code-only)
+    // leaves the leaf to the status rows
+    expect(classifyCode('org.NOT_A_MEMBER').kind).toBe('unknown')
+  })
+
+  it('an unmapped 403 is forbidden, not unknown and not not-found', () => {
+    expect(explainError(api('admin-guard.NOT_OPERATOR', 403)).kind).toBe('forbidden')
+    expect(explainError(api('other.OPERATOR_ONLY', 403)).kind).toBe('forbidden')
+    // the other status rows are untouched
+    expect(explainError(api('mystery.GONE', 404)).kind).toBe('not-found')
+  })
 })
 
 describe('error taxonomy — contracts family', () => {
-  it('contractSettlement.* codes map to contracts copy', () => {
+  it('contract-settlement.* codes map to contracts copy — the REAL backend dialect', () => {
+    // The backend's settlement domain is hyphenated
+    // (src/modules/contract-settlement/errors.ts); the camelCase form is the
+    // legacy mock dialect and must keep mapping too.
+    expect(explainError(api('contract-settlement.ORDER_INVALID_STATE', 409), { scope: 'contracts', t }).message).toBe('«contracts.errors.invalidState»')
+    expect(explainError(api('contract-settlement.PAYMENT_OVERPAYS_ORDER', 409), { scope: 'contracts', t }).message).toBe('«contracts.errors.overpays»')
+    const missing = explainError(api('contract-settlement.ORDER_NOT_FOUND', 404), { scope: 'contracts', t })
+    expect(missing.kind).toBe('not-found')
+    expect(missing.message).toBe('«contracts.errors.orderNotFound»')
+  })
+
+  it('the legacy camelCase settlement dialect still maps', () => {
     expect(explainError(api('contractSettlement.ORDER_INVALID_STATE', 409), { scope: 'contracts', t }).message).toBe('«contracts.errors.invalidState»')
     expect(explainError(api('contractSettlement.PAYMENT_OVERPAYS_ORDER', 409), { scope: 'contracts', t }).message).toBe('«contracts.errors.overpays»')
     const missing = explainError(api('contractSettlement.ORDER_NOT_FOUND', 404), { scope: 'contracts', t })
     expect(missing.kind).toBe('not-found')
     expect(missing.message).toBe('«contracts.errors.orderNotFound»')
+  })
+})
+
+describe('error taxonomy — the prepaid balance on the purchase path', () => {
+  it('contract-settlement.BALANCE_INSUFFICIENT maps to the top-up copy, not a raw code', () => {
+    const refused = explainError(api('contract-settlement.BALANCE_INSUFFICIENT', 409), { scope: 'deployments', t })
+    expect(refused.kind).toBe('quota')
+    expect(refused.message).toBe('«deployments.error.balanceInsufficient»')
+    // A missing balance row is the same remedy (top up) and never a 404 hunt.
+    const missing = explainError(api('contract-settlement.BALANCE_NOT_FOUND', 404), { scope: 'deployments', t })
+    expect(missing.message).toBe('«deployments.error.balanceNotFound»')
   })
 })
 
@@ -174,6 +218,15 @@ describe('error taxonomy — deployments family', () => {
     expect(x.message).toBe('«deployments.error.noMeasurement»')
     // a foreign namespace cannot borrow it
     expect(explainError(api('other.RESERVED_NO_MEASUREMENT', 409), { scope: 'deployments', fallback: 'fb', t }).message).toBe('other.RESERVED_NO_MEASUREMENT: boom')
+  })
+
+  it('deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE maps to the ADR-0069 scope copy', () => {
+    // A model above the platform's serving scope is a PRODUCT boundary, not a
+    // fault: the copy names the remedy (a smaller model) and never a retry.
+    const x = explainError(api('deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE', 422), { scope: 'deployments', fallback: 'fb', t })
+    expect(x.message).toBe('«deployments.error.modelOutOfScope»')
+    // a foreign namespace cannot borrow it
+    expect(explainError(api('other.RESERVED_MODEL_OUT_OF_SCOPE', 422), { scope: 'deployments', fallback: 'fb', t }).message).toBe('other.RESERVED_MODEL_OUT_OF_SCOPE: boom')
   })
 
   it('deployment-lifecycle.DEPLOYMENT_NOT_FOUND maps to the "not found" copy, not the wire leaf', () => {
@@ -346,6 +399,7 @@ describe('error taxonomy — locale keys exist (no new keys)', () => {
     'members.errors.lastOwner',
     'members.errors.userNotFound',
     'members.errors.notAMember',
+    'members.errors.sessionNotInOrg',
     'contracts.errors.invalidState',
     'contracts.errors.overpays',
     'contracts.errors.orderNotFound',
@@ -355,6 +409,7 @@ describe('error taxonomy — locale keys exist (no new keys)', () => {
     'deployments.error.operatorOnly',
     'deployments.error.upstreamUnreachable',
     'deployments.error.noMeasurement',
+    'deployments.error.modelOutOfScope',
     'deploymentDetail.notFound404',
     'trainingDetail.notFoundTitle',
   ]

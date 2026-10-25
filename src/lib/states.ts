@@ -158,3 +158,15 @@ export function isOrderTerminal(state: ContractOrderState): boolean {
  * once — "调用即唤醒" only works if the UI offers the row.
  */
 export const STREAMABLE_STATES: ReadonlySet<string> = new Set<string>(['ready', 'idle', 'scaled_to_zero', 'available', 'cold_starting'])
+
+/**
+ * The deployments the Playground link is offered on: the endpoint exists and
+ * can take a call — a sleeping row (`scaled_to_zero`) wakes on the first call.
+ *
+ * NOT the same set as `STREAMABLE_STATES`: that one carries `available` (a
+ * *version* lifecycle value) and `cold_starting` (a transient), and it gates
+ * the GATEWAY. This one gates a UI affordance — the button that opens the
+ * playground for this deployment. It used to be a page-local literal in
+ * DeploymentDetail.tsx, which broke the "never re-declare a state set" rule.
+ */
+export const PLAYGROUND_ENTRY_STATES: ReadonlySet<string> = new Set<string>(['ready', 'idle', 'scaled_to_zero'])

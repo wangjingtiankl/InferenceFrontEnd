@@ -38,6 +38,18 @@ function expectNoMachine(row: Record<string, unknown>, where: string): void {
 }
 
 describe('training face (ADR-0052 §the training face)', () => {
+  it('a method outside the ADR-0045 scope → 400 training-lifecycle.METHOD_OUT_OF_SCOPE', async () => {
+    // The wire enum still lists six methods; the SERVER accepts lora|qlora
+    // only. The mock used to take any of the six and train, so a client could
+    // send `full_ft` and see it work in dev while prod refuses at submit.
+    const { res } = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, {
+      cookie,
+      body: { ...BASE, method: 'full_ft' },
+    })
+    expect(res.statusCode).toBe(400)
+    expect((res.json() as { error: { code: string } }).error.code).toBe('training-lifecycle.METHOD_OUT_OF_SCOPE')
+  })
+
   it('submit names the job, answers no card, and ignores a card in the body', async () => {
     const { res } = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, {
       cookie,

@@ -75,10 +75,24 @@ export const mlopsTrainingRoutes: Route[] = [
         fail(ctx, 400, 'core.INVALID_ARGUMENT', `method must be one of ${TRAINING_METHODS.join('|')}`)
         return
       }
+      // ADR-0045 scope: the server accepts lora|qlora only — the other enum
+      // values are a refusal, not a job.
+      if (method !== 'lora' && method !== 'qlora') {
+        fail(ctx, 400, 'training-lifecycle.METHOD_OUT_OF_SCOPE', `method ${method} is outside the ADR-0045 training scope — lora|qlora only`)
+        return
+      }
       const dataset = ctx.db.datasets.find((d) => d.id === b.datasetId && d.orgId === org.orgId)
       if (!dataset) return void notFoundInOrg(ctx, 'training-lifecycle.DATASET_NOT_FOUND', 'Dataset')
       const version = ctx.db.versions.find((v) => v.id === b.baseVersionId && v.orgId === org.orgId)
       if (!version) return void notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
+      // ADR-0071 scope: the base is ≤16e9 parameters AND carries a detection
+      // result (the platform sizes from it). `parameterCount` is in BILLIONS
+      // here, like the platform's own row.
+      const paramB = version.detectionResult?.parameterCount ?? 0
+      if (version.detectionResult == null || paramB > 16) {
+        fail(ctx, 400, 'training-lifecycle.BASE_MODEL_OUT_OF_SCOPE', 'base model is outside the ADR-0071 scope — ≤16B parameters and a detection result')
+        return
+      }
       // gh #199 — optional client-project attribution (404 foreign / 409 archived).
       let projectId: string | null = null
       if (b.projectId !== undefined) {

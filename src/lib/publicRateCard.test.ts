@@ -20,11 +20,6 @@ import {
 
 /** 机器词汇 —— 只存在于本测试里（测试不入 bundle）。 */
 const MACHINE_VOCABULARY = [
-  "'24G'",
-  "'48G'",
-  "'80G'",
-  "'96G'",
-  "'80G-H'",
   'A100',
   'A800',
   'A10G',
@@ -37,6 +32,19 @@ const MACHINE_VOCABULARY = [
   'gpuType',
   'gpuCount',
 ]
+
+/**
+ * 平台的能力档阶梯（24G / 48G / 80G / 96G / 80G-H）—— 运营方的卡时账本单位，
+ * 公开面一律不许出现。
+ *
+ * 按**模式**匹配，不按字面量：旧闸门比的是带引号的 `'24G'`，于是同一个阶梯的
+ * 另一种写法（`'24GB'`、`"≥24GB 显存"`）全部绕过，闸门在带着阶梯的文件上报 PASS。
+ *
+ * `'24GB'` 现在也在射程内：2026-10-24 自建侧的机器形态整体退役（读者只填
+ * 「自己那套每月成本」一个数），那四个显存桶**不再有任何理由出现在公开面** ——
+ * 它们本来就是平台自己的档位阶梯，印在公开页上等于把我们的能力表发了出去。
+ */
+const BAND_KEY_PATTERN = /(?<![A-Za-z0-9])(?:24|48|80|96)\s*G(?:B)?(?![A-Za-z0-9])/i
 
 /** 公开面的源码文件 —— 这些文件里不许出现任何机器事实。 */
 const PUBLIC_SURFACE_FILES = [
@@ -171,7 +179,26 @@ describe('守卫：公开面不出现任何机器事实', () => {
       for (const token of MACHINE_VOCABULARY) {
         expect(source.includes(token), `${file} 里出现了机器事实「${token}」`).toBe(false)
       }
+      // 档位阶梯按模式匹配（见 BAND_KEY_PATTERN 的注释）：字面量比较会漏掉
+      // '24GB' 与 "≥24GB 显存" 这两种写法，闸门就会在带着阶梯的文件上报 PASS。
+      source.split('\n').forEach((line, index) => {
+        expect(BAND_KEY_PATTERN.test(line), `${file}:${index + 1} 出现了平台档位键`).toBe(false)
+      })
     }
+  })
+
+  it('档位模式真的能抓住旧闸门漏掉的那几种写法', () => {
+    // 旧闸门只比 "'24G'" 这种带引号的字面量，所以下面几种写法它一个都抓不住。
+    expect(BAND_KEY_PATTERN.test("'80G-H'")).toBe(true)
+    expect(BAND_KEY_PATTERN.test('"24G"')).toBe(true)
+    expect(BAND_KEY_PATTERN.test('≥24GB 显存 · 数据中心级')).toBe(true)
+    expect(BAND_KEY_PATTERN.test('24 GB VRAM')).toBe(true)
+    // 读者自己那张卡的显存桶也退役了 —— 它同样是那个阶梯的另一种写法。
+    expect(BAND_KEY_PATTERN.test("'24GB'")).toBe(true)
+    // 闸门不是「见到 G 就红」：无关的规格数字照常过关。
+    expect(BAND_KEY_PATTERN.test("'7B'")).toBe(false)
+    expect(BAND_KEY_PATTERN.test('32K')).toBe(false)
+    expect(BAND_KEY_PATTERN.test('2,048')).toBe(false)
   })
 })
 

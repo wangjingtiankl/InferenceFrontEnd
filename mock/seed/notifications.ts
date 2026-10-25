@@ -44,7 +44,7 @@ export function seedNotifications(ctx: SeedCtx): void {
       category: 'transactional',
       priority: 'normal',
       title: 'Deployment ready',
-      body: 'qwen-test is ready on A100-80G×1 (mock seed).',
+      body: 'qwen-test is ready (mock seed).',
       data: null,
       actorId: null,
       locale: null,

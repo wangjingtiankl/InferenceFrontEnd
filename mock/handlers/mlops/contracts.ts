@@ -94,9 +94,9 @@ export const mlopsContractRoutes: Route[] = [
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const order = ctx.db.contractOrders.find((o) => o.id === ctx.params.orderId && o.orgId === org.orgId)
-      if (!order) return void notFoundInOrg(ctx, 'contractSettlement.ORDER_NOT_FOUND', 'Order')
+      if (!order) return void notFoundInOrg(ctx, 'contract-settlement.ORDER_NOT_FOUND', 'Order')
       if (order.state !== 'draft' && order.state !== 'confirmed') {
-        fail(ctx, 409, 'contractSettlement.ORDER_INVALID_STATE', `Order is ${order.state}, settled/cancelled are terminal`)
+        fail(ctx, 409, 'contract-settlement.ORDER_INVALID_STATE', `Order is ${order.state}, settled/cancelled are terminal`)
         return
       }
       order.state = 'cancelled'
@@ -127,7 +127,7 @@ export const mlopsContractRoutes: Route[] = [
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const balance = ctx.db.contractBalances.find((b) => b.id === ctx.params.balanceId && b.orgId === org.orgId)
-      if (!balance) return void notFoundInOrg(ctx, 'contractSettlement.BALANCE_NOT_FOUND', 'Balance')
+      if (!balance) return void notFoundInOrg(ctx, 'contract-settlement.BALANCE_NOT_FOUND', 'Balance')
       const entries = ctx.db.contractBalanceEntries
         .filter((e) => e.balanceId === balance.id && e.orgId === org.orgId)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))

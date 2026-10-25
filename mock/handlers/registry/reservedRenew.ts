@@ -63,22 +63,26 @@ export const registryReservedRenewRoutes: Route[] = [
         fail(ctx, 409, 'deployment-lifecycle.RESERVATION_CONFLICT', 'Reservation window changed — refetch before renewing')
         return
       }
-      const base = Math.max(ctx.db.now(), Date.parse(d.reservedUntil!))
-      d.reservedUntil = new Date(base + RESERVED_TIER_WINDOWS[duration].seconds * 1000).toISOString()
-      d.reservedDuration = duration
-      d.updatedAt = isoNow(ctx.db.now)
       const paidCents = rowTierPrice(ctx.db, d, duration)
-      // A renewal is more time bought: the wallet pays it, attributed to the
-      // DEPLOYMENT's own client project. The CAS base IS the idempotency key
-      // — a replayed renewal refuses above, before its debit, so the same
-      // order is never billed twice.
-      debitReservedEndpoint(
+      // STRICT DEBIT FIRST: the wallet pays before the window moves, so a
+      // refusal leaves the endpoint on its CURRENT window — no free
+      // extension. The CAS base is the idempotency key, so a replayed renewal
+      // refuses above, before its debit.
+      const debit = debitReservedEndpoint(
         ctx,
         org.orgId,
         paidCents,
         d.projectId ?? null,
         `reserved-endpoint-renew:${d.id}:${String(b.expectedReservedUntil)}`,
       )
+      if (!debit.ok) {
+        fail(ctx, debit.status, debit.code, debit.message)
+        return
+      }
+      const base = Math.max(ctx.db.now(), Date.parse(d.reservedUntil!))
+      d.reservedUntil = new Date(base + RESERVED_TIER_WINDOWS[duration].seconds * 1000).toISOString()
+      d.reservedDuration = duration
+      d.updatedAt = isoNow(ctx.db.now)
       ok(ctx, 200, { deployment: toWireDeployment(d), paidCents, reservedUntil: d.reservedUntil, duration })
     },
   },

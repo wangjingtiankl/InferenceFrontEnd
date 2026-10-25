@@ -7,9 +7,14 @@
 //
 // 两条纪律：
 // ① 已退役的推销措辞不得回到公开面 —— 落地页与算账页都算，两个公开页是同一批读者。
-// ② **我们的**机器词汇不得进公开面：ADR-0052 把带宽 / 卡型 / 卡时费率 / 时长乘数 / 窗口秒数撤出
-//    公开面。⚠ 读者**自己那侧**的机器词必须留着（算账页的「你自己的卡数 / 显存 / GPU 月租」与
-//    「卡时价」是行业口径，白化它们等于删口径）——所以两页的禁词表不一样，不是同一条正则。
+// ② **机器词汇不得进公开面**：ADR-0052 把带宽 / 卡型 / 卡时费率 / 时长乘数 / 窗口秒数撤出
+//    公开面；2026-10-24 自建侧的机器形态整体退役（读者只填「自己那套每月成本」一个数），
+//    于是**读者自己那侧**的机器词也不再有理由留着 —— 显存 / 卡型 / 卡数 / 每卡 / GPU /
+//    卡时 / 租卡 / 选卡 一律不许出现。
+//
+// ⚠ 两页现在用**同一张**禁词表（2026-10-24 之前是两张，读者侧那半张是例外）。
+// 键名也在射程内：locale 整本静态 import 进 bundle，键名同样发出去
+// （`calculator.stack.cloud-gpu` 就是这么把 GPU 泄进产物的）。
 //
 // ⚠ 白名单是**键级**的，不是正则的放宽：键级例外讲的是画面本身（画里那台机器叫什么），
 // 其余任何键出现「端点 / endpoint」都算回退。hero 右栏那张图换成闭环动画后，
@@ -33,17 +38,18 @@ function flatten(node: unknown, prefix = ''): Array<[string, string]> {
   return []
 }
 
-/** 落地页：推销措辞 + 我们的机器词，零容忍（读者自己那侧的话不在这块页面上）。 */
-const LANDING_BAN: Record<Locale, RegExp> = {
-  zh: /端点|一价包期|上下架|首次唤醒|预付余额|包时全含|控制面|数据面|带宽|卡型|卡时|档位|一档|时长档|乘数|供应商|窗口/,
-  en: /endpoint|staging|prepaid balance|card-hours|control plane|data plane|bandwidth|\btier\b|multiplier|supplier|\bwindow\b/i,
+/** 公开面（落地页 + 算账页）共用的禁词表 —— 推销措辞 + 机器词汇，零容忍。
+ *
+ *  英文的 `card` 要留一个例外：**`rate card`（费率卡）**是发布价那张表的名字，不是机器词
+ *  （它印的是不透明价类 c1…cN，不印卡型）。所以用否定后顾把 `rate card` 放行，其余的
+ *  `card` / `cards` 一律禁 —— 禁词表宁可精确到短语，也不要拿一个宽泛的词把规范说法误伤。 */
+const BAN: Record<Locale, RegExp> = {
+  zh: /端点|一价包期|上下架|首次唤醒|预付余额|包时全含|控制面|数据面|带宽|卡型|卡时|档位|一档|时长档|乘数|供应商|窗口|显存|卡数|每卡|租卡|选卡|GPU/,
+  en: /endpoint|staging|prepaid balance|card-hours|control plane|data plane|bandwidth|\btier\b|multiplier|supplier|\bwindow\b|(?<!rate )\bcards?\b|\bGPU\b|\bVRAM\b/i,
 }
 
-/** 算账页：同族的推销措辞；读者自己那侧的机器词（GPU 月租 / 卡数 / 显存 / 卡时价）不在表内。 */
-const CALCULATOR_BAN: Record<Locale, RegExp> = {
-  zh: /一价包期|上下架|首次唤醒|预付余额|包时全含|专属端点|控制面|数据面|带宽|卡型|档位|乘数|供应商|窗口/,
-  en: /staging|prepaid balance|card-hours|control plane|data plane|bandwidth|\btier\b|multiplier|supplier|\bwindow\b|dedicated endpoint/i,
-}
+/** 键名里的机器词 —— locale 整本进 bundle，键名同样发出去。 */
+const KEY_BAN = /gpu|vram|card/i
 
 /** 键级白名单：画面本身的名字，不是文案里的推销措辞。
  *  目前为空 —— hero 右栏那张等距线稿换成了闭环动画，画面里不再有端点。 */
@@ -51,23 +57,37 @@ const ALLOWED: Record<string, string> = {}
 
 const scan = (locale: Locale, ns: 'landing' | 'calculator'): string[] => {
   const doc = load(locale)
-  const pattern = ns === 'landing' ? LANDING_BAN[locale] : CALCULATOR_BAN[locale]
+  const pattern = BAN[locale]
   return flatten(doc[ns], ns)
     .filter(([key]) => !(key in ALLOWED))
     .filter(([, text]) => pattern.test(text))
     .map(([key, text]) => `${key} :: ${text}`)
 }
 
-describe('公开面不出现推销措辞与我们的机器词', () => {
+/** 键级扫描：只看叶子键名（路径本身是命名空间，不是文案）。 */
+const scanKeys = (locale: Locale, ns: 'landing' | 'calculator'): string[] => {
+  const doc = load(locale)
+  return flatten(doc[ns], ns)
+    .map(([path]) => path.split('.').pop() ?? '')
+    .filter((leaf) => KEY_BAN.test(leaf))
+    .map((leaf) => `${ns}.* :: ${leaf}`)
+}
+
+describe('公开面不出现推销措辞与机器词', () => {
   for (const locale of LOCALES) {
     it(`${locale}：landing.* 零命中`, () => {
       const hits = scan(locale, 'landing')
-      expect(hits, `${locale} 落地页出现了已退役的推销措辞或我们的机器词：${hits.join(' / ')}`).toEqual([])
+      expect(hits, `${locale} 落地页出现了已退役的推销措辞或机器词：${hits.join(' / ')}`).toEqual([])
     })
 
     it(`${locale}：calculator.* 零命中`, () => {
       const hits = scan(locale, 'calculator')
-      expect(hits, `${locale} 算账页出现了已退役的推销措辞或我们的机器词：${hits.join(' / ')}`).toEqual([])
+      expect(hits, `${locale} 算账页出现了已退役的推销措辞或机器词：${hits.join(' / ')}`).toEqual([])
+    })
+
+    it(`${locale}：两个公开命名空间的键名里也没有机器词`, () => {
+      const hits = [...scanKeys(locale, 'landing'), ...scanKeys(locale, 'calculator')]
+      expect(hits, `${locale} 公开面的键名里出现了机器词：${hits.join(' / ')}`).toEqual([])
     })
   }
 
@@ -77,5 +97,6 @@ describe('公开面不出现推销措辞与我们的机器词', () => {
     expect(landing).toContain('landing.mechanism.uc1Foot')
     expect(landing).toContain('landing.pricing.tableNote')
     expect(calculator).toContain('calculator.priceLabel')
+    expect(calculator).toContain('calculator.machineCostLabel')
   })
 })
