@@ -175,6 +175,9 @@
     "closedTitle": "Sign-up & login temporarily closed",
     "closedBody": "We're performing maintenance — new registrations and sign-ins are paused. Signed-in users are unaffected and can keep using the console as usual. Check the site announcement for when access reopens.",
     "closedBackHome": "Back to home",
+    "registrationClosedTitle": "Registration is temporarily closed",
+    "registrationClosedBody": "New account registration is paused for now. Existing accounts can sign in directly; check the site announcement for when it reopens.",
+    "registrationClosedHint": "Registration is temporarily closed — existing accounts can sign in.",
     "errors": {
       "rateLimitedRetry_one": "Too many attempts. Try again in {{count}} second.",
       "rateLimitedRetry_other": "Too many attempts. Try again in {{count}} seconds.",
@@ -192,7 +195,8 @@
       "invalidCode": "The code is incorrect or expired. Request a new one.",
       "invalidPhone": "Enter a valid phone number.",
       "phoneTaken": "This phone is already registered. Try signing in.",
-      "smsUnavailable": "SMS delivery is unavailable right now. Please try again later."
+      "smsUnavailable": "SMS delivery is unavailable right now. Please try again later.",
+      "registrationClosed": "Registration is temporarily closed — existing accounts can sign in."
     }
   },
   "acquisition": {

@@ -20,6 +20,15 @@ export const AUTH_CLOSED = ['true', '1', 'on', 'yes'].includes(
   String(import.meta.env.VITE_AUTH_CLOSED ?? '').toLowerCase(),
 )
 
+// 注册单独关闭开关 — 构建时烘焙（改 .env 后需重新构建）。与 AUTH_CLOSED 的分工：
+// 那一个连登录一起关（整站维护）；这一个只关注册 —— 落地页隐藏注册入口、
+// /register 只渲染「注册暂未开放」提示，/login 照常可用（登录仍开放）。
+// prod 的权威侧是后端的 AUTH_REGISTRATION_OPEN：它关掉 /auth/phone/register
+// （403 auth.REGISTRATION_CLOSED），控制台只负责把这件事说出来。
+export const REGISTRATION_CLOSED = ['true', '1', 'on', 'yes'].includes(
+  String(import.meta.env.VITE_REGISTRATION_CLOSED ?? '').toLowerCase(),
+)
+
 // Upload pipeline (src/lib/upload.ts): hard gate, single-PUT → multipart cutover,
 // proposed part size (server res.partSize wins), part PUT fan-out.
 export const MAX_UPLOAD_BYTES = 100 * 1024 ** 3 // 100 GiB

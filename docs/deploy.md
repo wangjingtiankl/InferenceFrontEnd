@@ -3,7 +3,7 @@ doc-type: runbook
 status: living — run modes + deployment topology; update when compose/nginx/env/auth surfaces change
 paths-scope: frontend
 last-verified: 2026-10-25
-verified-against: ceadf34b135c65cb772fc21818b40bd96e501e04
+verified-against: 441f9f15b1060c518025d224f59c1a47bcf2f681
 ---
 
 # Deploy & Ops — Togence console
@@ -196,6 +196,7 @@ form-action 'self'; frame-ancestors 'none'
 | `VITE_API_BASE` | build ARG | API origin/base only — `""` = same-origin via proxy (recommended); full URL = cross-origin (needs CORS). The transport appends `/api`; never include it here |
 | `VITE_MOCK` | dev/preview | `"true"` = in-process mock — never ship in a real deployment |
 | `VITE_AUTH_CLOSED` | build | `"true"` = temporarily close sign-up/login: Landing hides auth CTAs, `/login` + `/register` render a maintenance notice (`AuthClosedNotice`). UI-only — the `/auth/*` endpoints are NOT blocked; pair with nginx/backend enforcement if requests must be refused. Existing sessions keep working |
+| `VITE_REGISTRATION_CLOSED` | build | `"true"` = close sign-up only, login stays open: the Landing hides the sign-up entry, `/register` renders a "registration closed" notice, `/login` keeps its form. The authority on whether sign-up is open is the backend's `AUTH_REGISTRATION_OPEN` (`false` → `403 auth.REGISTRATION_CLOSED`) — the console only states it. Baked at build time |
 | `SOURCE_COMMIT` | build ARG | commit sha stamped into the bundle as `__BUILD_ID__` (footer + `client-event` `buildId`); default `dev` |
 | `BACKEND_UPSTREAM` | container runtime | nginx upstream `host:port`, default `backend:3000` |
 | `CSP_CONNECT_SRC` | container runtime | extra `connect-src` origins (space-separated) for cross-origin API / presigned-storage endpoints; default empty = `'self'` only |
@@ -218,6 +219,7 @@ pnpm check:docs                          # doc stamps + links + "a body edited w
 SOURCE_COMMIT=$(git rev-parse --short HEAD) docker compose build   # the RC artifact
 # `pnpm build` is NOT part of verify and is NOT the RC artifact — see §7 (VITE_MOCK).
 grep -r "sk-demo-" dist/assets/ || echo "bundle clean: no mock demo key"
+cat dist/version.json                              # {"commit":"…","builtAt":"…"} — the build's identity, shipped inside dist/
 ```
 
 ```bash
@@ -228,6 +230,7 @@ curl -s http://127.0.0.1:4173/ready                                    # backend
 curl -s http://127.0.0.1:4173/api/orgs                                 # 401/JSON — NOT index.html
 curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/models     # 200 — SPA page path (no proxy collision)
 curl -s http://127.0.0.1:4173/en/ | grep -o 'og:title" content="[^"]*"'   # "You pick the model, we take it from there." — en entry head
+curl -s http://127.0.0.1:4173/version.json                              # {"commit":"…","builtAt":"…"} — the DEPLOYED build's identity (deploy lag is visible from outside)
 curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/en/login     # 200 — en SPA fallback
 curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/og-card-en.png # 200 — en share card
 curl -sI http://127.0.0.1:4173/ | grep -i content-security-policy        # CSP header present
@@ -247,6 +250,14 @@ needs a different number, not a retry.
 
 ## 7. Known gotchas (still load-bearing; origins: the 2026-09-05 real-backend integration session and the 2026-10-22 RC-cut session, git history)
 
+- **A deployed console can lag the API by weeks, and nothing on the outside shows it.**
+  2026-10-25: prod served the 2026-10-09 console build while the API had already moved
+  on (the reserved purchase path needs the quote handle), and the landing still
+  advertised retired capabilities (weight upload, the permanent catalog). The build
+  stamp — a version.json file written into the dist by `scripts/write-version.mjs` —
+  ships as a static file, so the deployed build's identity is visible from outside:
+  GET /version.json answers its commit and build time. Read it before shipping and
+  after any deploy.
 - **saaskit-pg publishes host 5433**, not 5432 (5432 is squatted by another
   project on the dev box). The backend `.env` `DATABASE_URL` points at 5433 too,
   so they agree today — re-check `docker ps` before assuming, and override

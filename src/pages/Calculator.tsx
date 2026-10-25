@@ -38,7 +38,7 @@ import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { PublicLink } from '@/components/PublicLink'
 import { useAuth } from '@/stores/auth'
-import { AUTH_CLOSED } from '@/lib/constants'
+import { AUTH_CLOSED, REGISTRATION_CLOSED } from '@/lib/constants'
 import { markAcquisitionEntry } from '@/lib/acquisition'
 import { reportFunnelStep } from '@/lib/report'
 import { Input, Label, Select } from '@/components/ui/input'
@@ -168,7 +168,7 @@ export function Calculator() {
             <ThemeToggle compact className="hidden sm:inline-flex" />
             {user ? (
               <PublicLink to="/dashboard" className={navPill}>{t('landing.nav.console')}</PublicLink>
-            ) : AUTH_CLOSED ? null : (
+            ) : AUTH_CLOSED || REGISTRATION_CLOSED ? null : (
               <PublicLink to="/register" onClick={onSignupCta} className={navPill}>{t('landing.nav.register')}</PublicLink>
             )}
           </div>
@@ -453,7 +453,7 @@ export function Calculator() {
 
               {/* 全页单一目标：下一步只有「按这个形状去部署 / 注册」一条。容量够不够由
                   注册后的向导判断（那里有显存拆解可核），本页不再给「超出自助容量」的分流。 */}
-              {user || !AUTH_CLOSED ? (
+              {user || !(AUTH_CLOSED || REGISTRATION_CLOSED) ? (
                 <PublicLink
                   to={user ? '/deployments?new=1' : '/register'}
                   onClick={onSignupCta}

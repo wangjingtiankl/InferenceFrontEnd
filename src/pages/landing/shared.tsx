@@ -6,7 +6,7 @@
 
 import { useAuth } from '@/stores/auth'
 import { markAcquisitionEntry } from '@/lib/acquisition'
-import { AUTH_CLOSED } from '@/lib/constants'
+import { AUTH_CLOSED, REGISTRATION_CLOSED } from '@/lib/constants'
 import { reportFunnelStep, type FunnelStep } from '@/lib/report'
 import { SK } from '@/lib/storageKeys'
 
@@ -35,7 +35,7 @@ export function useSignupCta() {
  * 同串改，读者点之前能预测点完去哪（docs/landing-rewrite-brief.md §5 通则一）。
  *
  * `closed` 只在注册临时关闭且读者未登录时为真，调用方据此把链接换成维护提示
- * （`AUTH_CLOSED`，构建时烘焙）。
+ * （`AUTH_CLOSED` / `REGISTRATION_CLOSED`，构建时烘焙）。
  */
 export function usePrimaryCta() {
   const { user, onSignupCta } = useSignupCta()
@@ -46,7 +46,7 @@ export function usePrimaryCta() {
     /** 标签键跟状态走；调用方自己 t()，这里只给键。 */
     labelKey: user ? 'landing.nav.deploy' : 'landing.nav.register',
     onClick: onSignupCta,
-    closed: !user && AUTH_CLOSED,
+    closed: !user && (AUTH_CLOSED || REGISTRATION_CLOSED),
   }
 }
 

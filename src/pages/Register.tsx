@@ -9,7 +9,7 @@ import { Logo } from '@/components/Logo'
 import { PhoneAuthForm } from '@/components/PhoneAuthForm'
 import { AuthClosedNotice } from '@/components/AuthClosedNotice'
 import { captureReferralCode, ensureAcquisitionEntry } from '@/lib/acquisition'
-import { AUTH_CLOSED } from '@/lib/constants'
+import { AUTH_CLOSED, REGISTRATION_CLOSED } from '@/lib/constants'
 
 export function Register() {
   const { t } = useTranslation()
@@ -19,7 +19,7 @@ export function Register() {
   // 默认值 unknown 记一条；邀请链接直达 /register?ref= 的码也在此收下，新组织
   // 落成后由 ReferralBind 绑定一次（ADR-0042）。注册关闭时不记 —— 没有转化可言。
   useEffect(() => {
-    if (AUTH_CLOSED) return
+    if (AUTH_CLOSED || REGISTRATION_CLOSED) return
     ensureAcquisitionEntry()
     captureReferralCode(window.location.search)
   }, [])
@@ -31,6 +31,9 @@ export function Register() {
 
   // 注册/登录临时关闭（VITE_AUTH_CLOSED，构建时烘焙）— 只渲染维护提示，不挂表单。
   if (AUTH_CLOSED) return <AuthClosedNotice />
+
+  // 只关注册关闭（VITE_REGISTRATION_CLOSED）— 登录仍然可用，所以提示里给一条去登录的路。
+  if (REGISTRATION_CLOSED) return <AuthClosedNotice scope="registration" />
 
   return (
     <AuthSplitLayout>

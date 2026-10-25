@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Menu, X } from 'lucide-react'
 import { useAuth } from '@/stores/auth'
-import { AUTH_CLOSED } from '@/lib/constants'
+import { AUTH_CLOSED, REGISTRATION_CLOSED } from '@/lib/constants'
 import { SK } from '@/lib/storageKeys'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { PublicLink } from '@/components/PublicLink'
@@ -211,8 +211,11 @@ export function Landing() {
                 {/* 注册胶囊 lg 以下不渲染（`hidden lg:inline-flex`）：390–1023 的唯一注册
                     入口必须是首屏主 CTA —— 抽屉里只有锚点 / 联系我们 / 登录，没有注册项，
                     顶栏再挂一枚就成了第二个动作（brief §3.5 的硬约束）。已登录分支的
-                    「控制台」胶囊不受此限：页脚没有控制台入口，它是那一类读者唯一的路。 */}
-                <PublicLink to="/register" onClick={onSignupCta} className={`${navPill} hidden lg:inline-flex`}>{t('landing.nav.register')}</PublicLink>
+                    「控制台」胶囊不受此限：页脚没有控制台入口，它是那一类读者唯一的路。
+                    注册关闭时不渲染这枚胶囊 —— 匿名的读者能走的路只剩登录。 */}
+                {!REGISTRATION_CLOSED ? (
+                  <PublicLink to="/register" onClick={onSignupCta} className={`${navPill} hidden lg:inline-flex`}>{t('landing.nav.register')}</PublicLink>
+                ) : null}
               </>
             )}
             <button
@@ -285,7 +288,7 @@ export function Landing() {
               // 就是同一目标两处可点（规则 3），而页脚产品列已经承担五个分节锚点。
               { titleKey: 'colResources', items: [
                 { label: t('landing.hero.watchDemo'), action: 'demo' as const },
-                ...(AUTH_CLOSED || user ? [] : [{ label: t('landing.nav.register'), href: '/register' }]),
+                ...(AUTH_CLOSED || REGISTRATION_CLOSED || user ? [] : [{ label: t('landing.nav.register'), href: '/register' }]),
               ] },
               // 公司列只剩「联系我们」：原 `/dashboard` 那一项是匿名死链（受保护路由），
               // 已登录读者有导航栏的控制台入口，匿名读者点它只会撞 AuthGate。

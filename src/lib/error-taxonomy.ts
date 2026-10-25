@@ -259,6 +259,10 @@ const AUTH_RULES: readonly MessageRule[] = [
   { codes: ['PHONE_TAKEN'], copy: { key: 'auth.errors.phoneTaken', field: 'phone' } },
   { codes: ['INVALID_PHONE'], copy: { key: 'auth.errors.invalidPhone', field: 'phone' } },
   { codes: ['SMS_PROVIDER_ERROR', 'SMS_NOT_CONFIGURED'], copy: { key: 'auth.errors.smsUnavailable' } },
+  // 注册闸门关闭（后端 AUTH_REGISTRATION_OPEN=false → 403 auth.REGISTRATION_CLOSED）：
+  // 控制台那面若还没切到「注册关闭」，提交时也会撞到这个码 —— 说成人话，别把后端
+  // 的英文 message 直接印在表单上。
+  { codes: ['REGISTRATION_CLOSED'], copy: { key: 'auth.errors.registrationClosed' } },
   { codes: ['RATE_LIMITED', 'TOO_MANY'], orStatus: [429], copy: rateLimitedCopy },
   {
     codes: ['INVALID_CREDENTIALS', 'UNAUTHORIZED', 'UNAUTHENTICATED'],

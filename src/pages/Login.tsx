@@ -7,7 +7,7 @@ import { AuthSplitLayout } from '@/components/AuthSplitLayout'
 import { Logo } from '@/components/Logo'
 import { PhoneAuthForm } from '@/components/PhoneAuthForm'
 import { AuthClosedNotice } from '@/components/AuthClosedNotice'
-import { AUTH_CLOSED } from '@/lib/constants'
+import { AUTH_CLOSED, REGISTRATION_CLOSED } from '@/lib/constants'
 
 export function Login() {
   const { t } = useTranslation()
@@ -40,15 +40,21 @@ export function Login() {
             <PhoneAuthForm mode="login" onDone={navigateAfterAuth} />
 
             <div className="mt-6 space-y-3 text-center">
-              <p className="text-sm text-enterprise-muted">
-                {t('auth.noAccount')}{' '}
-                <PublicLink
-                  to="/register"
-                  className="underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg rounded-full motion-reduce:transition-none"
-                >
-                  {t('auth.goRegister')}
-                </PublicLink>
-              </p>
+              {REGISTRATION_CLOSED ? (
+                // 注册关闭时不给「创建账户」这个出口 —— 点了只会撞上一堵墙。
+                // 一行说明为什么没有这扇门，登录照常。
+                <p className="text-sm text-enterprise-muted">{t('auth.registrationClosedHint')}</p>
+              ) : (
+                <p className="text-sm text-enterprise-muted">
+                  {t('auth.noAccount')}{' '}
+                  <PublicLink
+                    to="/register"
+                    className="underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg rounded-full motion-reduce:transition-none"
+                  >
+                    {t('auth.goRegister')}
+                  </PublicLink>
+                </p>
+              )}
               <p className="text-xs text-enterprise-muted">
                 <span>{t('auth.needHelp')}</span>
               </p>

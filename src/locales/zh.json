@@ -175,6 +175,9 @@
     "closedTitle": "注册与登录暂时关闭",
     "closedBody": "平台维护中，注册与登录暂停开放。已登录用户不受影响，控制台仍可正常使用；恢复时间请留意官网公告。",
     "closedBackHome": "返回首页",
+    "registrationClosedTitle": "注册暂未开放",
+    "registrationClosedBody": "当前暂未开放新账户注册。已有账户可直接登录；恢复时间请留意官网公告。",
+    "registrationClosedHint": "注册暂未开放，已有账户可直接登录。",
     "errors": {
       "rateLimitedRetry_one": "尝试过于频繁，请在 {{count}} 秒后重试。",
       "rateLimitedRetry_other": "尝试过于频繁，请在 {{count}} 秒后重试。",
@@ -192,7 +195,8 @@
       "invalidCode": "验证码错误或已过期，请重新获取",
       "invalidPhone": "请输入正确的手机号",
       "phoneTaken": "该手机号已注册，请直接登录",
-      "smsUnavailable": "短信通道暂不可用，请稍后再试"
+      "smsUnavailable": "短信通道暂不可用，请稍后再试",
+      "registrationClosed": "注册暂未开放，已有账户可直接登录。"
     }
   },
   "acquisition": {
