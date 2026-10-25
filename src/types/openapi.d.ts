@@ -7402,7 +7402,7 @@ export interface components {
         ReservedDeclaration: {
             modelId: string;
             versionId: string;
-            /** @description Promised tokens/s for ONE stream. Quantized UP to the nearest ladder rung (8…4096). */
+            /** @description Promised tokens/s for ONE stream, at the declared peak concurrency and with the declared context fully loaded. Quantized UP to the nearest ladder rung (8…4096). */
             speedTps: number;
             /** @description Context window the endpoint must serve, in tokens. Quantized UP to the nearest ladder rung (1 KiB…256 KiB). */
             contextLength: number;
@@ -7432,7 +7432,7 @@ export interface components {
             echo: components["schemas"]["ReservedDeclaration"];
             /** @description The four package tiers, day → week → month → quarter. */
             tiers: components["schemas"]["ReservedQuoteTier"][];
-            /** @description Advisory notes that do not block the purchase. */
+            /** @description The promise in one sentence, in the quote's own numbers: per-stream, at the declared peak concurrency, with the declared context fully loaded (ADR-0072). Advisory notes that do not block the purchase. */
             warnings: string[];
         };
         /** @description A named refusal (ADR-0052 decision 10). The wire vocabulary is exactly two codes; the finer matcher diagnosis stays in `detail`. */
@@ -7447,7 +7447,7 @@ export interface components {
         /** @description A counterfactual the console can offer as ONE CLICK. The alternative is SOLVED before it is offered, so the console never presents a button that leads to another refusal. `params` is a complete re-sendable declaration and carries no precomputed price. */
         ReservedQuoteAlternative: {
             /** @enum {string} */
-            kind: "lower_speed" | "lower_context" | "other_version";
+            kind: "lower_speed" | "lower_context" | "lower_concurrency" | "other_version";
             params: components["schemas"]["ReservedDeclaration"];
         };
         /** @description A declaration the platform will not sell, with the reasons and the counterfactuals that would be sellable. */

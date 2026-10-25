@@ -307,7 +307,7 @@ components:
       properties:
         modelId: { type: string }
         versionId: { type: string }
-        speedTps: { type: number, exclusiveMinimum: 0, description: "Promised tokens/s for ONE stream. Quantized UP to the nearest ladder rung (8…4096)." }
+        speedTps: { type: number, exclusiveMinimum: 0, description: "Promised tokens/s for ONE stream, at the declared peak concurrency and with the declared context fully loaded. Quantized UP to the nearest ladder rung (8…4096)." }
         contextLength: { type: integer, minimum: 1, description: "Context window the endpoint must serve, in tokens. Quantized UP to the nearest ladder rung (1 KiB…256 KiB)." }
         peakConcurrency: { type: integer, minimum: 1, description: "Peak simultaneous streams. Quantized UP to the nearest ladder rung (1…64). A declared value beyond the ladder is NOT a validation error — the quote answers 200 with the `over_limit` verdict." }
 
@@ -347,7 +347,10 @@ components:
         warnings:
           type: array
           items: { type: string }
-          description: "Advisory notes that do not block the purchase."
+          description: >-
+            The promise in one sentence, in the quote's own numbers: per-stream,
+            at the declared peak concurrency, with the declared context fully
+            loaded (ADR-0072). Advisory notes that do not block the purchase.
 
     ReservedQuoteRefusal:
       type: object
@@ -373,7 +376,7 @@ components:
       properties:
         kind:
           type: string
-          enum: [lower_speed, lower_context, other_version]
+          enum: [lower_speed, lower_context, lower_concurrency, other_version]
         params: { $ref: "#/components/schemas/ReservedDeclaration" }
 
     ReservedQuoteUnsellable:

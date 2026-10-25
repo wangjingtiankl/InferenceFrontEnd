@@ -78,7 +78,11 @@ export type ReservedRefusal = {
 /** What a refused declaration could become instead. `params` is a COMPLETE
  *  re-sendable declaration — adopting one replaces the whole declaration and
  *  re-quotes; it is never a client-side transform of the current input. */
-export type ReservedAlternativeKind = 'lower_speed' | 'lower_context' | 'other_version'
+export type ReservedAlternativeKind =
+  | 'lower_speed'
+  | 'lower_context'
+  | 'lower_concurrency'
+  | 'other_version'
 
 export type ReservedAlternative = {
   kind: ReservedAlternativeKind

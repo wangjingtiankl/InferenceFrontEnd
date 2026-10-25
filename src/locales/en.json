@@ -645,6 +645,7 @@
       "alternative": {
         "lower_speed": "Lower the speed",
         "lower_context": "Shorten the context",
+        "lower_concurrency": "Lower the concurrency",
         "other_version": "Use another version"
       },
       "menuLoading": "Reading the platform's sellable specs…",
