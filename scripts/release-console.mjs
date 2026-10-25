@@ -71,14 +71,22 @@ function parseArgs(argv) {
 const opts = parseArgs(process.argv.slice(2))
 const APPLY = opts.apply
 
-function sh(cmd, args, { env } = {}) {
+function sh(cmd, args, { env, shell } = {}) {
   const line = `${cmd} ${args.map((a) => (/[\s"']/.test(a) ? JSON.stringify(a) : a)).join(' ')}`
   if (!APPLY) {
     console.log(`[dry-run] ${line}`)
     return { status: 0, stdout: '', stderr: '' }
   }
   console.log(`[run] ${line}`)
-  const r = spawnSync(cmd, args, { cwd: ROOT, env: env ? { ...process.env, ...env } : process.env, encoding: 'utf8' })
+  // Windows 上 `pnpm` 是 .cmd —— 不带 shell 直接 spawn 会 ENOENT（Node 的 .cmd 保护）。
+  // ssh / scp / curl 是真的 .exe，永远不带 shell（远端命令里的引号必须原样过去）。
+  const useShell = shell ?? false
+  const r = spawnSync(cmd, args, {
+    cwd: ROOT,
+    env: env ? { ...process.env, ...env } : process.env,
+    encoding: 'utf8',
+    shell: useShell,
+  })
   if (r.stdout) process.stdout.write(r.stdout)
   if (r.stderr) process.stderr.write(r.stderr)
   return { status: r.status ?? 1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' }
@@ -120,16 +128,17 @@ if (opts.commit && opts.commit !== head) {
 }
 
 // 2. 闸门。verify 不在闸门里（它是 pre-push 的），所以发布前必须自己再跑一次。
+const PNPM_SHELL = process.platform === 'win32'
 if (opts.verify) {
   console.log('[release-console] 跑闸门 pnpm verify …')
-  must('pnpm', ['verify'])
+  must('pnpm', ['verify'], { shell: PNPM_SHELL })
 }
 
 // 3. 构建（带 prod 的开关）。
 const buildEnv = { ...PROD_BUILD_FLAGS, ...opts.flags, SOURCE_COMMIT: sha }
 if (opts.build) {
   console.log(`[release-console] 构建（${Object.entries(buildEnv).map(([k, v]) => `${k}=${v}`).join(' ')}）…`)
-  must('pnpm', ['build'], { env: buildEnv })
+  must('pnpm', ['build'], { env: buildEnv, shell: PNPM_SHELL })
 }
 
 // 5. 上传 → 6. 叠镜像 → 7. 打回滚 tag → 8. 换 tag 并重启 caddy。
