@@ -20,7 +20,7 @@
 //   node scripts/release-console.mjs --apply --flag VITE_REGISTRATION_CLOSED=false
 //
 // 回滚（脚本在切换失败时也会把这行打出来）：
-//   ssh <host> 'docker tag prod-caddy:rollback-<ts> prod-caddy:latest && cd <prod-dir> && docker compose up -d caddy'
+//   ssh <host> 'docker tag prod-caddy:rollback-<ts> prod-caddy:latest && cd <prod-dir> && docker compose up -d --no-deps caddy'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -191,17 +191,9 @@ if (leak.length) {
 }
 
 // 5. 上传 → 6. 叠镜像 → 7. 打回滚 tag → 8. 换 tag 并重启 caddy。
-must('ssh', [opts.host, `mkdir -p ${remoteDir}`])
-must('scp', ['-r', dist, `${opts.host}:${remoteDir}/`])
-must('ssh', [
-  opts.host,
-  `cd ${remoteDir} && printf 'FROM prod-caddy:latest\\nCOPY dist/ /console/\\n' > Dockerfile && docker build -t prod-caddy:console-${sha} .`,
-])
-must('ssh', [opts.host, `docker tag prod-caddy:latest ${rollbackTag}`])
-must('ssh', [
-  opts.host,
-  `docker tag prod-caddy:console-${sha} prod-caddy:latest && cd ${opts.prodDir} && docker compose up -d caddy`,
-])
+//    真切走**同一条** cut()（dry run 打印的就是它）—— 切换只有一份实现。上一版这里
+//    抄了一份，抄漏了 `--no-deps`：真切时会把依赖一起拉起来，后端容器可能顺手重建。
+cut()
 
 // 9. 线上核验：版本号必须自称是这次构建，探活必须绿。
 const check = (url) => {

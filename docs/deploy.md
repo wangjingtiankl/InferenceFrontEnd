@@ -3,7 +3,7 @@ doc-type: runbook
 status: living — run modes + deployment topology; update when compose/nginx/env/auth surfaces change
 paths-scope: frontend
 last-verified: 2026-10-25
-verified-against: 8fc647a1d07a106543f70d5643071142751c3eec
+verified-against: 49af977ce017d51d6c9b01a7b81950fd4fa7bf196
 ---
 
 # Deploy & Ops — Togence console
@@ -149,7 +149,7 @@ not run because you're deploying) → `pnpm build` with the prod flags below →
 `sk-demo-` (the mock demo key) → `scp dist` to `<prod-dir>/deploy/console-<sha>/`
 → the host bakes an overlay `FROM prod-caddy:latest` + `COPY dist/ /console/`
 → the current `prod-caddy:latest` is tagged `prod-caddy:rollback-<timestamp>`
-→ the new tag goes to `latest` and `docker compose up -d caddy` → the live
+→ the new tag goes to `latest` and `docker compose up -d --no-deps caddy` → the live
 `GET /version.json` must claim that commit and `/ready` must be green. On
 failure the script prints the rollback command.
 
