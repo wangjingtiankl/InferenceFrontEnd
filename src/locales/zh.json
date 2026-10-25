@@ -1973,7 +1973,7 @@
         "quarter": "包季"
       },
       "tierPicker": "时长",
-      "assumptionNote": "这些价按 {{context}} 上下文、{{concurrency}} 峰值并发给出；同一时长里，首屏那个起价按最轻的负载算，所以不高于下面任何一行 —— 这是起价，控制台的报价才是承诺。",
+      "assumptionNote": "这些价按 {{context}} 上下文、{{concurrency}} 峰值并发给出。同一时长里，首屏那个起价按最轻的负载算 —— 不高于下面任何一行。这是起价，控制台的报价才是承诺。",
       "onDemand": "按需报价",
       "tierNote": "时长越久单价越低 · 期内一直可用 · 到期前可续",
       "certaintyNote": "下单即锁价，期内就是这个数",

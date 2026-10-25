@@ -1973,7 +1973,7 @@
         "quarter": "Quarter"
       },
       "tierPicker": "Term",
-      "assumptionNote": "These prices assume {{context}} context and a peak concurrency of {{concurrency}}. Within the same term, the starting price at the top of the page is computed at the lightest workload, so it is no higher than any row below — this is a starting price, and the console quote is the commitment.",
+      "assumptionNote": "These prices assume {{context}} context and a peak concurrency of {{concurrency}}. Within the same term, the starting price at the top of the page is for the lightest workload — no higher than any row below. This is a starting price, and the console quote is the commitment.",
       "onDemand": "Quote on demand",
       "tierNote": "Longer terms cost less per day · the model stays up for the term · renew before expiry",
       "certaintyNote": "Locked at order time — the number you order is the number you pay",
