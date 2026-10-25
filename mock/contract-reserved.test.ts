@@ -133,6 +133,23 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
     expect(sellableQuote(again.body).sellable).toBe(true)
   })
 
+  it('POST /deployments/reserved/quote refuses a concurrency-bound declaration with a lower_concurrency counterfactual that sells', async () => {
+    // The promise is per-stream AT the declared concurrency (ADR-0072), so a
+    // concurrency above the ladder's top rung is answered with the rung the
+    // platform did measure — not with nothing.
+    const { res, body } = await quote(db, cookie, { ...MEASURED, speedTps: 128, contextLength: 8192, peakConcurrency: 128 })
+    expect(res.statusCode).toBe(200)
+    const refusal = unsellableQuote(body)
+    expect(refusal.reasons.map((r) => r.code)).toEqual(['over_limit'])
+    expect(refusal.alternatives).toHaveLength(1)
+    const alternative = refusal.alternatives[0]!
+    expect(alternative.kind).toBe('lower_concurrency')
+    expect(alternative.params.peakConcurrency).toBe(64)
+    // The counterfactual is feasible — the console never gets a dead button.
+    const again = await quote(db, cookie, alternative.params)
+    expect(sellableQuote(again.body).sellable).toBe(true)
+  })
+
   it('POST /deployments/reserved consumes the handle exactly once — the replay returns the same deployment and debits once', async () => {
     const project = await callAsync(db, 'POST', `/projects?orgId=${ORG}`, { cookie, body: { name: 'reserved-demo' } })
     const projectId = dig<{ id: string }>(project.res.json(), 'project').id
