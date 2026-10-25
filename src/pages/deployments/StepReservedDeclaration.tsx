@@ -212,6 +212,12 @@ function RefusalBlock({
               {t(`deployments.reserved.refusal.${reason.code}`)}
             </Badge>
             <span className="align-middle leading-6">{t(`deployments.reserved.refusalHint.${reason.code}`)}</span>
+            {/* 平台自己的细判（`refusal.detail`）：wire 上的拒绝只有两个 code，
+                「为什么」在 detail 里（没测 vs 算不出来是两种拒绝，反事实不同）。
+                控制台不另编一句理由 —— 平台说它的，这里只把这句话摆出来。 */}
+            {reason.detail ? (
+              <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">{reason.detail}</p>
+            ) : null}
           </li>
         ))}
       </ul>

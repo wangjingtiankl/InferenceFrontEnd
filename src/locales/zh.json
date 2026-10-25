@@ -450,8 +450,9 @@
         "networkHint": "读不到存储里的字节：通常是桶侧 CORS 未放行 GET，或部署的 CSP connect-src 未列存储域名。"
       }
     },
-    "detection": {
-      "details": "详情",
+"detection": {
+        "details": "详情",
+        "inherited": "继承自基础版本 {{version}}",
       "warnings": "警告：{{warnings}}",
       "runtimes": "运行时：{{runtimes}}",
       "via": "通过 {{via}}"
@@ -643,7 +644,7 @@
       },
       "refusalHint": {
         "over_limit": "该声明超出平台可售范围，请降低速度、上下文或并发后重试。",
-        "no_measurement": "平台还没有这台模型在该规格下的实测数据，暂不可售 —— 这不是估算值。"
+        "no_measurement": "平台还没有这台模型在这个规格下的定价依据，暂不可售 —— 这不是估算值。"
       },
       "alternativesTitle": "可改方案 —— 点一下即按新声明重新报价",
       "alternative": {
@@ -1972,7 +1973,7 @@
         "quarter": "包季"
       },
       "tierPicker": "时长",
-      "assumptionNote": "这些价按 {{context}} 上下文、{{concurrency}} 峰值并发给出；这是起价，控制台的报价才是承诺。",
+      "assumptionNote": "这些价按 {{context}} 上下文、{{concurrency}} 峰值并发给出；同一时长里，首屏那个起价按最轻的负载算，所以不高于下面任何一行 —— 这是起价，控制台的报价才是承诺。",
       "onDemand": "按需报价",
       "tierNote": "时长越久单价越低 · 期内一直可用 · 到期前可续",
       "certaintyNote": "下单即锁价，期内就是这个数",

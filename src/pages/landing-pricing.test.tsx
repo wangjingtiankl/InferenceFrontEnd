@@ -108,4 +108,19 @@ describe('落地页价目表的形状', () => {
     const dayPrice = first.prices.find((p) => p.tier === 'day')!
     expect(rowsOf(container)[0]!.lastElementChild?.textContent?.trim()).toBe(formatCnyWhole(dayPrice.cents / 100))
   })
+
+  // gh #63 第 2 问（2026-10-25 决定）：首屏保留全卡最小（¥112），价目表在**表头**
+  // 写清口径 —— 表里这一列按 32K/8 算，首屏那个数按最轻负载算，两者不是同一点。
+  // 口径句必须排在价目行**之前**：读者自上而下读，数在前口径在后就已经晚了。
+  it('假设负载写在表头（价目行之前），并说清首屏起价与表里的价不是同一点', async () => {
+    const container = await mountPricing()
+    const note = [...container.querySelectorAll('#pricing p')].find((p) => p.textContent?.includes('32K'))
+    expect(note).toBeDefined()
+
+    const firstRow = rowsOf(container)[0]!
+    expect(note!.compareDocumentPosition(firstRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    // 口径句自己也要把两处口径的关系说出来（首屏起价按最轻负载算 → 不高于表里任何一行）
+    expect(note!.textContent).toContain('最轻的负载')
+  })
 })

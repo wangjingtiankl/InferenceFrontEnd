@@ -4,7 +4,7 @@ status: living — the editing rules for landing copy + the source of every publ
 paths-scope: frontend
 paths-retired: reservedPackages.ts
 last-verified: 2026-10-25
-verified-against: 8ec02c42a69511152bf428eab9ff5f52351670d0
+verified-against: 76f380573993c909aeb8b05d5e1ab45183869869
 ---
 
 # Landing copy policy
@@ -37,6 +37,7 @@ verified-against: 8ec02c42a69511152bf428eab9ff5f52351670d0
    - **2026-10-21 文档↔代码的键漂移守卫（`src/pages/landing-doc-keys.test.ts`）**：前八批把公开面的**说法**钉死了（禁词表 + 术语表），这一批钉**键名**。事故形态：本文档与 `docs/landing-calculator.md` 里点名的键名是**契约**（主张分配表、批次记录、裁决理由都挂在键上），实现里那个键改名或删了，**文档不会报错**——那行字看着还是对的，主张映射却指空了，谁也看不出来；编译器不报、lint 不报、快照也不报。守卫做一件事：两份文档点名的键必须真的在 locale 里。只管公开面（`landing.*` / `calculator.*`），控制台与法务页的键不在范围内。**解析规则**：简写与通配按**按顺序**的子路径解析（文档的简写允许中间跳段：`perUse.spec` 指 `perUse.training.spec` 与 `perUse.eval.spec`；顺序不能乱），文件名（`hero.tsx`）、控制台的键（`deployments.desc`）与后端错误码（`eval.QUOTE_UNAVAILABLE`）排除。**退役的键**写进 `RETIRED` 名单（14 条，逐条写明退役原因）并断言**确实不存在** —— 名单不是垃圾桶：键复活了、条目过期了（文档不再提它）都要红。**它第一天就抓到了两处文档自己的错**：邀请条的真身是 `landing.pricing.referral.*`（原文少写一级 pricing）；块 03 算账盒的真身是 `landing.compare.calcHook.*`（原文把盒子挂在 pricing 下，盒子在 compare 下）—— 都已改正。
    - **2026-10-23 公开面的并发口径（zh/en 对齐）**：公开面的「并发」是**声明负载**的一档（§2 公开面那行：模型规模 × 上下文 × 峰值并发），en 却把它写成 "the concurrent streams you need" —— stream 是 SSE 的东西，指错了对象。两处同改：**`pricing.subtitle`** 的 en "the concurrent streams you need" → "the peak concurrency you need"（**zh "多少人同时用" 不动** —— 那是 2026-10-21 白话化批次的裁决，规则 9 判它没有解码步）；**`pricing.assumptionNote`** 的口径句 zh "{{concurrency}} 并发给出" → "{{concurrency}} 峰值并发给出"、en "{{concurrency}} concurrent streams" → "a peak concurrency of {{concurrency}}"（**假设负载的数字一个没动** —— 32K 上下文 / 8 并发仍由 `PUBLIC_TABLE_ASSUMPTION` 给）。**主张与出现次数一个没变**：改的是这个词指哪个概念，不是加主张。
    - **2026-10-24 公开面的机器退场（自建侧只留一个输入）**：**两张禁词表合成一张**（见上一条：算账页那半张「读者自己那侧的机器词必须留着」的例外不存在了）。自建侧从「挑卡型 + 挑卡数 + 我们替他取月租点值」改为「**读者只填一个数**：他自己那套每月要花多少钱」（`/calculator` **默认留空**）。理由：那几档显存桶**就是平台自己的档位阶梯**，印在公开页上等于把我们的能力表发给读者（ADR-0052 §公开面「机器全隐」）。文案同批清：块 03 的 `compare.title`（机器钱 → 设备成本）、`compare.colSelf`（自己租卡 → 自己搭一套）、`compare.self.ops`（选卡 → 选型；**扩缩容 / 盯账单 / 升级 / 故障响应 / 冷启动留着** —— 那是读者自己那侧的运维词汇，白化它们等于删口径）、`compare.calcHook.scope`（去掉「机房的卡 / 我们的机器」）、块 05 收尾三句里的「不猜卡多大」→「不猜规格多大」；算账页的 `calculator.sh.rent` → `calculator.sh.machine`、`calculator.shDetail.rent` → `calculator.shDetail.machine`（「GPU 月租」→「设备月成本」、「卡时价」→「每小时成本」）、取数机制那组键整组删除（清单见 `docs/landing-calculator.md` §14）、`calculator.stack.cloud-gpu` → `calculator.stack.cloud-self`。**主张一个没加**：倍数句的条件性（自建现金 ≥ 同一负载的包月发布价才发）、六项明细与口径、迁移三腿、两列对照、无竞品单价，全部原样。**键名也在射程内**：locale 整本静态 import 进 bundle，键名同样发出去（`calculator.stack.cloud-gpu` 就是这么把 GPU 泄进产物的），所以守卫加了键级扫描。**英文的 `card` 留一个例外**：`rate card`（费率卡）是发布价那张表的名字，不是机器词 —— 禁词表宁可精确到短语，也不要拿一个宽泛的词把规范说法误伤。
+   - **2026-10-25 价目表的口径上表头（gh #63 第 2 问）**：首屏那行「最轻的负载：包天 ¥112 起」与价目表最轻的一行（¥225）**不是同一个点** —— 首屏按**最轻负载**算（`publicStartingPrices()`：全体价类的最小值），表里这一列按**表头声明的假设**算（32K 上下文 / 8 并发）。两个数都对，读者并读会当成一个矛盾。裁定：**首屏保留全卡最小**（起价就是起价，改成表内最小才是把地板抬成门槛），**表头把口径写清**：①`pricing.assumptionNote` 从价目卡**底部**移到**表头**（价目行之上）—— 读者是自上而下读的，数在前口径在后就已经晚了；卡底另两条口径（「包天价就是闲置那天的价」/ 时长越久越便宜）留在原地；②这一句顺带把两处口径的关系说出来（「同一时长里，首屏那个起价按最轻的负载算，所以不高于下面任何一行」）。zh/en 同改，**数字一个没动**（假设负载仍由 `PUBLIC_TABLE_ASSUMPTION` 给，页面上仍无价格字面量）。
 10. **能两字就不写三字**（2026-10-14，「less is more」原则）：判据是**去掉一个字就少一层信息吗**——不留就删。
     - **删副标题，不是删信息**：`faq.subtitle` 原本把七条问题的名单重抄一遍（39 字，答案就在下一行）；`proof.subtitle` 把六张卡的标题重抄一遍（57 字，卡就在 200px 下面）。**标题已经说过的，副标题不复述**。
     - **数字是最贵的东西**。同一个「¥2,434」一度出现在用例卡、价格表、FAQ a6 三处，`¥112` 四处——每多一处，读者每多一分「这是在推销」的判断，且越过 §1 规则 3。**价格只归首屏与价格表两处**，其余位置只给入口链接。
@@ -154,7 +155,7 @@ verified-against: 8ec02c42a69511152bf428eab9ff5f52351670d0
             块 04 窄屏顺序 = 价目 → 按次两卡 → 条款 → CTA → 邀请条（CTA 紧邻邀请条）
     1440px 右缘轨的 01–04 与四块标题逐块对得上；块 02 三步链横排带箭头；收尾块无图号、不在轨上；
             块 04 是两栏（左价目 | 右按次两卡），两栏底边齐平，块列仍是 848（不与块 01/03 脱钩）
-    通读   块 01 三段条款完整（第二段是零留存、第三段点名留存的只有计量与排障数字）；块 04 价目卡底部口径写明
+    通读   块 01 三段条款完整（第二段是零留存、第三段点名留存的只有计量与排障数字）；块 04 价目**表头**写明假设负载（32K 上下文 / 8 并发）；块 04 价目卡底部口径写明
             「包天价就是闲置那天的价」；块 03 算账盒的倍数句在破线格不出现
     公开面 落地页与 /calculator 全文**没有**带宽档、卡数、卡型、卡时费率、时长乘数、窗口秒数，
             也没有显存 / 每卡 / GPU / 卡时 / 租卡 / 选卡（**2026-10-24 起连「读者自己那侧」也没有**：

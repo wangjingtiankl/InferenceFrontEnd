@@ -90,7 +90,7 @@ export function VersionsCard({
       header: t('modelDetail.versions.table.detection'),
       headerClassName: 'hidden md:table-cell',
       cellClassName: 'min-w-[11rem] hidden md:table-cell',
-      cell: (v) => <DetectionCell dr={v.detectionResult} t={t} />,
+      cell: (v) => <DetectionCell dr={v.detectionResult} t={t} inheritedFrom={inheritedBaseLabel(v, versions)} />,
     },
     {
       id: 'lineage',
@@ -251,11 +251,29 @@ export function VersionsCard({
   )
 }
 
-function DetectionCell({ dr, t }: { dr: DetectionResult; t: TFunction }) {
+/**
+ * 事实的来源标注 —— 适配器版本的那一格事实**说的是基础版本的形状**，不是它自己的。
+ *
+ * 后端两条路都复制 base 的 `detectionResult`（手动上传的 `createVersionFromBlobs`、
+ * 训练派生的 `detectTrainedOutput`），所以「继承」是事实而不是推断；来源必须标在事实
+ * 旁边 —— 只在 lineage 列写「适配器」不够：那一列讲的是这个版本的来路，读者读到的
+ * 却是「识别为 llama · 24 GB」这样的数，会当成适配器自己的。基础版本自己的事实没有
+ * 歧义，不标（噪音）。
+ */
+function inheritedBaseLabel(v: ModelVersion, versions: ModelVersion[]): string | null {
+  if (v.lineageType !== 'fine_tune' || !v.parentVersionId) return null
+  const parent = versions.find((p) => p.id === v.parentVersionId)
+  return parent?.versionNumber != null ? `#${parent.versionNumber}` : shortId(v.parentVersionId)
+}
+
+function DetectionCell({ dr, t, inheritedFrom }: { dr: DetectionResult; t: TFunction; inheritedFrom?: string | null }) {
   if (!dr) return <span className="font-mono text-xs tabular-nums text-enterprise-muted">—</span>
   const hasDetails = (dr.warnings && dr.warnings.length > 0) || (dr.compatibleRuntimes && dr.compatibleRuntimes.length > 0)
   return (
     <div className="max-w-[280px] space-y-1">
+      {inheritedFrom ? (
+        <div className="font-mono text-xs text-enterprise-muted">{t('modelDetail.detection.inherited', { version: inheritedFrom })}</div>
+      ) : null}
       <div className="flex flex-wrap items-center gap-1.5">
         <Badge variant="secondary" className="font-mono text-xs tabular-nums">
           {dr.family ?? '—'}

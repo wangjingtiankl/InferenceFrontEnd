@@ -450,8 +450,9 @@
         "networkHint": "Could not read the bytes from storage: the bucket usually does not allow GET via CORS, or the deployed CSP connect-src omits the storage origin."
       }
     },
-    "detection": {
-      "details": "Details",
+"detection": {
+        "details": "Details",
+        "inherited": "Inherited from base version {{version}}",
       "warnings": "warnings: {{warnings}}",
       "runtimes": "runtimes: {{runtimes}}",
       "via": "via {{via}}"
@@ -643,7 +644,7 @@
       },
       "refusalHint": {
         "over_limit": "This declaration is outside the sellable range — lower the speed, context or concurrency and try again.",
-        "no_measurement": "The platform has no measurement for this model at this spec yet. This is not an estimate."
+        "no_measurement": "The platform has no basis to price this model at this spec yet, so it is not sellable — this is not an estimate."
       },
       "alternativesTitle": "Alternatives — click one to re-quote the new declaration",
       "alternative": {
@@ -1972,7 +1973,7 @@
         "quarter": "Quarter"
       },
       "tierPicker": "Term",
-      "assumptionNote": "These prices assume {{context}} context and a peak concurrency of {{concurrency}}. This is a starting price — the console quote is the commitment.",
+      "assumptionNote": "These prices assume {{context}} context and a peak concurrency of {{concurrency}}. Within the same term, the starting price at the top of the page is computed at the lightest workload, so it is no higher than any row below — this is a starting price, and the console quote is the commitment.",
       "onDemand": "Quote on demand",
       "tierNote": "Longer terms cost less per day · the model stays up for the term · renew before expiry",
       "certaintyNote": "Locked at order time — the number you order is the number you pay",

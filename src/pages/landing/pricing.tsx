@@ -21,6 +21,10 @@
 //
 // 表里的价有一个明写的假设：上下文 32K、并发 8（`PUBLIC_TABLE_ASSUMPTION`）。
 // 读者换一个上下文或并发，进 /calculator 算 —— 那一页与本页同源同算式。
+// **这条假设写在表头**（价目行之上，`TierPriceList`）：读者自上而下读，先看见数再读
+// 口径就晚了。首屏那个起价（`publicStartingPrices()`，全体价类的最小值）与表里这一列
+// 不是同一点 —— 首屏按最轻负载算，表里按 32K/8 算，读者并读时会当成一个矛盾
+// （gh #63 第 2 问，2026-10-25 决定：首屏保留全卡最小，表头写清口径）。
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Users } from 'lucide-react'
@@ -99,6 +103,16 @@ function TierPriceList() {
 
   return (
     <>
+      {/* 假设负载写在**表头**（价目行之上）：读者是自上而下读的 —— 先看见数再读口径，
+          「≤13B 那一行」已经被当成了「任何上下文的价」，再补一句就晚了。2026-10-25
+          决定（gh #63 第 2 问）：首屏保留全卡最小（¥112），表头把两处口径写清 ——
+          表里这一列按 32K 上下文 / 8 并发算，首屏那个数按最轻负载算，两者不是同一点。 */}
+      <p className="mb-3 font-mono text-xs leading-5 text-enterprise-subtle">
+        {t('landing.pricing.assumptionNote', {
+          context: `${PUBLIC_TABLE_ASSUMPTION.contextTokens / 1024}K`,
+          concurrency: PUBLIC_TABLE_ASSUMPTION.peakConcurrency,
+        })}
+      </p>
       <div role="tablist" aria-label={String(t('landing.pricing.tierPicker'))} className={tierTrack}>
         {PUBLIC_TIER_ORDER.map((option, index) => {
           const selected = option === tier
@@ -230,17 +244,13 @@ export function PricingSection() {
               限定，不是与价并列的第二组信息，所以贴在卡底而不是浮在价目旁边。 */}
           <div className={cardCls + ' p-5 sm:p-6 lg:col-start-1 lg:row-start-1'}>
             <TierPriceList />
-            {/* 三条口径 —— 「包天价就是闲置那天的价」是 §2.5 第一条的连读防线：读者
-                把这一块与块 03 那格并读时，不许推出「我们没有闲置成本」；假设负载
-                （32K 上下文 / 8 并发）不写明，读者会把「≤13B 那一行」当成任何上下文的价。 */}
+            {/* 两条口径 —— 「包天价就是闲置那天的价」是 §2.5 第一条的连读防线：读者
+                把这一块与块 03 那格并读时，不许推出「我们没有闲置成本」。假设负载
+                （32K 上下文 / 8 并发）不写明，读者会把「≤13B 那一行」当成任何上下文的
+                价 —— 它现在写在**表头**（价目行之上，见 `TierPriceList`），因为读者是
+                自上而下读的：先看见数再读口径就晚了。 */}
             <div className="mt-6 space-y-2 border-t border-enterprise-border pt-5">
               <p className="font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.tableNote')}</p>
-              <p className="font-mono text-xs leading-5 text-enterprise-subtle">
-                {t('landing.pricing.assumptionNote', {
-                  context: `${PUBLIC_TABLE_ASSUMPTION.contextTokens / 1024}K`,
-                  concurrency: PUBLIC_TABLE_ASSUMPTION.peakConcurrency,
-                })}
-              </p>
               <p className="font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.tierNote')}</p>
             </div>
           </div>

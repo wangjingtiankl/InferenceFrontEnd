@@ -226,6 +226,9 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     const text = step.container.textContent ?? ''
     expect(text).toContain('deployments.reserved.refusal.over_limit')
     expect(text).toContain('deployments.reserved.refusalHint.over_limit')
+    // 平台自己的细判上屏（`refusal.detail`）：wire 上拒绝只有两个 code，「为什么」在
+    // detail 里 —— 控制台不另编一句理由（没测 vs 算不出来是两种拒绝）。
+    expect(text).toContain('beyond the sellable range')
     expect(text).toContain('deployments.reserved.alternativesTitle')
     expect(text).toContain('deployments.reserved.alternative.lower_speed')
     // A refusal promises nothing: no promise block, only the counterfactuals
@@ -261,6 +264,8 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     const text = step.container.textContent ?? ''
     expect(text).toContain('deployments.reserved.refusal.no_measurement')
     expect(text).toContain('deployments.reserved.refusalHint.no_measurement')
+    // 空菜单那张脸也是平台自己的拒绝包 —— 细判同样上屏。
+    expect(text).toContain('nothing has been measured')
     expect(text).toContain('deployments.reserved.alternative.other_version')
     // The rungs are the platform's — an empty menu publishes none.
     expect(optionsOf(step.container, 'res-speed')).toEqual([])
