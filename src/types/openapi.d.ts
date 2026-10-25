@@ -2962,7 +2962,7 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        /** Delete (→ failed, releases nodes) */
+        /** Delete (→ failed, releases nodes) — a reserved endpoint deleted BEFORE delivery (creating/provisioning/loading) also reverses its bought window (ADR-0065); a window whose endpoint already served is not refunded */
         delete: {
             parameters: {
                 query: {
