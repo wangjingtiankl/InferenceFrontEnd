@@ -3,7 +3,7 @@ doc-type: runbook
 status: living — run modes + deployment topology; update when compose/nginx/env/auth surfaces change
 paths-scope: frontend
 last-verified: 2026-10-25
-verified-against: 7e346f8f4cb13d3fb9a6e1b4b3cdd3b64829ed7f
+verified-against: 8fc647a1d07a106543f70d5643071142751c3eec
 ---
 
 # Deploy & Ops — Togence console
@@ -296,7 +296,10 @@ needs a different number, not a retry.
   stamp — a version.json file written into the dist by `scripts/write-version.mjs` —
   ships as a static file, so the deployed build's identity is visible from outside:
   GET /version.json answers its commit and build time. Read it before shipping and
-  after any deploy.
+  after any deploy. It answers **which build is live**, not **which commit the
+  repo is on**: a doc- or test-only commit leaves the repo one commit ahead of
+  the live build, and that gap is not drift — drift is a live build whose
+  *behaviour* predates the API it talks to.
 - **saaskit-pg publishes host 5433**, not 5432 (5432 is squatted by another
   project on the dev box). The backend `.env` `DATABASE_URL` points at 5433 too,
   so they agree today — re-check `docker ps` before assuming, and override
