@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-10-25
-verified-against: ceadf34b135c65cb772fc21818b40bd96e501e04
+verified-against: dde0938c5e93c8cec70f22d224db0b0cab3e7b52
 agent-audience: contract
 paths-scope: backend
 ---
@@ -38,7 +38,7 @@ POST /auth/refresh                        → 200 {user} + rotated Set-Cookie; 4
 POST /auth/phone/*                        → see §2.3 (phone OTP — the console's only sign-in surface)
 ```
 
-* **The console signs in with phone OTP only.** The backend still serves `POST /auth/login {email,password}` and `POST /auth/register {email,password,name}` (the mock implements them, and `mock/testkit.ts`'s `demoCookie` uses them), but no console code path reaches them: `src/pages/Login.tsx` / `src/pages/Register.tsx` render `PhoneAuthForm` and nothing else, and `src/stores/auth.ts` exposes no email-credential method. On the real backend the email routes are **closed by default** (`AUTH_EMAIL_AUTH_ENABLED` defaults to false → `501 auth.EMAIL_AUTH_DISABLED`), and enabling them under `NODE_ENV=production` makes the backend refuse to boot (gh #76 — the wired verify/reset callbacks are dev stubs that log the live token).
+* **The console signs in with phone OTP only.** The backend still serves `POST /auth/login {email,password}` and `POST /auth/register {email,password,name}` (the mock implements them, and `mock/testkit.ts`'s `demoCookie` uses them), but no console code path reaches them: `src/pages/Login.tsx` / `src/pages/Register.tsx` render `PhoneAuthForm` and nothing else (unless the build closes sign-up — §2.3), and `src/stores/auth.ts` exposes no email-credential method. On the real backend the email routes are **closed by default** (`AUTH_EMAIL_AUTH_ENABLED` defaults to false → `501 auth.EMAIL_AUTH_DISABLED`), and enabling them under `NODE_ENV=production` makes the backend refuse to boot (gh #76 — the wired verify/reset callbacks are dev stubs that log the live token).
 * Frontend sends **nothing** — browser sends cookie automatically when `credentials: "include"` + same-origin. Vite dev proxy (frontend repo `vite.config.ts` proxies `/api` + `/health` + `/ready` to `:3000`) makes `fetch("/api/models?orgId=…", {credentials:"include"})` just work. No `Authorization` header, no token storage, no CORS in dev.
 * `401 auth.UNAUTHENTICATED` = no/invalid cookie (expired). Redirect to login.
 * **Reactive session renewal:** `apiFetch` (`src/lib/api.ts`) answers a 401 on a guarded resource with ONE single-flight `POST /auth/refresh`, then replays the original request with the rotated cookie. Refresh failure rethrows the original 401 — `Protected`'s redirect to `/login` stays the single owner of the unauthenticated transition. Auth-flow and session-probe paths are exempt (`/auth/refresh|logout|me`, `/auth/phone/*`): a phone-OTP 401 is a flow answer (e.g. wrong code), not a stale cookie, and a replayed verify would burn a second attempt on the same OTP. FormData bodies cannot replay (stream consumed) and surface the 401 directly.
@@ -87,8 +87,10 @@ POST /auth/phone/bind     {phone, code}         → 200 {user}                  
 | `auth.INVALID_OTP` / `auth.OTP_EXPIRED` | 401/410 | code-incorrect-or-expired copy (401 = wrong code or replay of a consumed code; 410 = unconsumed but expired) |
 | `auth.OTP_RATE_LIMITED` / `auth.OTP_ATTEMPTS_EXCEEDED` | 429 | rate-limited copy (uses `Retry-After` when the in-memory limiter sent one) |
 | `auth.SMS_PROVIDER_ERROR` / `auth.SMS_NOT_CONFIGURED` | 502/501 | SMS-unavailable copy (501 = no `SMS_ALIYUN_*` / `PHONE_AUTH_ENABLED` unset on the backend) |
+| `auth.REGISTRATION_CLOSED` | 403 | "registration closed" copy — the backend's `AUTH_REGISTRATION_OPEN=false` gate; the console states it, it never opens the gate |
 
 * **The email/password path is gone (2026-10-22).** The console signs in with phone OTP only: `src/pages/Login.tsx` and `src/pages/Register.tsx` render `PhoneAuthForm` and nothing else, `src/stores/auth.ts` exposes no email-credential method, and the email/password copy is out of both locales. The backend's `POST /auth/login` / `POST /auth/register` are untouched (the mock implements them too) — they are just not a console surface anymore.
+* **Registration is the backend's gate; the console only states it (2026-10-25).** With `AUTH_REGISTRATION_OPEN=false` (prod) `POST /auth/phone/register` answers `403 auth.REGISTRATION_CLOSED`. The console never opens it: the `VITE_REGISTRATION_CLOSED` build flag makes `/register` render the closure notice with a login exit (`AuthClosedNotice`, `scope="registration"`), withdraws the sign-up entries on the landing and `/calculator`, and leaves `/login`'s form in place (`VITE_AUTH_CLOSED` is the other switch — it closes sign-up **and** login). The flag is a build-time statement, not a permission: the wire answer stays 403.
 * **`devCode` — mock only:** the embedded mock (`mock/` — see `mock/README.md`) has no SMS channel, so its `send-code` response carries an extra `devCode` field holding the OTP so the flow is clickable locally; `PhoneAuthForm` renders it as a hint. The real backend NEVER returns `devCode` — without `SMS_ALIYUN_*` it engages a dev log stub (`sms-console-dev`) that prints OTPs to the SERVER console when `NODE_ENV !== 'production'` (production never stubs: absent config → `501 SMS_NOT_CONFIGURED`).
 
 ## 3. Org & tenant isolation

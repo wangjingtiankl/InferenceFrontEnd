@@ -4,7 +4,7 @@ status: landed — 读者声明负载、平台发布价格（2026-10-21 公开�
 paths-scope: frontend
 paths-retired: reservedPackages.ts
 last-verified: 2026-10-25
-verified-against: 5df3710e5529a40b6342fd29d9ac4c029dc62fb7
+verified-against: dde0938c5e93c8cec70f22d224db0b0cab3e7b52
 ---
 
 # 「算账」计算器 `/calculator`（GH #189）
@@ -31,7 +31,8 @@ GTM 计划 `Togence 90 天营销计划` §6 lever 1「定价计算器作为获�
   消费一次。漏标记/漏 `onClick` 不报错，只会静默回到页首 —— 由 `calculator-surface.test.ts` 钉住。
 - **公开且无业务 API**：页面上的每个输入全部在浏览器里算，不取数，**页面上每个数字都不经网络**。
   允许的控制面调用只有两类，且都不参与任何数字：会话探测（与 `Landing.tsx` 同款 `refresh()`，
-  只用来决定页顶 CTA 是「注册」还是「控制台」），以及匿名漏斗信标（§6 —— 只写不读、
+  只用来决定页顶 CTA 是「注册」还是「控制台」——注册关闭时（`VITE_REGISTRATION_CLOSED`）页顶
+  换成「注册暂未开放」的提示，注册入口一并撤掉），以及匿名漏斗信标（§6 —— 只写不读、
   不计费、不含数字与身份的一次点击一行）。这条纪律由 `src/pages/calculator-surface.test.ts` 钉住。
 - **价格是生成物，不是手抄表**（2026-10-21 起）：公开价来自后端生成的费率卡
   `src/lib/publicRateCard.generated.ts`（真源在产品仓 `F:/InferenceAndTrain/scripts/public-rate-card.ts`，它调用平台
