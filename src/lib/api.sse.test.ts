@@ -6,6 +6,7 @@
 import { describe, it, expect } from 'vitest'
 import { sseParseStream, readSSE } from '@/lib/api'
 import type { SSEEvent } from '@/lib/api'
+import { sseResponse } from '@/test/fetch-stub'
 
 describe('sseParseStream', () => {
   it('anonymous data: frame yields a message event', () => {
@@ -94,21 +95,11 @@ describe('sseParseStream', () => {
 
 describe('readSSE', () => {
   it('yields named-event frames and skips the [DONE] sentinel', async () => {
-    const enc = new TextEncoder()
-    const chunks = [
-      'event: message_start\ndata: {"type":"message_start"}\n\n',
-      'event: content_block_delta\ndata: {"delta":{"text":"hi"}}\n\n',
-      'data: [DONE]\n\n',
-    ].map((c) => enc.encode(c))
-    let i = 0
-    const res = {
-      body: {
-        getReader: () => ({
-          read: async () => (i < chunks.length ? { done: false, value: chunks[i++] } : { done: true, value: undefined }),
-          releaseLock: () => {},
-        }),
-      },
-    } as unknown as Response
+    const res = sseResponse([
+      { event: 'message_start', data: '{"type":"message_start"}' },
+      { event: 'content_block_delta', data: '{"delta":{"text":"hi"}}' },
+      { data: '[DONE]' },
+    ])
 
     const frames: SSEEvent[] = []
     for await (const f of readSSE(res)) frames.push(f)

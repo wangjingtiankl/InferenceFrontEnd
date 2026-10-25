@@ -14,20 +14,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { apiFetch, gatewayFetch, ApiError, GatewayApiError } from '@/lib/api'
 import { peelEnvelope } from '@/lib/transport'
-
-// Helper to mock global fetch returning JSON
-function mockFetchJson(json: unknown, contentType = 'application/json') {
-  return vi.fn().mockResolvedValue({
-    ok: true,
-    status: 200,
-    headers: {
-      get: (name: string) => (name.toLowerCase() === 'content-type' ? contentType : null),
-    },
-    json: async () => json,
-    text: async () => JSON.stringify(json),
-    clone: () => ({ json: async () => json }),
-  } as unknown as Response)
-}
+import { mockFetchJson, mockFetchError } from '@/test/fetch-stub'
 
 describe('transport contract — apiFetch peels the standard envelope only', () => {
   const origFetch = globalThis.fetch
@@ -204,28 +191,6 @@ describe('transport contract — parseError envelope discrimination', () => {
     globalThis.fetch = origFetch
     vi.restoreAllMocks()
   })
-
-  function mockFetchError(json: unknown, status: number, headers: Record<string, string> = {}, contentType = 'application/json') {
-    // `body:` holds the serialized wire form — text() replays it (same idiom as
-    // report.test.ts's mockErrorFetch). parseErrorInner reads the body once via
-    // text() and probes JSON from that text, so text()/json() must agree like a
-    // real single-use Response body.
-    const wire = { body: typeof json === 'string' ? json : JSON.stringify(json) }
-    return vi.fn().mockResolvedValue({
-      ok: false,
-      status,
-      statusText: `status-${status}`,
-      headers: {
-        get: (name: string) => {
-          const n = name.toLowerCase()
-          if (n === 'content-type') return contentType
-          return headers[n] ?? null
-        },
-      },
-      json: async () => json,
-      text: async () => wire.body,
-    } as unknown as Response)
-  }
 
   it('SaasKit {success:false, error:{code,message,details}} → ApiError, not GatewayApiError', async () => {
     const body = {

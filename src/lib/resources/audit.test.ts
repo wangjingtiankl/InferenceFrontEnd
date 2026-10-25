@@ -13,15 +13,7 @@
 // on the dialect, so it does not re-pin it here.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { auditKeys, fetchAuditEntries } from './audit'
-
-function mockFetchJson(json: unknown) {
-  return vi.fn().mockResolvedValue({
-    ok: true,
-    status: 200,
-    headers: { get: (name: string) => (name.toLowerCase() === 'content-type' ? 'application/json' : null) },
-    json: async () => json,
-  } as unknown as Response)
-}
+import { mockFetchJson } from '@/test/fetch-stub'
 
 const entry = {
   id: '01JAUDIT0000000000000000001',

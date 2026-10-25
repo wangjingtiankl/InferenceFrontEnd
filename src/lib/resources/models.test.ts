@@ -5,15 +5,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createAdapterVersion } from '@/lib/resources/models'
 import type { ModelVersion } from '@/types/api'
-
-function mockFetchJson(json: unknown) {
-  return vi.fn().mockResolvedValue({
-    ok: true,
-    status: 200,
-    headers: { get: (name: string) => (name.toLowerCase() === 'content-type' ? 'application/json' : null) },
-    json: async () => json,
-  } as unknown as Response)
-}
+import { mockFetchJson } from '@/test/fetch-stub'
 
 const versionPayload = {
   success: true,

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { gatewayFetch, GatewayApiError } from '@/lib/api'
 import { renderHook, seedOrg, resetOrg } from '@/test/testkit'
+import { sseResponse, stubResponse } from '@/test/fetch-stub'
 import { useInferenceRunner } from './useInferenceRunner'
 import type { InferenceRunParams } from './useInferenceRunner'
 
@@ -26,55 +27,6 @@ const PARAMS: InferenceRunParams = {
   stream: false,
   temperature: 0.7,
   maxTokens: 256,
-}
-
-function fakeHeaders(map: Record<string, string> = {}) {
-  return { get: (k: string) => map[k.toLowerCase()] ?? null }
-}
-
-function jsonResponse(text: string, status = 200, headers: Record<string, string> = {}) {
-  return {
-    status,
-    ok: status >= 200 && status < 300,
-    headers: fakeHeaders({ 'content-type': 'application/json', ...headers }),
-    text: async () => text,
-    json: async () => JSON.parse(text),
-  } as unknown as Response
-}
-
-function sseResponse(frames: string[]) {
-  const enc = new TextEncoder()
-  const chunks = frames.map((f) => enc.encode(`data: ${f}\n\n`))
-  let i = 0
-  return {
-    status: 200,
-    ok: true,
-    headers: fakeHeaders({ 'content-type': 'text/event-stream' }),
-    body: {
-      getReader: () => ({
-        read: async () => (i < chunks.length ? { done: false, value: chunks[i++] } : { done: true, value: undefined }),
-        releaseLock: () => {},
-      }),
-    },
-  } as unknown as Response
-}
-
-// named-frame variant — Anthropic /v1/messages style (`event: x\ndata: y\n\n`)
-function sseNamedResponse(frames: Array<[event: string, data: string]>) {
-  const enc = new TextEncoder()
-  const chunks = frames.map(([e, d]) => enc.encode(`event: ${e}\ndata: ${d}\n\n`))
-  let i = 0
-  return {
-    status: 200,
-    ok: true,
-    headers: fakeHeaders({ 'content-type': 'text/event-stream' }),
-    body: {
-      getReader: () => ({
-        read: async () => (i < chunks.length ? { done: false, value: chunks[i++] } : { done: true, value: undefined }),
-        releaseLock: () => {},
-      }),
-    },
-  } as unknown as Response
 }
 
 function setup() {
@@ -124,7 +76,7 @@ describe('useInferenceRunner', () => {
   })
 
   it('non-stream success: writeJsonOutput renders, timings set, loading settles', async () => {
-    vi.mocked(gatewayFetch).mockResolvedValue(jsonResponse('{"choices":[{"message":{"content":"hi"}}]}'))
+    vi.mocked(gatewayFetch).mockResolvedValue(stubResponse('{"choices":[{"message":{"content":"hi"}}]}'))
     const { result } = setup()
 
     await act(async () => {
@@ -143,7 +95,7 @@ describe('useInferenceRunner', () => {
     vi.mocked(gatewayFetch).mockRejectedValueOnce(
       new GatewayApiError({ type: 'api_error', message: 'warming', code: 'api-gateway.COLD_START', param: null, retry_after: 5 }, 503, 5),
     )
-    vi.mocked(gatewayFetch).mockResolvedValueOnce(jsonResponse('{"ok":true}'))
+    vi.mocked(gatewayFetch).mockResolvedValueOnce(stubResponse('{"ok":true}'))
     const { result } = setup()
 
     let settled = false
@@ -200,7 +152,9 @@ describe('useInferenceRunner', () => {
   })
 
   it('429 response parses Retry-After into the retry countdown', async () => {
-    vi.mocked(gatewayFetch).mockResolvedValue(jsonResponse('{"error":{"code":"api-gateway.TOKEN_RATE_LIMITED"}}', 429, { 'retry-after': '7' }))
+    vi.mocked(gatewayFetch).mockResolvedValue(
+      stubResponse('{"error":{"code":"api-gateway.TOKEN_RATE_LIMITED"}}', { status: 429, headers: { 'retry-after': '7' } }),
+    )
     const { result } = setup()
 
     await act(async () => {
@@ -232,11 +186,11 @@ describe('useInferenceRunner', () => {
 
   it('SSE named-event frames accumulate output and record the event type in rawEvents', async () => {
     vi.mocked(gatewayFetch).mockResolvedValue(
-      sseNamedResponse([
-        ['message_start', '{"type":"message_start"}'],
-        ['content_block_delta', '{"type":"content_block_delta","delta":{"text":"Hello"}}'],
-        ['content_block_delta', '{"type":"content_block_delta","delta":{"text":" world"}}'],
-        ['message_stop', '{"type":"message_stop"}'],
+      sseResponse([
+        { event: 'message_start', data: '{"type":"message_start"}' },
+        { event: 'content_block_delta', data: '{"type":"content_block_delta","delta":{"text":"Hello"}}' },
+        { event: 'content_block_delta', data: '{"type":"content_block_delta","delta":{"text":" world"}}' },
+        { event: 'message_stop', data: '{"type":"message_stop"}' },
       ]),
     )
     const { result } = setup()

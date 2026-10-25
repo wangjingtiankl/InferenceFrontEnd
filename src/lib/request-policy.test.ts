@@ -13,6 +13,7 @@ import { ApiError, GatewayApiError, gatewayFetch } from '@/lib/api'
 import { requestWithPolicy } from '@/lib/request-policy'
 import type { RequestPolicyOptions } from '@/lib/request-policy'
 import type * as ReportModule from '@/lib/report'
+import { stubResponse } from '@/test/fetch-stub'
 
 // reportError's 5xx beacon posts through the same mocked fetch the transport
 // uses and would consume queued responses — the report subsystem is covered by
@@ -22,18 +23,6 @@ vi.mock('@/lib/report', async (importOriginal) => {
   const actual = await importOriginal<typeof ReportModule>()
   return { ...actual, reportError: vi.fn() }
 })
-
-function resLike(status: number, body: string, contentType = 'application/json', headers: Record<string, string> = {}): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    statusText: `status-${status}`,
-    headers: {
-      get: (n: string) => (n.toLowerCase() === 'content-type' ? contentType : headers[n.toLowerCase()] ?? null),
-    },
-    text: async () => body,
-  } as unknown as Response
-}
 
 function policyOpts() {
   return {
@@ -59,7 +48,7 @@ describe('requestWithPolicy error normalization', () => {
   })
 
   it('unrecognized JSON body keeps the raw body as the message', async () => {
-    const err = await requestWithPolicy(async () => resLike(502, '{"reason":"runtime unavailable"}'), policyOpts()).catch(
+    const err = await requestWithPolicy(async () => stubResponse('{"reason":"runtime unavailable"}', { status: 502 }), policyOpts()).catch(
       (e: unknown) => e,
     )
     expect(err).toBeInstanceOf(ApiError)
@@ -71,7 +60,7 @@ describe('requestWithPolicy error normalization', () => {
   })
 
   it('malformed JSON body keeps the raw body as the message', async () => {
-    const err = await requestWithPolicy(async () => resLike(500, '<html>oops</html>'), policyOpts()).catch((e: unknown) => e)
+    const err = await requestWithPolicy(async () => stubResponse('<html>oops</html>', { status: 500 }), policyOpts()).catch((e: unknown) => e)
     expect(err).toBeInstanceOf(ApiError)
     const e = err as ApiError
     expect(e.code).toBe('http.500')
@@ -79,7 +68,10 @@ describe('requestWithPolicy error normalization', () => {
   })
 
   it('raw text body keeps the text as the message', async () => {
-    const err = await requestWithPolicy(async () => resLike(502, 'Bad Gateway from proxy', 'text/plain'), policyOpts()).catch(
+    const err = await requestWithPolicy(
+      async () => stubResponse('Bad Gateway from proxy', { status: 502, contentType: 'text/plain' }),
+      policyOpts(),
+    ).catch(
       (e: unknown) => e,
     )
     expect(err).toBeInstanceOf(ApiError)
@@ -89,7 +81,7 @@ describe('requestWithPolicy error normalization', () => {
   })
 
   it('SaasKit {error:{code}} classifies as ApiError on the real transport and the returned-response path alike', async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue(resLike(400, SAASKIT_400)) as unknown as typeof fetch
+    globalThis.fetch = vi.fn().mockResolvedValue(stubResponse(SAASKIT_400, { status: 400 })) as unknown as typeof fetch
     const viaTransport = await requestWithPolicy((signal) => gatewayFetch('/v1/chat/completions', 'sk-x', {}, signal), policyOpts()).catch(
       (e: unknown) => e,
     )
@@ -98,14 +90,14 @@ describe('requestWithPolicy error normalization', () => {
     expect((viaTransport as ApiError).code).toBe('api-gateway.MODEL_FIELD_MISSING')
     expect((viaTransport as ApiError).message).toBe('missing model')
 
-    const viaResponse = await requestWithPolicy(async () => resLike(400, SAASKIT_400), policyOpts()).catch((e: unknown) => e)
+    const viaResponse = await requestWithPolicy(async () => stubResponse(SAASKIT_400, { status: 400 }), policyOpts()).catch((e: unknown) => e)
     expect(viaResponse).toBeInstanceOf(ApiError)
     expect((viaResponse as ApiError).code).toBe('api-gateway.MODEL_FIELD_MISSING')
     expect((viaResponse as ApiError).message).toBe('missing model')
   })
 
   it('gateway {error:{type,code}} classifies as GatewayApiError on the real transport and the returned-response path alike', async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue(resLike(400, GATEWAY_400)) as unknown as typeof fetch
+    globalThis.fetch = vi.fn().mockResolvedValue(stubResponse(GATEWAY_400, { status: 400 })) as unknown as typeof fetch
     const viaTransport = await requestWithPolicy((signal) => gatewayFetch('/v1/chat/completions', 'sk-x', {}, signal), policyOpts()).catch(
       (e: unknown) => e,
     )
@@ -113,7 +105,7 @@ describe('requestWithPolicy error normalization', () => {
     expect((viaTransport as GatewayApiError).type).toBe('invalid_request_error')
     expect((viaTransport as GatewayApiError).code).toBe('api-gateway.MODEL_FIELD_MISSING')
 
-    const viaResponse = await requestWithPolicy(async () => resLike(400, GATEWAY_400), policyOpts()).catch((e: unknown) => e)
+    const viaResponse = await requestWithPolicy(async () => stubResponse(GATEWAY_400, { status: 400 }), policyOpts()).catch((e: unknown) => e)
     expect(viaResponse).toBeInstanceOf(GatewayApiError)
     expect((viaResponse as GatewayApiError).code).toBe('api-gateway.MODEL_FIELD_MISSING')
   })
@@ -122,8 +114,14 @@ describe('requestWithPolicy error normalization', () => {
     vi.useFakeTimers()
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(resLike(503, '{"error":{"code":"upstream.WARMING","message":"warming"}}', 'application/json', { 'retry-after': '1' }))
-      .mockResolvedValueOnce(resLike(503, '{"error":{"code":"upstream.WARMING","message":"warming"}}'))
+      .mockResolvedValueOnce(
+        stubResponse('{"error":{"code":"upstream.WARMING","message":"warming"}}', {
+          status: 503,
+          contentType: 'application/json',
+          headers: { 'retry-after': '1' },
+        }),
+      )
+      .mockResolvedValueOnce(stubResponse('{"error":{"code":"upstream.WARMING","message":"warming"}}', { status: 503 }))
     globalThis.fetch = fetchMock as unknown as typeof fetch
     const opts = policyOpts()
 

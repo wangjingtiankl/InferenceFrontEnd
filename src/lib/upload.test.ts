@@ -6,69 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hashBlobSha256 } from './hash'
 import { MAX_UPLOAD_BYTES, MULTIPART_THRESHOLD, UPLOAD_PART_SIZE } from './constants'
 import { uploadBlob } from './upload'
-
-function jsonRes(status: number, json: unknown): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    headers: { get: (n: string) => (n.toLowerCase() === 'content-type' ? 'application/json' : null) },
-    json: async () => json,
-  } as unknown as Response
-}
-
-class FakeXHR {
-  static instances: FakeXHR[] = []
-  static handler: (xhr: FakeXHR, body: Blob) => void = () => {}
-
-  upload: { onprogress: ((e: { loaded: number; total: number }) => void) | null } = { onprogress: null }
-  onload: (() => void) | null = null
-  onerror: (() => void) | null = null
-  onabort: (() => void) | null = null
-  status = 0
-  url = ''
-  requestHeaders = new Map<string, string>()
-  private respHeaders = new Map<string, string>()
-
-  open(_method: string, url: string): void {
-    this.url = url
-  }
-  setRequestHeader(name: string, value: string): void {
-    this.requestHeaders.set(name.toLowerCase(), value)
-  }
-  getResponseHeader(name: string): string | null {
-    return this.respHeaders.get(name.toLowerCase()) ?? null
-  }
-  send(body: Blob): void {
-    FakeXHR.instances.push(this)
-    FakeXHR.handler(this, body)
-  }
-  abort(): void {
-    this.onabort?.()
-  }
-  emitProgress(loaded: number, total = loaded): void {
-    this.upload.onprogress?.({ loaded, total })
-  }
-  respond(status: number, etag?: string): void {
-    this.status = status
-    if (etag !== undefined) this.respHeaders.set('etag', etag)
-    this.onload?.()
-  }
-}
-
-type FetchHandler = (body: Record<string, unknown> | null, url: string) => Response
-
-function stubFetch(handlers: [match: string, fn: FetchHandler][]): ReturnType<typeof vi.fn> {
-  const f = vi.fn(async (input: unknown, init?: RequestInit) => {
-    const url = String(input)
-    const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null
-    for (const [match, fn] of handlers) {
-      if (url.includes(match)) return fn(body, url)
-    }
-    return jsonRes(404, { code: 'test.NOT_FOUND', message: `no stub for ${url}` })
-  })
-  globalThis.fetch = f as unknown as typeof fetch
-  return f
-}
+import { FakeXHR, stubFetch, stubResponse } from '@/test/fetch-stub'
 
 describe('uploadBlob', () => {
   const origFetch = globalThis.fetch
@@ -100,8 +38,8 @@ describe('uploadBlob', () => {
     const file = new File([new Uint8Array([1, 2, 3, 4, 5])], 'w.bin')
     const sha = await hashBlobSha256(file)
     stubFetch([
-      ['/init-upload', () => jsonRes(200, { uploadUrl: 'https://s3.test/put', blobKey: `blobs/${sha}` })],
-      ['/complete', () => jsonRes(200, { blob: { sha256: sha, size: file.size, originalPath: file.name } })],
+      ['/init-upload', () => stubResponse({ uploadUrl: 'https://s3.test/put', blobKey: `blobs/${sha}` }, { status: 200 })],
+      ['/complete', () => stubResponse({ blob: { sha256: sha, size: file.size, originalPath: file.name } }, { status: 200 })],
     ])
     let attempts = 0
     FakeXHR.handler = (xhr) => {
@@ -120,7 +58,7 @@ describe('uploadBlob', () => {
   it('single-PUT: a 4xx is never retried', async () => {
     const file = new File([new Uint8Array([9])], 'w.bin')
     const sha = await hashBlobSha256(file)
-    stubFetch([['/init-upload', () => jsonRes(200, { uploadUrl: 'https://s3.test/put', blobKey: `blobs/${sha}` })]])
+    stubFetch([['/init-upload', () => stubResponse({ uploadUrl: 'https://s3.test/put', blobKey: `blobs/${sha}` }, { status: 200 })]])
     FakeXHR.handler = (xhr) => xhr.respond(403)
     await expect(uploadBlob(file, 'org1')).rejects.toMatchObject({ code: 'UPLOAD_FAILED', status: 403 })
     expect(FakeXHR.instances).toHaveLength(1)
@@ -130,8 +68,8 @@ describe('uploadBlob', () => {
     const file = new File([new Uint8Array([1])], 'w.bin')
     const sha = await hashBlobSha256(file)
     stubFetch([
-      ['/init-upload', () => jsonRes(200, { uploadUrl: 'https://s3.test/put', requiredHeaders: { 'x-oss-forbid-overwrite': 'true' }, blobKey: `blobs/${sha}` })],
-      ['/complete', () => jsonRes(200, { blob: { sha256: sha, size: file.size, originalPath: file.name } })],
+      ['/init-upload', () => stubResponse({ uploadUrl: 'https://s3.test/put', requiredHeaders: { 'x-oss-forbid-overwrite': 'true' }, blobKey: `blobs/${sha}` }, { status: 200 })],
+      ['/complete', () => stubResponse({ blob: { sha256: sha, size: file.size, originalPath: file.name } }, { status: 200 })],
     ])
     FakeXHR.handler = (xhr) => xhr.respond(200, '"etag"')
     await uploadBlob(file, 'org1')
@@ -149,10 +87,10 @@ describe('uploadBlob', () => {
           inits++
           // First init signs a fresh URL; the re-init after the deny-trip
           // answers the dedup shape (another uploader won the race).
-          return jsonRes(200, inits === 1 ? { uploadUrl: 'https://s3.test/put', requiredHeaders: {}, blobKey: `blobs/${sha}` } : { uploadUrl: null, requiredHeaders: {}, blobKey: `blobs/${sha}`, exists: true })
+          return stubResponse(inits === 1 ? { uploadUrl: 'https://s3.test/put', requiredHeaders: {}, blobKey: `blobs/${sha}` } : { uploadUrl: null, requiredHeaders: {}, blobKey: `blobs/${sha}`, exists: true }, { status: 200 })
         },
       ],
-      ['/complete', () => jsonRes(200, { blob: { sha256: sha, size: file.size, originalPath: file.name } })],
+      ['/complete', () => stubResponse({ blob: { sha256: sha, size: file.size, originalPath: file.name } }, { status: 200 })],
     ])
     FakeXHR.handler = (xhr) => xhr.respond(409) // store refuses the overwrite
     const res = await uploadBlob(file, 'org1')
@@ -165,7 +103,7 @@ describe('uploadBlob', () => {
   it('abort during the PUT aborts the XHR and rejects AbortError', async () => {
     const file = new File([new Uint8Array([9])], 'w.bin')
     const sha = await hashBlobSha256(file)
-    const f = stubFetch([['/init-upload', () => jsonRes(200, { uploadUrl: 'https://s3.test/put', blobKey: `blobs/${sha}` })]])
+    const f = stubFetch([['/init-upload', () => stubResponse({ uploadUrl: 'https://s3.test/put', blobKey: `blobs/${sha}` }, { status: 200 })]])
     const ac = new AbortController()
     FakeXHR.handler = () => ac.abort()
     await expect(uploadBlob(file, 'org1', { signal: ac.signal })).rejects.toMatchObject({ name: 'AbortError' })
@@ -183,13 +121,13 @@ describe('uploadBlob', () => {
       const url = String(input)
       const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null
       calls.push({ url, body })
-      if (url.includes('/multipart/init')) return jsonRes(200, { uploadId, key, partSize: UPLOAD_PART_SIZE })
+      if (url.includes('/multipart/init')) return stubResponse({ uploadId, key, partSize: UPLOAD_PART_SIZE }, { status: 200 })
       if (url.includes('/multipart/sign-parts')) {
         const partNumbers = (body?.partNumbers ?? []) as number[]
-        return jsonRes(200, { urls: partNumbers.map((n) => ({ partNumber: n, url: `https://s3.test/part/${n}` })) })
+        return stubResponse({ urls: partNumbers.map((n) => ({ partNumber: n, url: `https://s3.test/part/${n}` })) }, { status: 200 })
       }
-      if (url.includes('/multipart/complete')) return jsonRes(200, { blob: { sha256: sha, size: file.size, originalPath: file.name } })
-      return jsonRes(404, { code: 'test.NOT_FOUND', message: `no stub for ${url}` })
+      if (url.includes('/multipart/complete')) return stubResponse({ blob: { sha256: sha, size: file.size, originalPath: file.name } }, { status: 200 })
+      return stubResponse({ code: 'test.NOT_FOUND', message: `no stub for ${url}` }, { status: 404 })
     })
     globalThis.fetch = f as unknown as typeof fetch
     FakeXHR.handler = (xhr) => {

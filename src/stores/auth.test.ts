@@ -4,18 +4,7 @@
 
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { useAuth } from '@/stores/auth'
-
-function mockFetchJson(json: unknown) {
-  return vi.fn().mockResolvedValue({
-    ok: true,
-    status: 200,
-    headers: {
-      get: (name: string) => (name.toLowerCase() === 'content-type' ? 'application/json' : null),
-    },
-    json: async () => json,
-    text: async () => '',
-  } as unknown as Response)
-}
+import { mockFetchJson } from '@/test/fetch-stub'
 
 describe('useAuth.refresh', () => {
   const origFetch = globalThis.fetch

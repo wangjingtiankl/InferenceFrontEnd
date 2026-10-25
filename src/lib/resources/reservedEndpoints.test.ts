@@ -14,15 +14,7 @@ import {
   fetchReservedPrice,
   renewReservedDeployment,
 } from './reservedEndpoints'
-
-function mockFetchJson(json: unknown) {
-  return vi.fn().mockResolvedValue({
-    ok: true,
-    status: 200,
-    headers: { get: (name: string) => (name.toLowerCase() === 'content-type' ? 'application/json' : null) },
-    json: async () => json,
-  } as unknown as Response)
-}
+import { mockFetchJson } from '@/test/fetch-stub'
 
 const SELLABLE = {
   sellable: true,

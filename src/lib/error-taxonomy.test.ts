@@ -7,6 +7,7 @@ import { classifyCode, explainError, isUpstreamUnreachableCode } from '@/lib/err
 import i18n from '@/i18n/index'
 import en from '@/locales/en.json'
 import zh from '@/locales/zh.json'
+import { stubResponse } from '@/test/fetch-stub'
 
 // marker translator — never returns the key itself, so tr() keeps it verbatim
 const t: TranslateFn = (key) => `«${key}»`
@@ -18,14 +19,8 @@ const gw = (code: string, status: number, message = 'boom', retryAfter?: number)
 
 // transport-shaped response stub — exactly the surface parseErrorInner /
 // classifyErrorBody read (status, statusText, headers, one body read), so the
-// typed error is the one the wire would have produced
-const wireResponse = (body: string, status: number, contentType = '') =>
-  ({
-    status,
-    statusText: '',
-    headers: { get: (k: string) => (k.toLowerCase() === 'content-type' ? contentType || null : null) },
-    text: async () => body,
-  }) as unknown as Response
+// typed error is the one the wire would have produced. The shape lives in
+// src/test/fetch-stub.ts — one implementation for every suite (#38).
 
 // parseErrorInner only throws — capture the typed error it builds
 const transportError = (res: Response): Promise<unknown> => parseErrorInner(res).catch((e: unknown) => e)
@@ -85,7 +80,7 @@ describe('error taxonomy — auth family', () => {
   })
 
   it('malformed wire codes normalize — a null-code flat response displays instead of throwing', async () => {
-    const e = await transportError(wireResponse('{"code":null,"message":"Bad input"}', 400, 'application/json'))
+    const e = await transportError(stubResponse('{"code":null,"message":"Bad input"}', { status: 400, contentType: 'application/json' }))
     expect(e).toBeInstanceOf(ApiError)
     // the auth form path shows its validation copy via the status rows —
     // classifyCode's toUpperCase() never sees the non-string code
@@ -97,7 +92,7 @@ describe('error taxonomy — auth family', () => {
   })
 
   it('synthetic http.<status> codes defer to the auth status rows (transport fallbacks)', async () => {
-    const e = await transportError(wireResponse('Bad request body', 400, 'text/plain'))
+    const e = await transportError(stubResponse('Bad request body', { status: 400, contentType: 'text/plain' }))
     expect((e as ApiError).code).toBe('http.400')
     expect(explainError(e, { scope: 'auth', fallback: 'fb', t }).message).toBe('«auth.errors.checkEmailPassword»')
   })
@@ -290,14 +285,14 @@ describe('error taxonomy — training family', () => {
   })
 
   it('transport fallback: raw-text 429 quota wording keeps the quota hint (http.429 is codeless)', async () => {
-    const e = await transportError(wireResponse('NO_CAPACITY for this gpuType', 429, 'text/plain'))
+    const e = await transportError(stubResponse('NO_CAPACITY for this gpuType', { status: 429, contentType: 'text/plain' }))
     expect(e).toBeInstanceOf(ApiError)
     expect((e as ApiError).code).toBe('http.429') // synthetic — the wire sent no code
     // useFailureHints reads kind === 'quota' for JobErrorHint's quota guidance;
     // the status rows alone would have said rate-limit
     expect(explainError(e).kind).toBe('quota')
     // …while a synthetic code without quota wording keeps the status fallback
-    expect(explainError(await transportError(wireResponse('slow down', 429, 'text/plain'))).kind).toBe('rate-limit')
+    expect(explainError(await transportError(stubResponse('slow down', { status: 429, contentType: 'text/plain' }))).kind).toBe('rate-limit')
   })
 })
 

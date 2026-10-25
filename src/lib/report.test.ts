@@ -18,6 +18,7 @@ import {
 } from '@/lib/report'
 import { apiFetch, ApiError, gatewayFetch } from '@/lib/api'
 import { ACTIVE_ORG_KEY } from '@/lib/constants'
+import { mockFetchError, mockFetchOk, stubResponse } from '@/test/fetch-stub'
 
 const ORG = '11111111-2222-4333-8444-555555555555'
 const origFetch = globalThis.fetch
@@ -61,7 +62,7 @@ afterEach(() => {
 describe('reportClientEvent', () => {
   it('POSTs the event with eventId/kind/orgId/path and swallows transport failure', async () => {
     localStorage.setItem(ACTIVE_ORG_KEY, ORG)
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 202 })
+    const fetchMock = mockFetchOk(202)
     globalThis.fetch = fetchMock as unknown as typeof fetch
 
     reportClientEvent({ eventKind: 'window_error', message: 'boom', stack: 'at x' })
@@ -92,7 +93,7 @@ describe('reportClientEvent', () => {
   })
 
   it('dedups the same (kind, message) inside a window', () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    const fetchMock = mockFetchOk()
     globalThis.fetch = fetchMock as unknown as typeof fetch
     reportClientEvent({ eventKind: 'api_error', message: 'same' })
     reportClientEvent({ eventKind: 'api_error', message: 'same' })
@@ -101,7 +102,7 @@ describe('reportClientEvent', () => {
   })
 
   it('caps at 20 events per window — a crash loop cannot storm the endpoint', () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    const fetchMock = mockFetchOk()
     globalThis.fetch = fetchMock as unknown as typeof fetch
     for (let i = 0; i < 30; i++) {
       reportClientEvent({ eventKind: 'window_error', message: `distinct-${i}` })
@@ -111,7 +112,7 @@ describe('reportClientEvent', () => {
 
   it('drops a non-uuid orgId rather than sending a guaranteed 400', () => {
     localStorage.setItem(ACTIVE_ORG_KEY, 'not-a-uuid')
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    const fetchMock = mockFetchOk()
     globalThis.fetch = fetchMock as unknown as typeof fetch
     reportClientEvent({ eventKind: 'api_error', message: 'm' })
     const body = beaconCalls(fetchMock)[0] as Record<string, unknown>
@@ -121,7 +122,7 @@ describe('reportClientEvent', () => {
   it('prefers navigator.sendBeacon (Blob + json type) over fetch', () => {
     const beacon = vi.fn().mockReturnValue(true)
     Object.defineProperty(navigator, 'sendBeacon', { configurable: true, value: beacon })
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    const fetchMock = mockFetchOk()
     globalThis.fetch = fetchMock as unknown as typeof fetch
     try {
       reportClientEvent({ eventKind: 'window_error', message: 'beacon-path' })
@@ -141,7 +142,7 @@ describe('reportClientEvent', () => {
       configurable: true,
       value: vi.fn().mockReturnValue(false),
     })
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    const fetchMock = mockFetchOk()
     globalThis.fetch = fetchMock as unknown as typeof fetch
     try {
       reportClientEvent({ eventKind: 'api_error', message: 'fb' })
@@ -154,7 +155,7 @@ describe('reportClientEvent', () => {
   it('caps at 50 events per session even across windows', () => {
     vi.useFakeTimers()
     try {
-      const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+      const fetchMock = mockFetchOk()
       globalThis.fetch = fetchMock as unknown as typeof fetch
       for (let w = 0; w < 4; w++) {
         for (let i = 0; i < 20; i++) {
@@ -171,7 +172,7 @@ describe('reportClientEvent', () => {
 
 describe('reportError', () => {
   it('picks up duck-typed requestId/traceId/status (ApiError-shaped)', () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    const fetchMock = mockFetchOk()
     globalThis.fetch = fetchMock as unknown as typeof fetch
     const err = Object.assign(new Error('gone'), {
       name: 'ApiError',
@@ -190,7 +191,7 @@ describe('reportError', () => {
 
 describe('installGlobalErrorReporters', () => {
   it('reports window error and unhandledrejection events', () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    const fetchMock = mockFetchOk()
     globalThis.fetch = fetchMock as unknown as typeof fetch
     installGlobalErrorReporters()
 
@@ -210,23 +211,10 @@ describe('installGlobalErrorReporters', () => {
 })
 
 describe('apiFetch correlation capture', () => {
-  function mockErrorFetch(status: number, body: unknown, headers: Record<string, string>) {
-    // `body:` holds the serialized wire form — text() replays it.
-    const wire = { body: JSON.stringify(body) }
-    return vi.fn().mockResolvedValue({
-      ok: false,
-      status,
-      statusText: 'err',
-      headers: { get: (n: string) => headers[n.toLowerCase()] ?? null },
-      json: async () => body,
-      text: async () => wire.body,
-    } as unknown as Response)
-  }
-
   it('ApiError carries x-request-id + x-trace-id off the response headers', async () => {
-    globalThis.fetch = mockErrorFetch(
-      500,
+    globalThis.fetch = mockFetchError(
       { error: { code: 'cp.BOOM', message: 'broke' } },
+      500,
       { 'content-type': 'application/json', 'x-request-id': 'req-9', 'x-trace-id': 'tr-9' },
     ) as unknown as typeof fetch
     const err = (await apiFetch('/deployments', { params: { orgId: ORG } }).catch((e) => e)) as ApiError
@@ -236,9 +224,9 @@ describe('apiFetch correlation capture', () => {
   })
 
   it('error.request_id in the body wins over the header', async () => {
-    globalThis.fetch = mockErrorFetch(
-      502,
+    globalThis.fetch = mockFetchError(
       { error: { type: 'api_error', code: 'api-gateway.UPSTREAM_ERROR', message: 'x', request_id: 'req-body' } },
+      502,
       { 'content-type': 'application/json', 'x-request-id': 'req-hdr' },
     ) as unknown as typeof fetch
     const err = (await apiFetch('/v1/x').catch((e) => e)) as ApiError
@@ -246,9 +234,9 @@ describe('apiFetch correlation capture', () => {
   })
 
   it('a 5xx response auto-reports an api_error event; a 4xx does not', async () => {
-    const fetchMock = mockErrorFetch(
-      503,
+    const fetchMock = mockFetchError(
       { error: { code: 'cp.DOWN', message: 'gone' } },
+      503,
       { 'content-type': 'application/json', 'x-request-id': 'req-5' },
     )
     globalThis.fetch = fetchMock as unknown as typeof fetch
@@ -260,9 +248,9 @@ describe('apiFetch correlation capture', () => {
     expect(bodies[0]!.httpStatus).toBe(503)
 
     resetClientEventThrottleForTest()
-    const fetch4xx = mockErrorFetch(
-      404,
+    const fetch4xx = mockFetchError(
       { error: { code: 'cp.NOT_FOUND', message: 'nope' } },
+      404,
       { 'content-type': 'application/json' },
     )
     globalThis.fetch = fetch4xx as unknown as typeof fetch
@@ -284,13 +272,7 @@ describe('apiFetch correlation capture', () => {
 describe('wire errors never beacon response text', () => {
   it('an unrecognized-JSON 5xx body shows in display but never reaches the beacon payload', async () => {
     const BODY = '{"prompt":"TOP_SECRET_PROMPT_42"}'
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: false,
-      status: 502,
-      statusText: 'Bad Gateway',
-      headers: { get: (n: string) => (n.toLowerCase() === 'content-type' ? 'application/json' : null) },
-      text: async () => BODY,
-    } as unknown as Response)
+    const fetchMock = vi.fn().mockResolvedValue(stubResponse(BODY, { status: 502 }))
     globalThis.fetch = fetchMock as unknown as typeof fetch
 
     const err = (await gatewayFetch('/v1/chat/completions', 'sk-x', {}).catch((e: unknown) => e)) as ApiError
@@ -308,7 +290,7 @@ describe('wire errors never beacon response text', () => {
   })
 
   it('a typed wire error beacons the fixed label, never its message or stack', () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    const fetchMock = mockFetchOk()
     globalThis.fetch = fetchMock as unknown as typeof fetch
     reportError(
       new ApiError({ code: 'cp.UPSTREAM', message: 'upstream echoed {"answer":"secret"}', status: 500 }),
@@ -322,7 +304,7 @@ describe('wire errors never beacon response text', () => {
   })
 
   it('a client-side error still beacons its message and stack', () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    const fetchMock = mockFetchOk()
     globalThis.fetch = fetchMock as unknown as typeof fetch
     reportError(new Error('render blew up'), 'error_boundary')
     const body = beaconCalls(fetchMock)[0] as Record<string, unknown>
@@ -337,7 +319,7 @@ describe('reportFunnelStep', () => {
     // landing page): the funnel measures anonymous traffic, so bolting that
     // self-reported tenant onto a marketing beacon must stay deliberate.
     localStorage.setItem(ACTIVE_ORG_KEY, ORG)
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    const fetchMock = mockFetchOk()
     globalThis.fetch = fetchMock as unknown as typeof fetch
     reportFunnelStep('calculator_view')
     const bodies = beaconCalls(fetchMock) as Record<string, unknown>[]
@@ -351,7 +333,7 @@ describe('reportFunnelStep', () => {
   })
 
   it('collapses the same step inside the dedupe window but keeps distinct steps', () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    const fetchMock = mockFetchOk()
     globalThis.fetch = fetchMock as unknown as typeof fetch
     // StrictMode double-invokes the mount effect in dev; a dev artifact must
     // not land as a second real view.
@@ -377,7 +359,7 @@ describe('reportFunnelStep', () => {
   })
 
   it('a saturated error budget still leaves the funnel counting', () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    const fetchMock = mockFetchOk()
     globalThis.fetch = fetchMock as unknown as typeof fetch
     // A crash loop that saturates the per-window error cap…
     for (let i = 0; i < 25; i++) {
@@ -390,7 +372,7 @@ describe('reportFunnelStep', () => {
   })
 
   it('funnel steps never starve error reports', () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    const fetchMock = mockFetchOk()
     globalThis.fetch = fetchMock as unknown as typeof fetch
     reportFunnelStep('calculator_view')
     reportFunnelStep('calculator_click_pricing')
@@ -403,7 +385,7 @@ describe('reportFunnelStep', () => {
 
   it('is a no-op under VITE_MOCK — a demo session is not a data point', () => {
     vi.stubEnv('VITE_MOCK', 'true')
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    const fetchMock = mockFetchOk()
     globalThis.fetch = fetchMock as unknown as typeof fetch
     reportFunnelStep('calculator_view')
     expect(beaconCalls(fetchMock)).toHaveLength(0)
