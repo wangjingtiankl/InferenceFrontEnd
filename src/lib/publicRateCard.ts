@@ -39,6 +39,15 @@ export const PUBLIC_CONTEXT_LADDER = PUBLIC_RATE_CARD.contextLadder
 export const PUBLIC_CONCURRENCY_LADDER = PUBLIC_RATE_CARD.concurrencyLadder
 
 /**
+ * 公开价目表的**版本日期** —— 这一代价格是哪天发布的。
+ *
+ * 生成物自带（后端 `scripts/public-rate-card.ts` 写，内容不变则日期不变）：读者
+ * 看到的是缓存里的那一代页面，没有这个日期就分不出自己看的是不是现价（gh #63-③）。
+ * 日期不是构建日 —— 构建日每次都变，说不了价格的事。
+ */
+export const PUBLIC_RATE_CARD_PUBLISHED_AT: string = PUBLIC_RATE_CARD.publishedAt
+
+/**
  * 落地页价目表声明的假设负载 —— 表里那一列价是在这个上下文与并发下成立的。
  * 表头必须写明这个假设，否则读者会把「7B 那一行」当成「任何 7B 任何上下文」的价。
  */

@@ -17,7 +17,7 @@ import { MemoryRouter } from 'react-router-dom'
 import i18n from '@/i18n'
 import { flush, flushTask, makeQueryClient, withQueryClient } from '@/test/testkit'
 import { formatCnyWhole } from '@/lib/format'
-import { publicSizeIntervals } from '@/lib/publicRateCard'
+import { publicSizeIntervals, PUBLIC_RATE_CARD_PUBLISHED_AT } from '@/lib/publicRateCard'
 import { PricingSection } from './landing/pricing'
 
 const mounted: Array<() => void> = []
@@ -122,5 +122,17 @@ describe('落地页价目表的形状', () => {
 
     // 口径句自己也要把两处口径的关系说出来（首屏起价按最轻负载算 → 不高于表里任何一行）
     expect(note!.textContent).toContain('最轻的负载')
+  })
+
+  // gh #63-③（2026-10-25 决定）：价目表上写明这一代价格是哪天发布的 —— 读者看到的
+  // 是缓存里的那一代页面，没有这个日期就分不出自己看的是不是现价。那个日期来自生成物
+  // （价格内容不变则日期不变），不是构建日：构建日每次都变，说不了价格的事。
+  it('价目表写明这一代价格的发布日，日期就是生成物里的那个', async () => {
+    const container = await mountPricing()
+    const line = [...container.querySelectorAll('#pricing p')].find((p) => p.textContent?.includes('价格表发布于'))
+    expect(line).toBeDefined()
+    expect(line!.textContent).toContain(PUBLIC_RATE_CARD_PUBLISHED_AT)
+    // 那个日期得是日期本身（不是构建日、不是「今天」这种每天变的东西）。
+    expect(PUBLIC_RATE_CARD_PUBLISHED_AT).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   })
 })

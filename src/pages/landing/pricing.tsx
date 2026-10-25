@@ -31,6 +31,7 @@ import { Users } from 'lucide-react'
 import { PublicLink } from '@/components/PublicLink'
 import { formatCnyWhole } from '@/lib/format'
 import {
+  PUBLIC_RATE_CARD_PUBLISHED_AT,
   PUBLIC_TABLE_ASSUMPTION,
   PUBLIC_TIER_ORDER,
   publicSizeIntervals,
@@ -107,11 +108,16 @@ function TierPriceList() {
           「≤13B 那一行」已经被当成了「任何上下文的价」，再补一句就晚了。2026-10-25
           决定（gh #63 第 2 问）：首屏保留全卡最小（¥112），表头把两处口径写清 ——
           表里这一列按 32K 上下文 / 8 并发算，首屏那个数按最轻负载算，两者不是同一点。 */}
-      <p className="mb-3 font-mono text-xs leading-5 text-enterprise-subtle">
+      <p className="mb-1 font-mono text-xs leading-5 text-enterprise-subtle">
         {t('landing.pricing.assumptionNote', {
           context: `${PUBLIC_TABLE_ASSUMPTION.contextTokens / 1024}K`,
           concurrency: PUBLIC_TABLE_ASSUMPTION.peakConcurrency,
         })}
+      </p>
+      {/* 这一代价格是哪天发布的（生成物自带，内容不变则日期不变）—— 读者看到的是
+          缓存里的那一代页面，没有这个日期就分不出自己看的是不是现价（gh #63-③）。 */}
+      <p className="mb-3 font-mono text-xs leading-5 text-enterprise-subtle">
+        {t('landing.pricing.publishedAt', { date: PUBLIC_RATE_CARD_PUBLISHED_AT })}
       </p>
       <div role="tablist" aria-label={String(t('landing.pricing.tierPicker'))} className={tierTrack}>
         {PUBLIC_TIER_ORDER.map((option, index) => {
