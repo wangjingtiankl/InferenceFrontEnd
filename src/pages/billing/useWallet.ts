@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
@@ -94,6 +94,9 @@ export function useWallet() {
   // return flow's `success`/`cancel` sentinels share the param and resolve to
   // null here (see parseTopupPrefill).
   const topupPrefill = parseTopupPrefill(topupFlow)
+  // The primitive, not the object: `parseTopupPrefill` returns a fresh object
+  // every render, so depending on it would re-run the effect every render.
+  const topupCents = topupPrefill?.cents
   const [pollDeadline, setPollDeadline] = useState<number | null>(null)
   const [customYuan, setCustomYuan] = useState(() => (topupPrefill ? String(topupPrefill.cents / 100) : ''))
 
@@ -102,8 +105,8 @@ export function useWallet() {
   // amount, and paying stays the customer's own click.
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- the URL is an external system; an effect is the documented way to sync it
-    if (topupPrefill) setCustomYuan(String(topupPrefill.cents / 100))
-  }, [topupFlow])
+    if (topupCents != null) setCustomYuan(String(topupCents / 100))
+  }, [topupCents])
 
   const balance = useOrgQuery(billingKeys.wallet, (orgId) => fetchWalletBalance(orgId), {
     pollMs: TOPUP_POLL_MS,
@@ -111,13 +114,17 @@ export function useWallet() {
   })
 
   /** Clear only `topup` — the rest of the query string (?orgId= for one) is
-   *  OrgRouteGate's, not this page's. */
-  const clearTopupParam = () =>
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev)
-      next.delete('topup')
-      return next
-    }, { replace: true })
+   *  OrgRouteGate's, not this page's. Stable identity: the effects below take
+   *  it as a dependency, and a fresh function each render would re-run them. */
+  const clearTopupParam = useCallback(
+    () =>
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete('topup')
+        return next
+      }, { replace: true }),
+    [setSearchParams],
+  )
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- the return flow is an external system; an effect is the documented way to sync it
@@ -126,7 +133,7 @@ export function useWallet() {
       toast({ variant: 'info', title: t('billing.wallet.topupCanceled') })
       clearTopupParam()
     } else setPollDeadline(null)
-  }, [topupFlow, toast, setSearchParams, t])
+  }, [topupFlow, toast, setSearchParams, t, clearTopupParam])
 
   // When a top-up credit lands mid-poll, close the flow with a toast.
   const seenBalance = balance.data?.balance?.balanceCents
@@ -137,7 +144,7 @@ export function useWallet() {
       setPollDeadline(null)
       clearTopupParam()
     }
-  }, [topupFlow, seenBalance, toast, setSearchParams, t])
+  }, [topupFlow, seenBalance, toast, setSearchParams, t, clearTopupParam])
 
   const topup = useOrgMutation(
     (orgId, amountCents: number) =>

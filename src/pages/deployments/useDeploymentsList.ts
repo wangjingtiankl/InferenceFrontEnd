@@ -5,6 +5,11 @@ import { isDeploymentPollable } from '@/lib/states'
 import { DEPLOYMENT_POLL_MS } from '@/lib/constants'
 import type { Deployment } from '@/types/api'
 
+/** The empty list is a CONSTANT, not a fresh `[]` per render — an inline literal
+ *  would give the array a new identity every render and defeat the `useMemo`
+ *  below (and the lint flags exactly that). */
+const NO_DEPLOYMENTS: Deployment[] = []
+
 export function useDeploymentsList() {
   const list = useOrgQuery(
     deploymentsKeys.list,
@@ -15,7 +20,7 @@ export function useDeploymentsList() {
     },
   )
 
-  const deployments: Deployment[] = list.data?.deployments ?? []
+  const deployments: Deployment[] = list.data?.deployments ?? NO_DEPLOYMENTS
   // Deliberately page-scoped: GET /deployments has no ?state= filter, so the
   // state pills below can only count visible rows — every number on this page
   // keeps the same scope rather than mixing page counts with the wire `total`

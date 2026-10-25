@@ -44,7 +44,10 @@ const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(naviga
 const SHORTCUT_LABEL = IS_MAC ? '⌘K' : 'Ctrl+K'
 
 export function CommandPalette() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  /** A type assertion, not a wrapper — `tr === t` at runtime. react-i18next
+   *  rebinds `t` on `languageChanged`, so a memo that depends on `tr` follows
+   *  the language. */
   const tr = t as unknown as (k: string, o?: Record<string, unknown>) => string
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -89,7 +92,10 @@ export function CommandPalette() {
         keywords: n.keywords ?? '',
         hint: n.to,
       })),
-    [t, i18n.language],
+    // `tr` IS `t` at runtime (a type assertion, not a wrapper), and react-i18next
+    // swaps `t` for a new one on `languageChanged` — so `[tr]` is what makes the
+    // labels follow the language. `i18n.language` was redundant on top of it.
+    [tr],
   )
 
   const entityItems: CommandItem[] = useMemo(() => {
@@ -136,7 +142,10 @@ export function CommandPalette() {
       })
     }
     return out
-  }, [modelsQ.data, deploymentsQ.data, trainingQ.data, t, i18n.language])
+    // `t` is a new function on every `languageChanged` (react-i18next rebinds it),
+    // so the labels follow the language through `t` alone — `i18n.language` was
+    // a second, redundant trigger for the same recompute.
+  }, [modelsQ.data, deploymentsQ.data, trainingQ.data, t])
 
   const allItems = useMemo(() => [...routeItems, ...entityItems], [routeItems, entityItems])
 

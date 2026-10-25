@@ -137,6 +137,7 @@ export function Modal({
       // gone (detached/hidden) or was never meaningful (body — e.g. the dialog
       // was opened via keyboard shortcut with nothing focused).
       const prev = prevFocusRef.current
+      // oxlint-disable-next-line react-hooks/exhaustive-deps -- the fallback is read at CLOSE time on purpose: by then the trigger may be detached, and that is exactly the case this fallback exists for. Copying the value at open time would freeze it and defeat it.
       const preferred = restoreFocusRefRef.current?.current
       const target =
         prev && prev !== document.body && prev !== document.documentElement && canReceiveFocus(prev)

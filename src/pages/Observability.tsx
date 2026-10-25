@@ -26,6 +26,12 @@ import { useTranslation } from 'react-i18next'
 import { InspectSection } from './observability/InspectSection'
 import type { Deployment, TrainingJob } from '@/types/api'
 
+/** The empty lists are CONSTANTS, not a fresh `[]` per render — an inline literal
+ *  gives the array a new identity every render and defeats the `useMemo`s that
+ *  depend on it (the lint flags exactly that). */
+const NO_DEPLOYMENTS: Deployment[] = []
+const NO_JOBS: TrainingJob[] = []
+
 export function Observability() {
   const { t } = useTranslation()
   const { locale } = useLocale()
@@ -99,8 +105,8 @@ export function Observability() {
     (orgId) => fetchTrainingJobs(orgId, { limit: 10 }),
   )
 
-  const deploymentOptions: Deployment[] = recentDeployments.data?.deployments ?? []
-  const jobOptions: TrainingJob[] = recentJobs.data?.jobs ?? []
+  const deploymentOptions: Deployment[] = recentDeployments.data?.deployments ?? NO_DEPLOYMENTS
+  const jobOptions: TrainingJob[] = recentJobs.data?.jobs ?? NO_JOBS
 
 
   // status distribution aggregates

@@ -25,6 +25,12 @@ import { useToast } from '@/components/ui/toast'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import { SK } from '@/lib/storageKeys'
 import type { Model, ModelVersion } from '@/types/api'
+
+/** The empty lists are CONSTANTS, not a fresh `[]` per render — an inline literal
+ *  gives the array a new identity every render and defeats the `useMemo`s that
+ *  depend on it (the lint flags exactly that). */
+const NO_MODELS: Model[] = []
+const NO_VERSIONS: ModelVersion[] = []
 import { useTranslation } from 'react-i18next'
 
 export function useDeployWizard() {
@@ -115,8 +121,8 @@ export function useDeployWizard() {
     { enabled: !!modelId },
   )
 
-  const models: Model[] = modelsQ.data?.models ?? []
-  const versions: ModelVersion[] = versionsQ.data ?? []
+  const models: Model[] = modelsQ.data?.models ?? NO_MODELS
+  const versions: ModelVersion[] = versionsQ.data ?? NO_VERSIONS
   const availableVersions = versions.filter((v) => v.lifecycleState === 'available' || !v.lifecycleState)
 
   const selectedModel = useMemo(() => {

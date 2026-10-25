@@ -17,6 +17,7 @@ import { TimelineGrid } from './deployment-detail/TimelineGrid'
 import { JsonViewer } from '@/components/JsonViewer'
 import { ChevronLeft } from 'lucide-react'
 import { ListError, ListSkeleton } from '@/components/ui/list-row'
+import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
@@ -360,12 +361,15 @@ export function DeploymentDetail() {
               >
                 {t('deploymentDetail.playground')}
               </Link>
-              <button
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => void q.refetch()}
-                className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                className="min-h-9 px-4 text-xs tabular-nums"
               >
                 {t('deploymentDetail.refresh')}
-              </button>
+              </Button>
             </div>
             {(d as ReservedDeployment).billingMode === 'prepaid' ? (
               <div className="mt-3 flex flex-wrap items-end gap-3 rounded-none border border-enterprise-border bg-enterprise-bg p-3">
@@ -385,13 +389,14 @@ export function DeploymentDetail() {
                     <option value="quarter" disabled={renewTiers.find((tier) => tier.duration === 'quarter')?.availability === 'unavailable'}>{t('deploymentDetail.reserved.durationQuarter')}</option>
                   </Select>
                 </div>
-                <button
+                <Button
+                  type="button"
                   onClick={() => setRenewConfirm(true)}
                   disabled={renewUnavailable}
-                  className="inline-flex min-h-9 items-center rounded-full bg-enterprise-indigo px-4 text-xs font-medium tabular-nums text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50"
+                  className="min-h-9 px-4 text-xs tabular-nums"
                 >
                   {t('deploymentDetail.reserved.renew')}
-                </button>
+                </Button>
                 {/* What the renewal will debit — the tier price of the chosen
                     window, quoted by the platform (preview ≡ bill). */}
                 {renewTier ? (

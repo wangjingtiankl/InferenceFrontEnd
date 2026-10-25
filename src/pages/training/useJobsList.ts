@@ -3,6 +3,12 @@ import { useQueries, useQueryClient, type Query } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { useOrgQuery } from '@/lib/queries'
 import { trainingKeys, fetchTrainingJobs, type TrainingJobListPage } from '@/lib/resources/training'
+import type { TrainingJob } from '@/types/api'
+
+/** The empty list is a CONSTANT, not a fresh `[]` per render — an inline literal
+ *  gives the array a new identity every render and defeats the `useMemo`s that
+ *  depend on it (the lint flags exactly that). */
+const NO_JOBS: TrainingJob[] = []
 import { isTrainingActive, TRAINING_ACTIVE_STATES, TRAINING_TERMINAL_STATES, type TrainingState } from '@/lib/states'
 import { TRAINING_POLL_MS } from '@/lib/constants'
 
@@ -22,7 +28,7 @@ export function useJobsList(filterState: string) {
     },
   )
 
-  const jobs = list.data?.jobs ?? []
+  const jobs = list.data?.jobs ?? NO_JOBS
   const count = list.data?.total ?? jobs.length
   const hasActive = jobs.some((j) => isTrainingActive(String((j as unknown as Record<string, unknown>).state ?? '') as TrainingState))
   const isPolling = hasActive && !list.isError

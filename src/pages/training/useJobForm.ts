@@ -3,9 +3,15 @@ import { useSearchParams } from 'react-router-dom'
 import { useOrgQuery } from '@/lib/queries'
 import { fetchDatasets, datasetsKeys } from '@/lib/resources/datasets'
 import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/models'
-import type { TrainingJob, ModelVersion } from '@/types/api'
+import type { TrainingJob, ModelVersion, Dataset, Model } from '@/types/api'
 import { isTrainableBase } from './constants'
 import { SK } from '@/lib/storageKeys'
+
+/** The empty lists are CONSTANTS, not a fresh `[]` per render — an inline literal
+ *  gives the array a new identity every render and defeats the `useMemo`s that
+ *  depend on it (the lint flags exactly that). */
+const NO_DATASETS: Dataset[] = []
+const NO_MODELS: Model[] = []
 
 export function useJobForm() {
   const [searchParams] = useSearchParams()
@@ -51,8 +57,8 @@ export function useJobForm() {
     { enabled: !!baseModelId },
   )
 
-  const datasetOptions = datasets.data?.datasets ?? []
-  const modelOptions = modelsQ.data?.models ?? []
+  const datasetOptions = datasets.data?.datasets ?? NO_DATASETS
+  const modelOptions = modelsQ.data?.models ?? NO_MODELS
   const availableVersions = ((versionsQ.data as unknown as ModelVersion[] | undefined) ?? []).filter(
     (v) => (v as unknown as Record<string, unknown>).lifecycleState === 'available',
   )
