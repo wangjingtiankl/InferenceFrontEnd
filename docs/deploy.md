@@ -3,7 +3,7 @@ doc-type: runbook
 status: living — run modes + deployment topology; update when compose/nginx/env/auth surfaces change
 paths-scope: frontend
 last-verified: 2026-10-25
-verified-against: 441f9f15b1060c518025d224f59c1a47bcf2f681
+verified-against: 854d2c1926df0058411ba2d634aa41025d89615a
 ---
 
 # Deploy & Ops — Togence console
@@ -130,6 +130,43 @@ BACKEND_UPSTREAM=10.0.0.5:3000 docker compose up -d             # backend on ano
 Linux + `host.docker.internal`: add `extra_hosts: ["host.docker.internal:host-gateway"]`
 to the service (built-in on Docker Desktop Win/Mac). If you define a real
 `backend` service in compose, restore `depends_on: { backend: { condition: service_healthy } }`.
+
+### 3.1 Releasing the console to the prod host (scripted)
+
+`scripts/release-console.mjs` turns the console cut into one command. It is a
+**dry run by default** — it prints every command and stops; `--apply` really cuts.
+
+```bash
+node scripts/release-console.mjs                          # dry run: the whole plan
+node scripts/release-console.mjs --apply                   # really cut (gate → build → cut → verify)
+node scripts/release-console.mjs --apply --flag VITE_REGISTRATION_CLOSED=false
+```
+
+Order of operations: the working tree must be clean and `--commit` must be HEAD
+(never ship a build that isn't the tree you mean) → `pnpm verify` (the gate does
+not run because you're deploying) → `pnpm build` with the prod flags below →
+`dist/version.json` must claim the same commit and the bundle must not contain
+`sk-demo-` (the mock demo key) → `scp dist` to `<prod-dir>/deploy/console-<sha>/`
+→ the host bakes an overlay `FROM prod-caddy:latest` + `COPY dist/ /console/`
+→ the current `prod-caddy:latest` is tagged `prod-caddy:rollback-<timestamp>`
+→ the new tag goes to `latest` and `docker compose up -d caddy` → the live
+`GET /version.json` must claim that commit and `/ready` must be green. On
+failure the script prints the rollback command.
+
+The prod build flags live at the top of the script (`PROD_BUILD_FLAGS`):
+`VITE_MOCK=false`, `VITE_AUTH_CLOSED=false`, `VITE_REGISTRATION_CLOSED=true`.
+**To change what the live console looks like, change them there and commit** — a
+flag typed on the command line is a flag nobody remembers, and that is how the
+console drifted 16 days behind the API in the first place.
+
+Rollback:
+
+```bash
+ssh <host> 'docker tag prod-caddy:rollback-<ts> prod-caddy:latest && cd <prod-dir> && docker compose up -d caddy'
+```
+
+The script touches the `caddy` service only: not the backend service, not the
+remote `.env`, not the Caddyfile.
 
 ## 4. Public exposure — required, not optional
 

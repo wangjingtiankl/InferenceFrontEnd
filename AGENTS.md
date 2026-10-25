@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-10-25
-verified-against: dde0938c5e93c8cec70f22d224db0b0cab3e7b52
+verified-against: 854d2c1926df0058411ba2d634aa41025d89615a
 agent-audience: context
 paths-scope: backend
 ---
@@ -57,7 +57,7 @@ Browser :5173 ──(vite proxy /api + /health + /ready)──> Backend :3000 �
 | `src/types/` | Hand-written `src/types/api.ts`; `src/types/openapi.d.ts` is GENERATED — never edit |
 | `src/test/` | The unit-test harness — `testkit.tsx` (`renderHook`/`flush`/`seedOrg`, no @testing-library) + `fetch-stub.ts` (the fetch/XHR/SSE doubles — one implementation) |
 | `mock/` | In-process backend for the `/api` namespace, wired by a Vite plugin (never imported by `src/`, except `mock/testkit.ts` importing `peelEnvelope`) |
-| `scripts/` | `check-tokens.mjs`, `check-design-tokens.mjs`, `check-docs.mjs`, `sync-openapi.mjs`, `write-version.mjs` (writes `dist/version.json` — the build's visible identity), `install-hooks.mjs` |
+| `scripts/` | `check-tokens.mjs`, `check-design-tokens.mjs`, `check-docs.mjs`, `sync-openapi.mjs`, `write-version.mjs` (writes `dist/version.json` — the build's visible identity), `release-console.mjs` (the prod console cut — dry run by default), `install-hooks.mjs` |
 | `en/` | Second HTML entry for the English public pages (a real build input) |
 | `demo/` | Committed standalone sub-project (own lockfile, Remotion/Playwright demo video) — outside the root build and `pnpm verify` |
 | `iso-gpu/`, `.impeccable/` | Gitignored local scratch (figure tooling, design-tool output) — not part of the build |
@@ -68,6 +68,7 @@ Browser :5173 ──(vite proxy /api + /health + /ready)──> Backend :3000 �
 corepack enable && pnpm install --frozen-lockfile
 pnpm dev                     # Vite :5173, proxies /api + /health + /ready → :3000
 pnpm build                   # prebuild (check:tokens) + tsc --noEmit + vite build + write-version (dist/version.json) → dist/
+node scripts/release-console.mjs            # the console cut to the prod host — dry run (prints the plan); --apply really cuts
 pnpm typecheck               # tsc --noEmit (src/) + tsconfig.node.json (mock/ + vite.config.ts + the src files mock imports)
 pnpm lint                    # oxlint (correctness = error)
 pnpm check:tokens            # design-token debt ratchet vs .token-baseline.json

@@ -135,7 +135,7 @@ if (opts.build) {
 // 5. 上传 → 6. 叠镜像 → 7. 打回滚 tag → 8. 换 tag 并重启 caddy。
 function cut() {
   must('ssh', [opts.host, `mkdir -p ${remoteDir}`])
-  must('scp', ['-r', dist, `${opts.host}:${remoteDir}/`])
+  must('scp', ['-r', 'dist', `${opts.host}:${remoteDir}/`])
   must('ssh', [
     opts.host,
     `cd ${remoteDir} && printf 'FROM prod-caddy:latest\\nCOPY dist/ /console/\\n' > Dockerfile && docker build -t prod-caddy:console-${sha} .`,
