@@ -2,8 +2,8 @@
 doc-type: runbook
 status: living — run modes + deployment topology; update when compose/nginx/env/auth surfaces change
 paths-scope: frontend
-last-verified: 2026-10-24
-verified-against: 08775273d0b8326056dc17b4118e007f7a39654c
+last-verified: 2026-10-25
+verified-against: ceadf34b135c65cb772fc21818b40bd96e501e04
 ---
 
 # Deploy & Ops — Togence console
@@ -211,9 +211,10 @@ form-action 'self'; frame-ancestors 'none'
 **Cut sequence** — the gate, then the image, then the checks below:
 
 ```bash
-pnpm verify                               # THE gate: check:tokens → typecheck → lint → vitest →
-                                          # sync:openapi:check → check:public-rate-card
-pnpm check:docs                          # doc stamps + links — outside verify, run it yourself
+pnpm verify                               # THE gate: check:tokens → check:design-tokens → typecheck → lint →
+                                          # vitest → sync:openapi:check → check:public-rate-card →
+                                          # check:gpu-bands → check:docs
+pnpm check:docs                          # doc stamps + links + "a body edited without re-verifying it" — part of verify; run it on its own while editing docs
 SOURCE_COMMIT=$(git rev-parse --short HEAD) docker compose build   # the RC artifact
 # `pnpm build` is NOT part of verify and is NOT the RC artifact — see §7 (VITE_MOCK).
 grep -r "sk-demo-" dist/assets/ || echo "bundle clean: no mock demo key"

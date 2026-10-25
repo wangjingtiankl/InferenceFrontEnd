@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-10-25
-verified-against: 08775273d0b8326056dc17b4118e007f7a39654c
+verified-against: ceadf34b135c65cb772fc21818b40bd96e501e04
 agent-audience: context
 ---
 
@@ -94,4 +94,4 @@ Committed and guarded:
 - Typography: body capped `65–75ch`, `fontSize` scale `h1 clamp(1.875rem,4vw,2.5rem)→aux 0.8125rem`, `text-wrap: balance` on `h1–h3`, `pretty` on prose; no paired similar sans-serifs (Source Serif + Public Sans only).
 - Targets: `z-index` scale (dropdown→sticky→modal-backdrop→modal→toast→tooltip), no arbitrary `999`; layouts honor `overflow` stacking (dropdowns use `position:fixed`/portal, not `absolute` in clipped containers).
 
-Toolchain: no `eslint`/`prettier` in repo; the gate is `pnpm verify` (check:tokens → typecheck → lint → vitest → sync:openapi:check → check:public-rate-card), enforced by the pre-push hook — there is no CI (GitHub Actions deliberately not used). Accessibility checks are manual + token-guard (`check:tokens`).
+Toolchain: no `eslint`/`prettier` in repo; the gate is `pnpm verify` (check:tokens → check:design-tokens → typecheck → lint → vitest → sync:openapi:check → check:public-rate-card → check:gpu-bands → check:docs), enforced by the pre-push hook — there is no CI (GitHub Actions deliberately not used). Accessibility checks are manual + token-guard (`check:tokens`).
