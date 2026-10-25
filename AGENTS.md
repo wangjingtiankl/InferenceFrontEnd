@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-10-25
-verified-against: 6d81e1df0ba423722f04d9ff686ab3e46bbcd5fc
+verified-against: 4af73fb660167f444d9c30b09e8ef78b5e1ccd8b
 agent-audience: context
 paths-scope: backend
 ---
