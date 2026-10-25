@@ -3,7 +3,7 @@ doc-type: runbook
 status: living — run modes + deployment topology; update when compose/nginx/env/auth surfaces change
 paths-scope: frontend
 last-verified: 2026-10-25
-verified-against: 3a6a1fc3f914ffdb65f033a976c5b5db487f3ef9
+verified-against: 85d5996d115753c40ab64196f4e3bf65a846c080
 ---
 
 # Deploy & Ops — Togence console
@@ -147,7 +147,7 @@ Order of operations: the working tree must be clean and `--commit` must be HEAD
 not run because you're deploying) → `pnpm build` with the prod flags below →
 `dist/version.json` must claim the same commit and the bundle must not contain
 `sk-demo-` (the mock demo key) → `scp dist` to `<prod-dir>/deploy/console-<sha>/`
-→ the host bakes an overlay `FROM prod-caddy:latest` + `COPY dist/ /console/`
+→ the host bakes an overlay `FROM prod-caddy:latest` + `RUN rm -rf /console/*` + `COPY dist/ /console/` (the rm matters: COPY alone leaves the previous build's chunks in the image — four releases later /console/assets held 591 files against 131 in the current build, and the image grew 134MB → 203MB)
 → the current `prod-caddy:latest` is tagged `prod-caddy:rollback-<timestamp>`
 → the new tag goes to `latest` and `docker compose up -d --no-deps caddy` → the live
 `GET /version.json` must claim that commit and `/ready` must be green. On

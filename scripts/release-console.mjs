@@ -9,6 +9,12 @@
 // 打回滚 tag → 换 tag → 重启 caddy → 线上核验。**默认只打印命令（dry run）**，加
 // `--apply` 才真的动 prod。
 //
+// 叠镜像的那层必须**先清空 /console**（`RUN rm -rf /console/*` 再 `COPY`）：底图是
+// 上一次的 latest，COPY 不删旧文件，于是每一版都把上一版的 chunk 留在镜像里 ——
+// 2026-10-26 实测：四版之后 /console/assets 591 个文件（当前构建只有 131 个），
+// 镜像从 134MB 涨到 203MB，镜像里的旧 chunk 还会让「bundle 里有没有混进 mock
+// 演示 key」的 grep 误报（后端仓 gh #252）。
+//
 // 它只重建 caddy 容器（`docker compose up -d --no-deps caddy` —— 不带起依赖，
 // 后端容器不被顺手重建）；不改后端的镜像与配置、不改远端 .env、不改 Caddyfile
 // —— 换 console 产物不该顺手改别的。
@@ -148,7 +154,7 @@ function cut() {
   must('scp', ['-r', 'dist', `${opts.host}:${remoteDir}/`])
   must('ssh', [
     opts.host,
-    `cd ${remoteDir} && printf 'FROM prod-caddy:latest\\nCOPY dist/ /console/\\n' > Dockerfile && docker build -t prod-caddy:console-${sha} .`,
+    `cd ${remoteDir} && printf 'FROM prod-caddy:latest\\nRUN rm -rf /console/*\\nCOPY dist/ /console/\\n' > Dockerfile && docker build -t prod-caddy:console-${sha} .`,
   ])
   must('ssh', [opts.host, `docker tag prod-caddy:latest ${rollbackTag}`])
   must('ssh', [
