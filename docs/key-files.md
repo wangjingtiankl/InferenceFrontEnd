@@ -3,7 +3,7 @@ doc-type: reference-index
 status: living — mirrors the codebase; update when files are added/renamed
 paths-scope: frontend
 last-verified: 2026-10-25
-verified-against: 58191fd1e079f28277088264348833518b00b3e3
+verified-against: 49e4db400b8740f2b4d833d562312f165c5a6f48
 ---
 
 # Key Files & Directories
