@@ -4,7 +4,7 @@ status: living — the editing rules for landing copy + the source of every publ
 paths-scope: frontend
 paths-retired: reservedPackages.ts
 last-verified: 2026-10-25
-verified-against: dde0938c5e93c8cec70f22d224db0b0cab3e7b52
+verified-against: 8ec02c42a69511152bf428eab9ff5f52351670d0
 ---
 
 # Landing copy policy
