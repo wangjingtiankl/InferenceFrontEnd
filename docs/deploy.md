@@ -3,7 +3,7 @@ doc-type: runbook
 status: living — run modes + deployment topology; update when compose/nginx/env/auth surfaces change
 paths-scope: frontend
 last-verified: 2026-10-25
-verified-against: 854d2c1926df0058411ba2d634aa41025d89615a
+verified-against: 7e346f8f4cb13d3fb9a6e1b4b3cdd3b64829ed7f
 ---
 
 # Deploy & Ops — Togence console
@@ -162,11 +162,13 @@ console drifted 16 days behind the API in the first place.
 Rollback:
 
 ```bash
-ssh <host> 'docker tag prod-caddy:rollback-<ts> prod-caddy:latest && cd <prod-dir> && docker compose up -d caddy'
+ssh <host> 'docker tag prod-caddy:rollback-<ts> prod-caddy:latest && cd <prod-dir> && docker compose up -d --no-deps caddy'
 ```
 
-The script touches the `caddy` service only: not the backend service, not the
-remote `.env`, not the Caddyfile.
+The script rebuilds the `caddy` container only — `--no-deps` keeps the backend
+container out of it (a plain `docker compose up -d caddy` also pulls the
+dependencies up and recreates them when compose thinks they drifted). It does
+not touch the backend's image or config, the remote `.env`, or the Caddyfile.
 
 ## 4. Public exposure — required, not optional
 

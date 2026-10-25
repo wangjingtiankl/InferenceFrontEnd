@@ -9,8 +9,9 @@
 // 打回滚 tag → 换 tag → 重启 caddy → 线上核验。**默认只打印命令（dry run）**，加
 // `--apply` 才真的动 prod。
 //
-// 它只碰 caddy（控制台），不碰后端服务、不碰 Caddyfile、不改远端 .env —— 换 console
-// 产物不该顺手改别的。
+// 它只重建 caddy 容器（`docker compose up -d --no-deps caddy` —— 不带起依赖，
+// 后端容器不被顺手重建）；不改后端的镜像与配置、不改远端 .env、不改 Caddyfile
+// —— 换 console 产物不该顺手改别的。
 //
 // 用法：
 //   node scripts/release-console.mjs                          # dry run：把每条命令打出来
@@ -111,7 +112,7 @@ const dist = join(ROOT, 'dist')
 const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..+$/, '')
 const remoteDir = `${opts.prodDir}/deploy/console-${sha}`
 const rollbackTag = `prod-caddy:rollback-${stamp}`
-const rollback = `ssh ${opts.host} 'docker tag ${rollbackTag} prod-caddy:latest && cd ${opts.prodDir} && docker compose up -d caddy'`
+const rollback = `ssh ${opts.host} 'docker tag ${rollbackTag} prod-caddy:latest && cd ${opts.prodDir} && docker compose up -d --no-deps caddy'`
 
 console.log(`[release-console] ${APPLY ? '真切' : 'dry run'}：commit=${sha} host=${opts.host} url=${opts.url}`)
 
@@ -152,7 +153,7 @@ function cut() {
   must('ssh', [opts.host, `docker tag prod-caddy:latest ${rollbackTag}`])
   must('ssh', [
     opts.host,
-    `docker tag prod-caddy:console-${sha} prod-caddy:latest && cd ${opts.prodDir} && docker compose up -d caddy`,
+    `docker tag prod-caddy:console-${sha} prod-caddy:latest && cd ${opts.prodDir} && docker compose up -d --no-deps caddy`,
   ])
 }
 
