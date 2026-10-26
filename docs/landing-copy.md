@@ -3,8 +3,8 @@ doc-type: reference-index
 status: living — the editing rules for landing copy + the source of every published claim（文中点名的已退役静态价表镜像由 `paths-retired:` 声明 —— 2026-10-21 公开面切流时删除，路径检查对它报「not found」属预期）
 paths-scope: frontend
 paths-retired: reservedPackages.ts
-last-verified: 2026-10-25
-verified-against: a91d9ba4f2f127fc788e9ca6a753e5278c704211
+last-verified: 2026-10-26
+verified-against: 0ba4ec53644ec960e616060faab8e3fe941226b7
 ---
 
 # Landing copy policy

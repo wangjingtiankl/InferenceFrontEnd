@@ -90,7 +90,7 @@ export function VersionsCard({
       header: t('modelDetail.versions.table.detection'),
       headerClassName: 'hidden md:table-cell',
       cellClassName: 'min-w-[11rem] hidden md:table-cell',
-      cell: (v) => <DetectionCell dr={v.detectionResult} t={t} inheritedFrom={inheritedBaseLabel(v, versions)} />,
+      cell: (v) => <DetectionCell dr={v.detectionResult} t={t} inheritedFrom={inheritedBaseLabel(v, versions)} detectedAt={v.detectedAt} />,
     },
     {
       id: 'lineage',
@@ -266,9 +266,33 @@ function inheritedBaseLabel(v: ModelVersion, versions: ModelVersion[]): string |
   return parent?.versionNumber != null ? `#${parent.versionNumber}` : shortId(v.parentVersionId)
 }
 
-function DetectionCell({ dr, t, inheritedFrom }: { dr: DetectionResult; t: TFunction; inheritedFrom?: string | null }) {
+/**
+ * 事实的日期 —— 只到日（`YYYY-MM-DD`），时区跟本文件已有的日期渲染一致（用户本地时区，
+ * 不是把 ISO 串按 UTC 裸切：那是**另一个**日历日）。事实本身没有日期（legacy 行、没有
+ * 缓存事实的行）就什么都不显示 —— 不留空位、不写「—」。
+ */
+function factDay(iso: string | null | undefined): string | null {
+  if (!iso) return null
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return null
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+function DetectionCell({
+  dr,
+  t,
+  inheritedFrom,
+  detectedAt,
+}: {
+  dr: DetectionResult
+  t: TFunction
+  inheritedFrom?: string | null
+  detectedAt?: string | null
+}) {
   if (!dr) return <span className="font-mono text-xs tabular-nums text-enterprise-muted">—</span>
   const hasDetails = (dr.warnings && dr.warnings.length > 0) || (dr.compatibleRuntimes && dr.compatibleRuntimes.length > 0)
+  const day = factDay(detectedAt)
   return (
     <div className="max-w-[280px] space-y-1">
       {inheritedFrom ? (
@@ -298,6 +322,9 @@ function DetectionCell({ dr, t, inheritedFrom }: { dr: DetectionResult; t: TFunc
           {typeof dr.detectedVia === 'number' && <span className="text-enterprise-muted">{t('modelDetail.detection.via', { via: dr.detectedVia })}</span>}
         </div>
       )}
+      {day ? (
+        <div className="font-mono text-xs text-enterprise-subtle">{t('modelDetail.detection.detectedAt', { date: day })}</div>
+      ) : null}
       {hasDetails && (
         <details className="group">
           <summary className="cursor-pointer list-none rounded-none text-xs tabular-nums text-enterprise-muted underline underline-offset-2 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">

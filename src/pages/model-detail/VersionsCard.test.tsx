@@ -9,6 +9,11 @@
 //
 // 这条守卫钉两件事：适配器行标出「继承自基础版本 #N」，基础版本自己的事实不标
 // （没有歧义，标了只是噪音）。
+//
+// 事实自己的日期（gh #249）：wire 的 `detectedAt` 是**事实本身**的日期 —— 继承来的那份
+// 带着 base 的日期，重解析盖上它自己那次的日期；legacy 行与没有事实的行是 null。控制台
+// 把它落在事实格里（附属于事实、比事实本身次级的一行），只到日（`YYYY-MM-DD`），时区跟
+// 本页其它日期一致（用户本地时区）。没有日期就不显示那行 —— 不留空位、不写「—」。
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -28,6 +33,9 @@ const DETECTION = {
   compatibleRuntimes: [],
 }
 
+/** 事实自己那次的日期（wire 是 ISO 日期时间串）。 */
+const FACT_DATE = '2026-10-14T23:30:00.000Z'
+
 const BASE: ModelVersion = {
   id: 'v-base',
   orgId: 'org-1',
@@ -40,6 +48,14 @@ const BASE: ModelVersion = {
   lineageType: null,
   createdAt: '2026-10-20T00:00:00.000Z',
   updatedAt: '2026-10-20T00:00:00.000Z',
+}
+
+/** 带事实日期的行 —— legacy 行没有 `detectedAt`（那是 null 的那一种）。 */
+const DATED: ModelVersion = {
+  ...BASE,
+  id: 'v-dated',
+  versionNumber: 3,
+  detectedAt: FACT_DATE,
 }
 
 const ADAPTER: ModelVersion = {
@@ -81,6 +97,18 @@ async function mountVersions(versions: ModelVersion[]) {
   return container
 }
 
+/** 事实格 —— 表里唯一带事实内容的那一格（`24576 MB` 只出现在事实格里）。 */
+function factCell(container: HTMLElement): HTMLElement {
+  const cell = Array.from(container.querySelectorAll<HTMLElement>('tbody td')).find((td) => (td.textContent ?? '').includes('24576 MB'))
+  if (!cell) throw new Error('事实格没渲染出来')
+  return cell
+}
+
+/** 那个 ISO 串在**本地时区**的日历日 —— 期望值另写一遍（实现是手写的年/月/日）。 */
+function localDay(iso: string): string {
+  return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso))
+}
+
 describe('版本表的事实来源', () => {
   afterEach(() => {
     while (mounted.length) mounted.pop()!()
@@ -97,5 +125,27 @@ describe('版本表的事实来源', () => {
     const text = container.textContent ?? ''
     // 标一次（适配器那行），不是两次（两行都标）。
     expect(text.split('继承自基础版本').length - 1).toBe(1)
+  })
+})
+
+describe('版本表的事实日期', () => {
+  afterEach(() => {
+    while (mounted.length) mounted.pop()!()
+  })
+
+  it('事实格里出现事实自己的日期 —— ISO 只到日（YYYY-MM-DD）', async () => {
+    const container = await mountVersions([DATED])
+    const text = factCell(container).textContent ?? ''
+    expect(text).toContain(localDay(FACT_DATE))
+    expect(text).toMatch(/\d{4}-\d{2}-\d{2}/)
+  })
+
+  it('没有事实日期就不显示那行 —— 不留空位，也不写「—」', async () => {
+    const container = await mountVersions([BASE])
+    const text = factCell(container).textContent ?? ''
+    expect(text).not.toMatch(/\d{4}-\d{2}-\d{2}/)
+    expect(text).not.toContain('—')
+    expect(text).not.toContain('undefined')
+    expect(text).not.toContain('Invalid Date')
   })
 })

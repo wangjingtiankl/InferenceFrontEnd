@@ -9,8 +9,9 @@
  * Sources: window 'error' + 'unhandledrejection' (installed once from
  * main.tsx), ErrorBoundary.componentDidCatch, the transport layer
  * (apiFetch/gatewayFetch report network failures + 5xx responses only —
- * 4xx/503-cold-start are handled flow, not defects), and the anonymous
- * marketing funnel (`reportFunnelStep`, the only non-error kind).
+ * 4xx/503-cold-start are handled flow, not defects), and the two anonymous
+ * non-error kinds: the marketing funnel (`reportFunnelStep`) and the console
+ * route-switch page view (`reportPageView`).
  *
  * Rules:
  * - Never throws, never blocks — every failure is swallowed; reporting
@@ -59,14 +60,22 @@ const MAX_STACK = 8000
 const FUNNEL_MAX_PER_SESSION = 40
 const FUNNEL_DEDUPE_MS = 2_000
 
+// The page-view kind gets a third budget of its own — see reportPageView.
+// A route switch is ordinary traffic, so it must neither starve an error
+// report nor be starved by one; the ceiling here is far above a human
+// session's worth of navigations, and only exists so a stuck effect (or a
+// redirect loop) cannot beacon-storm the unauthenticated endpoint.
+const PAGE_MAX_PER_SESSION = 200
+const PAGE_DEDUPE_MS = 2_000
+
 export type ClientEventKind =
   | 'window_error'
   | 'unhandled_rejection'
   | 'error_boundary'
   | 'api_error'
   | 'funnel_step'
-  // Wire has it (gh #248); the route-switch beacon that emits it is the
-  // console's remaining half. page_view requires `path`, and the backend
+  // Wire has it (gh #248); the console emits it from the route-switch
+  // beacon (see reportPageView). page_view requires `path`, and the backend
   // strips the query and the identity fields from it server-side.
   | 'page_view'
 
@@ -116,6 +125,9 @@ const seen = new Map<string, number>()
 let funnelSentThisSession = 0
 /** step → last-sent epoch ms (the funnel's own budget, never the error one). */
 const funnelSeenAt = new Map<string, number>()
+let pageSentThisSession = 0
+/** route path → last-sent epoch ms (the page kind's own dedupe, never the error one). */
+const pageSeenAt = new Map<string, number>()
 
 function mintEventId(): string {
   // crypto.randomUUID exists on all modern browsers + jsdom; the fallback
@@ -246,6 +258,52 @@ export function reportFunnelStep(step: FunnelStep): void {
 }
 
 /**
+ * The console route switch — one anonymous page view per console route.
+ *
+ * A client-side navigation produces no HTTP request, so no access log sees
+ * it: without this, the backend knows how many errors the console raised but
+ * not how many pages it showed. The path is the route-level pathname (query
+ * stripped here AND server-side), so `/deployments?org=…` is one view of
+ * `/deployments`, not one view per query string.
+ *
+ * Anonymous like the funnel: no `orgId`, no user id, no message/stack — a
+ * page view is not a defect and must not be shaped like one. The backend
+ * refuses a `page_view` without `path`, so a blank/relative path is dropped
+ * client-side rather than sent as a guaranteed 400.
+ *
+ * Own budget and own dedupe map (never the error ones): ordinary traffic
+ * must neither starve an error report nor be starved by one. The per-path
+ * collapse window exists for the same reason as the funnel's — StrictMode
+ * double-invokes the mount effect in dev, and a dev artifact must not land
+ * as two views. A real re-entry (back out, come back) is seconds to minutes
+ * later and still counts.
+ */
+export function reportPageView(path: string): void {
+  if (mockEnabled()) return
+  try {
+    // Route level only: the query can carry an orgId and worse. The backend
+    // strips it too — this is the belt to that suspenders.
+    const route = path.split('?')[0]?.slice(0, 500) ?? ''
+    // The backend refuses a page_view without a path — don't spend the call.
+    if (!route || !route.startsWith('/')) return
+    const now = Date.now()
+    if (pageSentThisSession >= PAGE_MAX_PER_SESSION) return
+    const last = pageSeenAt.get(route)
+    if (last !== undefined && now - last < PAGE_DEDUPE_MS) return
+    pageSeenAt.set(route, now)
+    pageSentThisSession++
+    send({
+      ...reportBase(now),
+      // Route-level path, overriding reportBase's full location.pathname.
+      path: route,
+      eventKind: 'page_view',
+    })
+  } catch {
+    // reporting must never throw
+  }
+}
+
+/**
  * Normalize an unknown thrown value into a client event. Correlation ids
  * are picked up duck-typed — ApiError/GatewayApiError carry `requestId`,
  * `traceId`, `status` captured off the failing response.
@@ -312,4 +370,6 @@ export function resetClientEventThrottleForTest(): void {
   seen.clear()
   funnelSentThisSession = 0
   funnelSeenAt.clear()
+  pageSentThisSession = 0
+  pageSeenAt.clear()
 }

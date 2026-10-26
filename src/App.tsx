@@ -9,6 +9,7 @@ import { Layout } from '@/components/Layout'
 import { RouteErrorBoundary } from '@/components/ErrorBoundary'
 import { ROUTE_MANIFEST } from '@/lib/nav'
 import { isPublicPath, urlLocale } from '@/lib/publicLocale'
+import { reportPageView } from '@/lib/report'
 import type { NavPath } from '@/lib/nav'
 
 // 15+ top-level routes are lazy-loaded so initial download is only shell + current route.
@@ -114,6 +115,26 @@ function LocaleGate() {
 }
 
 /**
+ * 控制台路由的页面浏览信标 —— 每次路由切换发一条 `page_view`（gh #248）。
+ * 客户端导航不产生任何 HTTP 请求，没有它后端只知道控制台报了多少错，
+ * 不知道展示了多少页。
+ *
+ * 挂在 <Protected> 里：公开页（/、/login、/register、/privacy、/terms、/docs、
+ * /calculator 及其 /en/* 变体）在 Protected 之外，天然不产生 page_view ——
+ * 公开面那一侧走的是 reportFunnelStep 那套匿名漏斗。
+ *
+ * 只发事件、不渲染任何东西；页面身份（orgId / 用户 id / query）一个都不带 ——
+ * 漏斗一直是匿名的，页面浏览同样匿名。事件去重与预算都在 reportPageView 里。
+ */
+function PageViewBeacon() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    reportPageView(pathname)
+  }, [pathname])
+  return null
+}
+
+/**
  * Explicit loading fallback — avoids white flash / layout shift.
  * Fixed min-height keeps Layout chrome stable while chunks load.
  * Chunk load failures hit the per-route RouteErrorBoundary first (see withSuspense);
@@ -175,6 +196,8 @@ export function App() {
           <Route
             element={
               <Protected>
+                {/* 页面浏览信标挂在 Protected 内 —— 公开页在它之外，不产生 page_view */}
+                <PageViewBeacon />
                 <Layout />
               </Protected>
             }

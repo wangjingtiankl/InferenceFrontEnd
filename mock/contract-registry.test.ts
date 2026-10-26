@@ -4,7 +4,7 @@
 
 import { beforeEach, describe, expect, it } from 'vitest'
 import { peelEnvelope } from '../src/lib/transport'
-import { callAsync, makeDb, demoCookie, ORG, dig } from './testkit'
+import { callAsync, makeDb, demoCookie, ORG, dig, errorCode } from './testkit'
 import type { VersionFileList } from '../src/lib/resources/artifacts'
 import type { Db } from './rows'
 
@@ -59,6 +59,25 @@ describe('model registry & gpu', () => {
     const depPage = peelEnvelope<{ deployments: unknown[]; total: number }>(deps.res.json())
     expect(depPage.deployments.length).toBe(1)
     expect(depPage.total).toBe(4)
+
+    // The deployments list honors ?state= too — total follows the FILTER (the
+    // per-state count probe reads that total), and limit never caps it.
+    const failedDeps = await callAsync(db, 'GET', `/deployments?orgId=${ORG}&state=failed`, { cookie })
+    const failedPage = peelEnvelope<{ deployments: { state: string }[]; total: number }>(failedDeps.res.json())
+    expect(failedPage.deployments.length).toBe(2)
+    expect(failedPage.deployments.every((d) => d.state === 'failed')).toBe(true)
+    expect(failedPage.total).toBe(2)
+
+    const readyDeps = await callAsync(db, 'GET', `/deployments?orgId=${ORG}&state=ready&limit=1`, { cookie })
+    const readyPage = peelEnvelope<{ deployments: { state: string }[]; total: number }>(readyDeps.res.json())
+    expect(readyPage.deployments.length).toBe(1)
+    expect(readyPage.deployments[0]!.state).toBe('ready')
+    expect(readyPage.total).toBe(1)
+
+    // An unknown enum value is a PARSE failure → 400, never a silent empty page.
+    const badState = await callAsync(db, 'GET', `/deployments?orgId=${ORG}&state=nope`, { cookie })
+    expect(badState.res.statusCode).toBe(400)
+    expect(errorCode(badState.res)).toBe('core.INVALID_ARGUMENT')
   })
 
   it('GET /gpu/catalog publishes the catalog with no price fields (the platform surface)', async () => {

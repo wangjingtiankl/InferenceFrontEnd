@@ -15,7 +15,9 @@ import type { components } from '../types/openapi'
 // Wire state enums
 // ---------------------------------------------------------------------------
 
-/** Deployment 9-state — openapi.yaml components.schemas.Deployment.state. */
+/** Deployment state union — openapi.yaml components.schemas.Deployment.state.
+ *  The generated enum is the truth (ADR-0049 added `training_hold`, so the old
+ *  "9-state" label no longer counts). */
 export type DeploymentState = NonNullable<components['schemas']['Deployment']['state']>
 
 /** TrainingJob 10-state — openapi.yaml components.schemas.TrainingJob.state. */
@@ -45,6 +47,24 @@ export const DEPLOYMENT_IDLE_BRANCH = ['idle', 'scaling_down', 'scaled_to_zero']
 
 /** Auxiliary states outside the two flows (cold-start retry + failure). */
 export const DEPLOYMENT_AUX_STATES = ['cold_starting', 'failed'] as const satisfies readonly DeploymentState[]
+
+/** EVERY deployment state on the wire — the full `Deployment.state` union (the
+ *  two flows + the aux states + `training_hold`, which sits outside them and
+ *  has no cell in the state diagram). The per-state count probes walk THIS
+ *  list: a state missing here would never be counted, so the list must cover
+ *  the ENUM, not the diagram's boxes. */
+export const DEPLOYMENT_STATES = [
+  'creating',
+  'provisioning',
+  'loading',
+  'ready',
+  'idle',
+  'scaling_down',
+  'scaled_to_zero',
+  'cold_starting',
+  'training_hold',
+  'failed',
+] as const satisfies readonly DeploymentState[]
 
 /** States that keep the client polling at DEPLOYMENT_POLL_MS. */
 export const DEPLOYMENT_POLLABLE_STATES: ReadonlySet<DeploymentState> = new Set<DeploymentState>([

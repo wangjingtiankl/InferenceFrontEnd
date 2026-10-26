@@ -55,6 +55,11 @@ export type ModelVersion = {
   visibility: 'private' | 'public'
   manifestUri: string
   detectionResult: DetectionResult
+  /**
+   * 事实自己的日期（gh #249）—— 事实本身是哪天定的：继承来的那份带着 base 的日期，
+   * 重解析盖上它自己那次的日期；legacy 行与没有事实的行是 null。
+   */
+  detectedAt?: string | null
   /** Wire is nullable (plain uploads carry no lineage) — spec: nullable enum. */
   lineageType: 'upload' | 'fine_tune' | null
   parentModelId?: string | null

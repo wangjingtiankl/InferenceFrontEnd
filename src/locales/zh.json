@@ -450,9 +450,10 @@
         "networkHint": "读不到存储里的字节：通常是桶侧 CORS 未放行 GET，或部署的 CSP connect-src 未列存储域名。"
       }
     },
-"detection": {
-        "details": "详情",
-        "inherited": "继承自基础版本 {{version}}",
+    "detection": {
+      "details": "详情",
+      "inherited": "继承自基础版本 {{version}}",
+      "detectedAt": "事实日期 {{date}}",
       "warnings": "警告：{{warnings}}",
       "runtimes": "运行时：{{runtimes}}",
       "via": "通过 {{via}}"

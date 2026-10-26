@@ -450,9 +450,10 @@
         "networkHint": "Could not read the bytes from storage: the bucket usually does not allow GET via CORS, or the deployed CSP connect-src omits the storage origin."
       }
     },
-"detection": {
-        "details": "Details",
-        "inherited": "Inherited from base version {{version}}",
+    "detection": {
+      "details": "Details",
+      "inherited": "Inherited from base version {{version}}",
+      "detectedAt": "Facts dated {{date}}",
       "warnings": "warnings: {{warnings}}",
       "runtimes": "runtimes: {{runtimes}}",
       "via": "via {{via}}"

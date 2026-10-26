@@ -21,6 +21,22 @@ import { registryReservedOptionsRoutes } from './reservedOptions'
 import { registryReservedRenewRoutes } from './reservedRenew'
 import { registryReservedRoutes } from './reserved'
 
+/** The deployment state enum — the mock keeps its OWN copy of the wire values:
+ *  a VALUE import from src/lib/states would couple the mock bundle to the
+ *  console (the mock stays runtime-independent of src/). */
+const DEPLOYMENT_STATES: DeploymentRow['state'][] = [
+  'creating',
+  'provisioning',
+  'loading',
+  'ready',
+  'idle',
+  'scaling_down',
+  'scaled_to_zero',
+  'cold_starting',
+  'training_hold',
+  'failed',
+]
+
 export const registryDeploymentRoutes: Route[] = [
   // ── GPU ──
   {
@@ -63,10 +79,18 @@ export const registryDeploymentRoutes: Route[] = [
     handler: (ctx) => {
       const org = resolveOrg(ctx)
       if (!org.ok) return
+      const stateFilter = ctx.query.get('state')
+      // Backend parity: an unknown enum value is a PARSE failure → 400, never a
+      // silent "no rows" (the training/jobs list answers the same way).
+      if (stateFilter && !DEPLOYMENT_STATES.includes(stateFilter as DeploymentRow['state'])) {
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', `Unknown state filter ${stateFilter}`)
+        return
+      }
       const limit = clampLimit(ctx.query.get('limit') ?? '50')
       const rows = ctx.db.deployments
-        .filter((d) => d.orgId === org.orgId)
+        .filter((d) => d.orgId === org.orgId && (!stateFilter || d.state === stateFilter))
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      // total counts the same filtered set, independent of limit.
       ok(ctx, 200, { deployments: rows.slice(0, limit).map(toWireDeployment), total: rows.length })
     },
   },

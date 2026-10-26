@@ -12,6 +12,11 @@ export type DeploymentListPage = { deployments: Deployment[]; total: number }
 export const deploymentsKeys = {
   all: (orgId: string | null) => ['deployments', orgId] as const,
   list: (orgId: string | null) => ['deployments', orgId, 'list'] as const,
+  /** Per-state count probe — fetches ?state=<s>&limit=1 and reads only
+   *  `total`. The 'stateTotal' element keeps it distinct from the list key
+   *  (same prefix, different arity — no same-key cache collision) while
+   *  staying UNDER the 'list' prefix so one invalidation refreshes both. */
+  stateTotal: (state: string) => (orgId: string | null) => ['deployments', orgId, 'list', 'stateTotal', state] as const,
   meteredEligibility: (orgId: string | null) => ['deployments', orgId, 'metered-eligibility'] as const,
   recent: (orgId: string | null) => ['deployments', orgId, 'recent'] as const,
   palette: (orgId: string | null) => ['deployments', orgId, 'palette'] as const,
@@ -30,8 +35,14 @@ export const deploymentsKeys = {
     ['deployments', orgId, 'reserved-options', params.modelId, params.versionId] as const,
 }
 
-export function fetchDeployments(orgId: string, params?: { limit?: number | string }): Promise<DeploymentListPage> {
-  return apiFetch<DeploymentListPage>('/deployments', { orgId, params: params?.limit !== undefined ? { limit: params.limit } : undefined })
+/** GET /deployments — the org-scoped list. `state` narrows the rows to one
+ *  wire state (the per-state count probe asks for `state` + `limit: 1` and
+ *  reads only `total`); `limit` caps the rows, never the total. */
+export function fetchDeployments(
+  orgId: string,
+  params?: { state?: string; limit?: number | string },
+): Promise<DeploymentListPage> {
+  return apiFetch<DeploymentListPage>('/deployments', { orgId, params: { state: params?.state, limit: params?.limit } })
 }
 
 // GET /deployments/metered-eligibility — the ADR-0041 roster read. The
