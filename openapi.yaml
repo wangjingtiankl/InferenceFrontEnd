@@ -180,6 +180,7 @@ components:
         visibility: { type: string, enum: [private, public] }
         manifestUri: { type: string, example: "models/{org}/{model}/{version}/manifest.json" }
         detectionResult: { $ref: "#/components/schemas/DetectionResult", nullable: true }
+        detectedAt: { type: string, format: date-time, nullable: true, description: "When the cached detectionResult was established — the fact's own date (gh #249): an inherited copy (adapter or trained output from its base) carries the parent's date, a re-parse stamps its run, a re-delivery of the same facts moves nothing; NULL on legacy rows and on versions with no cached result" }
         lineageType: { type: string, enum: [upload, fine_tune], nullable: true }
         parentModelId: { type: string, nullable: true }
         parentVersionId: { type: string, nullable: true }
@@ -1675,9 +1676,9 @@ paths:
   /api/deployments:
     get:
       tags: [Deployments]
-      summary: List deployments (total = full org-scoped count, independent of limit)
-      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: limit, in: query, schema: { type: integer, default: 20 } }]
-      responses: { "200": { content: { application/json: { schema: { type: object, required: [deployments, total], properties: { deployments: { type: array, items: { $ref: "#/components/schemas/Deployment" } }, total: { type: integer, description: "Full org-scoped count, not capped by limit" } } } } } } }
+      summary: List deployments (?state= filters; total counts the same filtered set, independent of limit — gh #250, the GET /training/jobs contract)
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: state, in: query, schema: { type: string, enum: [creating, provisioning, loading, ready, idle, scaling_down, scaled_to_zero, cold_starting, training_hold, failed] }, description: "Optional state filter; an unknown value is a 400 (the enum parse), not a silent no-filter" }, { name: limit, in: query, schema: { type: integer, default: 20 } }]
+      responses: { "200": { content: { application/json: { schema: { type: object, required: [deployments, total], properties: { deployments: { type: array, items: { $ref: "#/components/schemas/Deployment" } }, total: { type: integer, description: "Count matching ?state= filter (full org-scoped count when absent), not capped by limit" } } } } } } }
     post:
       tags: [Deployments]
       summary: "Create deployment (creates → bringUp provisioning→loading→ready) — OPERATOR-ONLY (ADR-0041): lands billingMode=metered; tenants buy POST /deployments/reserved"
@@ -2518,7 +2519,7 @@ paths:
   /api/observability/client-events:
     post:
       tags: [Observability]
-      summary: "Console error + funnel beacon (dogfood observability) — UNAUTHENTICATED by design (login-page crashes must land, and the public acquisition surfaces have no session to report with); per-IP rate limit 120/min + 32 KiB body cap; orgId is a self-reported claim (attribution only). Idempotent on client-minted eventId."
+      summary: "Console error + funnel + page-view beacon (dogfood observability) — UNAUTHENTICATED by design (login-page crashes must land, and the public acquisition surfaces have no session to report with); per-IP rate limit 300/min + 32 KiB body cap; orgId is a self-reported claim (attribution only). Idempotent on client-minted eventId."
       requestBody:
         required: true
         content:
@@ -2529,10 +2530,10 @@ paths:
               properties:
                 eventId: { type: string, minLength: 1, maxLength: 64, not: { pattern: "^acq:" }, description: "Client-minted uuid — the dedup key. The reserved `acq:` platform namespace is refused (400): that prefix is the platform's own deterministic acquisition key on the shared UNIQUE event_id column, so a client id inside it would suppress an authoritative row." }
                 orgId: { type: string, format: uuid, description: "Self-reported org id — attribution only" }
-                eventKind: { type: string, enum: [window_error, unhandled_rejection, error_boundary, api_error, funnel_step], description: "The four error kinds carry console defect text. funnel_step is the public-surface milestone beacon (landing page, /calculator): its metric label is extra.step and must be one of calculator_view | calculator_click_pricing | calculator_click_uses — the route refuses anything else with 400, because an unauthenticated endpoint must not be able to inflate the label its funnel is aggregated by (closed set: FUNNEL_STEPS in modules/analytics/service.ts)." }
+                eventKind: { type: string, enum: [window_error, unhandled_rejection, error_boundary, api_error, funnel_step, page_view], description: "The four error kinds carry console defect text. funnel_step is the public-surface milestone beacon (landing page, /calculator): its metric label is extra.step and must be one of calculator_view | calculator_click_pricing | calculator_click_uses — the route refuses anything else with 400, because an unauthenticated endpoint must not be able to inflate the label its funnel is aggregated by (closed set: FUNNEL_STEPS in modules/analytics/service.ts). page_view (gh #248) is the route-level page beacon — one event per route switch; it requires path, the ingest strips any query from the path and drops orgId and the error fields (the page funnel stays anonymous), and it never enters FUNNEL_STEPS (a route path is an open set, a milestone label is not)." }
                 message: { type: string, maxLength: 2000 }
                 stack: { type: string, maxLength: 8000 }
-                path: { type: string, maxLength: 500 }
+                path: { type: string, maxLength: 500, description: "Console page path — full path (+query) for the error kinds; ROUTE-LEVEL only for page_view, whose ingest strips the query and refuses an absent path" }
                 requestId: { type: string, maxLength: 64, description: "x-request-id off the failing response" }
                 traceId: { type: string, maxLength: 64, description: "x-trace-id off the failing response" }
                 httpStatus: { type: integer }

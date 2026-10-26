@@ -2412,12 +2412,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List deployments (total = full org-scoped count, independent of limit) */
+        /** List deployments (?state= filters; total counts the same filtered set, independent of limit — gh */
         get: {
             parameters: {
                 query: {
                     /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
                     orgId: components["parameters"]["OrgIdQuery"];
+                    /** @description Optional state filter; an unknown value is a 400 (the enum parse), not a silent no-filter */
+                    state?: "creating" | "provisioning" | "loading" | "ready" | "idle" | "scaling_down" | "scaled_to_zero" | "cold_starting" | "training_hold" | "failed";
                     limit?: number;
                 };
                 header?: never;
@@ -2433,7 +2435,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             deployments: components["schemas"]["Deployment"][];
-                            /** @description Full org-scoped count, not capped by limit */
+                            /** @description Count matching ?state= filter (full org-scoped count when absent), not capped by limit */
                             total: number;
                         };
                     };
@@ -6479,7 +6481,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Console error + funnel beacon (dogfood observability) — UNAUTHENTICATED by design (login-page crashes must land, and the public acquisition surfaces have no session to report with); per-IP rate limit 120/min + 32 KiB body cap; orgId is a self-reported claim (attribution only). Idempotent on client-minted eventId. */
+        /** Console error + funnel + page-view beacon (dogfood observability) — UNAUTHENTICATED by design (login-page crashes must land, and the public acquisition surfaces have no session to report with); per-IP rate limit 300/min + 32 KiB body cap; orgId is a self-reported claim (attribution only). Idempotent on client-minted eventId. */
         post: {
             parameters: {
                 query?: never;
@@ -6498,12 +6500,13 @@ export interface paths {
                          */
                         orgId?: string;
                         /**
-                         * @description The four error kinds carry console defect text. funnel_step is the public-surface milestone beacon (landing page, /calculator): its metric label is extra.step and must be one of calculator_view | calculator_click_pricing | calculator_click_uses — the route refuses anything else with 400, because an unauthenticated endpoint must not be able to inflate the label its funnel is aggregated by (closed set: FUNNEL_STEPS in modules/analytics/service.ts).
+                         * @description The four error kinds carry console defect text. funnel_step is the public-surface milestone beacon (landing page, /calculator): its metric label is extra.step and must be one of calculator_view | calculator_click_pricing | calculator_click_uses — the route refuses anything else with 400, because an unauthenticated endpoint must not be able to inflate the label its funnel is aggregated by (closed set: FUNNEL_STEPS in modules/analytics/service.ts). page_view (gh #248) is the route-level page beacon — one event per route switch; it requires path, the ingest strips any query from the path and drops orgId and the error fields (the page funnel stays anonymous), and it never enters FUNNEL_STEPS (a route path is an open set, a milestone label is not).
                          * @enum {string}
                          */
-                        eventKind: "window_error" | "unhandled_rejection" | "error_boundary" | "api_error" | "funnel_step";
+                        eventKind: "window_error" | "unhandled_rejection" | "error_boundary" | "api_error" | "funnel_step" | "page_view";
                         message?: string;
                         stack?: string;
+                        /** @description Console page path — full path (+query) for the error kinds; ROUTE-LEVEL only for page_view, whose ingest strips the query and refuses an absent path */
                         path?: string;
                         /** @description x-request-id off the failing response */
                         requestId?: string;
@@ -7258,6 +7261,11 @@ export interface components {
             /** @example models/{org}/{model}/{version}/manifest.json */
             manifestUri: string;
             detectionResult?: components["schemas"]["DetectionResult"];
+            /**
+             * Format: date-time
+             * @description When the cached detectionResult was established — the fact's own date (gh #249): an inherited copy (adapter or trained output from its base) carries the parent's date, a re-parse stamps its run, a re-delivery of the same facts moves nothing; NULL on legacy rows and on versions with no cached result
+             */
+            detectedAt?: string | null;
             /** @enum {string|null} */
             lineageType?: "upload" | "fine_tune" | null;
             parentModelId?: string | null;

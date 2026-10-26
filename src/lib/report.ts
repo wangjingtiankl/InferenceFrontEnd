@@ -65,6 +65,10 @@ export type ClientEventKind =
   | 'error_boundary'
   | 'api_error'
   | 'funnel_step'
+  // Wire has it (gh #248); the route-switch beacon that emits it is the
+  // console's remaining half. page_view requires `path`, and the backend
+  // strips the query and the identity fields from it server-side.
+  | 'page_view'
 
 /**
  * The closed funnel label set — hand-kept mirror of `FUNNEL_STEPS` in the
