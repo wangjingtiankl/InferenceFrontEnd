@@ -123,6 +123,9 @@ function registerDerivedVersion(db: Db, j: TrainingJobRow, now: number): ModelVe
     visibility: 'private' as const,
     manifestUri: `models/${j.orgId}/${j.baseModelId}/${nextNumber}/manifest.json`,
     detectionResult: base?.detectionResult ?? null,
+    // The derived version inherits the base's fact — and its DATE (a copy never
+    // stamps the copy time).
+    detectedAt: base?.detectedAt ?? null,
     lineageType: 'fine_tune' as const,
     parentModelId: j.baseModelId,
     parentVersionId: j.baseVersionId,

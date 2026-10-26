@@ -41,6 +41,7 @@ export function seedRegistry(ctx: SeedCtx): void {
       detectedVia: 2,
     },
     lineageType: 'upload',
+    detectedAt: iso(t0 + 2 * 864e5),
     createdAt: iso(t0 + 2 * 864e5),
     updatedAt: iso(t0 + 2 * 864e5),
   })
@@ -56,6 +57,7 @@ export function seedRegistry(ctx: SeedCtx): void {
     manifestUri: 'models/org_acme000000000000000000/mdl_qwentest000000000000000/2/manifest.json',
     detectionResult: null,
     lineageType: 'upload',
+    detectedAt: null,
     createdAt: iso(t - 60_000),
     updatedAt: iso(t - 60_000),
   })
@@ -93,6 +95,7 @@ export function seedRegistry(ctx: SeedCtx): void {
       detectedVia: 1,
     },
     lineageType: 'upload',
+    detectedAt: iso(t0 + 3 * 864e5),
     createdAt: iso(t0 + 3 * 864e5),
     updatedAt: iso(t0 + 3 * 864e5),
   })
@@ -134,6 +137,7 @@ export function seedRegistry(ctx: SeedCtx): void {
         detectedVia: 2,
       },
       lineageType: 'upload',
+      detectedAt: iso(t0 + 4 * 864e5),
       source: 'hub',
       hubRef: 'Qwen/Qwen3.8-0.6B-Instruct@master',
       stagedAt: iso(t0 + 4 * 864e5 + 3600_000),
@@ -168,6 +172,7 @@ export function seedRegistry(ctx: SeedCtx): void {
         detectedVia: 2,
       },
       lineageType: 'upload',
+      detectedAt: iso(t - 120_000),
       source: 'hub',
       hubRef: 'Qwen/Qwen3.8-0.6B-Instruct@master',
       stagedAt: null,

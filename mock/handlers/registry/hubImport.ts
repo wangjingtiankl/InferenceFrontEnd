@@ -54,6 +54,7 @@ export const registryHubImportRoutes: Route[] = [
         visibility: 'private',
         manifestUri: `models/${org.orgId}/${model.id}/1/manifest.json`,
         detectionResult: detectFromName(name),
+        detectedAt: now,
         lineageType: 'upload',
         source: 'hub',
         hubRef: `${repoId}@master`,

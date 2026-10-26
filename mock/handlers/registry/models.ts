@@ -154,6 +154,9 @@ export const registryModelRoutes: Route[] = [
         visibility: 'private',
         manifestUri: `models/${org.orgId}/${model.id}/${versionNumber}/manifest.json`,
         detectionResult: detection,
+        // The inherited fact keeps the BASE's date (the backend's rule: a copy never
+        // stamps the copy time).
+        detectedAt: parent.detectedAt ?? null,
         lineageType: 'fine_tune',
         parentModelId: typeof b.parentModelId === 'string' ? b.parentModelId : null,
         parentVersionId,

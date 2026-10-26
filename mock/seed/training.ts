@@ -105,6 +105,9 @@ export function seedTraining(ctx: SeedCtx): void {
     visibility: 'private',
     manifestUri: 'models/org_acme000000000000000000/mdl_llamademo0000000000000/2/manifest.json',
     detectionResult: db.versions[1]!.detectionResult,
+    // The derived version inherits the BASE's fact — and the base's fact DATE
+    // (never the copy time), exactly like the backend's inheritance rule.
+    detectedAt: db.versions[1]!.detectedAt ?? null,
     lineageType: 'fine_tune',
     parentModelId: 'mdl_llamademo0000000000000',
     parentVersionId: 'ver_llamav100000000000000',

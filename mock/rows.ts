@@ -78,6 +78,9 @@ export type ModelVersionRow = {
   visibility: 'private' | 'public'
   manifestUri: string
   detectionResult: DetectionResultRow | null
+  /** The FACT's own date (wire `detectedAt`, gh #249) — an inherited copy carries the
+   *  parent's date (never the copy time); a legacy row has none. */
+  detectedAt?: string | null
   lineageType: 'upload' | 'fine_tune'
   parentModelId?: string | null
   parentVersionId?: string | null

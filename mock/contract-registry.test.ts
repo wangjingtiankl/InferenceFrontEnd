@@ -270,12 +270,16 @@ describe('upload flow', () => {
       },
     })
     expect(created.res.statusCode).toBe(200)
-    const version = dig<{ versionNumber: number; lifecycleState: string; lineageType: string; parentVersionId: string; detectionResult: { family: string; parameterCount: number } | null }>(created.res.json(), 'version')
+    const version = dig<{ versionNumber: number; lifecycleState: string; lineageType: string; parentVersionId: string; detectionResult: { family: string; parameterCount: number } | null; detectedAt: string | null; createdAt: string }>(created.res.json(), 'version')
     expect(version.lifecycleState).toBe('available')
     expect(version.lineageType).toBe('fine_tune')
     expect(version.parentVersionId).toBe('ver_llamav100000000000000')
     const parent = db.versions.find((v) => v.id === 'ver_llamav100000000000000')!
     expect(version.detectionResult).toEqual(parent.detectionResult)
+    // The inherited fact keeps the BASE's date — a copy never stamps the copy
+    // time (the backend's rule, gh #249).
+    expect(version.detectedAt).toBe(parent.detectedAt)
+    expect(version.detectedAt).not.toBe(version.createdAt)
 
     // fine_tune without a parent → 422; a parent that is not an available,
     // detected version of the same model → 422 (model-registry.INVALID_BASE_VERSION).
