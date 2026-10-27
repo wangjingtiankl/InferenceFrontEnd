@@ -44,7 +44,7 @@ export type DetectionResult = {
 
 // Hand-written: generated ModelVersion marks detectionResult/lineageType
 // optional (+nullable) where the console requires them; the ADR-0026
-// provenance fields (source/hubRef/stagedAt) do exist in the spec now.
+// provenance fields (source/hubRef) do exist in the spec now.
 export type ModelVersion = {
   id: string
   orgId: string
@@ -69,8 +69,6 @@ export type ModelVersion = {
   source?: 'upload' | 'hub'
   /** Hub identity for source='hub': `{repoId}@{revision}`; null/absent otherwise. */
   hubRef?: string | null
-  /** Legacy ADR-0026 field, always null since ADR-0051 retired pin-to-storage — hub weights stay hub-referenced, never staged. Kept because the wire still carries it. */
-  stagedAt?: string | null
   createdAt: string
   updatedAt: string
 }

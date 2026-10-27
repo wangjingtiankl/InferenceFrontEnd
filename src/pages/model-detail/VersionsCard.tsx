@@ -141,7 +141,7 @@ export function VersionsCard({
             </Link>
             {/* 取回出口（gh #198）：available 行既能部署也能取字节 —— 可点条件即
                 「manifest 里有我们托管的字节」（hub 行的元数据/适配器字节在库里，
-                权重走 hub 直读，所以不按 stagedAt 再筛一遍，那样会把适配器漏掉）。 */}
+                权重走 hub 直读，所以不按任何自托管标记再筛一遍，那样会把适配器漏掉）。 */}
             {modelId ? (
               <Button size="sm" variant="outline" className="h-8 rounded-full px-3 text-xs tabular-nums" onClick={() => setRetrievalFor(v)}>
                 {t('modelDetail.versions.retrieve.button')}

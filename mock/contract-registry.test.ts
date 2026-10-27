@@ -309,7 +309,7 @@ describe('upload flow', () => {
 })
 
 describe('hub import (ADR-0026)', () => {
-  it('POST /hub-import/models creates model+version(source=hub, stagedAt=null); envelope-peel keeps the multi-part payload', async () => {
+  it('POST /hub-import/models creates model+version(source=hub); envelope-peel keeps the multi-part payload', async () => {
     const { res } = await callAsync(db, 'POST', `/hub-import/models?orgId=${ORG}`, {
       cookie,
       body: { source: 'https://modelscope.cn/models/Qwen/Qwen3.8-0.6B-Instruct' },
@@ -319,7 +319,7 @@ describe('hub import (ADR-0026)', () => {
     // keeps the whole multi-part payload; resources/hubImport returns it verbatim.
     const data = peelEnvelope<{
       model: { id: string; name: string }
-      version: { id: string; source?: string; hubRef?: string; stagedAt?: string | null }
+      version: { id: string; source?: string; hubRef?: string }
       hubRef: string
       stagedFiles: number
       hubFiles: number
@@ -327,7 +327,6 @@ describe('hub import (ADR-0026)', () => {
     }>(res.json())
     expect(data.model.name).toBe('Qwen3.8-0.6B-Instruct')
     expect(data.version.source).toBe('hub')
-    expect(data.version.stagedAt).toBeNull()
     expect(data.version.hubRef).toContain('@')
     expect(data.hubRef).toContain('@')
     expect(data.stagedFiles).toBeGreaterThan(0)

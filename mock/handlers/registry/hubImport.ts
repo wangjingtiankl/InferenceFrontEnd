@@ -58,7 +58,6 @@ export const registryHubImportRoutes: Route[] = [
         lineageType: 'upload',
         source: 'hub',
         hubRef: `${repoId}@master`,
-        stagedAt: null, // ADR-0051: weights stay hub-referenced, never staged
         createdAt: now,
         updatedAt: now,
       }

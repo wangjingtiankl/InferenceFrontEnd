@@ -318,7 +318,7 @@
     "importModel": "Import model",
     "hubImport": {
       "title": "Import from ModelScope",
-      "desc": "Paste a ModelScope URL or repo id — metadata is staged and detected; weights stay on the hub until pinned.",
+      "desc": "Paste a ModelScope URL or repo id — metadata is copied and detected; weights stay on the hub.",
       "sourceLabel": "ModelScope URL or repo id",
       "sourcePlaceholder": "Qwen/Qwen3.8-0.6B-Instruct",
       "sourceHint": "Full URL or repo id both work",
@@ -331,7 +331,7 @@
       "submit": "Import",
       "successTitle": "Model imported",
       "summaryStaged": "{{staged}} files staged · {{hub}} files still on the hub",
-      "weightsHint": "Weights stay on ModelScope — deploy and train pull them from the link; Pin to storage copies them into your bucket.",
+      "weightsHint": "Weights stay on ModelScope — deploy and train read them from the hub; the platform keeps no copy.",
       "openModel": "Open model",
       "failed": "Import failed",
       "failedTitle": "Import failed"

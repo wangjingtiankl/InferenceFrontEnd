@@ -12,7 +12,7 @@ const importPayload = {
     version: {
       id: 'ver1', orgId: 'org1', modelId: 'mdl1', versionNumber: 1, lifecycleState: 'available', visibility: 'private',
       manifestUri: 'm', detectionResult: null, lineageType: 'upload', source: 'hub',
-      hubRef: 'Qwen/Qwen3.8-0.6B-Instruct@master', stagedAt: null, createdAt: 't', updatedAt: 't',
+      hubRef: 'Qwen/Qwen3.8-0.6B-Instruct@master', createdAt: 't', updatedAt: 't',
     },
     detection: null,
     hubRef: 'Qwen/Qwen3.8-0.6B-Instruct@master',

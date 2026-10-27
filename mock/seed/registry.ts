@@ -140,7 +140,6 @@ export function seedRegistry(ctx: SeedCtx): void {
       detectedAt: iso(t0 + 4 * 864e5),
       source: 'hub',
       hubRef: 'Qwen/Qwen3.8-0.6B-Instruct@master',
-      stagedAt: iso(t0 + 4 * 864e5 + 3600_000),
       createdAt: iso(t0 + 4 * 864e5),
       updatedAt: iso(t0 + 4 * 864e5 + 3600_000),
     },
@@ -155,7 +154,7 @@ export function seedRegistry(ctx: SeedCtx): void {
       manifestUri: 'models/org_acme000000000000000000/mdl_hubqwen00000000000000/2/manifest.json',
       // The hub import runs the SAME detection pipeline as an upload, so the row
       // carries a parameter count — "unstaged" is about the WEIGHTS' storage
-      // (stagedAt: null), not about detection. A base with no usable parameter
+      // (no platform copy), not about detection. A base with no usable parameter
       // count is a 400 (training-lifecycle.BASE_MODEL_OUT_OF_SCOPE), so this
       // row has to be detected for the gh #198 demo to be the backend's shape.
       detectionResult: {
@@ -175,7 +174,6 @@ export function seedRegistry(ctx: SeedCtx): void {
       detectedAt: iso(t - 120_000),
       source: 'hub',
       hubRef: 'Qwen/Qwen3.8-0.6B-Instruct@master',
-      stagedAt: null,
       createdAt: iso(t - 120_000),
       updatedAt: iso(t - 120_000),
     },

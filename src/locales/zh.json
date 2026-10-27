@@ -318,7 +318,7 @@
     "importModel": "导入模型",
     "hubImport": {
       "title": "从 ModelScope 导入",
-      "desc": "粘贴 ModelScope 链接或仓库 id — 元数据入库并自动识别；权重保留在 hub，Pin 后才进入存储。",
+      "desc": "粘贴 ModelScope 链接或仓库 id — 元数据入库并自动识别；权重始终留在 ModelScope 的 hub，随时可部署。",
       "sourceLabel": "ModelScope 链接或仓库 id",
       "sourcePlaceholder": "Qwen/Qwen3.8-0.6B-Instruct",
       "sourceHint": "支持完整链接或仓库 id",
@@ -331,7 +331,7 @@
       "submit": "导入",
       "successTitle": "模型已导入",
       "summaryStaged": "已入库 {{staged}} 个文件 · {{hub}} 个文件仍在 hub",
-      "weightsHint": "权重仍在 ModelScope — 部署与训练都从链接直接取字节；Pin 到存储才会把字节复制进你的存储桶。",
+      "weightsHint": "权重仍在 ModelScope — 部署与训练都直接从 hub 取字节，平台不保存权重副本。",
       "openModel": "打开模型",
       "failed": "导入失败",
       "failedTitle": "导入失败"
