@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-10-27
-verified-against: 8f3a228b6f77a90273b010ec103e8be6bdf7e9fb
+verified-against: 571127dd0ec51b6f58212b23aa5a1ac565f788ab
 agent-audience: context
 paths-scope: backend
 ---
@@ -49,9 +49,9 @@ Browser :5173 ──(vite proxy /api + /health + /ready)──> Backend :3000 �
 
 | Path | Purpose |
 |---|---|
-| `src/lib/` | React-free logic: transport, state machines, key registries, pure calculators — plus the two React hooks `use-count-up.ts` / `use-open-on.ts` — 36 modules + 21 test files |
+|`src/lib/`|React-free logic: transport, state machines, key registries, pure calculators — plus the two React hooks `use-count-up.ts` / `use-open-on.ts` — 36 modules + 22 test files|
 | `src/lib/resources/` | One module per API domain — `*Keys` factories + fetchers that dig their own shape — 20 modules + 6 test files (17 of 20 export a key factory) |
-|`src/pages/`|Route components + page-local subcomponents/hooks — 28 page modules, 21 top-level tests, 78 files in subdirs (`landing/`, `billing/`, `deployments/`, `playground/`, `training/`, `model-detail/`, …)|
+|`src/pages/`|Route components + page-local subcomponents/hooks — 28 page modules, 22 top-level tests, 80 files in subdirs (`landing/`, `billing/`, `deployments/`, `playground/`, `training/`, `model-detail/`, …)|
 | `src/components/` | App chrome + shared components (24 modules); `ui/` = 14 design-system primitives, `blueprint/` = Paper-Blueprint shells, `layout/`, `charts/`, `closedLoop/` = the landing hero's closed-loop figure (5 modules) |
 | `src/stores/` | `useAuth`, `useOrg`, `useLocale` (3 stores + 2 tests) |
 | `src/i18n/` + `src/locales/` | i18next bootstrap/config; `src/locales/zh.json` + `src/locales/en.json` — 34 top-level namespaces each (key sets identical) + `src/locales/operator.{zh,en}.json` — the **console-only** book (the operator card-hour ledger's copy), imported only by the Billing route chunk so the band ladder never reaches the public bundle |
@@ -111,7 +111,7 @@ There is no `format` script and no formatter configured. `pnpm check:docs` runs 
 - Never hand-write `?orgId=` in links/pages; never hardcode an orgId.
 - Never re-declare a state set, never duplicate envelope unwrapping, never add directory-level re-export barrels (one documented exception: `src/components/ui/list-row.tsx`).
 - Never edit `openapi.yaml`, `public/openapi.yaml`, `public/openapi.json`, `src/types/openapi.d.ts` — run `pnpm sync:openapi`; drift fails the gate. The backend's spec is the source of truth; the root copy is a verbatim mirror.
-- File size: `max-lines: 500` (oxlint **warn**, not error). Current overflows: `mock/rows.ts` (611 — the mock's one schema module; splitting it would fragment every handler's row types), `src/components/closedLoop/render.ts` (592 — the landing closed-loop figure's per-frame renderer; the frames are one state machine, splitting them would scatter one draw order across files) and `src/components/ClosedLoopFigure.tsx` (504 — the figure's DOM contract + mount/unmount). `src/types/openapi.d.ts` is ignored by the linter.
+- File size: `max-lines: 500` (oxlint **warn**, not error). Current overflows: `mock/rows.ts` (612 — the mock's one schema module; splitting it would fragment every handler's row types), `src/components/closedLoop/render.ts` (592 — the landing closed-loop figure's per-frame renderer; the frames are one state machine, splitting them would scatter one draw order across files) and `src/components/ClosedLoopFigure.tsx` (504 — the figure's DOM contract + mount/unmount). `src/types/openapi.d.ts` is ignored by the linter.
 - Known parallel list: `src/components/AuthSplitLayout.tsx` keeps its own deployment-state set for animation timing — do not "fix" it without a reason.
 - **The two patterns that used to breed `react-hooks/exhaustive-deps` warnings are closed** (oxlint now reports 0 of them, only the 3 `max-lines` above). ① A `useMemo` over an array that is rebuilt every render: an inline `?? []` gives the array a **new identity every render**, so the empty list is a **module-level constant** (`NO_DEPLOYMENTS` / `NO_MODELS` / `NO_JOBS` / …) — the memo then actually holds. ② A memo that must re-run on a language switch: react-i18next **rebinds `t`** on `languageChanged` (`useTranslation.js` → `setT(getNewT)`), so `t` is the trigger that moves and `i18n.language` was a redundant second one; `tr` in `CommandPalette` is a type assertion, not a wrapper, so `tr === t` at runtime. A **late** read of a ref inside an effect cleanup (`src/components/ui/modal.tsx`) is deliberate — the fallback target only exists to be read at CLOSE time, when the trigger may be detached — and carries a disable comment saying so.
 

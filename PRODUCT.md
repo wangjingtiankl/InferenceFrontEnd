@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-26
-verified-against: 0249c043801460c78d382b6fd5d73328ef91f5b5
+last-verified: 2026-10-27
+verified-against: 571127dd0ec51b6f58212b23aa5a1ac565f788ab
 agent-audience: context
 ---
 
@@ -16,7 +16,7 @@ web
 
 ## Users
 
-**Primary — mixed, shared console.** The console is used by three personas in one surface, not three products. No hierarchy; every org sees the same 14-route console (the `ROUTE_MANIFEST` entries; the public pages sit outside it):
+**Primary — mixed, shared console.** The console is used by three personas in one surface, not three products. No hierarchy; every org sees the same 15-route console (the `ROUTE_MANIFEST` entries; the public pages sit outside it):
 
 - **ML / platform engineers** — model hub-import/versioning (ADR-0045: weights enter only as ModelScope links; uploads are LoRA adapters + datasets), detection (14 families), reserved deploy declaration & purchase (ADR-0052 — the buyer declares usage, the platform solves the machine), autoscaled deployments with 9-state lifecycle (`creating → provisioning → loading → ready → idle → scaling_down → scaled_to_zero → cold_starting → failed`), gateway inference.
 - **Researchers / fine-tuners** — datasets (`jsonl|csv|parquet|hf_dataset`), training jobs (10-state `queued → provisioning → initializing → running → checkpointing → finalizing → completed` + `cancelling/cancelled/failed`), derived versions (`lineageType: upload|fine_tune`).
@@ -30,7 +30,7 @@ Hybrid note: architecture confirms `product` register with a brand-grade landing
 
 **Togence console — own the full LLM lifecycle in one place.** Backend is the SaasKit control-plane (`F:/InferenceAndTrain` — HttpOnly cookie auth, org-scoped `WHERE org_id=$1` isolation), reached over the same-origin Vite proxy; `AGENTS.md` §Architecture & Data Flow owns the prefix list and the dual-auth rule, `frontend-contract.md` owns the wire. The frontend itself is read-heavy, org-isolated and SSE-streaming.
 
-Job to be done: take a ModelScope repo to a billed, autoscaled, OpenAI-compatible endpoint — and back through fine-tune — without glue code, manual S3, or GPU guesswork. Weights import from the hub (`POST /hub-import/models`, ADR-0045); uploads (LoRA adapters, datasets) are content-addressed (`uploadBlob` — Worker sha256 → init-upload → PUT presigned (multipart ≥128 MiB, resumable) → complete → `POST /models/:id/versions` as `fine_tune` under a base version); deploy is reserved-only (the buyer declares speed/context/peak concurrency, the platform solves the machine and quotes — `POST /deployments/reserved/quote` → `POST /deployments/reserved`; the console has no GPU-catalog client and no sizing route, ADR-0052); inference is cold-start-aware SSE (`readSSE` AsyncGenerator with `503 cold_start + Retry-After:5s` and `429 token_rate_limited`); training is poll-driven (`DEPLOYMENT_POLL_MS=3000`, `TRAINING_POLL_MS=5000` via TanStack Query `refetchInterval`).
+Job to be done: take a ModelScope repo to a billed, autoscaled, OpenAI-compatible endpoint — and back through fine-tune — without glue code, manual S3, or GPU guesswork. Weights import from the hub (`POST /hub-import/models`, ADR-0045); uploads (LoRA adapters, datasets) are content-addressed (`uploadBlob` — Worker sha256 → init-upload → PUT presigned (multipart ≥128 MiB, resumable) → complete → `POST /models/:id/versions` as `fine_tune` under a base version); deploy is reserved-only for the tenant (the buyer declares speed/context/peak concurrency, the platform solves the machine and quotes — `POST /deployments/reserved/quote` → `POST /deployments/reserved`; the console has no GPU-catalog client, and the reserved path has no sizing step, ADR-0052 — the ModelDetail serverless panel's `POST /sizing/serverless-estimate` is a separate, free, tenant-visible estimate whose create is operator-only); inference is cold-start-aware SSE (`readSSE` AsyncGenerator with `503 cold_start + Retry-After:5s` and `429 token_rate_limited`); training is poll-driven (`DEPLOYMENT_POLL_MS=3000`, `TRAINING_POLL_MS=5000` via TanStack Query `refetchInterval`).
 
 **Success = model live in <2 min, endpoint returns tokens.** `POST /deployments/reserved` (the purchase is the bring-up) → poll `provisioning→ready` (BlobCache 1.1s hit path) → `gatewayFetch('/v1/chat/completions', key, {model: deployment.name, stream:true})` → streamed deltas in Playground. Everything else (datasets, jobs, billing rollups) is the return path that produces a new `ModelVersion` (`outputVersionId`) re-deployable at 1.1s.
 
@@ -38,7 +38,7 @@ Job to be done: take a ModelScope repo to a billed, autoscaled, OpenAI-compatibl
 
 **The control-plane that makes weights into versioned, costed, routable endpoints — and endpoints back into versions — with no config guesswork.**
 
-Single claim every screen reinforces: *from sha256 to stream to statement* in one org-scoped console. Detection is 5-level fallback (14 families, confidence `high|medium|low|very_low`, `compatibleRuntimes` priority-ordered, `minVramMb`), **deployment is a declaration, not a derivation** (ADR-0052: the buyer declares speed / context / peak concurrency and the platform solves the machine — the console has no sizing route and never names a card), gateway is protocol-agnostic (OpenAI + Anthropic via `ProtocolTranslator`), billing is reserved-endpoint-only per ADR-0041 (Track A retired by ADR-0046): a dedicated endpoint is bought by duration, and **a tenant's price is the quote for its own declaration** (`POST /deployments/reserved/quote`) — the published band × duration table is retired, and the internal card-hour table (`gpuSeconds = gpuCount*seconds`, `pricePerSecondCny` on `pricing`) stays the platform's own metering basis, operator-only.
+Single claim every screen reinforces: *from sha256 to stream to statement* in one org-scoped console. Detection is 5-level fallback (14 families, confidence `high|medium|low|very_low`, `compatibleRuntimes` priority-ordered, `minVramMb`), **deployment is a declaration, not a derivation** (ADR-0052: the buyer declares speed / context / peak concurrency and the platform solves the machine — the reserved path has no sizing step and the console never names a card), gateway is protocol-agnostic (OpenAI + Anthropic via `ProtocolTranslator`), billing is reserved-endpoint-only per ADR-0041 (Track A retired by ADR-0046): a dedicated endpoint is bought by duration, and **a tenant's price is the quote for its own declaration** (`POST /deployments/reserved/quote`) — the published band × duration table is retired, and the internal card-hour table (`gpuSeconds = gpuCount*seconds`, `pricePerSecondCny` on `pricing`) stays the platform's own metering basis, operator-only.
 
 ## Business model
 
@@ -89,9 +89,9 @@ Committed and guarded:
 
 - Contrast: body text ≥4.5:1, large ≥3:1, placeholder ≥4.5:1; OKLCH ramps (`--ink` vs `--surface`) verified, not muted-gray on tinted near-white. Muted still meets AA (`--ink-muted` / `--ink-subtle` with darker shade of background hue on colored cards).
 - Keyboard: global `*:focus-visible 2px solid var(--ring)` with offset; `CommandPalette`, `Layout` rail/drawer, and all `IconButton`/`Input` primitives are focus-ringed.
-- Motion: 17-tier motion system (`--motion-duration-fast/base/slow`, `--motion-ease-default/enter/exit`), `prefers-reduced-motion: reduce` collapses every animation to crossfade or `animation:none` (route enter, list stagger, status-in, fade, grid-reveal, marquee, scan, typewriter all have reduce branches).
+- Motion: a 20-token motion system (10 `--motion-duration-*` tiers, 6 `--motion-ease-*` easings, 4 `--motion-stagger-step-*` steps); `prefers-reduced-motion: reduce` collapses every animation — a global `animation-duration: 0.01ms` fallback for all of them, plus explicit `animation: none` branches on the landing set (grid-reveal, scan, typewriter, the hero stagger, the closed-loop gate ring).
 - Color independence: state never by color alone — `stateBadge` pairs hue with label/icon, `ToastProvider` + per-page `code:message` + Retry show error text.
-- Typography: body capped `65–75ch`, `fontSize` scale `h1 clamp(1.875rem,4vw,2.5rem)→aux 0.8125rem`, `text-wrap: balance` on `h1–h3`, `pretty` on prose; no paired similar sans-serifs (Source Serif + Public Sans only).
-- Targets: `z-index` scale (dropdown→sticky→modal-backdrop→modal→toast→tooltip), no arbitrary `999`; layouts honor `overflow` stacking (dropdowns use `position:fixed`/portal, not `absolute` in clipped containers).
+- Typography: prose caps live per component (`max-w-[60ch]`…`[70ch]`, the widest is the Docs intro), `fontSize` scale `h1 clamp(1.875rem,4vw,2.5rem)→aux 0.875rem` (the smallest step is `eyebrow 0.6875rem`), `text-wrap: balance` on headings; the families stay paired on purpose — Public Sans (body) + Source Serif 4 (headings) + JetBrains Mono (system voice), with Geist only for display titles.
+- Targets: `z-index` is a monotonic scale (`0/10/20/30/40/50/60` — 50 carries the dropdowns, modals and toasts, 60 the skip link and the route progress bar), no arbitrary `999`; layouts honor `overflow` stacking (the dropdown anchors with `absolute` inside its `relative` wrapper — no portal — so a trigger inside a clipping container would cut the panel off).
 
 Toolchain: no `eslint`/`prettier` in repo; the gate is `pnpm verify` (check:tokens → check:design-tokens → typecheck → lint → vitest → sync:openapi:check → check:public-rate-card → check:gpu-bands → check:docs), enforced by the pre-push hook — there is no CI (GitHub Actions deliberately not used). Accessibility checks are manual + token-guard (`check:tokens`).

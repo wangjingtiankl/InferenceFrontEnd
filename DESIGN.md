@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-26
-verified-against: 0249c043801460c78d382b6fd5d73328ef91f5b5
+last-verified: 2026-10-27
+verified-against: 571127dd0ec51b6f58212b23aa5a1ac565f788ab
 agent-audience: constraint
 ---
 
@@ -198,11 +198,11 @@ Exact numbers live in two places only: **`src/index.css` is the ledger**, and th
 - **Display / h1** (700, `clamp(1.875rem,4vw,2.5rem)`, 1.1, -0.02em, serif): Page hero only (Landing headline, empty-state hero). `text-wrap: balance`; ceiling ≤6rem; floor letter-spacing ≥-0.04em.
 - **Headline / h2** (700, `1.625rem`, 1.2, -0.02em, serif): Section titles (Dashboard modules, Model detail headings).
 - **Title / h3** (700, `1.25rem`, 1, -0.01em, serif): Card titles, blueprint cell headers, `NumberedRow` labels.
-- **Body** (400, `1rem`, 1.6, sans): Running prose, table cells, form help. Max `65–75ch`; data-dense panels may exceed.
+- **Body** (400, `1rem`, 1.6, sans): Running prose, table cells, form help. Max `60–70ch`; data-dense panels may exceed.
 - **Aux / Label** (500, `0.875rem`, 1.5, `0.02em`, sans): Meta, captions, muted subtext, `Pill` internals.
 - **Mono** (400, `0.875rem`, 1.5, mono): `// mono` annotations, `CopyableId`, `JsonViewer`/`TerminalCard`, landing code tabs (`TABS` term/code), `CommandPalette` entries, nav pills (`pillLinkBase h-10 text-sm tracking-tight`).
 
-**zh resolution.** The families above are the declared tokens; `:lang(zh)` overrides them in `src/index.css` — `h1–h3` and `.font-serif` (except `.font-mono`) resolve to the sans workhorse, because 324 subset glyphs cannot cover the console's and the landing's title vocabulary (the landing's block 01–05 titles and use-case directory alone use far more Han than the subset holds), and a missing glyph mixes serif with YaHei mid-headline. One exception ships serif on zh: `:lang(zh) .landing-shell h1`, whose glyphs are individually covered. Guard: `src/pages/landing-serif-coverage.test.tsx` parses the woff2 `cmap` and fails if hero title copy introduces an uncovered char — so widening the exception means re-cutting the subset first, not loosening the CSS.
+**zh resolution.** The families above are the declared tokens; `:lang(zh)` overrides them in `src/index.css` — `h1–h3` and `.font-serif` (except `.font-mono`) resolve to the sans workhorse, because 324 subset glyphs cannot cover the console's and the landing's title vocabulary (the landing's block 01–04 titles and use-case directory alone use far more Han than the subset holds), and a missing glyph mixes serif with YaHei mid-headline. One exception ships serif on zh: `:lang(zh) .landing-shell h1`, whose glyphs are individually covered. Guard: `src/pages/landing-serif-coverage.test.tsx` parses the woff2 `cmap` and fails if hero title copy introduces an uncovered char — so widening the exception means re-cutting the subset first, not loosening the CSS.
 
 ### Named Rules
 **The Serif-on-Title Rule.** Serif appears on `h1–h3` and emphatic quotes only; every button, input, nav pill, table head, and badge is sans or mono. No display font in UI labels. On `zh` this is an intent limited by subset coverage — see “zh resolution” above.
@@ -228,7 +228,7 @@ Product-UI vocabulary: one family of shape, one focus treatment, one nav pattern
 ### Buttons
 - **Shape:** `rounded-full` on `button.tsx` (`rounded-control 8px` on inputs; `rounded-none` on shells/cells; `DEFAULT 10px` is the Tailwind default but components prefer `control/pill/none`). Never bare `rounded` (4px).
 - **Primary:** `bg-enterprise-indigo text-enterprise-on-accent` (fill resolves to `-solid` `#4F46E5`); sizes `h-8 px-4 sm / h-[var(--control-h)] px-5 default (36px) / h-11 px-6 lg`, `text-sm font-medium`, `motion-reduce:transition-none` respected. Destructive variant `bg-enterprise-danger`. Split buttons join a primary `Button` (`rounded-r-none`) to a `DropdownMenuTrigger` (`rounded-l-none rounded-r-full`) — the ⌄ half keeps the indigo fill with a `border-l-white/20` seam.
-- **Hover / Focus:** Hover steps to `bg-enterprise-strong` (`#4338CA`); secondary/outline hover is tonal (`bg-enterprise-raised`/`bg-enterprise-surface`); **focus-visible is always `ring-2 ring-enterprise-indigo ring-offset-2 ring-offset-enterprise-bg` — never a shadow-only focus.**
+- **Hover / Focus:** Hover steps to `bg-enterprise-strong` (`#4338CA`); secondary/outline hover is tonal (`bg-enterprise-raised`/`bg-enterprise-surface`); **focus-visible is `ring-2 ring-enterprise-indigo` with an offset (`ring-offset-2` on controls, `ring-offset-1`/`ring-inset` on compact pills) — never a shadow-only focus.**
 - **Secondary / Ghost:** `secondary` = `bg-enterprise-surface border-enterprise-border`; `outline` = `border-enterprise-border bg-enterprise-bg`; `ghost` = borderless `text-enterprise-muted` + `hover:bg-enterprise-surface`. Disabled uses `opacity`/`muted` steps, never a heavy color.
 - **IconButton:** `h-10 w-10 rounded-full` (`size="icon"`), `hover:bg-enterprise-surface`, `focus-visible:ring-2`.
 
@@ -274,7 +274,7 @@ Carries every anti-reference from PRODUCT.md into enforceable visual guardrails.
 - **Do** use the `enterprise-*` semantic tokens (`bg-enterprise-bg/surface/raised`, `border-enterprise-border(-strong/-subtle)`, `text-enterprise-text/muted/subtle/dim`, `bg-enterprise-indigo`); reference `var(--…)` in CSS, never hard-coded `oklch(` in components (guarded `oklch:0`). The paper/PCS aliases (`text-ink`, `bg-clay`, `text-sage`…) stay registered but unused — don't revive them on new surfaces.
 - **Do** show state as text + badge: `"503 cold_start · Retry-After 5s"`, `"429 TOKEN_RATE_LIMITED"`, `stateBadge()` label — never color alone.
 - **Do** keep surfaces flat with hairlines; add shadow only on hover/modal, and on black use border + luminance step instead of shadow.
-- **Do** keep headings `text-wrap: balance` and cap `65–75ch` on prose; `pre`/terminal `overflow-x:auto` at all breakpoints — **test headline overflow at every breakpoint; if `clamp(max)` overflows, reduce or rewrite.**
+- **Do** keep headings `text-wrap: balance` and cap `60–70ch` on prose; `pre`/terminal `overflow-x:auto` at all breakpoints — **test headline overflow at every breakpoint; if `clamp(max)` overflows, reduce or rewrite.**
 - **Do** animate only `transform` + `opacity` (with `will-change`), tiered `150/220/360ms` (`ease-default cubic-bezier(0.25,0.1,0.25,1) / ease-enter 0.16,1,0.3,1 / ease-exit 0.4,0,1,1`), staggered `50ms` lists; gate behind `prefers-reduced-motion` (`0.01ms`).
 - **Do** vary spacing for rhythm — `section-gap:100px` between landing bands, dense `gap-3` inside cards, airy `py-16` between app sections.
 - **Do** reuse primitives: `cn()` is opaque `filter(Boolean).join(' ')`, no `clsx`/`tw-merge`; `JsonViewer`/`CopyableId` + `unwrap` for backend payloads, never `JSON.stringify` in JSX.

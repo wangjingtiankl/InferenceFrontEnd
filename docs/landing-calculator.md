@@ -4,7 +4,7 @@ status: landed — 读者声明负载、平台发布价格（2026-10-21 公开�
 paths-scope: frontend
 paths-retired: reservedPackages.ts
 last-verified: 2026-10-27
-verified-against: 8f3a228b6f77a90273b010ec103e8be6bdf7e9fb
+verified-against: 571127dd0ec51b6f58212b23aa5a1ac565f788ab
 ---
 
 # 「算账」计算器 `/calculator`（GH #189）

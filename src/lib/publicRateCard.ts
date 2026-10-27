@@ -75,8 +75,9 @@ export function publicPointIndex(sizeIndex: number, contextIndex: number, concur
 }
 
 /**
- * 声明的负载落在哪个发布价类；`null` = 公开信封装不下（页面据此回落到「按需报价」，
- * 不猜一个数出来）。
+ * 声明的负载落在哪个发布价类；`null` = 这个负载**没有发布价** —— 要么平台
+ * **没有实测**这个负载点（ADR-0074），要么它装不进公开信封。两种情况页面都
+ * 回落到「按需报价」，不猜一个数出来。
  */
 export function publicClassKey(workload: PublicWorkload): string | null {
   const sizeIndex = rungIndexAtLeast(PUBLIC_SIZE_LADDER, workload.modelSizeB)
@@ -86,7 +87,7 @@ export function publicClassKey(workload: PublicWorkload): string | null {
   return PUBLIC_RATE_CARD.points[publicPointIndex(sizeIndex, contextIndex, concurrencyIndex)] ?? null
 }
 
-/** 声明的负载在四段时长窗上的发布价 —— 空数组 = 装不下。 */
+/** 声明的负载在四段时长窗上的发布价 —— 空数组 = 没有发布价（原因同 `publicClassKey`）。 */
 export function publicTierPrices(workload: PublicWorkload): PublicTierPrice[] {
   const key = publicClassKey(workload)
   if (key === null) return []
@@ -98,7 +99,7 @@ export function publicTierPrices(workload: PublicWorkload): PublicTierPrice[] {
   })
 }
 
-/** 声明的负载在某个时长窗上的发布价；装不下则 undefined。 */
+/** 声明的负载在某个时长窗上的发布价；没有发布价则 undefined。 */
 export function publicPriceCents(workload: PublicWorkload, tier: PublicTier): number | undefined {
   return publicTierPrices(workload).find((p) => p.tier === tier)?.cents
 }

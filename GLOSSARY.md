@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-26
-verified-against: 0249c043801460c78d382b6fd5d73328ef91f5b5
+last-verified: 2026-10-27
+verified-against: 571127dd0ec51b6f58212b23aa5a1ac565f788ab
 agent-audience: context
 ---
 
