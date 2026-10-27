@@ -31,7 +31,7 @@ export function formatCount(n: number, locale: Locale = 'zh'): string {
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const
 
 /**
- * 字节数 → 带单位。产物清单里的 blob 从几十 MB 的适配器到几十 GB 的已 Pin 权重，
+ * 字节数 → 带单位。产物清单里的 blob 从几十 MB 的适配器到几十 GB 的租户自己存进来的权重，
  * 裸数字（`{n}MB` 那种插值）在这里会读出「988000000 MB」。按 1024 进位、保留 10 以内
  * 一位小数，是为了让「同一个文件」在列表行与下载弹层里给出同一个字符串。
  */

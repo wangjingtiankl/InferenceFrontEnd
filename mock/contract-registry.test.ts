@@ -350,23 +350,23 @@ describe('hub import (ADR-0026)', () => {
     expect((bad.res.json() as { error: { code: string } }).error.code).toBe('hub-import.HUB_INVALID_SOURCE')
   }, 10_000)
 
-  it('an unstaged hub base trains without a pin (gh #198 — the node pulls weights from the live upstream)', async () => {
+  it('a hub base trains with no staging step (gh #198 — the node pulls weights from the live upstream)', async () => {
     const t = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, {
       cookie,
-      body: { baseModelId: 'mdl_hubqwen00000000000000', baseVersionId: 'ver_hubv2unpinned000000', datasetId: 'ds_sftdemo000000000000000', method: 'lora' },
+      body: { baseModelId: 'mdl_hubqwen00000000000000', baseVersionId: 'ver_hubv2trainbase000000', datasetId: 'ds_sftdemo000000000000000', method: 'lora' },
     })
     expect(t.res.statusCode).toBe(200)
     const data = peelEnvelope<{ job: { state: string; baseVersionId: string } }>(t.res.json())
     expect(data.job.state).toBe('queued')
-    expect(data.job.baseVersionId).toBe('ver_hubv2unpinned000000')
+    expect(data.job.baseVersionId).toBe('ver_hubv2trainbase000000')
   })
 })
 
 // gh #198 的取回出口。断的是「前端那份手写类型（resources/artifacts 的 VersionFile/List）
 // 与 mock 服务端的 manifest 派生一致」，不是复刻后端 —— 后端契约在 openapi.yaml 的 /files 段。
 describe('manifest retrieval (gh #198)', () => {
-  it('a pinned version lists its blobs with a readable filename and a same-origin GET url', async () => {
-    const { res } = await callAsync(db, 'GET', `/artifacts/manifests/mdl_hubqwen00000000000000/ver_hubv1pinned00000000/files?orgId=${ORG}`, { cookie })
+  it('a version with a manifest lists its blobs with a readable filename and a same-origin GET url', async () => {
+    const { res } = await callAsync(db, 'GET', `/artifacts/manifests/mdl_hubqwen00000000000000/ver_hubv1default00000000/files?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
     const body = peelEnvelope<VersionFileList>(res.json())
     expect(body.files.length).toBeGreaterThan(0)
@@ -381,8 +381,8 @@ describe('manifest retrieval (gh #198)', () => {
   })
 
   it('the listed files and the manifest endpoint agree on what a version holds', async () => {
-    const files = await callAsync(db, 'GET', `/artifacts/manifests/mdl_hubqwen00000000000000/ver_hubv1pinned00000000/files?orgId=${ORG}`, { cookie })
-    const manifest = await callAsync(db, 'GET', `/artifacts/manifests/mdl_hubqwen00000000000000/ver_hubv1pinned00000000?orgId=${ORG}`, { cookie })
+    const files = await callAsync(db, 'GET', `/artifacts/manifests/mdl_hubqwen00000000000000/ver_hubv1default00000000/files?orgId=${ORG}`, { cookie })
+    const manifest = await callAsync(db, 'GET', `/artifacts/manifests/mdl_hubqwen00000000000000/ver_hubv1default00000000?orgId=${ORG}`, { cookie })
     const listed = peelEnvelope<VersionFileList>(files.res.json()).files.map((f) => f.sha256).sort()
     const declared = dig<{ blobs: { sha256: string }[] }>(manifest.res.json(), 'manifest').blobs.map((b) => b.sha256).sort()
     expect(listed).toEqual(declared)

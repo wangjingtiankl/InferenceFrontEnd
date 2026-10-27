@@ -1877,7 +1877,7 @@
       "subtitle": "Already have a dataset but no model? Start by submitting one training job.",
       "stepImport": {
         "title": "Import the model",
-        "desc": "Paste a ModelScope link to import — we work out the model’s structure for you, and training and deployment both pull the bytes straight from that link; copying them into platform storage is optional."
+        "desc": "Paste a ModelScope link to import — we work out the model’s structure for you, and training and deployment both pull the bytes straight from that link; the weights always stay on ModelScope."
       },
       "stepSizing": {
         "title": "Detect & quote",

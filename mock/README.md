@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-26
-verified-against: ddfba4ae450ee83f3f89cf74477b5ce0a9ad454d
+last-verified: 2026-10-27
+verified-against: 4cdee3e919a799125393c674d772631bbccfe64c
 agent-audience: context
 ---
 
@@ -31,7 +31,7 @@ Also settable per-invocation: `VITE_MOCK=true pnpm dev`. When active the dev ser
 | Deployment `llama-cold` | `scaled_to_zero` — inference triggers the 503 cold-start flow |
 | Deployment `failed-demo` | `failed` terminal state |
 | Deployment `dead-link-demo` | `failed` terminal with `failure.code deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE` (ADR-0045) — exercises the remediation copy on the detail page |
-| Models | `qwen-test` (v1 available, v2 validating→available after 6s), `llama-demo` (v1 + fine-tune v2), `qwen3.8-hub` (hub import: v1 pinned, v2 still hub-referenced) |
+| Models | `qwen-test` (v1 available, v2 validating→available after 6s), `llama-demo` (v1 + fine-tune v2), `qwen3.8-hub` (hub import: two hub-referenced versions — v1 is the model's default, v2 is a training base; the weights stay on ModelScope and we keep no copy of them) |
 | Datasets | `sft-demo-chat` (jsonl, 1200 rows), `dpo-preference-pairs` (jsonl, 860 rows) |
 | Training jobs | one in-flight (seeds at `provisioning` → `running`, completes ~1min, creates derived version), two `completed` (one of them `full_ft` — a pre-ADR-0045 history row; submit now accepts only `lora|qlora` on ≤16B bases), one `failed` (OOM → resume 409) |
 | Eval runs | three `completed` — two paired (contains-scored + judge-scored, fine-tune vs base, full comparison reports) and one ADR-0050 single-version run (no base leg: `passRateStats` + Wilson interval), one `failed` — the failed run's candidate leg was already charged, so it is a **partially charged** run: the fee is visible on the list, the detail (`settledLegs`) and the billing face (`id: null`, `partiallyCharged: true`) (map #40 #62). New runs go `queued → running → completed` in ~11s with a deterministic per-example report; `POST /eval/runs` accepts `mode: 'single'` (omit `baseVersionId`), paired is the default |

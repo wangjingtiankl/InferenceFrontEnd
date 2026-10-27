@@ -100,22 +100,23 @@ export function seedRegistry(ctx: SeedCtx): void {
     updatedAt: iso(t0 + 3 * 864e5),
   })
 
-  // Hub-sourced model (ADR-0026) — one legacy staged version, one hub-referenced
-  // (ADR-0051: weights stay on the hub; the unstaged row also proves gh #198 —
-  // an unstaged hub base trains without any staging step).
+  // Hub-sourced model (ADR-0026) — two hub-referenced versions (ADR-0051: the
+  // weights stay on the hub, we keep no copy). v1 is the model's default (the
+  // deployment runs it); v2 is the base a training job starts from — which
+  // proves gh #198: a hub base trains with no staging step.
   db.models.push({
     id: 'mdl_hubqwen00000000000000',
     orgId: 'org_acme000000000000000000',
     name: 'qwen3.8-hub',
     description: 'Qwen/Qwen3.8-0.6B-Instruct imported from ModelScope (seeded)',
-    defaultVersionId: 'ver_hubv1pinned00000000',
+    defaultVersionId: 'ver_hubv1default00000000',
     lifecycleState: 'active',
     createdAt: iso(t0 + 4 * 864e5),
     updatedAt: iso(t0 + 4 * 864e5),
   })
   db.versions.push(
     {
-      id: 'ver_hubv1pinned00000000',
+      id: 'ver_hubv1default00000000',
       orgId: 'org_acme000000000000000000',
       modelId: 'mdl_hubqwen00000000000000',
       versionNumber: 1,
@@ -144,7 +145,7 @@ export function seedRegistry(ctx: SeedCtx): void {
       updatedAt: iso(t0 + 4 * 864e5 + 3600_000),
     },
     {
-      id: 'ver_hubv2unpinned000000',
+      id: 'ver_hubv2trainbase000000',
       orgId: 'org_acme000000000000000000',
       modelId: 'mdl_hubqwen00000000000000',
       versionNumber: 2,
@@ -281,7 +282,7 @@ export function seedRegistry(ctx: SeedCtx): void {
       id: 'dep_deadlink000000000000',
       orgId: 'org_acme000000000000000000',
       modelId: 'mdl_hubqwen00000000000000',
-      versionId: 'ver_hubv1pinned00000000',
+      versionId: 'ver_hubv1default00000000',
       name: 'hub-dead-link',
       state: 'failed',
       gpuType: 'A100-40G',
@@ -301,7 +302,7 @@ export function seedRegistry(ctx: SeedCtx): void {
         logTail: '[nodeagent] resolving hub repo…\n[nodeagent] upstream 404 — repo deleted or renamed',
       },
       events: [
-        { kind: 'deployments.deployment.created', cause: 'model mdl_hubqwen00000000000000 (ver_hubv1pinned00000000)', at: iso(t - 3 * 3600_000) },
+        { kind: 'deployments.deployment.created', cause: 'model mdl_hubqwen00000000000000 (ver_hubv1default00000000)', at: iso(t - 3 * 3600_000) },
         { kind: 'deployments.deployment.failed', cause: 'ModelScope repo Qwen/Qwen3.8-0.6B-Instruct@master is no longer reachable (HTTP 404)', at: iso(t - 2 * 3600_000) },
       ],
       stateChangedAt: t - 2 * 3600_000,
