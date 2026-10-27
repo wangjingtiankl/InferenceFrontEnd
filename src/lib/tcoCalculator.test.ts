@@ -20,8 +20,13 @@ import {
   type CalculatorInput,
 } from './tcoCalculator'
 
-/** 示例账的负载 —— 落地页钩子与 /calculator 用的是同一个（7B · 32K · 8 并发）。 */
-const WORKLOAD: PublicWorkload = { modelSizeB: 7, contextTokens: 32768, peakConcurrency: 8 }
+/**
+ * 示例账的负载 —— 落地页钩子与 /calculator 用的是同一个（13B · 8K · 8 并发）。
+ *
+ * 选这一档是因为它在发布价目表里**有价**：平台背得动这一档负载（ADR-0074），盒子里
+ * 与计算器里才有平台这一侧的钱可对照。
+ */
+const WORKLOAD: PublicWorkload = { modelSizeB: 13, contextTokens: 8192, peakConcurrency: 8 }
 /** 示例账的自建侧：读者自己那套每月 3,000（落地页钩子里的那个数）。 */
 const base: CalculatorInput = {
   stack: 'cloud-self',
@@ -105,7 +110,7 @@ describe('monthlyComparison — the one derived surface behind /calculator and t
     expect(machineMonthlyCny).toBe(3_000)
     expect(selfHost.cashTotalCny).toBe(13_658) // 3,000 + 人 6,250 + 驱动 2,400 + 故障 1,800 + 冷启 208
     expect(selfHost.opsSharePct).toBe(77)
-    expect(ratio).toBeCloseTo(13_658 / 9_734.41, 3)
+    expect(ratio).toBeCloseTo(13_658 / 4_867.21, 3)
     expect(tierPrices.map((p) => p.tier)).toEqual([...PUBLIC_TIER_ORDER])
   })
 
@@ -113,7 +118,7 @@ describe('monthlyComparison — the one derived surface behind /calculator and t
     const day = monthlyComparison({ ...base, tier: 'day' })
     expect(day.tierCents).toBe(publicPriceCents(WORKLOAD, 'day'))
     expect(day.tierCents).not.toBe(day.packageCents)
-    expect(day.ratio).toBeCloseTo(13_658 / 9_734.41, 3) // 分母没跟着选中的档走
+    expect(day.ratio).toBeCloseTo(13_658 / 4_867.21, 3) // 分母没跟着选中的档走
     expect(day.tierPrices.map((p) => p.tier)).toEqual([...PUBLIC_TIER_ORDER])
   })
 
@@ -121,7 +126,7 @@ describe('monthlyComparison — the one derived surface behind /calculator and t
     const edited = monthlyComparison({ ...base, selfHost: { machineMonthlyCny: 6_000 } })
     expect(edited.machineMonthlyCny).toBe(6_000)
     expect(edited.selfHost.cashTotalCny).toBe(6_000 + 10_450 + 417) // round(6000/720 × 50)
-    expect(edited.ratio).toBeCloseTo((6_000 + 10_450 + 417) / 9_734.41, 6)
+    expect(edited.ratio).toBeCloseTo((6_000 + 10_450 + 417) / 4_867.21, 6)
     expect(edited.selfHost.opsSharePct).toBeLessThan(77) // 固定人力摊在更大的设备成本上
   })
 
@@ -157,22 +162,23 @@ describe('monthlyComparison — the one derived surface behind /calculator and t
 // 都会在这里变红，而不是等到某天有人截图说页面上印了一句 0.9 倍。
 describe('守卫：逐格破线判定（读者填的月成本 → 倍数）', () => {
   // 复核表：每个数都是读者自己填的月成本（不是我们的档位 —— 档位 2026-10-24 起不进公开面）。
+  // 分母是示例负载（13B · 8K · 8）的包月发布价 4,867.21。
   const REVIEWED: Record<string, number | null> = {
-    '1600': 1.249,
-    '3000': 1.403,
-    '3200': 1.425,
-    '6000': 1.733,
-    '6400': 1.777,
-    '10000': 2.172,
-    '12000': 2.392,
-    '12100': 2.403,
-    '20000': 3.271,
-    '24200': 3.732,
-    '40000': 5.468,
-    '48400': 6.391,
+    '1600': 2.499,
+    '3000': 2.806,
+    '3200': 2.85,
+    '6000': 3.465,
+    '6400': 3.553,
+    '10000': 4.344,
+    '12000': 4.784,
+    '12100': 4.806,
+    '20000': 6.542,
+    '24200': 7.464,
+    '40000': 10.936,
+    '48400': 12.782,
   }
 
-  it('每一格的倍数与复核表一致（null = 破线，页面上没有那句）', () => {
+  it('每一格的倍数与复核表一致（今天每一格都在破线之上：读者的固定人力已经高于发布价）', () => {
     const actual = Object.fromEntries(
       Object.keys(REVIEWED).map((machine) => {
         const { ratio } = monthlyComparison({ ...base, selfHost: { machineMonthlyCny: Number(machine) } })
@@ -182,33 +188,25 @@ describe('守卫：逐格破线判定（读者填的月成本 → 倍数）', ()
     expect(actual).toEqual(REVIEWED)
   })
 
-  it('破线时句子撤下，但六项明细与两个合计永远在：它是这条条件唯一可核的凭据', () => {
-    // 更重的负载 → 我们的发布价更高，自建那一侧反而可能更便宜 ⇒ 倍数句必须撤下。
-    // 40B 是公开面的上限（ADR-0069：平台只卖 ≤40B 的模型），它仍有发布价 ——
-    // 超出上限的负载连价都没有，那是「装不下」，不是破线。
-    const heavy: PublicWorkload = { modelSizeB: 40, contextTokens: 32768, peakConcurrency: 8 }
+  it('倍数句现在恒在：读者的固定人力一项就高过任何一档发布价（撤下分支今天够不着）', () => {
+    // 平台这一侧的包月发布价（最高一档 9,734.41）低于读者自建现金里固定的人力
+    // （6,250 + 2,400 + 1,800 = 10,450），所以读者的自建现金永远高过我们的价 ——
+    // 倍数句恒在，"自建现金低于发布价就撤下"那条分支今天没有可复算的格子。
+    // 规则本身不变（读者的设备成本一变就可能破线），这里把今天的事实钉住：
+    // 设备成本填到 0 时那句仍在，六项明细与两个合计也仍在屏上。
     const { ratio, selfHost, packageCents } = monthlyComparison({
       ...base,
-      workload: heavy,
-      selfHost: { machineMonthlyCny: 1_000 },
+      selfHost: { machineMonthlyCny: 0 },
     })
-    expect(ratio).toBeNull()
+    expect(ratio).not.toBeNull()
+    expect(packageCents).toBeGreaterThan(0)
     expect(selfHost.lines).toHaveLength(6)
     expect(selfHost.cashTotalCny).toBeGreaterThan(0)
-    expect(packageCents).toBeGreaterThan(0)
   })
 
-  it('反向用例：读者把月成本填到破线之下 ⇒ 句子消失，但不是渲染缺陷', () => {
-    // 30B 负载的包月发布价 19,468.81 落在两个自建现金之间：填 12,000 是 23,283
-    // （有那句），填 1,000 就是 11,519（句子必须撤下）。六项明细与自建现金合计照旧 ——
-    // 读者用屏上的两个数自己能核。
-    const heavy: PublicWorkload = { modelSizeB: 30, contextTokens: 32768, peakConcurrency: 8 }
-    const above = monthlyComparison({ ...base, workload: heavy, selfHost: { machineMonthlyCny: 12_000 } })
-    expect(above.ratio).toBeCloseTo(23_283 / 19_468.81, 3)
-    const below = monthlyComparison({ ...base, workload: heavy, selfHost: { machineMonthlyCny: 1_000 } })
-    expect(below.ratio).toBeNull()
-    expect(below.selfHost.cashTotalCny).toBeGreaterThan(below.machineMonthlyCny as number)
-    expect(below.selfHost.lines.map((l) => l.key)).toEqual([
+  it('六项明细与两个合计永远在屏上：它们是这条条件唯一可核的凭据', () => {
+    const { selfHost } = monthlyComparison({ ...base, selfHost: { machineMonthlyCny: 1_000 } })
+    expect(selfHost.lines.map((l) => l.key)).toEqual([
       'machine',
       'labor',
       'idle',
@@ -216,12 +214,13 @@ describe('守卫：逐格破线判定（读者填的月成本 → 倍数）', ()
       'incident',
       'coldStart',
     ])
+    expect(selfHost.cashTotalCny).toBeGreaterThan(selfHost.machineMonthlyCny as number)
   })
 
   it('月成本填到 0 时那句仍在：固定人力一项已经高于这个负载的发布价', () => {
     // 这是规则的真实形状，不是 bug：自建现金里固定的运维 ¥10,450 已经高于这个负载的
     // 包月发布价，所以发句判定在这个格子上与设备成本无关。守卫把它钉住，免得日后当成 bug 去「修」。
-    expect(monthlyComparison({ ...base, selfHost: { machineMonthlyCny: 0 } }).ratio).toBeCloseTo(10_450 / 9_734.41, 6)
+    expect(monthlyComparison({ ...base, selfHost: { machineMonthlyCny: 0 } }).ratio).toBeCloseTo(10_450 / 4_867.21, 6)
     expect(
       monthlyComparison({ ...base, selfHost: { machineMonthlyCny: 0 } }).ratio,
     ).not.toBeNull()

@@ -97,19 +97,27 @@ describe('负载 → 发布价', () => {
     peakConcurrency,
   })
 
-  it('规格向上取整：4B 与 7B 同价（向上取整到最近一档），3B 更便宜', () => {
+  it('规格向上取整：4B 与 7B 落在同一档（3-7B），那一档平台没有实测 ⇒ 没有发布价', () => {
+    // 4B 向上取整到 7B 那一档，7B 也在那一档 —— 同一档，同一个答案。
+    // 3-7B 档平台没有实测（ADR-0074），所以这一档**没有发布价**：页面写「按需报价」。
     const four = publicTierPrices(workload(4, 32768, 8))
     const seven = publicTierPrices(workload(7, 32768, 8))
     const three = publicTierPrices(workload(3, 32768, 8))
-    expect(four.map((p) => p.cents)).toEqual(seven.map((p) => p.cents))
+    expect(four).toEqual([])
+    expect(seven).toEqual([])
+    // ≤3B 那一档平台背得动（32K / 8 并发），有价。
+    expect(three.map((p) => p.cents).length).toBeGreaterThan(0)
     expect(three.map((p) => p.cents)).not.toEqual(seven.map((p) => p.cents))
   })
 
-  it('更大的负载不会更便宜（规模轴上单调不降）', () => {
+  it('有价的那几档里，更大的负载不会更便宜（规模轴上单调不降）', () => {
     const ladder = PUBLIC_RATE_CARD.sizeLadder
     const months = ladder.map((sizeB) => publicPriceCents(workload(sizeB, 32768, 8), 'month'))
-    for (let i = 1; i < months.length; i += 1) {
-      expect(months[i], `${ladder[i]}B 比 ${ladder[i - 1]}B 便宜`).toBeGreaterThanOrEqual(months[i - 1] as number)
+    // 没有实测的档位没有价格（undefined）—— 单调性只在有价的那几档之间成立。
+    const priced = months.filter((cents): cents is number => cents !== undefined)
+    expect(priced.length).toBeGreaterThan(0)
+    for (let i = 1; i < priced.length; i += 1) {
+      expect(priced[i], '有价的那几档里更大的负载更便宜了').toBeGreaterThanOrEqual(priced[i - 1] as number)
     }
   })
 
@@ -132,11 +140,14 @@ describe('负载 → 发布价', () => {
   it('落地页价目表的每一行都在表头声明的假设下取价（表与计算器同源）', () => {
     for (const sizeB of PUBLIC_RATE_CARD.sizeLadder) {
       const row = publicSizeRowPrices(sizeB)
-      expect(row.map((p) => p.tier)).toEqual(['day', 'week', 'month', 'quarter'])
       // 同一行在自己的假设下 = 同负载按假设取价
       expect(row.map((p) => p.cents)).toEqual(
         publicTierPrices(workload(sizeB, 32768, 8)).map((p) => p.cents),
       )
+      // 有价的行给满四档；平台没有实测的档位**一档都不给**（页面写「按需报价」，
+      // 不猜价 —— ADR-0074）。
+      if (row.length > 0) expect(row.map((p) => p.tier)).toEqual(['day', 'week', 'month', 'quarter'])
+      else expect(row).toEqual([])
     }
   })
 })

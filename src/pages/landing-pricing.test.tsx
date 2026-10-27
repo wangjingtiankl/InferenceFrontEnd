@@ -74,16 +74,20 @@ describe('落地页价目表的形状', () => {
     )
   })
 
-  it('屏上价格数 = 行数：一次只显示一个时长档，不是 20 个格子', async () => {
+  it('屏上价格数 = 有价的行数：一次只显示一个时长档，不是 20 个格子', async () => {
     const container = await mountPricing()
     const rows = rowsOf(container)
     const panel = container.querySelector('#pricing [role="tabpanel"]')
     // 屏上的金额个数 —— 每一行一个，时长档由读者点，四个档不同时摊开。
     const isAmount = (node: Element) => /¥\s?[\d,]+/.test(node.textContent ?? '')
+    // 平台没有实测的规格档**不发布价**，那一行写「按需报价」（ADR-0074）——
+    // 它不贡献金额，但那一行仍然在表上（读者要看见自己落在哪一档）。
+    const priced = publicSizeIntervals().filter((interval) => interval.prices.length > 0)
     for (const row of rows) {
-      expect([...row.querySelectorAll('span')].filter(isAmount)).toHaveLength(1)
+      const amounts = [...row.querySelectorAll('span')].filter(isAmount)
+      expect(amounts.length).toBeLessThanOrEqual(1)
     }
-    expect([...panel!.querySelectorAll('span')].filter(isAmount)).toHaveLength(rows.length)
+    expect([...panel!.querySelectorAll('span')].filter(isAmount)).toHaveLength(priced.length)
     expect(container.querySelector('#pricing table')).toBeNull()
   })
 

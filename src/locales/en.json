@@ -1974,7 +1974,7 @@
         "quarter": "Quarter"
       },
       "tierPicker": "Term",
-      "assumptionNote": "These prices assume {{context}} context and a peak concurrency of {{concurrency}}. Within the same term, the starting price at the top of the page is for the lightest workload{{starting}} — no higher than any row below. This is a starting price, and the console quote is the commitment.",
+      "assumptionNote": "These prices assume {{context}} context and a peak concurrency of {{concurrency}}. A row marked Quote on demand is a load the platform has not measured yet — the console quotes it from what you declare. Within the same term, the starting price at the top of the page is for the lightest workload{{starting}} — no higher than any row below. This is a starting price, and the console quote is the commitment.",
       "startingWorkload": " (a {{size}}B model, {{context}} context, peak concurrency {{concurrency}})",
       "publishedAt": "Price list published on {{date}}",
       "onDemand": "Quote on demand",

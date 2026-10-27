@@ -107,7 +107,7 @@ afterEach(() => {
 describe('/calculator 自建侧：读者填了才有数', () => {
   it('默认留空：自建侧是「—」，没有倍数句也没有差额', () => {
     const { text } = mount()
-    expect(text()).toContain('9,734') // 我们这一侧的发布价照旧
+    expect(text()).toContain('4,867') // 我们这一侧的发布价照旧（13B · 8K · 8 · 包月）
     expect(text()).toContain('calculator.shTotalLabel')
     expect(text()).toContain('—')
     expect(text()).not.toContain('calculator.ratioNote')
@@ -131,8 +131,8 @@ describe('/calculator 装不下的负载', () => {
   it('包络内的负载给价，并给倍数句与差额', () => {
     const { text } = mount()
     fillSelfHostCost()
-    // 7B · 32K · 8 并发 · 包月 = ¥9,734（发布费率卡里的 c3 价类）
-    expect(text()).toContain('9,734')
+    // 13B · 8K · 8 并发 · 包月 = ¥4,867（发布费率卡里的 c2 价类）
+    expect(text()).toContain('4,867')
     expect(text()).toContain('calculator.ratioNote')
     expect(text()).toContain('calculator.differenceLabel')
     expect(text()).not.toContain('calculator.priceUnavailable')

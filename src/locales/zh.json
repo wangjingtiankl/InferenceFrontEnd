@@ -1974,7 +1974,7 @@
         "quarter": "包季"
       },
       "tierPicker": "时长",
-      "assumptionNote": "这些价按 {{context}} 上下文、{{concurrency}} 峰值并发给出。同一时长里，首屏那个起价按最轻的负载算{{starting}} —— 不高于下面任何一行。这是起价，控制台的报价才是承诺。",
+      "assumptionNote": "这些价按 {{context}} 上下文、{{concurrency}} 峰值并发给出。写「按需报价」的那一行，是平台还没有对应负载的实测数据 —— 控制台按你声明的负载报出价。同一时长里，首屏那个起价按最轻的负载算{{starting}} —— 不高于下面任何一行。这是起价，控制台的报价才是承诺。",
       "startingWorkload": "（{{size}}B 模型、{{context}} 上下文、{{concurrency}} 路并发）",
       "publishedAt": "价格表发布于 {{date}}",
       "onDemand": "按需报价",

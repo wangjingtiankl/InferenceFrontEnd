@@ -34,12 +34,16 @@ import { CALC_ENTRY_STATE, eyebrowLabel, onCalcEntryClick, secondaryBtn, section
 // 不再让读者选机器（档位 / 卡数 / 卡型全部退役，ADR-0052 §公开面），读者只声明
 // 「这个规模的模型、这个上下文、这个并发」。窗口固定「月」，与 ratioNote 同口径。
 //
+// 负载取 13B · 8K · 8 并发：发布价目表里这一档**有价**（平台背得动这一档负载，
+// ADR-0074），所以盒子里有平台这一侧的钱可对照；之前那个 7B 落在一个没有实测的
+// 规格档上，盒子的价格行会整行消失。
+//
 // 自建侧同样不带机器形态（2026-10-24）：只有**一个数** —— 读者自己那套每月要花多少。
 // 这里的 3,000 是一个示例账的设备月成本（一个可复算的示例值，口径见
 // docs/landing-calculator.md §2），读者在 /calculator 里换成自己的数。
 const HOOK_EXAMPLE: CalculatorInput = {
   stack: 'cloud-self',
-  workload: { modelSizeB: 7, contextTokens: 32768, peakConcurrency: 8 },
+  workload: { modelSizeB: 13, contextTokens: 8192, peakConcurrency: 8 },
   selfHost: { machineMonthlyCny: 3000 },
   tier: 'month',
 }

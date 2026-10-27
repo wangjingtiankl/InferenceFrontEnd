@@ -82,9 +82,13 @@ export function Calculator() {
   }, [t])
 
   const [stack, setStack] = useState<StackOption>('cloud-self')
-  // 读者声明的负载 —— 三条阶梯就是发布价的量化档（向上取整，公开价不会比实际要的小）。
-  const [modelSizeB, setModelSizeB] = useState<number>(7)
-  const [contextTokens, setContextTokens] = useState<number>(32768)
+  // 读者声明的负载 —— 三条阶梯就是发布价的量化档（向上取整）。
+  //
+  // 默认值落在平台**背得动**的一档上：13B · 8K · 8 并发（发布价目表里这一档有价）。
+  // 之前默认的 7B 落在一个平台还没有实测的规格档上，那一档的发布价是空的 ——
+  // 计算器的第一屏会直接写「按需报价」（ADR-0074：没有实测就不发布价）。
+  const [modelSizeB, setModelSizeB] = useState<number>(13)
+  const [contextTokens, setContextTokens] = useState<number>(8192)
   const [peakConcurrency, setPeakConcurrency] = useState<number>(8)
   const [tier, setTier] = useState<PublicTier>('month')
   // 自建侧只有**一个数**：读者自己那套每月要花多少钱。公开面不带机器形态 ——
