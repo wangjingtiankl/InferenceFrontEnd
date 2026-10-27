@@ -183,3 +183,38 @@ describe('nginx cache contract', () => {
     expect(blocks.filter((b) => b.match !== '/assets/' && b.body.includes('immutable'))).toEqual([])
   })
 })
+
+describe('nginx English entry contract', () => {
+  // The console ships TWO HTML inputs: index.html (zh, /) and en/index.html
+  // (en, /en/*). The SPA under /en/* IS the English page — the language is
+  // forced by the URL (src/lib/publicLocale.ts) and the English document
+  // carries the English <head> (og/hreflang copy). If the edge serves the zh
+  // document at /en/*, an English reader gets a Chinese tab title and a
+  // Chinese share preview — the drift gh #73 was, one layer down.
+  //
+  // The prod edge is NOT this nginx: prod bakes the console into the caddy
+  // image and serves it from the BACKEND repo's deploy/Caddyfile.prod
+  // (docs/deploy.md §3.2), which mirrors these locations. Both sides are
+  // guarded — this file for the compose path, the backend repo's
+  // test/caddy-proxy-table.test.ts for prod.
+  const blocks = locationBlocks(NGINX)
+
+  it('/en/ subroutes fall back to the ENGLISH shell', () => {
+    const en = blocks.find((b) => b.match === '/en/')
+    expect(en, 'nginx.conf is missing the /en/ location').toBeDefined()
+    expect(en!.body).toContain('try_files $uri $uri/ /en/index.html')
+    expect(en!.body).toContain('add_header Cache-Control "no-cache"')
+  })
+
+  it('the English document itself is served no-cache', () => {
+    const exact = blocks.find((b) => b.match === '= /en/index.html')
+    expect(exact, 'nginx.conf is missing the exact /en/index.html location').toBeDefined()
+    expect(exact!.body).toContain('add_header Cache-Control "no-cache"')
+  })
+
+  it('/en redirects to /en/', () => {
+    const redirect = blocks.find((b) => b.match === '= /en')
+    expect(redirect, 'nginx.conf is missing the /en redirect').toBeDefined()
+    expect(redirect!.body).toContain('return 308 /en/')
+  })
+})

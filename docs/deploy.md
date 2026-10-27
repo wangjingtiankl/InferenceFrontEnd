@@ -2,8 +2,8 @@
 doc-type: runbook
 status: living — run modes + deployment topology; update when compose/nginx/env/auth surfaces change
 paths-scope: frontend
-last-verified: 2026-10-25
-verified-against: 85d5996d115753c40ab64196f4e3bf65a846c080
+last-verified: 2026-10-27
+verified-against: 68701854ed3b299b28f9c402fc2b5c4715551523
 ---
 
 # Deploy & Ops — Togence console
@@ -169,6 +169,73 @@ The script rebuilds the `caddy` container only — `--no-deps` keeps the backend
 container out of it (a plain `docker compose up -d caddy` also pulls the
 dependencies up and recreates them when compose thinks they drifted). It does
 not touch the backend's image or config, the remote `.env`, or the Caddyfile.
+
+### 3.2 The prod edge serves TWO console documents (zh `/`, en `/en/*`)
+
+The console build ships two HTML inputs: `index.html` (zh, `/`) and
+`en/index.html` (en, `/en/*`). The SPA under `/en/*` **is** the English page —
+the language is forced by the URL (`src/lib/publicLocale.ts`) and the English
+document carries the English `<head>` (og/hreflang copy).
+
+**prod does not run this repo's nginx.** The console is baked into the caddy
+image at `/console`, and the edge is the **backend repo's**
+`deploy/Caddyfile.prod` (mounted read-only into the container from
+`<prod-dir>/deploy/`). It must give `/en/*` the **English** document:
+
+```caddy
+	@enEntry path /en/*
+	handle @enEntry {
+		root * /console
+		try_files {path} /en/index.html
+		header Cache-Control "no-cache"
+		file_server
+	}
+	redir /en /en/ 308
+```
+
+Without that handler the catch-all (`try_files {path} /index.html`) serves the
+**zh** document at `/en/*` — an English reader gets a Chinese tab title and a
+Chinese share preview. Same drift class as gh #73, one layer down: the copy
+was right in the artifact and wrong at the edge.
+
+This repo's `nginx.conf` (the docker-compose path) already carries the mirror
+locations (`= /en/index.html`, `/en/` → `try_files … /en/index.html`, `= /en` →
+308). Both sides are guarded: `src/edge-contract.test.ts` for the nginx
+locations, the backend repo's
+`F:/InferenceAndTrain/test/caddy-proxy-table.test.ts` for the prod Caddyfile.
+
+Changing the prod edge is a **backend-repo** change (its own commit, its own
+gate), then the file goes to the host and the container restarts:
+
+```bash
+# on the host — validate before it goes live, keep the old file
+scp <backend-repo>/deploy/Caddyfile.prod root@<host>:/root/prod/deploy/Caddyfile.prod.new
+ssh root@<host> 'docker exec -i prod-caddy-1 caddy validate --config - --adapter caddyfile < /root/prod/deploy/Caddyfile.prod.new'
+ssh root@<host> 'cp /root/prod/deploy/Caddyfile.prod /root/prod/deploy/Caddyfile.prod.bak-<ts> \
+  && cat /root/prod/deploy/Caddyfile.prod.new > /root/prod/deploy/Caddyfile.prod \
+  && cd /root/prod && docker compose restart caddy'
+```
+
+Three things about that sequence, all learned the hard way:
+
+- **`cat … >` and not `mv`** — the config is a read-only bind mount, so the
+  container must keep seeing the same inode.
+- **`caddy reload` does not work here** — the Caddyfile sets `admin off`, so the
+  admin API refuses the reload (`dial tcp [::1]:2019: connection refused`). The
+  container has to restart; it re-reads the file at startup.
+- **`docker compose up -d --no-deps caddy` does not apply it either** — the
+  mount spec did not change, so compose calls the container “Running” and
+  leaves the old config in memory. `docker compose restart caddy` is the step
+  that applies it.
+
+Validate first: an invalid config stops the container from booting, and the
+`.bak-…` file next to it is the way back (`cp` it back, restart again). Verify
+both documents:
+
+```bash
+curl -s https://togence.com/en/ | grep -o '<title>[^<]*</title>'   # English title
+curl -s https://togence.com/    | grep -o '<title>[^<]*</title>'   # Chinese title (unchanged)
+```
 
 ## 4. Public exposure — required, not optional
 
