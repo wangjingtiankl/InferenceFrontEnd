@@ -59,6 +59,35 @@ describe('i18n locales', () => {
       expect(og, `${file}: og:description 与 landing.hero.subtitle 已漂移`).toBe(subtitle)
     }
   })
+
+  it('the two HTML entries mirror the hero title (tab title, og:title, og:image:alt, OG card)', () => {
+    // gh #73：hero 标题改写成「模型你选，…」后，head 的三份拷贝（标签页标题、og:image:alt，
+    // 以及 og:image 源文件 OG 卡的 h1）漏改 —— 页签与分享卡仍在说旧口径（「模型你带来」），
+    // 与同页 hero 相反。head 是 hero 标题的第二份拷贝，与副标题同一条纪律：逐字钉住。
+    // 空格不计（en 的 og:title 在逗号后带一个空格，zh 不带；hero h1 本身也是两行）。
+    const squeeze = (s: string) => s.replace(/\s+/g, '')
+    const entries: Array<
+      [string, string, { landing: { hero: { title1: string; title2: string } } }]
+    > = [
+      ['../../index.html', '../../public/brand/og-card.html', zh],
+      ['../../en/index.html', '../../public/brand/og-card-en.html', en],
+    ]
+    for (const [file, cardFile, dict] of entries) {
+      const html = readFileSync(join(import.meta.dirname, file), 'utf8')
+      const hero = squeeze(`${dict.landing.hero.title1}${dict.landing.hero.title2}`)
+      const title = html.match(/<title>([^<]*)<\/title>/)?.[1] ?? ''
+      const ogTitle = html.match(/<meta\s+property="og:title"\s+content="([^"]*)"/)?.[1] ?? ''
+      const ogAlt = html.match(/<meta\s+property="og:image:alt"\s+content="([^"]*)"/)?.[1] ?? ''
+      expect(squeeze(ogTitle), `${file}: og:title 与 hero 标题已漂移`).toBe(hero)
+      expect(squeeze(title), `${file}: 标签页标题与 hero 标题已漂移`).toBe(`Togence—${hero}`)
+      expect(squeeze(ogAlt).startsWith(`Togence—${hero}`), `${file}: og:image:alt 与 hero 标题已漂移`).toBe(true)
+      expect(ogAlt, `${file}: og:image:alt 丢了终端条`).toContain('curl https://togence.com/api/v1/chat/completions')
+      // OG 卡源文件（→ public/og-card{,-en}.png）是分享图本体，alt 描述的就是它
+      const card = readFileSync(join(import.meta.dirname, cardFile), 'utf8')
+      const h1 = card.match(/<h1>([\s\S]*?)<\/h1>/)?.[1] ?? ''
+      expect(squeeze(h1.replace(/<[^>]+>/g, '')), `${cardFile}: OG 卡标题与 hero 标题已漂移`).toBe(hero)
+    }
+  })
 })
 
 describe('operator locale — the console-only book (ADR-0041 ledger copy)', () => {
