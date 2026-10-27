@@ -35,6 +35,7 @@ import {
   PUBLIC_TABLE_ASSUMPTION,
   PUBLIC_TIER_ORDER,
   publicSizeIntervals,
+  publicStartingWorkload,
   type PublicTier,
   type PublicTierPrice,
 } from '@/lib/publicRateCard'
@@ -86,6 +87,9 @@ function TierPriceList() {
   const [tier, setTier] = useState<PublicTier>(DEFAULT_TIER)
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const intervals = publicSizeIntervals()
+  // 首屏那个起价买的是哪个声明负载 —— 表头的口径句把它点名（gh #72），数字从费率卡
+  // 现算，不在这里写死。
+  const starting = publicStartingWorkload()
 
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const last = PUBLIC_TIER_ORDER.length - 1
@@ -107,11 +111,25 @@ function TierPriceList() {
       {/* 假设负载写在**表头**（价目行之上）：读者是自上而下读的 —— 先看见数再读口径，
           「≤13B 那一行」已经被当成了「任何上下文的价」，再补一句就晚了。2026-10-25
           决定（gh #63 第 2 问）：首屏保留全卡最小（¥112），表头把两处口径写清 ——
-          表里这一列按 32K 上下文 / 8 并发算，首屏那个数按最轻负载算，两者不是同一点。 */}
+          表里这一列按 32K 上下文 / 8 并发算，首屏那个数按最轻负载算，两者不是同一点。
+          起价那个点再由 `publicStartingWorkload()` 点名到三个数（gh #72）——「最轻」
+          如果不可报，读者就没法把 ¥112 和这一行对上。 */}
       <p className="mb-1 font-mono text-xs leading-5 text-enterprise-subtle">
         {t('landing.pricing.assumptionNote', {
           context: `${PUBLIC_TABLE_ASSUMPTION.contextTokens / 1024}K`,
           concurrency: PUBLIC_TABLE_ASSUMPTION.peakConcurrency,
+          // 「最轻的负载」必须点名到可报价的三个数，否则首屏的 ¥112 与这一行的
+          // ¥225 看起来是两个矛盾的价（gh #72：读者找不到哪条配置买得到 ¥112）。
+          starting:
+            starting === null
+              ? ''
+              : String(
+                  t('landing.pricing.startingWorkload', {
+                    size: starting.modelSizeB,
+                    context: `${starting.contextTokens / 1024}K`,
+                    concurrency: starting.peakConcurrency,
+                  }),
+                ),
         })}
       </p>
       {/* 这一代价格是哪天发布的（生成物自带，内容不变则日期不变）—— 读者看到的是

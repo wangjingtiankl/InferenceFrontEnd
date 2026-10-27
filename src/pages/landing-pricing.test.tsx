@@ -17,7 +17,13 @@ import { MemoryRouter } from 'react-router-dom'
 import i18n from '@/i18n'
 import { flush, flushTask, makeQueryClient, withQueryClient } from '@/test/testkit'
 import { formatCnyWhole } from '@/lib/format'
-import { publicSizeIntervals, PUBLIC_RATE_CARD_PUBLISHED_AT } from '@/lib/publicRateCard'
+import {
+  publicPriceCents,
+  publicSizeIntervals,
+  publicStartingPrices,
+  publicStartingWorkload,
+  PUBLIC_RATE_CARD_PUBLISHED_AT,
+} from '@/lib/publicRateCard'
 import { PricingSection } from './landing/pricing'
 
 const mounted: Array<() => void> = []
@@ -122,6 +128,23 @@ describe('落地页价目表的形状', () => {
 
     // 口径句自己也要把两处口径的关系说出来（首屏起价按最轻负载算 → 不高于表里任何一行）
     expect(note!.textContent).toContain('最轻的负载')
+  })
+
+  // gh #72：首屏的「¥112 起」必须可报价 —— 只说「最轻的负载」读者没法把它和
+  // 「≤3B ¥225 那一行」对上（同一个价类阶梯上两个不同的声明点）。口径句点名到
+  // 三个数，读者才能照着去控制台报价。
+  it('表头点名首屏起价买得到的那条负载，且它就是全体价类的最小值', async () => {
+    const start = publicStartingWorkload()
+    expect(start).not.toBeNull()
+    // 点名的点必须真的报出起价 —— 否则文案讲的是另一个价。
+    expect(publicPriceCents(start!, 'day')).toBe(publicStartingPrices()?.day)
+
+    const container = await mountPricing()
+    const note = [...container.querySelectorAll('#pricing p')].find((p) => p.textContent?.includes('32K'))
+    expect(note).toBeDefined()
+    expect(note!.textContent).toContain(`${start!.modelSizeB}B 模型`)
+    expect(note!.textContent).toContain(`${start!.contextTokens / 1024}K 上下文`)
+    expect(note!.textContent).toContain(`${start!.peakConcurrency} 路并发`)
   })
 
   // gh #63-③（2026-10-25 决定）：价目表上写明这一代价格是哪天发布的 —— 读者看到的

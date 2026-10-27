@@ -2514,6 +2514,13 @@ paths:
     delete: { tags: [Observability], summary: Delete cold-start SLA webhook (free to every consuming org — ADR-0036 decision 4 / issue 29), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: deleted }, "404": { description: webhook not found } } }
   /api/observability/cold-start-sla:
     get: { tags: [Observability], summary: Per-deployment cold-start SLA report (free to every consuming org — ADR-0036 decision 4 / issue 29), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: report } } }
+  /api/version:
+    get:
+      tags: [Observability]
+      summary: "The running image's build commit (PLATFORM_COMMIT, baked at build) — UNAUTHENTICATED and DB-free: it carries no tenant or machine fact, and it exists so a deploy's live commit is read rather than inferred from a console bundle hash. A dev checkout answers 'unknown'."
+      responses:
+        "200": { content: { application/json: { schema: { type: object, required: [commit], properties: { commit: { type: string } } } } } }
+
   /api/observability/capabilities:
     get: { tags: [Observability], summary: "Resolved provider truth per injectable slot (B-01): providers list + mock flag; the gpu slot reports providerCount only — upstream provider identity is confidential", responses: { "200": { content: { application/json: { schema: { type: object, required: [capabilities], properties: { capabilities: { type: object, required: [storage, gpu, serving, training, payment], properties: { storage: { $ref: "#/components/schemas/CapabilitySlot" }, gpu: { type: object, required: [providerCount, mock], properties: { providerCount: { type: integer }, mock: { type: boolean } } }, serving: { $ref: "#/components/schemas/CapabilitySlot" }, training: { $ref: "#/components/schemas/CapabilitySlot" }, payment: { $ref: "#/components/schemas/CapabilitySlot" } } } } } } } }, "503": { description: capability report not injected } } }
   /api/observability/client-events:

@@ -167,3 +167,29 @@ export function publicStartingPrices(): { day: number; month: number } | null {
   if (!Number.isFinite(day) || !Number.isFinite(month)) return null
   return { day, month }
 }
+
+/**
+ * 起价对应的**声明负载** —— 首屏那句「最轻的负载：包天 ¥112 起」买的是什么。
+ *
+ * 起价取的是全部价类里的最小值（见 `publicStartingPrices`），而页面只给一个数
+ * 时，读者没法把它和价目表对上：表里 ≤3B 那一行按 32K / 8 并发算是 ¥225，与首屏
+ * 的 ¥112 看起来互相矛盾 —— 其实是同一个价类阶梯上的两个声明点。把产生起价的那个
+ * 负载点名，读者就能照着它去控制台报价（gh #72）。
+ *
+ * 枚举顺序是（规模 → 上下文 → 并发）从轻到重，返回**第一个**价格等于起价的点：
+ * 同样便宜的点可能不止一个，从这个最轻的开始，读者沿三根轴往上加都有明确的价目行。
+ * 返回 null = 空费率卡（页面不点名，也不猜一个负载出来）。
+ */
+export function publicStartingWorkload(): PublicWorkload | null {
+  const start = publicStartingPrices()
+  if (!start) return null
+  for (const modelSizeB of PUBLIC_SIZE_LADDER) {
+    for (const contextTokens of PUBLIC_CONTEXT_LADDER) {
+      for (const peakConcurrency of PUBLIC_CONCURRENCY_LADDER) {
+        const priced = publicPriceCents({ modelSizeB, contextTokens, peakConcurrency }, 'day')
+        if (priced === start.day) return { modelSizeB, contextTokens, peakConcurrency }
+      }
+    }
+  }
+  return null
+}

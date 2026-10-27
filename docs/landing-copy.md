@@ -3,8 +3,8 @@ doc-type: reference-index
 status: living — the editing rules for landing copy + the source of every published claim（文中点名的已退役静态价表镜像由 `paths-retired:` 声明 —— 2026-10-21 公开面切流时删除，路径检查对它报「not found」属预期）
 paths-scope: frontend
 paths-retired: reservedPackages.ts
-last-verified: 2026-10-26
-verified-against: 0ba4ec53644ec960e616060faab8e3fe941226b7
+last-verified: 2026-10-27
+verified-against: 223abc259dd3076999dfede08d53272876ee653b
 ---
 
 # Landing copy policy
@@ -39,6 +39,7 @@ verified-against: 0ba4ec53644ec960e616060faab8e3fe941226b7
    - **2026-10-24 公开面的机器退场（自建侧只留一个输入）**：**两张禁词表合成一张**（见上一条：算账页那半张「读者自己那侧的机器词必须留着」的例外不存在了）。自建侧从「挑卡型 + 挑卡数 + 我们替他取月租点值」改为「**读者只填一个数**：他自己那套每月要花多少钱」（`/calculator` **默认留空**）。理由：那几档显存桶**就是平台自己的档位阶梯**，印在公开页上等于把我们的能力表发给读者（ADR-0052 §公开面「机器全隐」）。文案同批清：块 03 的 `compare.title`（机器钱 → 设备成本）、`compare.colSelf`（自己租卡 → 自己搭一套）、`compare.self.ops`（选卡 → 选型；**扩缩容 / 盯账单 / 升级 / 故障响应 / 冷启动留着** —— 那是读者自己那侧的运维词汇，白化它们等于删口径）、`compare.calcHook.scope`（去掉「机房的卡 / 我们的机器」）、块 05 收尾三句里的「不猜卡多大」→「不猜规格多大」；算账页的 `calculator.sh.rent` → `calculator.sh.machine`、`calculator.shDetail.rent` → `calculator.shDetail.machine`（「GPU 月租」→「设备月成本」、「卡时价」→「每小时成本」）、取数机制那组键整组删除（清单见 `docs/landing-calculator.md` §14）、`calculator.stack.cloud-gpu` → `calculator.stack.cloud-self`。**主张一个没加**：倍数句的条件性（自建现金 ≥ 同一负载的包月发布价才发）、六项明细与口径、迁移三腿、两列对照、无竞品单价，全部原样。**键名也在射程内**：locale 整本静态 import 进 bundle，键名同样发出去（`calculator.stack.cloud-gpu` 就是这么把 GPU 泄进产物的），所以守卫加了键级扫描。**英文的 `card` 留一个例外**：`rate card`（费率卡）是发布价那张表的名字，不是机器词 —— 禁词表宁可精确到短语，也不要拿一个宽泛的词把规范说法误伤。
    - **2026-10-25 价目表的口径上表头（gh #63 第 2 问）**：首屏那行「最轻的负载：包天 ¥112 起」与价目表最轻的一行（¥225）**不是同一个点** —— 首屏按**最轻负载**算（`publicStartingPrices()`：全体价类的最小值），表里这一列按**表头声明的假设**算（32K 上下文 / 8 并发）。两个数都对，读者并读会当成一个矛盾。裁定：**首屏保留全卡最小**（起价就是起价，改成表内最小才是把地板抬成门槛），**表头把口径写清**：①`pricing.assumptionNote` 从价目卡**底部**移到**表头**（价目行之上）—— 读者是自上而下读的，数在前口径在后就已经晚了；卡底另两条口径（「包天价就是闲置那天的价」/ 时长越久越便宜）留在原地；②这一句顺带把两处口径的关系说出来（「同一时长里，首屏那个起价按最轻的负载算 —— 不高于下面任何一行」）。zh/en 同改，**数字一个没动**（假设负载仍由 `PUBLIC_TABLE_ASSUMPTION` 给，页面上仍无价格字面量）。
    - **2026-10-25 公开价目表的版本日（gh #63 第 3 问）**：价目表是**生成的**产物（后端 `../../InferenceAndTrain/scripts/public-rate-card.ts` → `src/lib/publicRateCard.generated.ts`），它随构建上线 —— CDN 上还缓存着的旧页面给的是旧一代的价，而控制台的报价永远是当下的；读者分不出「我看到的价是不是老的」。裁定：**上屏** —— 价目表表头加一行「价格表发布于 {{date}}」（zh/en 同改），日期**内容锚定**：价格内容不变则日期不变（重建不是改价），价格变了才动日期。日期由**后端生成器**写（`publishedAt`），前端只读不算；规则本身（日期只在价格变动时移动）由后端 `../../InferenceAndTrain/test/public-rate-card-edition.test.ts` 钉住，前端只钉「屏上那行 = 生成物里的日期」。**为什么不是构建日**：构建日每次都变，说不了价格的事。**为什么不是不上屏**：平台自检已有 `GET /version.json`（构建即代次），但读者那一侧看不出代次，缺的就是这一行。
+    - **2026-10-27 起价点名到负载（gh #72）**：表头写清了「首屏起价按最轻的负载算」，但**没有任何一个面说哪条配置买得到 ¥112** ——「最轻的负载」是一句不可核的话。这一批把它点名到三个数：`publicStartingWorkload()`（`src/lib/publicRateCard.ts`）按 `sizeLadder × contextLadder × concurrencyLadder` 的阶梯序找**第一个日价等于 `publicStartingPrices().day` 的负载点**，当前费率卡上是 0.5B / 1K / 1 路。表头 `pricing.assumptionNote` 把它嵌在「按最轻的负载算」后面（`pricing.startingWorkload`，zh/en 同改）。**不是新主张**：同一条费率卡、同一个起价，只是把那个点说出来；页面上仍无价格字面量，三个数由阶梯现给，改阶梯或改价这段不用动。表头现在两句（假设负载 + 这一代价格的发布日）。守卫：`src/pages/landing-pricing.test.tsx` 钉「点名的那个点的日价 == 首屏起价」且三个数出现在表头文案里。
 10. **能两字就不写三字**（2026-10-14，「less is more」原则）：判据是**去掉一个字就少一层信息吗**——不留就删。
     - **删副标题，不是删信息**：`faq.subtitle` 原本把七条问题的名单重抄一遍（39 字，答案就在下一行）；`proof.subtitle` 把六张卡的标题重抄一遍（57 字，卡就在 200px 下面）。**标题已经说过的，副标题不复述**。
     - **数字是最贵的东西**。同一个「¥2,434」一度出现在用例卡、价格表、FAQ a6 三处，`¥112` 四处——每多一处，读者每多一分「这是在推销」的判断，且越过 §1 规则 3。**价格只归首屏与价格表两处**，其余位置只给入口链接。
