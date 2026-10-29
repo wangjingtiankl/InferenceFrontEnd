@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatDeclaredSpec } from '@/lib/declaredSpec'
 import { menuConcurrency, menuContexts, menuSpeeds } from '@/lib/reservedMenu'
+import { reservedRefusalVerdict } from '@/lib/resources/reservedEndpoints'
 import type { ReservedAlternative, ReservedRefusal } from '@/lib/resources/reservedEndpoints'
 import type { DeployWizard } from './useDeployWizard'
 
@@ -184,9 +185,10 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
  *
  * The quote's refusal and the empty menu's refusal are the SAME packet
  * (ADR-0052 §#60): the platform renders both, so the console draws them the
- * same way and never composes a refusal of its own. Each reason names what to
- * change, and the counterfactuals are one-click: adopting one REPLACES the
- * whole declaration and re-quotes.
+ * same way and never composes a refusal of its own. Where the platform CAN
+ * name a counterfactual, the buttons are one-click: adopting one REPLACES the
+ * whole declaration and re-quotes. A capacity refusal offers none — no cheaper
+ * declaration buys back a card that cannot be delivered (gh #74).
  */
 function RefusalBlock({
   reasons,
@@ -203,23 +205,30 @@ function RefusalBlock({
   return (
     <div className="space-y-3" role="status" aria-live="polite">
       <ul className="space-y-2">
-        {reasons.map((reason) => (
-          <li
-            key={reason.code}
-            className="rounded-none border border-enterprise-border bg-enterprise-surface p-3 text-sm text-enterprise-text"
-          >
-            <Badge variant="warning" className="mr-2 align-middle">
-              {t(`deployments.reserved.refusal.${reason.code}`)}
-            </Badge>
-            <span className="align-middle leading-6">{t(`deployments.reserved.refusalHint.${reason.code}`)}</span>
-            {/* 平台自己的细判（`refusal.detail`）：wire 上的拒绝只有两个 code，
-                「为什么」在 detail 里（没测 vs 算不出来是两种拒绝，反事实不同）。
-                控制台不另编一句理由 —— 平台说它的，这里只把这句话摆出来。 */}
-            {reason.detail ? (
-              <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">{reason.detail}</p>
-            ) : null}
-          </li>
-        ))}
+        {reasons.map((reason) => {
+          // The wire carries one over-limit code for two different refusals; a
+          // capacity refusal must not tell the buyer to shrink a declaration the
+          // platform already accepts (gh #74). The verdict, not the code, picks
+          // the badge and the advice.
+          const verdict = reservedRefusalVerdict(reason)
+          return (
+            <li
+              key={reason.code}
+              className="rounded-none border border-enterprise-border bg-enterprise-surface p-3 text-sm text-enterprise-text"
+            >
+              <Badge variant="warning" className="mr-2 align-middle">
+                {t(`deployments.reserved.refusal.${verdict}`)}
+              </Badge>
+              <span className="align-middle leading-6">{t(`deployments.reserved.refusalHint.${verdict}`)}</span>
+              {/* 平台自己的细判（`refusal.detail`）：wire 上的 code 粗，
+                  「为什么」在 detail 里（没测 vs 算不出来是两种拒绝，反事实不同）。
+                  控制台不另编一句理由 —— 平台说它的，这里只把这句话摆出来。 */}
+              {reason.detail ? (
+                <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">{reason.detail}</p>
+              ) : null}
+            </li>
+          )
+        })}
       </ul>
       {alternatives.length > 0 ? (
         <div className="space-y-2">

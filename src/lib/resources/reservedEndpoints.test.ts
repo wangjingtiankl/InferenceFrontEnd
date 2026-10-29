@@ -13,6 +13,7 @@ import {
   purchaseReservedDeployment,
   fetchReservedPrice,
   renewReservedDeployment,
+  reservedRefusalVerdict,
 } from './reservedEndpoints'
 import { mockFetchJson } from '@/test/fetch-stub'
 
@@ -164,5 +165,36 @@ describe('resources/reservedEndpoints — the reserved wire contract (ADR-0052)'
     const body = JSON.parse(String((f.mock.calls[0]![1] as RequestInit).body)) as Record<string, unknown>
     expect(body).toEqual({ duration: 'month', expectedReservedUntil: '2026-11-20T12:00:00.000Z' })
     expect(body).not.toHaveProperty('idempotencyKey')
+  })
+})
+
+describe('resources/reservedEndpoints — the refusal verdict (gh #74)', () => {
+  // The wire has ONE over-limit code for two refusals: a declaration that is
+  // too big, and a declaration the platform has no room behind. The panel's
+  // copy follows the capacity refusal's detail — never the code alone — so a
+  // sold-out band is not answered with "lower your declaration".
+  it('a capacity refusal reads as no_capacity, not over_limit', () => {
+    expect(
+      reservedRefusalVerdict({
+        code: 'over_limit',
+        detail: 'the platform has no deliverable capacity for this configuration right now',
+      }),
+    ).toBe('no_capacity')
+  })
+
+  it('the wire that names the verdict in the code is read as-is', () => {
+    expect(
+      reservedRefusalVerdict({ code: 'no_capacity', detail: 'no deliverable provider behind a card that fits' }),
+    ).toBe('no_capacity')
+  })
+
+  it('an over-limit refusal keeps its own verdict', () => {
+    expect(reservedRefusalVerdict({ code: 'over_limit', detail: 'beyond the sellable range' })).toBe('over_limit')
+  })
+
+  it('a no_measurement refusal is never mistaken for capacity', () => {
+    expect(reservedRefusalVerdict({ code: 'no_measurement', detail: 'nothing has been measured' })).toBe('no_measurement')
+    // The capacity marker is only read on the code the platform sends it under.
+    expect(reservedRefusalVerdict({ code: 'no_measurement', detail: 'no deliverable capacity' })).toBe('no_measurement')
   })
 })

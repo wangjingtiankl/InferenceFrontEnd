@@ -64,15 +64,38 @@ export type ReservedTier = {
  *  displayed is what is promised. */
 export type ReservedEcho = ReservedDeclarationInput
 
-/** The refusal vocabulary — exactly these two codes (ADR-0052 decision 10).
- *  Every code names a counterfactual the panel can offer; an unknown code
- *  falls back to the generic message rather than a raw token. */
-export type ReservedRefusalCode = 'no_measurement' | 'over_limit'
+/** The refusal vocabulary (ADR-0052 decision 10). `no_capacity` is the third
+ *  code the wire is gaining (the backend working tree widens the enum under
+ *  InferenceAndTrain#273): the declaration is fine and the platform has no
+ *  deliverable provider behind a card that fits it. Deployments that predate
+ *  it send the same verdict under `over_limit` with the capacity detail, so
+ *  the panel reads BOTH shapes. */
+export type ReservedRefusalCode = 'no_measurement' | 'over_limit' | 'no_capacity'
 
 /** One named reason a declaration is not sellable. */
 export type ReservedRefusal = {
   code: ReservedRefusalCode
   detail: string
+}
+
+/**
+ * The verdict the panel renders for one reason (gh #74).
+ *
+ * `no_capacity` and `over_limit` need DIFFERENT advice: only the over-limit
+ * one asks the buyer to shrink the declaration. A capacity refusal means the
+ * declaration was fine and the platform was full, so shrinking it cannot buy
+ * back a sold-out card — and a customer told to shrink it will do so and get
+ * the same refusal back. The newer wire publishes the code itself; the older
+ * one rides `over_limit` and marks the verdict in the platform's own
+ * machine-free detail, which is the only distinction it carries.
+ */
+const CAPACITY_DETAIL = /no deliverable capacity/i
+
+/** What the panel SAYS a refusal means — the code, or the old wire's marker. */
+export function reservedRefusalVerdict(reason: ReservedRefusal): ReservedRefusalCode {
+  if (reason.code === 'no_capacity') return 'no_capacity'
+  if (reason.code === 'over_limit' && CAPACITY_DETAIL.test(reason.detail)) return 'no_capacity'
+  return reason.code
 }
 
 /** What a refused declaration could become instead. `params` is a COMPLETE

@@ -641,11 +641,13 @@
       },
       "refusal": {
         "over_limit": "超出可售范围",
-        "no_measurement": "暂不可售"
+        "no_measurement": "暂不可售",
+        "no_capacity": "暂时没有可交付的容量"
       },
       "refusalHint": {
         "over_limit": "该声明超出平台可售范围，请降低速度、上下文或并发后重试。",
-        "no_measurement": "平台还没有这台模型在这个规格下的定价依据，暂不可售 —— 这不是估算值。"
+        "no_measurement": "平台还没有这台模型在这个规格下的定价依据，暂不可售 —— 这不是估算值。",
+        "no_capacity": "声明本身没有问题 —— 平台此刻没有可交付的容量，请稍后再试。"
       },
       "alternativesTitle": "可改方案 —— 点一下即按新声明重新报价",
       "alternative": {

@@ -238,6 +238,36 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     step.unmount()
   })
 
+  it('a capacity refusal does not ask the buyer to shrink the declaration (gh #74)', async () => {
+    // The wire sends the capacity refusal under `over_limit`, so the code alone
+    // would render the over-limit badge and the "lower the speed, context or
+    // concurrency" advice — advice that cannot work against a sold-out band.
+    // The detail is the marker: the declaration was fine, the platform was full.
+    vi.mocked(quoteReservedEndpoint).mockResolvedValue({
+      sellable: false,
+      reasons: [
+        {
+          code: 'over_limit',
+          detail: 'the platform has no deliverable capacity for this configuration right now',
+        },
+      ],
+      alternatives: [],
+    } as never)
+    const hook = await setupWizard()
+
+    const step = mountStep(hook.result.current)
+    const text = step.container.textContent ?? ''
+    expect(text).toContain('deployments.reserved.refusal.no_capacity')
+    expect(text).toContain('deployments.reserved.refusalHint.no_capacity')
+    expect(text).not.toContain('deployments.reserved.refusal.over_limit')
+    expect(text).not.toContain('deployments.reserved.refusalHint.over_limit')
+    // No counterfactual answers a full platform: no alternatives table at all.
+    expect(text).not.toContain('deployments.reserved.alternativesTitle')
+    // The platform's own sentence still reaches the screen.
+    expect(text).toContain('no deliverable capacity')
+    step.unmount()
+  })
+
   it("an empty menu quotes nothing and renders the platform's own refusal packet", async () => {
     // An empty menu is the platform's refusal rendered on the MENU face
     // (ADR-0052 §#60): there is no rung to declare, so there is nothing to
