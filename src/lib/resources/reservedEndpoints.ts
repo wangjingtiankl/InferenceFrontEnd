@@ -64,12 +64,12 @@ export type ReservedTier = {
  *  displayed is what is promised. */
 export type ReservedEcho = ReservedDeclarationInput
 
-/** The refusal vocabulary (ADR-0052 decision 10). `no_capacity` is the third
- *  code the wire is gaining (the backend working tree widens the enum under
- *  InferenceAndTrain#273): the declaration is fine and the platform has no
- *  deliverable provider behind a card that fits it. Deployments that predate
- *  it send the same verdict under `over_limit` with the capacity detail, so
- *  the panel reads BOTH shapes. */
+/** The refusal vocabulary (ADR-0052 decision 10): the declaration is too big
+ *  (`over_limit`), nothing measured can back it (`no_measurement`), or the
+ *  declaration is fine and the platform has no deliverable provider behind a
+ *  card that fits it (`no_capacity`, gh #273). A deployment that predates the
+ *  third code sends it under `over_limit` with the capacity detail, so the
+ *  panel reads BOTH shapes. */
 export type ReservedRefusalCode = 'no_measurement' | 'over_limit' | 'no_capacity'
 
 /** One named reason a declaration is not sellable. */
@@ -85,9 +85,9 @@ export type ReservedRefusal = {
  * one asks the buyer to shrink the declaration. A capacity refusal means the
  * declaration was fine and the platform was full, so shrinking it cannot buy
  * back a sold-out card — and a customer told to shrink it will do so and get
- * the same refusal back. The newer wire publishes the code itself; the older
- * one rides `over_limit` and marks the verdict in the platform's own
- * machine-free detail, which is the only distinction it carries.
+ * the same refusal back. The wire publishes the code itself; a deployment
+ * that predates it rides `over_limit` and marks the verdict in the platform's
+ * own machine-free detail, which was the only distinction it carried.
  */
 const CAPACITY_DETAIL = /no deliverable capacity/i
 

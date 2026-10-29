@@ -7485,13 +7485,13 @@ export interface components {
             /** @description The promise in one sentence, in the quote's own numbers: per-stream, at the declared peak concurrency, with the declared context fully loaded (ADR-0072). Advisory notes that do not block the purchase. */
             warnings: string[];
         };
-        /** @description A named refusal (ADR-0052 decision 10). The wire vocabulary is exactly two codes; the finer matcher diagnosis stays in `detail`. */
+        /** @description A named refusal (ADR-0052 decision 10). The wire vocabulary is three codes; the finer matcher diagnosis stays in `detail`. */
         ReservedQuoteRefusal: {
             /**
-             * @description no_measurement = nothing measured can serve this declaration (暂不可售, never a fallback to an estimate) / over_limit = the declaration exceeds what the platform can promise.
+             * @description no_measurement = nothing measured can serve this declaration (暂不可售, never a fallback to an estimate) / over_limit = the declaration exceeds what the platform can promise / no_capacity = the declaration is fine and the platform has no deliverable provider behind a card that fits it right now (ADR-0077: the only counterfactual is to wait, so it is never rendered as a reason to lower the declaration).
              * @enum {string}
              */
-            code: "no_measurement" | "over_limit";
+            code: "no_measurement" | "over_limit" | "no_capacity";
             detail: string;
         };
         /** @description A counterfactual the console can offer as ONE CLICK. The alternative is SOLVED before it is offered, so the console never presents a button that leads to another refusal. `params` is a complete re-sendable declaration and carries no precomputed price. */

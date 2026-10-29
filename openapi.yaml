@@ -361,13 +361,13 @@ components:
       type: object
       required: [code, detail]
       description: >-
-        A named refusal (ADR-0052 decision 10). The wire vocabulary is exactly
-        two codes; the finer matcher diagnosis stays in `detail`.
+        A named refusal (ADR-0052 decision 10). The wire vocabulary is three
+        codes; the finer matcher diagnosis stays in `detail`.
       properties:
         code:
           type: string
-          enum: [no_measurement, over_limit]
-          description: "no_measurement = nothing measured can serve this declaration (暂不可售, never a fallback to an estimate) / over_limit = the declaration exceeds what the platform can promise."
+          enum: [no_measurement, over_limit, no_capacity]
+          description: "no_measurement = nothing measured can serve this declaration (暂不可售, never a fallback to an estimate) / over_limit = the declaration exceeds what the platform can promise / no_capacity = the declaration is fine and the platform has no deliverable provider behind a card that fits it right now (ADR-0077: the only counterfactual is to wait, so it is never rendered as a reason to lower the declaration)."
         detail: { type: string }
 
     ReservedQuoteAlternative:
