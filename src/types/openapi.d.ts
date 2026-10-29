@@ -7464,6 +7464,11 @@ export interface components {
              * @enum {string}
              */
             availability: "available" | "unavailable";
+            /**
+             * @description The price's origin (ADR-0076 §provenance): a locked quote — the same number the purchase debits.
+             * @enum {string}
+             */
+            priceProvenance: "quote";
         };
         /** @description A sellable declaration. The handle is opaque, tenant-bound, expiring and single-use; it names the frozen arrangement, and it is the ONLY thing POST /api/deployments/reserved needs. */
         ReservedQuoteSellable: {
@@ -7625,6 +7630,16 @@ export interface components {
             epochs: number;
             /** @description How long the job is projected to take — the tenant's own waiting time, not the card's. */
             expectedWallSeconds: number;
+            /**
+             * @description The price's origin (ADR-0076 §provenance): a locked quote, never an estimate.
+             * @enum {string}
+             */
+            priceProvenance: "quote";
+            /**
+             * @description The wall-clock projection's origin (ADR-0076 §provenance): measured only when the sizing rows behind the throughput are measured (gh #247).
+             * @enum {string}
+             */
+            expectedWallProvenance: "measured" | "heuristic";
         };
         /** @description Org's training concurrency limit vs current running count — same resolution path startJob uses (GET /training/limits). The per-plan tier map and the entitlement flags this shape used to carry are retired (ADR-0036): one ceiling applies to every org. */
         TrainingLimits: {
@@ -7696,10 +7711,15 @@ export interface components {
             /** @description The estimated price in integer cents — the same function the quote locks with. */
             priceCents: number;
             /**
-             * @description empirical = the sizing table's own throughput row for the base's size band; heuristic = the policy's fallback.
+             * @description empirical = the sizing table's rows for the band are explicitly measured (gh #247); heuristic = projected rows or the fallback.
              * @enum {string}
              */
             confidence: "empirical" | "heuristic";
+            /**
+             * @description The price's origin on the unified provenance enum (ADR-0076 §provenance).
+             * @enum {string}
+             */
+            priceProvenance: "measured" | "heuristic";
         };
         /** @description One injectable provider slot: provider ids wired + whether the composition mock fallback fired (B-01). The gpu slot intentionally reports providerCount instead — upstream provider identity is confidential. */
         CapabilitySlot: {

@@ -314,7 +314,7 @@ components:
 
     ReservedQuoteTier:
       type: object
-      required: [duration, priceCents, availability]
+      required: [duration, priceCents, availability, priceProvenance]
       description: "One all-inclusive package tier. The price is what the purchase debits — preview ≡ bill (ADR-0052 decision 12)."
       properties:
         duration: { $ref: "#/components/schemas/ReservedDuration" }
@@ -323,6 +323,10 @@ components:
           type: string
           enum: [available, unavailable]
           description: "Per-tier buyability: 可立即开通 / 暂不可用."
+        priceProvenance:
+          type: string
+          enum: [quote]
+          description: "The price's origin (ADR-0076 §provenance): a locked quote — the same number the purchase debits."
 
     ReservedQuoteSellable:
       type: object
@@ -546,7 +550,7 @@ components:
     TrainingJobQuoteView:
       type: object
       description: "The tenant's locked training quote (ADR-0052 §the training face): the price and what it was computed from. The card, the card hours, the band rate and the margin factor are the platform's own cost basis — they are not on the tenant's wire. The quote and the pre-submission estimate come from the same price function, so the preview and the locked price are the same number."
-      required: [priceCents, chargedOn, paramRange, parameterCountB, datasetTokens, tokensMethod, epochs, expectedWallSeconds]
+      required: [priceCents, chargedOn, paramRange, parameterCountB, datasetTokens, tokensMethod, epochs, expectedWallSeconds, priceProvenance, expectedWallProvenance]
       properties:
         priceCents: { type: integer, description: "The locked job price in integer cents." }
         chargedOn: { type: string, enum: [job_completion, reserved_window] }
@@ -556,6 +560,14 @@ components:
         tokensMethod: { type: string, enum: [sampled, heuristic] }
         epochs: { type: integer }
         expectedWallSeconds: { type: number, description: "How long the job is projected to take — the tenant's own waiting time, not the card's." }
+        priceProvenance:
+          type: string
+          enum: [quote]
+          description: "The price's origin (ADR-0076 §provenance): a locked quote, never an estimate."
+        expectedWallProvenance:
+          type: string
+          enum: [measured, heuristic]
+          description: "The wall-clock projection's origin (ADR-0076 §provenance): measured only when the sizing rows behind the throughput are measured (gh #247)."
 
     TrainingLimits:
       type: object
@@ -619,10 +631,11 @@ components:
     TrainingCostEstimate:
       type: object
       description: "The pre-submission estimate (ADR-0052 §the training face): what the job would cost, as one number. The machine is the platform's — the card, the card hours and the platform's own cost basis are not published."
-      required: [priceCents, confidence]
+      required: [priceCents, confidence, priceProvenance]
       properties:
         priceCents: { type: integer, description: "The estimated price in integer cents — the same function the quote locks with." }
-        confidence: { type: string, enum: [empirical, heuristic], description: "empirical = the sizing table's own throughput row for the base's size band; heuristic = the policy's fallback." }
+        confidence: { type: string, enum: [empirical, heuristic], description: "empirical = the sizing table's rows for the band are explicitly measured (gh #247); heuristic = projected rows or the fallback." }
+        priceProvenance: { type: string, enum: [measured, heuristic], description: "The price's origin on the unified provenance enum (ADR-0076 §provenance)." }
 
     CapabilitySlot:
       type: object
