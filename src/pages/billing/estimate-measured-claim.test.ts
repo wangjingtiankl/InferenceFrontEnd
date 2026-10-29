@@ -1,16 +1,22 @@
-// 账单面不许说「实测」，除非平台真测过（gh #68）。
+// 对客文案不许说「实测」，除非平台真测过（gh #68，gh #247 复发）。
 //
 // 事故形态：`POST /billing/training/estimate` 回的 `confidence: 'empirical'`
-// 背后是 sizing 表里的**手写吞吐常数**（后端 `training-price.ts:109-110` 取各
-// family 的平均，`:168` 只看 `projected > 0`）—— 平台从未测过这些数
-// （`docs/research/throughput-basis.md` §1.1：内部实测 0 条）。控制台却写
-// 「按实测吞吐估算」。今天改成「按平台吞吐模型估算」；后端真的测出来之前，
-// 对客面一个字都不许提「实测」。
+// 背后是 sizing 表里的**手写吞吐常数**（后端 `training-price.ts` 只看
+// `projected > 0`）—— 平台从未测过这些数（`docs/research/throughput-basis.md`
+// §1.1：内部实测 0 条）。控制台却写「按实测吞吐估算」。
 //
-// 覆盖面：billing.* 整个命名空间 —— 账单面是对客的估算与结算面，AGENTS.md
-// §Product surfaces 已经写明「实测」这类词不进对客面。
-// 将来若某句真的成立（后端把 sizing 表的吞吐行标成 measured），该做的是把它
-// 写进 ALLOWED 并说明理由，不是放宽正则。
+// 后端 Stage 4（ADR-0076）之后的分工：每个对客数字在构造处带上出处
+// （`priceProvenance: measured|derived|heuristic|quote`），控制台渲染出处，
+// 不手写口径 —— 所以这里把 ban 从 `billing.*` 扩到**两个对客 locale 的全部键**
+// （zh.json / en.json；operator.* 是内部面，不管）。
+//
+// `估算` 刻意不 ban：gh #247 收口后 `heuristic` 的诚实用词就是「估算」
+// （confidenceHeuristic = 「按经验估算」），ban 它会逼文案撒谎。
+// 「实测」也允许**否定句** —— 「还没有实测数据」正是 ADR-0074 要求页面对
+// 「按需报价」行说的话；这类句子进 ALLOWED，一句一个理由。
+//
+// 将来若某句真的成立（后端把 sizing 表的吞吐行标成 `throughputMeasured: true`），
+// 该做的是把它写进 ALLOWED 并说明理由，不是放宽正则。
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -26,11 +32,11 @@ function flatten(node: unknown, prefix = ''): Array<[string, string]> {
   return []
 }
 
-const billingEntries = (locale: (typeof LOCALES)[number]) => {
+const entries = (locale: (typeof LOCALES)[number]) => {
   const doc = JSON.parse(
     readFileSync(join(import.meta.dirname, '../../locales', `${locale}.json`), 'utf8'),
   ) as Record<string, unknown>
-  return flatten(doc['billing'], 'billing')
+  return flatten(doc)
 }
 
 // zh：实测；en：measured。
@@ -39,25 +45,48 @@ const PATTERNS: Record<(typeof LOCALES)[number], RegExp> = {
   en: /\bmeasured\b/i,
 }
 
-/** 例外白名单：键路径 → 理由。今天为空。 */
-const ALLOWED: Record<(typeof LOCALES)[number], Record<string, string>> = { zh: {}, en: {} }
+/** 例外白名单：键路径 → 理由。只收否定的实测陈述（说「没测过」的话）。 */
+const ALLOWED: Record<(typeof LOCALES)[number], Record<string, string>> = {
+  zh: {
+    'deployments.error.noMeasurement':
+      '否定句：告诉租户该配置「暂无当前实测数据」所以无法续费 —— 正是 gh #68 要的真话。',
+    'landing.pricing.assumptionNote':
+      '否定句：ADR-0074 规定「按需报价」行必须解释原因是平台还没有对应负载的实测数据。',
+  },
+  en: {
+    'landing.pricing.assumptionNote':
+      'Negated: ADR-0074 requires the Quote-on-demand row to say the platform has not measured that load yet.',
+  },
+}
 
-describe('账单面不出现没测过的「实测」', () => {
+describe('对客文案不出现没测过的「实测」', () => {
   for (const locale of LOCALES) {
-    it(`${locale}：billing.* 不出现「实测」口径`, () => {
+    it(`${locale}：整个对客 locale 不出现「实测」口径（白名单除外）`, () => {
       const allowed = ALLOWED[locale]
-      const hits = billingEntries(locale)
-        .filter(([, text]) => PATTERNS[locale].test(text))
+      const hits = entries(locale)
+        .filter(([key, text]) => PATTERNS[locale].test(text) && !(key in allowed))
         .map(([key]) => key)
-        .filter((key) => !(key in allowed))
-      expect(hits, `${locale} 的账单面出现了没测过的「实测」口径：${hits.join('、')}`).toEqual([])
+      expect(hits, `${locale} 的对客文案出现了没测过/没进白名单的「实测」口径：${hits.join('、')}`).toEqual([])
+    })
+
+    it(`${locale}：白名单里的键真实存在且确实命中`, () => {
+      const map = new Map(entries(locale))
+      for (const [key, reason] of Object.entries(ALLOWED[locale])) {
+        expect(reason.trim().length, `${key} 的白名单理由是空的`).toBeGreaterThan(0)
+        const text = map.get(key)
+        expect(text, `${key} 已不在 locale 里 —— 把它从 ALLOWED 删掉`).toBeDefined()
+        expect(
+          PATTERNS[locale].test(text ?? ''),
+          `${key} 不再说「实测」了 —— 把它从 ALLOWED 删掉`,
+        ).toBe(true)
+      }
     })
   }
 
-  it('守卫不是空的：billing.* 有键，且两个 confidence 分支都还在', () => {
+  it('守卫不是空的：两个 locale 都有键，且两个 confidence 分支都还在', () => {
     for (const locale of LOCALES) {
-      const keys = billingEntries(locale).map(([key]) => key)
-      expect(keys.length, `${locale} 的 billing.* 命名空间是空的，守卫会空转`).toBeGreaterThan(5)
+      const keys = entries(locale).map(([key]) => key)
+      expect(keys.length, `${locale} 的 locale 是空的，守卫会空转`).toBeGreaterThan(100)
       expect(keys).toContain('billing.estimate.confidenceEmpirical')
       expect(keys).toContain('billing.estimate.confidenceHeuristic')
     }
