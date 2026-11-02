@@ -7,7 +7,7 @@
 // Verify     (in the console repo): pnpm check:public-rate-card
 
 export const PUBLIC_RATE_CARD = {
-  publishedAt: "2026-10-28",
+  publishedAt: "2026-10-29",
   priceProvenance: "derived",
   sizeLadder: [0.5, 1, 3, 7, 13, 30, 40],
   contextLadder: [1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144],
@@ -34,10 +34,10 @@ export const PUBLIC_RATE_CARD = {
     null, null, null, "c1", "c1", "c1", "c1", null, null, null, "c1", "c1",
     "c1", "c1", null, null, null, "c1", "c1", "c1", "c1", null, null, null,
     null, null, null, null, null, null, null, null, null, null, null, null,
-    null, null, null, null, null, null, null, null, null, null, null, null,
-    null, null, null, null, null, null, null, null, null, null, null, null,
-    null, null, null, null, null, null, null, null, null, null, null, null,
-    null, null, null, null, null, null, null, null, null, null, null, null,
+    null, null, null, null, null, null, null, null, null, "c1", "c1", "c1",
+    "c1", "c1", "c1", "c2", "c1", "c1", "c1", "c1", null, null, null, "c1",
+    "c1", "c1", "c1", null, null, null, "c1", "c1", "c1", "c2", null, null,
+    null, "c1", "c1", null, null, null, null, null, "c1", "c2", null, null,
     null, null, null, null, null, null, null, null, null, null, null, null,
     null, null, null, null, null, null, null, null, null, null, null, null,
     "c2", "c2", "c2", "c2", null, null, null, "c2", "c2", "c2", "c2", null,
