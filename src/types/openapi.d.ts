@@ -1990,7 +1990,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description {ns}/{name} repo id or a modelscope.cn model URL */
+                        /** @description {ns}/{name} repo id (optionally `@<ref>`), or a modelscope.cn model URL (optionally with a `/resolve/<ref>/` segment) — ADR-0081 */
                         source: string;
                         /** @description Defaults to the repo's {name} segment */
                         name?: string;
@@ -2544,7 +2544,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description hub-import.HUB_INVALID_SOURCE / HUB_UNSUPPORTED_HOST / HUB_HOST_NOT_ENABLED — the `source` is not a `{ns}/{name}` ModelScope repo id or a modelscope.cn URL */
+                /** @description hub-import.HUB_INVALID_SOURCE / HUB_UNSUPPORTED_HOST / HUB_HOST_NOT_ENABLED — the `source` is not a `{ns}/{name}` ModelScope repo id (optionally `@<ref>`) or a modelscope.cn URL (optionally with a `/resolve/<ref>/` segment) */
                 400: {
                     headers: {
                         [name: string]: unknown;

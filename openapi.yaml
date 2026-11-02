@@ -1537,7 +1537,7 @@ paths:
       tags: [HubImport]
       summary: Import a hub repo as a model + version (copies bounded metadata files to OSS, weights stay hub-referenced, runs detection, emits hub-import.import.completed)
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [source], properties: { source: { type: string, maxLength: 300, description: "{ns}/{name} repo id or a modelscope.cn model URL" }, name: { type: string, maxLength: 200, description: "Defaults to the repo's {name} segment" }, tag: { type: string, maxLength: 64 } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [source], properties: { source: { type: string, maxLength: 300, description: "{ns}/{name} repo id (optionally `@<ref>`), or a modelscope.cn model URL (optionally with a `/resolve/<ref>/` segment) — ADR-0081" }, name: { type: string, maxLength: 200, description: "Defaults to the repo's {name} segment" }, tag: { type: string, maxLength: 64 } } } } } }
       responses:
         "200": { content: { application/json: { schema: { $ref: "#/components/schemas/HubImportResult" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -1720,7 +1720,7 @@ paths:
         "200":
           description: The platform-owned deployment to address by name (system org, billingMode=internal, keepWarm=false, one card), its normalized repoId, whether the cached row was reused, and the credential that calls it (a bearer bound to the demo subject — an org-less caller has no API key of its own)
           content: { application/json: { schema: { type: object, required: [deployment, repoId, reused, credential], properties: { deployment: { $ref: "#/components/schemas/Deployment" }, repoId: { type: string }, reused: { type: boolean }, credential: { type: object, required: [endpoint, apiKey, expiresAt], properties: { endpoint: { type: string, description: "Base path the token is valid on (/api/v1)" }, apiKey: { type: string, description: "Authorization: Bearer <apiKey>" }, expiresAt: { type: string, format: date-time } } } } } } }
-        "400": { description: "hub-import.HUB_INVALID_SOURCE / HUB_UNSUPPORTED_HOST / HUB_HOST_NOT_ENABLED — the `source` is not a `{ns}/{name}` ModelScope repo id or a modelscope.cn URL" }
+        "400": { description: "hub-import.HUB_INVALID_SOURCE / HUB_UNSUPPORTED_HOST / HUB_HOST_NOT_ENABLED — the `source` is not a `{ns}/{name}` ModelScope repo id (optionally `@<ref>`) or a modelscope.cn URL (optionally with a `/resolve/<ref>/` segment)" }
         "404": { description: "hub-import.HUB_REPO_NOT_FOUND — the repo has no files (a dead link)" }
         "409": { description: "demo-surface.DEMO_PULL_IN_PROGRESS — another pull of the same repo is already in flight; retry shortly" }
         "422": { description: "gpu-sizing.* (INSUFFICIENT_VRAM | GPU_TYPE_UNAVAILABLE), model-detection.DETECTION_FAILED, or hub-import.HUB_INCOMPLETE_REPO — the model cannot be planned on ONE card (ADR-0047 decision 5) or is not importable as a serving model" }
