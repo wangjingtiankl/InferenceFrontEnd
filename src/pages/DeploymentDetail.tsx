@@ -7,7 +7,7 @@ import { ApiError } from '@/lib/api'
 import { isUpstreamUnreachableCode, explainError } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { fetchDeployment, fetchDeploymentTimeline, deploymentsKeys } from '@/lib/resources/deployments'
-import { fetchReservedPrice, renewReservedDeployment, type ReservedDeployment, type ReservedDuration } from '@/lib/resources/reservedEndpoints'
+import { fetchReservedPrice, renewReservedDeployment, type ReservedDuration } from '@/lib/resources/reservedEndpoints'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Label, Select } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
@@ -24,7 +24,8 @@ import { useLocale } from '@/stores/locale'
 import { CopyableId } from '@/components/CopyableId'
 import { DetailList } from '@/components/DetailList'
 import { formatDateLocale, shortId } from '@/lib/unwrap'
-import { formatDeclaredSpec, isLegacyPackage, readDeclaredSpec } from '@/lib/declaredSpec'
+import { formatDeclaredSpec } from '@/lib/declaredSpec'
+import { toDeploymentView } from '@/lib/deploymentView'
 import { formatPrice } from '@/lib/format'
 import { safeHttpUrl } from '@/lib/utils'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
@@ -81,11 +82,12 @@ export function DeploymentDetail() {
   )
 
   const d: Deployment | undefined = q.data as Deployment | undefined
+  const view = d ? toDeploymentView(d) : null
   // The tier table of a bought package (ADR-0052): what each window costs
   // and whether it can be opened right now. It names a duration, a price and
   // an availability — never the machine behind it. Only a prepaid reserved
   // endpoint has one (the endpoint answers 409 on anything else).
-  const isPrepaid = (d as ReservedDeployment | undefined)?.billingMode === 'prepaid'
+  const isPrepaid = view?.kind === 'reserved' && view.prepaid
   const reservedPriceQ = useOrgQuery(
     deploymentsKeys.reservedPrice(id ?? ''),
     (orgId) => fetchReservedPrice(orgId, id ?? ''),
@@ -99,7 +101,7 @@ export function DeploymentDetail() {
     // Track B renew is CAS on reservedUntil — pass the observed expiry so a
     // stale view answers 409 (refetch) instead of silently double-extending.
     (orgId, duration: ReservedDuration) =>
-      renewReservedDeployment(orgId, id ?? '', duration, (d as ReservedDeployment).reservedUntil ?? ''),
+      renewReservedDeployment(orgId, id ?? '', duration, view?.kind === 'reserved' ? (view.reservedUntil ?? '') : ''),
     {
       onSuccess: () => {
         setRenewConfirm(false)
@@ -211,10 +213,10 @@ export function DeploymentDetail() {
   // quote was solved for, not a machine. A package bought before the promise
   // contract carries none and is labelled 历史包 instead of getting an
   // invented promise.
-  const declaredSpec = readDeclaredSpec(d)
-  const legacyPackage = isLegacyPackage(d)
-  const durationLabel = d.reservedDuration
-    ? t(`deploymentDetail.reserved.duration${d.reservedDuration.charAt(0).toUpperCase()}${d.reservedDuration.slice(1)}`)
+  const declaredSpec = view?.kind === 'reserved' ? view.promise : null
+  const legacyPackage = view?.kind === 'reserved' && view.legacy
+  const durationLabel = view?.kind === 'reserved' && view.reservedDuration
+    ? t(`deploymentDetail.reserved.duration${view.reservedDuration.charAt(0).toUpperCase()}${view.reservedDuration.slice(1)}`)
     : '—'
 
   // REACT-URL-001 (security spec): endpointUrl is server data that becomes a
@@ -312,7 +314,7 @@ export function DeploymentDetail() {
                   ),
                 },
                 { key: 'createdAt', label: t('deploymentDetail.details.createdAt'), value: formatDateLocale(d.createdAt, locale) },
-                ...((d as ReservedDeployment).billingMode === 'prepaid'
+                ...(view?.kind === 'reserved' && view.prepaid
                   ? [
                       {
                         key: 'billingMode',
@@ -322,9 +324,7 @@ export function DeploymentDetail() {
                       {
                         key: 'reservedUntil',
                         label: t('deploymentDetail.details.reservedUntil'),
-                        value: (d as ReservedDeployment).reservedUntil
-                          ? formatDateLocale((d as ReservedDeployment).reservedUntil as string, locale)
-                          : '—',
+                        value: view.reservedUntil ? formatDateLocale(view.reservedUntil, locale) : '—',
                       },
                     ]
                   : []),
@@ -371,7 +371,7 @@ export function DeploymentDetail() {
                 {t('deploymentDetail.refresh')}
               </Button>
             </div>
-            {(d as ReservedDeployment).billingMode === 'prepaid' ? (
+            {view?.kind === 'reserved' && view.prepaid ? (
               <div className="mt-3 flex flex-wrap items-end gap-3 rounded-none border border-enterprise-border bg-enterprise-bg p-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="dep-renew-duration" className="text-xs tracking-wide">

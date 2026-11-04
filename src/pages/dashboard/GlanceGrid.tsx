@@ -4,10 +4,11 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Badge, humanStateLabel, stateColorHex } from '@/components/ui/badge'
-import { formatDeclaredSpec, isLegacyPackage, readDeclaredSpec } from '@/lib/declaredSpec'
+import { formatDeclaredSpec } from '@/lib/declaredSpec'
+import { toDeploymentView } from '@/lib/deploymentView'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { formatPrice } from '@/lib/format'
-import { formatRelativeTimeLocale, shortId } from '@/lib/unwrap'
+import { formatRelativeTimeLocale } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import type { fetchDeployments } from '@/lib/resources/deployments'
 import type { fetchTrainingLimits } from '@/lib/resources/training'
@@ -65,29 +66,26 @@ export function GlanceGrid({
         ) : hasDeps ? (
           <ul className="mt-1 divide-y divide-enterprise-border">
             {deploymentsList.slice(0, 5).map((d) => {
-              const dr = d as unknown as Record<string, unknown>
-              const s = String(dr.state ?? 'unknown')
-              const h = humanStateLabel(s, { t, domain: 'deployment' })
-              const rel = formatRelativeTimeLocale(dr.createdAt, locale)
+              const view = toDeploymentView(d)
+              const h = humanStateLabel(d.state, { t, domain: 'deployment' })
+              const rel = formatRelativeTimeLocale(d.createdAt, locale)
               // ADR-0052: the glance shows the PROMISE, never the machine. A
               // package bought before the promise contract has none — it is
               // labelled 历史包 instead of getting an invented promise.
-              const spec = readDeclaredSpec(d)
-              const legacy = isLegacyPackage(d)
               return (
-                <li key={String(dr.id)}>
+                <li key={d.id}>
                   <Link
-                    to={`/deployments/${String(dr.id)}`}
+                    to={`/deployments/${d.id}`}
                     className="group flex items-center gap-2.5 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                   >
-                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: stateColorHex(s) }} aria-hidden="true" />
+                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: stateColorHex(d.state) }} aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate font-mono text-sm text-enterprise-text group-hover:text-enterprise-indigo">
-                      {String(dr.name ?? shortId(String(dr.id ?? '')))}
+                      {d.name}
                     </span>
                     <span className="shrink-0 text-xs text-enterprise-muted">{h.label}</span>
-                    {spec ? (
-                      <span className="hidden shrink-0 font-mono text-xs text-enterprise-subtle sm:inline">{formatDeclaredSpec(spec)}</span>
-                    ) : legacy ? (
+                    {view.kind === 'reserved' && view.promise ? (
+                      <span className="hidden shrink-0 font-mono text-xs text-enterprise-subtle sm:inline">{formatDeclaredSpec(view.promise)}</span>
+                    ) : view.kind === 'reserved' && view.legacy ? (
                       <Badge variant="secondary" className="shrink-0 text-xs">{t('deployments.legacyPackage')}</Badge>
                     ) : null}
                     <span className="shrink-0 font-mono text-xs text-enterprise-subtle" title={rel.title}>{rel.label}</span>

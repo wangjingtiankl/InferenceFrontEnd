@@ -8,7 +8,8 @@ import { BlueprintGrid } from '@/components/blueprint/BlueprintGrid'
 import { NumberedRow } from '@/components/blueprint/NumberedRow'
 import { formatApiError } from '@/lib/api'
 import { isDeploymentPollable } from '@/lib/states'
-import { formatDeclaredSpec, isLegacyPackage, isPackageRow, readDeclaredSpec } from '@/lib/declaredSpec'
+import { formatDeclaredSpec } from '@/lib/declaredSpec'
+import { toDeploymentView } from '@/lib/deploymentView'
 import { formatCount } from '@/lib/format'
 import { formatDateLocale } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
@@ -117,23 +118,22 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
       ) : (
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border motion-list">
           {filtered.map((d, idx) => {
-            const dr = d as unknown as Record<string, unknown>
-            const dState = String(dr.state ?? 'unknown')
+            const view = toDeploymentView(d)
+            const dState = d.state
             const polling = isDeploymentPollable(d.state)
-            const nameStr = String(dr.name ?? String(dr.id ?? '—'))
-            const idStr = String(dr.id ?? '')
+            const nameStr = d.name || d.id || '—'
+            const idStr = d.id
             const num = String(idx + 1).padStart(2, '0')
             const h = humanStateLabel(dState, { t, domain: 'deployment' })
             // ADR-0052: the row shows the PROMISE the tenant bought, never the
             // machine behind it. A package bought before the promise contract
             // has none — it gets the 历史包 badge, not an invented promise.
-            const spec = readDeclaredSpec(d)
-            const legacy = isLegacyPackage(d)
-            const promise = spec
-              ? formatDeclaredSpec(spec)
-              : isPackageRow(d)
-                ? undefined
-                : t('deployments.list.meteredBilling')
+            const legacy = view.kind === 'reserved' && view.legacy
+            const promise = view.kind === 'reserved'
+              ? view.promise
+                ? formatDeclaredSpec(view.promise)
+                : undefined
+              : t('deployments.list.meteredBilling')
             const description = [promise, polling ? t('deployments.list.polling') : undefined]
               .filter(Boolean)
               .join(' · ')
@@ -159,19 +159,19 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
                 <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-enterprise-muted">
                   <span className="inline-flex items-center gap-1">
                     <span className="font-sans">{t('deployments.list.version')}</span>
-                    <CopyableId id={dr.versionId} />
+                    <CopyableId id={d.versionId} />
                   </span>
                   {/* 预付端点 keepWarm，期内不缩容 —— 支配这行的是包期窗口。
                       按量行没有包期，也不再有空闲超时（#47：行里不再有机器事实）。 */}
-                  {dr.billingMode === 'prepaid' && typeof dr.reservedUntil === 'string' ? (
+                  {view.kind === 'reserved' && view.prepaid && view.reservedUntil ? (
                     <span className="font-sans">
-                      {t('deployments.list.reservedWindow', { date: formatDateLocale(dr.reservedUntil, locale) })}
+                      {t('deployments.list.reservedWindow', { date: formatDateLocale(view.reservedUntil, locale) })}
                     </span>
                   ) : null}
-                  {dr.endpointUrl ? (
+                  {d.endpointUrl ? (
                     <span className="inline-flex items-center gap-1">
                       <span className="font-sans">{t('deploymentDetail.details.endpointUrl')}</span>
-                      <CopyableId value={String(dr.endpointUrl)} len={40} monoClassName="max-w-[36ch] truncate" />
+                      <CopyableId value={d.endpointUrl} len={40} monoClassName="max-w-[36ch] truncate" />
                     </span>
                   ) : (
                     <span className="font-sans">{t('deployments.list.noEndpoint')}</span>

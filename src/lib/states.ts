@@ -168,25 +168,34 @@ export function isOrderTerminal(state: ContractOrderState): boolean {
 // ---------------------------------------------------------------------------
 
 /**
- * Deployment states from which /v1/* inference may stream. Historical
- * page-local set copied verbatim — note `available` is a *version* lifecycle
- * value that was always part of this gate, not a deployment state.
+ * Deployment states from which /v1/* inference may stream. The set is typed
+ * against the deployment enum, so a *version* lifecycle value (`available`)
+ * can never be smuggled in again.
  *
  * `scaled_to_zero` IS selectable: the gateway answers the first call with
  * 503 COLD_START_IN_PROGRESS + Retry-After and flips the row to
  * cold_starting→ready, and request-policy (§4.3) holds and retries exactly
  * once — "调用即唤醒" only works if the UI offers the row.
  */
-export const STREAMABLE_STATES: ReadonlySet<string> = new Set<string>(['ready', 'idle', 'scaled_to_zero', 'available', 'cold_starting'])
+export const STREAMABLE_STATES: ReadonlySet<DeploymentState> = new Set<DeploymentState>([
+  'ready',
+  'idle',
+  'scaled_to_zero',
+  'cold_starting',
+])
 
 /**
  * The deployments the Playground link is offered on: the endpoint exists and
  * can take a call — a sleeping row (`scaled_to_zero`) wakes on the first call.
  *
- * NOT the same set as `STREAMABLE_STATES`: that one carries `available` (a
- * *version* lifecycle value) and `cold_starting` (a transient), and it gates
- * the GATEWAY. This one gates a UI affordance — the button that opens the
- * playground for this deployment. It used to be a page-local literal in
- * DeploymentDetail.tsx, which broke the "never re-declare a state set" rule.
+ * NOT the same set as `STREAMABLE_STATES`: that one also carries the transient
+ * `cold_starting` and gates the GATEWAY. This one gates a UI affordance — the
+ * button that opens the playground for this deployment. It used to be a
+ * page-local literal in DeploymentDetail.tsx, which broke the "never re-declare
+ * a state set" rule.
  */
-export const PLAYGROUND_ENTRY_STATES: ReadonlySet<string> = new Set<string>(['ready', 'idle', 'scaled_to_zero'])
+export const PLAYGROUND_ENTRY_STATES: ReadonlySet<DeploymentState> = new Set<DeploymentState>([
+  'ready',
+  'idle',
+  'scaled_to_zero',
+])

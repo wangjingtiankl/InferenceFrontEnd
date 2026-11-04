@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-27
-verified-against: 571127dd0ec51b6f58212b23aa5a1ac565f788ab
+last-verified: 2026-11-03
+verified-against: 0129b525a24a3b3f66388c1c60624b7961190e39
 agent-audience: context
 ---
 
@@ -18,7 +18,7 @@ web
 
 **Primary — mixed, shared console.** The console is used by three personas in one surface, not three products. No hierarchy; every org sees the same 15-route console (the `ROUTE_MANIFEST` entries; the public pages sit outside it):
 
-- **ML / platform engineers** — model hub-import/versioning (ADR-0045: weights enter only as ModelScope links; uploads are LoRA adapters + datasets), detection (14 families), reserved deploy declaration & purchase (ADR-0052 — the buyer declares usage, the platform solves the machine), autoscaled deployments with 9-state lifecycle (`creating → provisioning → loading → ready → idle → scaling_down → scaled_to_zero → cold_starting → failed`), gateway inference.
+- **ML / platform engineers** — model hub-import/versioning (ADR-0045: weights enter only as ModelScope links; uploads are LoRA adapters + datasets), detection (14 families), reserved deploy declaration & purchase (ADR-0052 — the buyer declares usage, the platform solves the machine), autoscaled deployments with the deployment state machine (the wire enum is `openapi.yaml`'s `Deployment.state`; the console's roles live in `src/lib/states.ts`), gateway inference.
 - **Researchers / fine-tuners** — datasets (`jsonl|csv|parquet|hf_dataset`), training jobs (10-state `queued → provisioning → initializing → running → checkpointing → finalizing → completed` + `cancelling/cancelled/failed`), derived versions (`lineageType: upload|fine_tune`).
 - **Ops / org admins** — org switcher (`ACTIVE_ORG_KEY` in localStorage, `?orgId=` on every org-scoped call), API keys (`sk-*` Bearer for `/v1/*`), billing rollups (hourly, `metering.queryUsage`), observability, health probes.
 
@@ -50,7 +50,7 @@ Live facts only — decision history lives in the backend repo's ADRs (`F:/Infer
 - **Private deploy (ADR-0039):** the only sellable private form is (b) full private-deployment licence priced per environment-year incl. maintenance; form (a) customer-boundary data plane is unbuilt. A `VPC-bound Deployment` may only claim 构件收敛 — weights/datasets/checkpoints stay in the customer VPC; traffic does not.
 - **Red lines:** unit gross margin after infra >55%; B-class NDR >130%; free-tier spot cost ≤¥30k/mo.
 - **Talk-track bans:** never claim prompts/completions/data stay out of our network unless the sentence names the delivery form that delivers it; never "X% cheaper than a competitor" — say "数据集到 endpoint 一天"; the "缩容到零 ¥0" slogan is retired (Track B keeps warm in-window; the per-token claim retired with Track A — see `docs/landing-copy.md` §2).
-- **Moat judgment:** BlobCache/9-state machine = fake moat (erasable in ~6 months); real = billing-as-audit-proof + lineage/eval/rollback non-portability (re-migration cost >¥50k).
+- **Moat judgment:** BlobCache/state machine = fake moat (erasable in ~6 months); real = billing-as-audit-proof + lineage/eval/rollback non-portability (re-migration cost >¥50k).
 
 ## Brand Personality
 
@@ -75,7 +75,7 @@ Extracted from guards and bans already enforced in the repo (each maps to a `che
 
 Derived from the lifecycle, not visual rules:
 
-1. **Show the state machine.** 9-state deployments and 10-state training are the interface, not metadata. Poll every `3s`/`5s` until `pollWhile` reports terminal, disable transitions that would `409 INVALID_STATE_TRANSITION`, surface `Retry-After` and `cold_start` as first-class UI — never a silent spinner.
+1. **Show the state machine.** The deployment and training lifecycles are the interface, not metadata. Poll every `3s`/`5s` until `pollWhile` reports terminal, disable transitions that would `409 INVALID_STATE_TRANSITION`, surface `Retry-After` and `cold_start` as first-class UI — never a silent spinner.
 2. **Derive, don't guess.** Detection → plan is the platform's job (`5-level fallback`, `auto` sizing, cost preview). The console declares usage and lets the platform solve the machine (ADR-0052) — it never sizes one itself. The console earns trust by refusing to be wrong quietly.
 3. **Content is addressable, history is lineage.** Uploads dedup on `sha256` (`blobs/{sha256}`), versions are immutable, lineage (`upload|fine_tune`) is durable, `outputVersionId` links training to registry. Re-deploy hits BlobCache in `1.1s` — cache isn't an optimization, it's the proof of provenance.
 4. **Two auth surfaces, never mixed.** Control-plane (`credentials:"include"` cookie) and gateway (`Authorization: Bearer sk-*`, `credentials:"omit"`) are visually and semantically distinct — Playground makes `model = deployment.name` (not id) explicit, and failures branch (`ApiError {code,message,status,retryAfter}` vs `GatewayApiError {error:{type,code,retry_after}}`) with matched UI (redirect to login vs re-issue key / backoff).
