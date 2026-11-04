@@ -2135,8 +2135,8 @@
     }
   },
   "serverless": {
-    "title": "Serverless 估价与部署",
-    "subtitle": "免运维部署：先估价，再一键部署",
+    "title": "Serverless 估价",
+    "subtitle": "免运维 serverless 的按量估价",
     "versionLabel": "版本",
     "versionPlaceholder": "选择可用版本",
     "sloLabel": "SLO",

@@ -2135,8 +2135,8 @@
     }
   },
   "serverless": {
-    "title": "Serverless estimate & deploy",
-    "subtitle": "Ops-free deployment: estimate first, then one-click deploy",
+    "title": "Serverless estimate",
+    "subtitle": "Metered serverless estimate",
     "versionLabel": "Version",
     "versionPlaceholder": "Pick an available version",
     "sloLabel": "SLO",
