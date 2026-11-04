@@ -278,6 +278,35 @@ export function seedRegistry(ctx: SeedCtx): void {
       updatedAt: iso(t),
     },
     {
+      // gh #278 — the measured branch, pinned alongside the derived one so BOTH
+      // cold-start shapes are demoable without racing the 4s wake window. This
+      // slice is BELOW the 20-sample floor: interval + sample count, NO P90 and
+      // NO ETA (the console shows 「暂不给出就绪时间」).
+      id: 'dep_warmmeasured000000',
+      orgId: 'org_acme000000000000000000',
+      modelId: 'mdl_llamademo0000000000000',
+      versionId: 'ver_llamav100000000000000',
+      name: 'warming-sparse',
+      state: 'loading',
+      gpuType: 'A100-40G',
+      gpuCount: 1,
+      idleTimeoutSeconds: 300,
+      endpointUrl: null,
+      billingMode: 'metered',
+      keepWarm: false,
+      reservedUntil: null,
+      declaredSpec: null,
+      reservedDuration: null,
+      reservedQuoteHandle: null,
+      coldStartEstimate: { samples: 8, p90Ms: null, observedMinMs: 9000, observedMaxMs: 26000, estimatedReadyAt: null, provenance: 'measured' },
+      events: [
+        { kind: 'deployments.deployment.created', cause: 'model mdl_llamademo000000000000000 (ver_llamav100000000000000)', at: iso(t - 90_000) },
+      ],
+      stateChangedAt: t + 864e5,
+      createdAt: iso(t - 90_000),
+      updatedAt: iso(t),
+    },
+    {
       // failed terminal state — UI shows the "create replacement" CTA path
       id: 'dep_faileddemo00000000000',
       orgId: 'org_acme000000000000000000',
