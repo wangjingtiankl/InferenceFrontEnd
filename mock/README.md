@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-11-03
-verified-against: 0129b525a24a3b3f66388c1c60624b7961190e39
+last-verified: 2026-11-04
+verified-against: 55bea95729732ab435de6ec6274283b9bdf9e829
 agent-audience: context
 ---
 
@@ -31,6 +31,8 @@ Also settable per-invocation: `VITE_MOCK=true pnpm dev`. When active the dev ser
 | Deployment `llama-cold` | `scaled_to_zero` — inference triggers the 503 cold-start flow |
 | Deployment `failed-demo` | `failed` terminal state |
 | Deployment `dead-link-demo` | `failed` terminal with `failure.code deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE` (ADR-0045) — exercises the remediation copy on the detail page |
+| Deployment `warming-demo` | pinned at `provisioning` (`stateChangedAt` a day ahead so the tick never advances it) — the **derived** cold-start branch (gh #278): ≥20-sample slice, so the read publishes `p90Ms` + a live `estimatedReadyAt` (`updatedAt + p90Ms`). The detail's 「唤醒用时」 card shows 「90% 在 45 秒内完成」 and 「预计 … 就绪」 |
+| Deployment `warming-sparse` | pinned at `loading` (same freeze) — the **measured** branch (gh #278): below the 20-sample floor, so the read publishes only the observed `observedMinMs`–`observedMaxMs` interval, **no percentile and no ETA** — the card shows 「用时 9–26 秒」 + 「暂不给出就绪时间」. Both shapes are permanently on screen so you can eyeball them without racing `llama-cold`'s 4s wake window |
 | Models | `qwen-test` (v1 available, v2 validating→available after 6s), `llama-demo` (v1 + fine-tune v2), `qwen3.8-hub` (hub import: two hub-referenced versions — v1 is the model's default, v2 is a training base; the weights stay on ModelScope and we keep no copy of them) |
 | Datasets | `sft-demo-chat` (jsonl, 1200 rows), `dpo-preference-pairs` (jsonl, 860 rows) |
 | Training jobs | one in-flight (seeds at `provisioning` → `running`, completes ~1min, creates derived version), two `completed` (one of them `full_ft` — a pre-ADR-0045 history row; submit now accepts only `lora|qlora` on ≤16B bases), one `failed` (OOM → resume 409) |
