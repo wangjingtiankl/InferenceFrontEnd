@@ -324,9 +324,11 @@ const SCOPE_RULES: Record<ErrorScope, readonly MessageRule[]> = {
     // keeps serving until its window ends, and the alternatives that ARE
     // sellable ride the refusal body.
     { codes: ['RESERVED_NO_MEASUREMENT'], copy: { key: 'deployments.error.noMeasurement' } },
-    // ADR-0069: the platform sells dedicated endpoints for models up to 40B
-    // parameters. A bigger model is a PRODUCT boundary, not a fault and not a
-    // retry — the remedy is a smaller model, so the copy says so.
+    // ADR-0069/0070: the platform sells dedicated endpoints for models up to
+    // 40B parameters; the class above is served through the licence/delivery
+    // line (a contract order, not a package price). A bigger model is a
+    // PRODUCT boundary, not a fault and not a retry — the copy names both
+    // ways out.
     { codes: ['RESERVED_MODEL_OUT_OF_SCOPE'], copy: { key: 'deployments.error.modelOutOfScope' } },
     // The purchase is paid out of the prepaid balance: the settlement domain
     // refuses it when the org has no balance row at all (404) or when the

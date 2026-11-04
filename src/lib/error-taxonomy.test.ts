@@ -215,9 +215,10 @@ describe('error taxonomy — deployments family', () => {
     expect(explainError(api('other.RESERVED_NO_MEASUREMENT', 409), { scope: 'deployments', fallback: 'fb', t }).message).toBe('other.RESERVED_NO_MEASUREMENT: boom')
   })
 
-  it('deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE maps to the ADR-0069 scope copy', () => {
+  it('deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE maps to the ADR-0069/0070 scope copy', () => {
     // A model above the platform's serving scope is a PRODUCT boundary, not a
-    // fault: the copy names the remedy (a smaller model) and never a retry.
+    // fault: the copy names both ways out — a smaller model, or the
+    // licence/delivery line — and never a retry.
     const x = explainError(api('deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE', 422), { scope: 'deployments', fallback: 'fb', t })
     expect(x.message).toBe('«deployments.error.modelOutOfScope»')
     // a foreign namespace cannot borrow it

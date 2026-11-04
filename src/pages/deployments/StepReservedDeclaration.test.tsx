@@ -20,6 +20,7 @@ import { MemoryRouter } from 'react-router-dom'
 import type { ReactElement } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, makeQueryClient, seedOrg, resetOrg, ORG, flush, flushTask } from '@/test/testkit'
+import { ApiError } from '@/lib/api'
 import { useDeployWizard } from './useDeployWizard'
 import type { DeployWizard } from './useDeployWizard'
 import { StepReservedDeclaration } from './StepReservedDeclaration'
@@ -30,10 +31,12 @@ import type * as reservedModule from '@/lib/resources/reservedEndpoints'
 import type * as reactI18next from 'react-i18next'
 
 // Partial mock — stores/locale pulls the real initReactI18next, so the i18n
-// instance still initializes; only the hook is stubbed to echo keys.
+// instance still initializes; only the hook is stubbed to echo keys. The «»
+// wrapper keeps the key readable while telling `explainError`'s `tr()` that
+// the key RESOLVED (a bare key echo means "missing" and degrades to fallback).
 vi.mock('react-i18next', async (importOriginal) => {
   const actual = await importOriginal<typeof reactI18next>()
-  return { ...actual, useTranslation: () => ({ t: (k: string) => k }) }
+  return { ...actual, useTranslation: () => ({ t: (k: string) => `«${k}»` }) }
 })
 
 const mocks = vi.hoisted(() => ({ toast: vi.fn() }))
@@ -265,6 +268,26 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     expect(text).not.toContain('deployments.reserved.alternativesTitle')
     // The platform's own sentence still reaches the screen.
     expect(text).toContain('no deliverable capacity')
+    step.unmount()
+  })
+
+  it('an out-of-scope model renders the licence/delivery route, not the raw wire leaf (gh #75)', async () => {
+    // A 40B+ model is a PRODUCT boundary (ADR-0069); the class above it is
+    // served through the licence/delivery line (ADR-0070). The refusal cannot
+    // stop at "pick a smaller model" — it must name the platform's own route.
+    vi.mocked(fetchReservedOptions).mockRejectedValue(
+      new ApiError({
+        code: 'deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE',
+        message: "model version v1 has 72.7B parameters, above the platform's serving scope of 40B (ADR-0069)",
+        status: 422,
+      }),
+    )
+    const hook = await setupWizard()
+
+    const step = mountStep(hook.result.current)
+    const text = step.container.textContent ?? ''
+    expect(text).toContain('deployments.error.modelOutOfScope')
+    expect(text).not.toContain('deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE')
     step.unmount()
   })
 

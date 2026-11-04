@@ -24,7 +24,8 @@
 // inject the active org into their fetchers, so the hook takes no orgId —
 // a passed-in one would only shadow the injection.
 import { useEffect, useMemo, useState } from 'react'
-import { formatApiError, type TranslateFn } from '@/lib/api'
+import type { TranslateFn } from '@/lib/api'
+import { explainError } from '@/lib/error-taxonomy'
 import { useOrgMutation, useOrgQuery } from '@/lib/queries'
 import { deploymentsKeys } from '@/lib/resources/deployments'
 import {
@@ -208,12 +209,15 @@ export function useReservedPath({ modelId, versionId, t, setModelId, setVersionI
     setReservedConcurrency,
     reservedMenu: menu,
     reservedMenuLoading: menuQ.isLoading,
-    reservedMenuError: menuQ.error ? formatApiError(menuQ.error, t('deployments.error.reservedOptionsFailed')) : null,
+    // gh #75 — a real error (the product-boundary 422) goes through the
+    // taxonomy so its mapped copy reaches the screen; an unmapped code keeps
+    // `code: message` via explainError's own fallback.
+    reservedMenuError: menuQ.error ? explainError(menuQ.error, { scope: 'deployments', t, fallback: t('deployments.error.reservedOptionsFailed') }).message : null,
     reservedMenuRefusal,
     reservedQuote,
     reservedSellable,
     reservedRefusal,
-    reservedQuoteErr: quoteM.error ? formatApiError(quoteM.error, t('deployments.error.reservedQuoteFailed')) : null,
+    reservedQuoteErr: quoteM.error ? explainError(quoteM.error, { scope: 'deployments', t, fallback: t('deployments.error.reservedQuoteFailed') }).message : null,
     reservedQuoteLoading: quoteM.isPending,
     adoptAlternative,
   }
