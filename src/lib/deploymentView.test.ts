@@ -15,6 +15,7 @@ const BASE: Deployment = {
   versionId: 'ver_1',
   name: 'dep',
   state: 'ready',
+  coldStartEstimate: null,
   createdAt: '2026-11-01T00:00:00Z',
   updatedAt: '2026-11-01T00:00:00Z',
 }
