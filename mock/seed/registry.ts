@@ -234,6 +234,10 @@ export function seedRegistry(ctx: SeedCtx): void {
       declaredSpec: null,
       reservedDuration: null,
       reservedQuoteHandle: null,
+      // gh #278 — this row's card slice sits BELOW the 20-sample floor: the read
+      // publishes the observed min–max interval and NO percentile, NO ETA. Waking
+      // it (inference → cold_starting) shows this measured branch on the detail.
+      coldStartEstimate: { samples: 8, p90Ms: null, observedMinMs: 9000, observedMaxMs: 26000, estimatedReadyAt: null, provenance: 'measured' },
       events: [
         { kind: 'deployments.deployment.created', cause: 'model mdl_llamademo0000000000000 (ver_llamav100000000000000)', at: iso(t - 2 * 864e5) },
         { kind: 'deployments.deployment.ready', cause: 'https://mock-gateway.local/deployments/dep_llamacold000000000000', at: iso(t - 2 * 864e5 + 80_000) },
@@ -243,6 +247,35 @@ export function seedRegistry(ctx: SeedCtx): void {
       stateChangedAt: t - 3600_000,
       createdAt: iso(t - 2 * 864e5),
       updatedAt: iso(t - 3600_000),
+    },
+    {
+      // gh #278 bring-up demo — a warming row whose card slice is AT/above the
+      // 20-sample floor, so the read publishes the derived P90 (+ live ETA).
+      // stateChangedAt is pinned a day ahead so the tick machine never advances
+      // it out of `provisioning` — a persistent row the list and detail both show.
+      id: 'dep_warmdemo0000000000000',
+      orgId: 'org_acme000000000000000000',
+      modelId: 'mdl_qwentest000000000000000',
+      versionId: 'ver_qwenv10000000000000000',
+      name: 'warming-demo',
+      state: 'provisioning',
+      gpuType: 'A100-80G',
+      gpuCount: 1,
+      idleTimeoutSeconds: 300,
+      endpointUrl: null,
+      billingMode: 'metered',
+      keepWarm: false,
+      reservedUntil: null,
+      declaredSpec: null,
+      reservedDuration: null,
+      reservedQuoteHandle: null,
+      coldStartEstimate: { samples: 137, p90Ms: 45000, observedMinMs: 12000, observedMaxMs: 60000, estimatedReadyAt: null, provenance: 'derived' },
+      events: [
+        { kind: 'deployments.deployment.created', cause: 'model mdl_qwentest000000000000000 (ver_qwenv10000000000000000)', at: iso(t - 60_000) },
+      ],
+      stateChangedAt: t + 864e5,
+      createdAt: iso(t - 60_000),
+      updatedAt: iso(t),
     },
     {
       // failed terminal state — UI shows the "create replacement" CTA path

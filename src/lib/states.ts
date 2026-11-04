@@ -199,3 +199,17 @@ export const PLAYGROUND_ENTRY_STATES: ReadonlySet<DeploymentState> = new Set<Dep
   'idle',
   'scaled_to_zero',
 ])
+
+/**
+ * The states in which the deployment READ publishes a `coldStartEstimate`
+ * (gh #278): the bring-up flow plus the request-driven wake. In every other
+ * state the field is null, so the console only ever renders the wait here —
+ * gating on the set (not the field alone) keeps a stale estimate from showing
+ * on a row that already reached `ready`.
+ */
+export const COLD_START_ESTIMATE_STATES: ReadonlySet<DeploymentState> = new Set<DeploymentState>([
+  'creating',
+  'provisioning',
+  'loading',
+  'cold_starting',
+])

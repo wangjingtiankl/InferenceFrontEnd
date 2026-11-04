@@ -25,7 +25,7 @@ import { CopyableId } from '@/components/CopyableId'
 import { DetailList } from '@/components/DetailList'
 import { formatDateLocale, shortId } from '@/lib/unwrap'
 import { formatDeclaredSpec } from '@/lib/declaredSpec'
-import { toDeploymentView } from '@/lib/deploymentView'
+import { toDeploymentView, resolveColdStartWait } from '@/lib/deploymentView'
 import { formatPrice } from '@/lib/format'
 import { safeHttpUrl } from '@/lib/utils'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
@@ -199,6 +199,9 @@ export function DeploymentDetail() {
 
   const isPolling = isDeploymentPollable(d.state)
   const activeState = d.state
+  // gh #278 — the warming wait, resolved once by the view layer. Null off the
+  // warming states and when the slice has no measurement, so nothing renders.
+  const coldStartWait = resolveColdStartWait(d)
 
   // formatApiError-style "code: message" from the timeline failure record, when
   // present — except the ADR-0045 dead-upstream-link code, which renders the
@@ -341,6 +344,32 @@ export function DeploymentDetail() {
                 </Link>
               </div>
             )}
+            {coldStartWait ? (
+              <div className="mt-3">
+                <div className="rounded-none border border-enterprise-border bg-enterprise-bg p-3" role="status" aria-live="polite">
+                  <p className="text-xs font-medium text-enterprise-text">{t('deploymentDetail.coldStart.estimate.label')}</p>
+                  {coldStartWait.kind === 'percentile' ? (
+                    <>
+                      <p className="mt-1 text-xs leading-relaxed text-enterprise-muted">
+                        {t('deploymentDetail.coldStart.estimate.percentile', { samples: coldStartWait.samples, p90: coldStartWait.p90Seconds })}
+                      </p>
+                      {coldStartWait.readyAt ? (
+                        <p className="mt-1 font-mono text-xs tabular-nums text-enterprise-muted">
+                          {t('deploymentDetail.coldStart.estimate.readyBy', { time: formatDateLocale(coldStartWait.readyAt, locale) })}
+                        </p>
+                      ) : null}
+                    </>
+                  ) : (
+                    <>
+                      <p className="mt-1 text-xs leading-relaxed text-enterprise-muted">
+                        {t('deploymentDetail.coldStart.estimate.interval', { samples: coldStartWait.samples, min: coldStartWait.minSeconds, max: coldStartWait.maxSeconds })}
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-enterprise-muted">{t('deploymentDetail.coldStart.estimate.noEta')}</p>
+                    </>
+                  )}
+                </div>
+              </div>
+            ) : null}
             {d.state === 'cold_starting' && (
               <div className="mt-3">
                 <div className="rounded-none border border-enterprise-indigo/20 bg-enterprise-indigo/10 p-3" role="status" aria-live="polite">

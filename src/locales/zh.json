@@ -716,7 +716,14 @@
     },
     "coldStart": {
       "title": "正在唤醒 — 约 5 秒后重试",
-      "desc": "它在休眠，你的请求正在唤醒它。每 {{seconds}} 秒检查一次。"
+      "desc": "它在休眠，你的请求正在唤醒它。每 {{seconds}} 秒检查一次。",
+      "estimate": {
+        "label": "唤醒用时",
+        "percentile": "近 30 天这个规格 {{samples}} 次唤醒里，90% 在 {{p90}} 秒内完成",
+        "readyBy": "预计 {{time}} 就绪",
+        "interval": "近 30 天这个规格 {{samples}} 次唤醒，用时 {{min}}–{{max}} 秒",
+        "noEta": "样本还不足以下结论，暂不给出就绪时间"
+      }
     },
     "playground": "演练场",
     "refresh": "刷新",

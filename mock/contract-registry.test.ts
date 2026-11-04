@@ -58,7 +58,7 @@ describe('model registry & gpu', () => {
     const deps = await callAsync(db, 'GET', `/deployments?orgId=${ORG}&limit=1`, { cookie })
     const depPage = peelEnvelope<{ deployments: unknown[]; total: number }>(deps.res.json())
     expect(depPage.deployments.length).toBe(1)
-    expect(depPage.total).toBe(4)
+    expect(depPage.total).toBe(5) // gh #278 added the `provisioning` warming-demo row
 
     // The deployments list honors ?state= too — total follows the FILTER (the
     // per-state count probe reads that total), and limit never caps it.

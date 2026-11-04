@@ -19,6 +19,7 @@
 import type { DeclaredSpec, Deployment } from '@/types/api'
 import type { ReservedDuration } from './resources/reservedEndpoints'
 import { readDeclaredSpec } from './declaredSpec'
+import { COLD_START_ESTIMATE_STATES } from './states'
 
 export type DeploymentView =
   | {
@@ -53,4 +54,44 @@ export function toDeploymentView(d: Deployment): DeploymentView {
     reservedUntil,
     reservedDuration,
   }
+}
+
+// gh #278 — the measured cold-start wait the read publishes while a deployment
+// warms. The wire ships TWO different shapes and the console must not blur them:
+// at/above the analytics sample floor the slice has a P90 and a point ETA
+// (`estimatedReadyAt`); below it there is only an observed min–max interval and
+// NO percentile and NO ETA — so the interval branch renders as an interval and
+// the UI never invents a "ready by" time it was not given. Card type/count are
+// never on this payload: the wait is the slice's measured window, not the machine.
+export type ColdStartWait =
+  | {
+      kind: 'percentile'
+      /** Slice P90 in whole seconds (never below 1). */
+      p90Seconds: number
+      /** The backend's own `updatedAt + p90Ms`; null once the warming has
+       *  outlived the measured window. Never recomputed here. */
+      readyAt: string | null
+      /** Cold starts measured in the slice. */
+      samples: number
+    }
+  | {
+      kind: 'interval'
+      minSeconds: number
+      maxSeconds: number
+      samples: number
+    }
+
+const msToSeconds = (ms: number): number => Math.max(1, Math.round(ms / 1000))
+
+export function resolveColdStartWait(d: Deployment): ColdStartWait | null {
+  if (!COLD_START_ESTIMATE_STATES.has(d.state)) return null
+  const e = d.coldStartEstimate
+  if (!e) return null
+  if (e.p90Ms != null) {
+    return { kind: 'percentile', p90Seconds: msToSeconds(e.p90Ms), readyAt: e.estimatedReadyAt ?? null, samples: e.samples }
+  }
+  if (e.observedMinMs != null && e.observedMaxMs != null) {
+    return { kind: 'interval', minSeconds: msToSeconds(e.observedMinMs), maxSeconds: msToSeconds(e.observedMaxMs), samples: e.samples }
+  }
+  return null
 }

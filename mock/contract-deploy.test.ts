@@ -4,7 +4,7 @@
 
 import { beforeEach, describe, expect, it } from 'vitest'
 import { peelEnvelope } from '../src/lib/transport'
-import { callAsync, makeDb, demoCookie, sessionCookie, ORG, dig, errorCode } from './testkit'
+import { callAsync, makeDb, demoCookie, sessionCookie, ORG, dig, errorCode, DEMO } from './testkit'
 import type { Db } from './rows'
 
 let db: Db
@@ -118,6 +118,52 @@ describe('serverless (ADR-0041)', () => {
     const { res } = await callAsync(db, 'GET', `/deployments/metered-eligibility?orgId=${ORG}`)
     expect(res.statusCode).toBe(401)
     expect(errorCode(res)).toBe('auth.UNAUTHENTICATED')
+  })
+})
+
+describe('cold-start estimate (gh #278)', () => {
+  it('a warming row publishes the derived P90 with a live ETA; a ready row publishes null', async () => {
+    const { res } = await callAsync(db, 'GET', `/deployments?orgId=${ORG}`, { cookie })
+    const rows = dig<{ name: string; state: string; coldStartEstimate: { samples: number; p90Ms: number | null; estimatedReadyAt: string | null; provenance: string } | null }[]>(
+      res.json(),
+      'deployments',
+    )
+    // The provisioning row carries the slice's P90 and a recomputed ETA that is
+    // in the FUTURE (updatedAt + p90Ms at read time, not a seeded past date).
+    const warming = rows.find((d) => d.name === 'warming-demo')!
+    expect(warming.state).toBe('provisioning')
+    expect(warming.coldStartEstimate).not.toBeNull()
+    expect(warming.coldStartEstimate!.provenance).toBe('derived')
+    expect(warming.coldStartEstimate!.p90Ms).toBe(45000)
+    expect(Date.parse(warming.coldStartEstimate!.estimatedReadyAt!)).toBeGreaterThan(db.now())
+
+    // A ready row is not warming — the field is null even though the shape is
+    // required, so the console renders nothing.
+    const ready = rows.find((d) => d.name === 'qwen-test')!
+    expect(ready.state).toBe('ready')
+    expect(ready.coldStartEstimate).toBeNull()
+  })
+
+  it('the below-floor wake row publishes a measured interval with NO percentile and NO ETA', async () => {
+    const detail0 = await callAsync(db, 'GET', `/deployments/dep_llamacold000000000000?orgId=${ORG}`, { cookie })
+    // It is scaled_to_zero now, so the read carries null — waking is what makes
+    // the read publish. One gateway call flips it into cold_starting (§4.3).
+    expect(dig<{ state: string; coldStartEstimate: unknown }>(detail0.res.json(), 'deployment').coldStartEstimate).toBeNull()
+    const wake = await callAsync(db, 'POST', '/v1/chat/completions', {
+      auth: `Bearer ${DEMO.apiKey}`,
+      body: { model: 'llama-cold', messages: [{ role: 'user', content: 'wake up' }], stream: false },
+    })
+    expect(wake.res.statusCode).toBe(503)
+    const woke = await callAsync(db, 'GET', `/deployments/dep_llamacold000000000000?orgId=${ORG}`, { cookie })
+    const est = dig<{ state: string; coldStartEstimate: { p90Ms: number | null; estimatedReadyAt: string | null; provenance: string } | null }>(
+      woke.res.json(),
+      'deployment',
+    )
+    expect(est.state).toBe('cold_starting')
+    expect(est.coldStartEstimate).not.toBeNull()
+    expect(est.coldStartEstimate!.provenance).toBe('measured')
+    expect(est.coldStartEstimate!.p90Ms).toBeNull()
+    expect(est.coldStartEstimate!.estimatedReadyAt).toBeNull()
   })
 })
 

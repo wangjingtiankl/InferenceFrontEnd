@@ -4,6 +4,12 @@ import { fail, type Ctx } from '../router'
 import { GPU_CATALOG, newId, isoNow } from '../db'
 import type { ContractBalanceRow, DeploymentRow, DetectionResultRow, ModelRow, ModelVersionRow, ProjectRow } from '../rows'
 
+/** gh #278 — the states whose read carries a non-null `coldStartEstimate`. A
+ *  mock-side mirror of the backend's server-side gate (the console keeps its
+ *  own `COLD_START_ESTIMATE_STATES` in states.ts; the mock stays runtime
+ *  decoupled from src/, so the list is duplicated deliberately here). */
+const COLD_START_WARMING_STATES: readonly DeploymentRow['state'][] = ['creating', 'provisioning', 'loading', 'cold_starting']
+
 /** The org's pooled prepaid balance — created on first credit (ADR-0036). */
 export function ensurePooledBalance(ctx: Ctx, orgId: string): ContractBalanceRow {
   const existing = ctx.db.contractBalances.find((x) => x.orgId === orgId)
@@ -230,6 +236,12 @@ export function toWireDeployment(row: DeploymentRow) {
     versionId: row.versionId,
     name: row.name,
     state: row.state,
+    // gh #278 — the wait the read publishes WHILE the row warms, null in every
+    // other state. The mock mirrors the backend's server-side rule with its own
+    // literal: states.ts is a pure leaf the mock only `import type`s from, so it
+    // cannot reuse the console's runtime set. The machine never crosses — only
+    // the slice's measured window.
+    coldStartEstimate: publishColdStartEstimate(row),
     declaredSpec: row.declaredSpec,
     reservedDuration: row.reservedDuration,
     endpointUrl: row.endpointUrl,
@@ -240,4 +252,20 @@ export function toWireDeployment(row: DeploymentRow) {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   }
+}
+
+/**
+ * gh #278 — the wire's `coldStartEstimate` for a row: the slice's measured
+ * window while it warms, `null` in every other state. `estimatedReadyAt` is the
+ * backend's own `updatedAt + p90Ms` recomputed at read time, so a live wake
+ * shows a future ETA rather than a seeded past one; the below-floor branch has
+ * no percentile and so no ETA at all.
+ */
+function publishColdStartEstimate(row: DeploymentRow) {
+  if (!COLD_START_WARMING_STATES.includes(row.state)) return null
+  const e = row.coldStartEstimate
+  if (!e) return null
+  const readyAt =
+    e.p90Ms != null ? new Date(new Date(row.updatedAt).getTime() + e.p90Ms).toISOString() : null
+  return { ...e, estimatedReadyAt: readyAt }
 }

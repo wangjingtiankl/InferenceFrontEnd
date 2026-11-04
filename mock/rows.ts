@@ -148,6 +148,15 @@ export type ReservedQuoteRow = {
   createdAt: string
 }
 
+export type ColdStartEstimateRow = {
+  samples: number
+  p90Ms: number | null
+  observedMinMs: number | null
+  observedMaxMs: number | null
+  estimatedReadyAt: string | null
+  provenance: 'measured' | 'derived' | 'heuristic' | 'quote'
+}
+
 export type DeploymentRow = {
   id: string
   orgId: string
@@ -181,6 +190,14 @@ export type DeploymentRow = {
   reservedQuoteHandle: string | null
   /** gh #199 client-project attribution — null = unattributed. */
   projectId?: string | null
+  /**
+   * gh #278 — the slice's measured cold-start window. The mock stores it as the
+   * backend would: a derived P90 (+ point ETA) at/above the 20-sample floor, a
+   * measured min–max interval below it. `toWireDeployment` publishes it ONLY in
+   * the warming states and null elsewhere — the machine never crosses the wire,
+   * only the wait.
+   */
+  coldStartEstimate?: ColdStartEstimateRow | null
   /** Mirrors deployments.failure_* — absent entirely when the row carries none. */
   failure?: { code?: string; cause?: string; logTail?: string }
   events: DeploymentEventRow[]

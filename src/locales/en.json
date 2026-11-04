@@ -716,7 +716,14 @@
     },
     "coldStart": {
       "title": "Waking up — retrying in ~5s",
-      "desc": "It was asleep; your request is waking it. Checking every {{seconds}}s."
+      "desc": "It was asleep; your request is waking it. Checking every {{seconds}}s.",
+      "estimate": {
+        "label": "Warming time",
+        "percentile": "Of {{samples}} cold starts for this spec in the last 30 days, 90% finished within {{p90}}s",
+        "readyBy": "Expected ready {{time}}",
+        "interval": "{{samples}} cold starts for this spec in the last 30 days took {{min}}–{{max}}s",
+        "noEta": "Too few samples to name a ready time"
+      }
     },
     "playground": "Playground",
     "refresh": "Refresh",
