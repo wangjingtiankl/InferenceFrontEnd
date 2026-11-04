@@ -192,7 +192,7 @@ components:
 
     Deployment:
       type: object
-      required: [id, orgId, modelId, versionId, name, state, declaredSpec, reservedDuration, createdAt, updatedAt]
+      required: [id, orgId, modelId, versionId, name, state, coldStartEstimate, declaredSpec, reservedDuration, createdAt, updatedAt]
       description: >-
         The tenant-facing deployment entity (ADR-0052 ticket #47). THE MACHINE
         IS NOT ON THE WIRE: no card type, no card count, no TP/PP, no VRAM, no
@@ -207,6 +207,18 @@ components:
         versionId: { type: string }
         name: { type: string }
         state: { type: string, enum: [creating, provisioning, loading, ready, idle, scaling_down, scaled_to_zero, cold_starting, training_hold, failed], description: "9-state + failed; see api-contract.md state machine (training_hold added by ADR-0049)" }
+        coldStartEstimate:
+          type: object
+          nullable: true
+          required: [samples, p90Ms, observedMinMs, observedMaxMs, estimatedReadyAt, provenance]
+          description: "gh #278 — the measured cold-start wait the read publishes while the deployment is warming (creating|provisioning|loading|cold_starting); null in every other state and on a slice with no measured cold starts. At/above the analytics 20-sample floor: the rolling-30-day P90 of created_at → ready_at for the deployment's card slice and estimatedReadyAt = updatedAt + p90Ms (provenance 'derived'). Below the floor: the observed min–max interval and sample count — no percentile and no point ETA (provenance 'measured'). Card type and count are never published: the estimate is the slice's measured window, not the machine."
+          properties:
+            samples: { type: integer, description: "Cold starts observed in the slot's card slice inside the rolling window" }
+            p90Ms: { type: integer, nullable: true, description: "Slice P90 in ms — present only at/above the sample floor" }
+            observedMinMs: { type: integer, nullable: true, description: "Fastest measured cold start in the slice (ms)" }
+            observedMaxMs: { type: integer, nullable: true, description: "Slowest measured cold start in the slice (ms)" }
+            estimatedReadyAt: { type: string, format: date-time, nullable: true, description: "updatedAt + p90Ms; null below the sample floor and once the warming has outlived the measured window" }
+            provenance: { type: string, enum: [measured, derived, heuristic, quote], description: "Origin of the published figure (ADR-0076): 'derived' for the P90, 'measured' for the observed interval" }
         declaredSpec:
           type: object
           nullable: true
@@ -2510,7 +2522,7 @@ paths:
   /api/billing/training/usage:
     get: { tags: [Billing], summary: "The org's training totals for the window: money + jobs (ADR-0060 — the card-seconds stay on the meter)", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { $ref: "#/components/schemas/TrainingUsage" } } } } } } } }
   /api/billing/training/estimate:
-    post: { tags: [Billing], summary: "Estimate what a training job would cost — the job's shape only (ADR-0052 \u00a7the training face): the machine is the platform's, and the same price function the quote locks with prices this.", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [modelSizeB, datasetRows, method, epochs], properties: { modelSizeB: { type: number }, datasetRows: { type: integer }, method: { type: string, enum: [lora, qlora], description: "the two methods the platform trains (ADR-0045 decision 8) \u2014 the calculator prices what can be bought" }, epochs: { type: integer } } } } } }, responses: { "200": { content: { application/json: { schema: { type: object, properties: { estimate: { $ref: "#/components/schemas/TrainingCostEstimate" } } } } } }, "404": { description: "training-billing.SIZING_ENTRY_NOT_FOUND \u2014 no sizing entry covers the base's size band", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }, "422": { description: "training-billing.NO_MACHINE \u2014 no published card class can host the job", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } } } }
+    post: { tags: [Billing], summary: "Estimate what a training job would cost — the job's shape only (ADR-0052 \u00a7the training face): the machine is the platform's, and the same price function the quote locks with prices this. It runs the quote's first gate too: a declared base past ADR-0071's 16B self-service bound is refused, never priced.", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [modelSizeB, datasetRows, method, epochs], properties: { modelSizeB: { type: number }, datasetRows: { type: integer }, method: { type: string, enum: [lora, qlora], description: "the two methods the platform trains (ADR-0045 decision 8) \u2014 the calculator prices what can be bought" }, epochs: { type: integer } } } } } }, responses: { "200": { content: { application/json: { schema: { type: object, properties: { estimate: { $ref: "#/components/schemas/TrainingCostEstimate" } } } } } }, "400": { description: "training-lifecycle.BASE_MODEL_OUT_OF_SCOPE \u2014 the declared modelSizeB exceeds the ADR-0071 16B LoRA/QLoRA bound (gh #277: the same gate, and the same code, as the locked quote)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }, "404": { description: "training-billing.SIZING_ENTRY_NOT_FOUND \u2014 no sizing entry covers the base's size band", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }, "422": { description: "training-billing.NO_MACHINE \u2014 no published card class can host the job", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } } } }
   /api/billing/storage/usage:
     get: { tags: [Billing], summary: "Storage charge aggregate in CNY (storage_billing_snapshots, windowed)", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { $ref: "#/components/schemas/MeteredUsage" } } } } } } } }
 

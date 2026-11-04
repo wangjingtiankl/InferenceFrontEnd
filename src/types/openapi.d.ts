@@ -6051,7 +6051,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Estimate what a training job would cost — the job's shape only (ADR-0052 §the training face): the machine is the platform's, and the same price function the quote locks with prices this. */
+        /** Estimate what a training job would cost — the job's shape only (ADR-0052 §the training face): the machine is the platform's, and the same price function the quote locks with prices this. It runs the quote's first gate too: a declared base past ADR-0071's 16B self-service bound is refused, never priced. */
         post: {
             parameters: {
                 query: {
@@ -6085,6 +6085,15 @@ export interface paths {
                         "application/json": {
                             estimate?: components["schemas"]["TrainingCostEstimate"];
                         };
+                    };
+                };
+                /** @description training-lifecycle.BASE_MODEL_OUT_OF_SCOPE — the declared modelSizeB exceeds the ADR-0071 16B LoRA/QLoRA bound (gh #277: the same gate, and the same code, as the locked quote) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
                 /** @description training-billing.SIZING_ENTRY_NOT_FOUND — no sizing entry covers the base's size band */
@@ -7333,6 +7342,27 @@ export interface components {
              * @enum {string}
              */
             state: "creating" | "provisioning" | "loading" | "ready" | "idle" | "scaling_down" | "scaled_to_zero" | "cold_starting" | "training_hold" | "failed";
+            /** @description gh #278 — the measured cold-start wait the read publishes while the deployment is warming (creating|provisioning|loading|cold_starting); null in every other state and on a slice with no measured cold starts. At/above the analytics 20-sample floor: the rolling-30-day P90 of created_at → ready_at for the deployment's card slice and estimatedReadyAt = updatedAt + p90Ms (provenance 'derived'). Below the floor: the observed min–max interval and sample count — no percentile and no point ETA (provenance 'measured'). Card type and count are never published: the estimate is the slice's measured window, not the machine. */
+            coldStartEstimate: {
+                /** @description Cold starts observed in the slot's card slice inside the rolling window */
+                samples: number;
+                /** @description Slice P90 in ms — present only at/above the sample floor */
+                p90Ms: number | null;
+                /** @description Fastest measured cold start in the slice (ms) */
+                observedMinMs: number | null;
+                /** @description Slowest measured cold start in the slice (ms) */
+                observedMaxMs: number | null;
+                /**
+                 * Format: date-time
+                 * @description updatedAt + p90Ms; null below the sample floor and once the warming has outlived the measured window
+                 */
+                estimatedReadyAt: string | null;
+                /**
+                 * @description Origin of the published figure (ADR-0076): 'derived' for the P90, 'measured' for the observed interval
+                 * @enum {string}
+                 */
+                provenance: "measured" | "derived" | "heuristic" | "quote";
+            } | null;
             /** @description The promise this endpoint was bought for — the buyer's own four-side declaration, frozen at purchase. NULL on rows bought before ADR-0052 (the console renders a 历史包 badge; a legacy row is never given an invented promise). */
             declaredSpec: {
                 /** @description Promised tokens/s for ONE stream. */
