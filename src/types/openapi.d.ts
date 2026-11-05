@@ -7363,6 +7363,11 @@ export interface components {
                  */
                 provenance: "measured" | "derived" | "heuristic" | "quote";
             } | null;
+            /**
+             * @description ADR-0082 decision 7 — the delivery class of the FIRST load while the row is warming (creating|provisioning|loading|cold_starting); null in every other state. 'hot' = every weight sha the version's pinned hub commit names is an attested replica on the owning provider's copy shelf, so the transfer leg is zero; 'cold' = everything else, including every unknown (partial shelf, unreadable version, upload-source version, non-copy shelf). It is a delivery property, not a machine fact: no card, count, band, TP/PP, VRAM, rate or provider identity is disclosed. The class never changes the 300 s SLA — it promises no transfer, not a shorter init.
+             * @enum {string|null}
+             */
+            startupClass: "hot" | "cold" | null;
             /** @description The promise this endpoint was bought for — the buyer's own four-side declaration, frozen at purchase. NULL on rows bought before ADR-0052 (the console renders a 历史包 badge; a legacy row is never given an invented promise). */
             declaredSpec: {
                 /** @description Promised tokens/s for ONE stream. */
@@ -7514,6 +7519,20 @@ export interface components {
             tiers: components["schemas"]["ReservedQuoteTier"][];
             /** @description The promise in one sentence, in the quote's own numbers: per-stream, at the declared peak concurrency, with the declared context fully loaded (ADR-0072). Advisory notes that do not block the purchase. */
             warnings: string[];
+            /**
+             * @description ADR-0082 decision 7 — the class the FIRST load will have: 'hot' only when every weight sha the version's pinned hub commit names is an attested replica on EVERY provider that could seat this arrangement (any cold seat could take the first load); 'cold' otherwise, including every unknown. A delivery property, not a machine fact.
+             * @enum {string}
+             */
+            startupClass: "hot" | "cold";
+            /** @description ADR-0082 decision 8 — the version BAND's measured cold-start window on this arrangement's card slice (rolling 30 days, analytics 20-sample floor per band). At/above the floor: p90Ms with provenance 'derived'. Below it: the observed min–max interval with provenance 'measured'. Null when the band has no samples — never the mixed-card figure (a card-only window spanning 0.5B–32B is not an estimate for any one of them). No estimatedReadyAt: a quote has no anchor instant yet. */
+            startupEstimate: {
+                samples: number;
+                p90Ms: number | null;
+                observedMinMs: number | null;
+                observedMaxMs: number | null;
+                /** @enum {string} */
+                provenance: "measured" | "derived" | "heuristic" | "quote";
+            } | null;
         };
         /** @description A named refusal (ADR-0052 decision 10). The wire vocabulary is three codes; the finer matcher diagnosis stays in `detail`. */
         ReservedQuoteRefusal: {

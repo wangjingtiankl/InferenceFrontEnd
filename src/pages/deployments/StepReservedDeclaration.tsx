@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatDeclaredSpec } from '@/lib/declaredSpec'
 import { menuConcurrency, menuContexts, menuSpeeds } from '@/lib/reservedMenu'
-import { reservedRefusalVerdict } from '@/lib/resources/reservedEndpoints'
+import { reservedRefusalVerdict, resolveReservedStartupWait } from '@/lib/resources/reservedEndpoints'
 import type { ReservedAlternative, ReservedRefusal } from '@/lib/resources/reservedEndpoints'
 import type { DeployWizard } from './useDeployWizard'
 
@@ -65,6 +65,10 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
   const contexts = reservedMenu ? menuContexts(reservedMenu, reservedSpeedTps) : []
   const concurrencies = reservedMenu ? menuConcurrency(reservedMenu, reservedSpeedTps, reservedContextLength) : []
   const noRungs = speeds.length === 0
+  // ADR-0082 decisions 7/8 — the first load's delivery class and its measured
+  // band window. The quote has no anchor instant, so neither branch carries a
+  // ready time.
+  const startupWait = reservedSellable ? resolveReservedStartupWait(reservedSellable.startupEstimate) : null
 
   return (
     <div className="space-y-4">
@@ -150,6 +154,42 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
         <div className="flex flex-wrap items-center gap-2 rounded-none border border-enterprise-border bg-enterprise-surface p-3 text-sm text-enterprise-text">
           <span className="text-enterprise-muted">{t('deployments.reserved.promiseLabel')}</span>
           <span className="font-mono tabular-nums">{formatDeclaredSpec(reservedSellable.echo)}</span>
+        </div>
+      ) : null}
+
+      {/* ADR-0082 decisions 7/8 — what the FIRST load will cost, before the
+          buyer commits. `hot` promises only that the load does not cross the
+          hub (not a shorter init); the estimate is the version band's measured
+          window. A quote has no anchor instant, so neither shape invents a
+          ready time, and `null` means the band has no samples — never a
+          console constant or the mixed-card figure. */}
+      {reservedSellable ? (
+        <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-3" role="status" aria-live="polite">
+          <p className="text-xs font-medium text-enterprise-text">{t('deployments.reserved.startup.title')}</p>
+          <p className="mt-1 text-xs leading-relaxed text-enterprise-muted">
+            {t(`deployments.reserved.startup.class.${reservedSellable.startupClass}`)}
+          </p>
+          {startupWait?.kind === 'percentile' ? (
+            <p className="mt-1 text-xs leading-relaxed text-enterprise-muted">
+              {t('deployments.reserved.startup.percentile', {
+                samples: startupWait.samples,
+                p90: startupWait.p90Seconds,
+              })}
+            </p>
+          ) : startupWait?.kind === 'interval' ? (
+            <>
+              <p className="mt-1 text-xs leading-relaxed text-enterprise-muted">
+                {t('deployments.reserved.startup.interval', {
+                  samples: startupWait.samples,
+                  min: startupWait.minSeconds,
+                  max: startupWait.maxSeconds,
+                })}
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-enterprise-muted">{t('deployments.reserved.startup.noEta')}</p>
+            </>
+          ) : (
+            <p className="mt-1 text-xs leading-relaxed text-enterprise-muted">{t('deployments.reserved.startup.noSamples')}</p>
+          )}
         </div>
       ) : null}
 

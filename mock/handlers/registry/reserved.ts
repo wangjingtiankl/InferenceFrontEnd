@@ -35,6 +35,7 @@ import {
   RESERVED_SPEED_LADDER,
   reservedAlternatives,
   reservedRefusals,
+  reservedStartup,
   type ReservedDeclaration,
 } from './reservedBasis'
 
@@ -119,6 +120,10 @@ export const registryReservedRoutes: Route[] = [
         createdAt: isoNow(ctx.db.now),
       }
       ctx.db.reservedQuotes.push(quote)
+      // ADR-0082 decisions 7/8 — the first load's class and the version band's
+      // measured window. Neither names a machine; the quote has no anchor
+      // instant, so the mock publishes no ready time either.
+      const startup = reservedStartup(version)
       ok(ctx, 200, {
         sellable: true,
         handle: quote.handle,
@@ -126,6 +131,8 @@ export const registryReservedRoutes: Route[] = [
         echo,
         tiers: quote.tiers,
         warnings: [],
+        startupClass: startup.startupClass,
+        startupEstimate: startup.startupEstimate,
       })
     },
   },

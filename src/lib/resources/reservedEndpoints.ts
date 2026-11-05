@@ -112,7 +112,31 @@ export type ReservedAlternative = {
   params: ReservedDeclarationInput
 }
 
-/** A quote the platform will sell: the handle, the promise, the four tiers. */
+/** ADR-0082 decision 7 — the delivery class of the FIRST load: `hot` when
+ *  every weight sha of the version's pinned hub commit is an attested replica
+ *  on every provider that could seat the arrangement, `cold` otherwise
+ *  (including every unknown). It is a delivery property, not a machine fact:
+ *  no card, count, band, TP/PP, VRAM or rate crosses the wire. */
+export type ReservedStartupClass = 'hot' | 'cold'
+
+/** ADR-0082 decision 8 — the version BAND's measured cold-start window on the
+ *  quote's card slice (rolling 30 days, 20-sample floor per band).
+ *
+ *  TWO shapes: at/above the floor `p90Ms` is present (`provenance:'derived'`);
+ *  below it only the observed `observedMinMs`–`observedMaxMs` interval is
+ *  (`provenance:'measured'`). There is NO `estimatedReadyAt` — a quote has no
+ *  anchor instant yet, so the declaration step never promises a ready time.
+ *  `null` means the band has no samples; it is never the mixed-card figure. */
+export type ReservedStartupEstimate = {
+  samples: number
+  p90Ms: number | null
+  observedMinMs: number | null
+  observedMaxMs: number | null
+  provenance: 'measured' | 'derived' | 'heuristic' | 'quote'
+}
+
+/** A quote the platform will sell: the handle, the promise, the four tiers,
+ *  and what the first load will cost in wait (ADR-0082 decisions 7/8). */
 export type ReservedSellableQuote = {
   sellable: true
   handle: string
@@ -120,6 +144,8 @@ export type ReservedSellableQuote = {
   echo: ReservedEcho
   tiers: ReservedTier[]
   warnings: string[]
+  startupClass: ReservedStartupClass
+  startupEstimate: ReservedStartupEstimate | null
 }
 
 /** A quote the platform will not sell: the named reasons plus the
@@ -145,6 +171,35 @@ export type ReservedRefusalPacket = {
 
 /** POST /deployments/reserved/quote — always 200, discriminated on `sellable`. */
 export type ReservedQuote = ReservedSellableQuote | ReservedUnsellableQuote
+
+/** The wait the first load is about to cost, resolved into ONE of two shapes.
+ *  Percentile when the band has enough samples; the observed interval below
+ *  the floor. Neither shape carries a ready time: a quote has no anchor. */
+export type ReservedStartupWait =
+  | { kind: 'percentile'; samples: number; p90Seconds: number }
+  | { kind: 'interval'; samples: number; minSeconds: number; maxSeconds: number }
+
+const msToSeconds = (ms: number): number => Math.max(1, Math.round(ms / 1000))
+
+/** The quote's estimate in display shape. `null` for no samples (or a shape
+ *  with neither a percentile nor a full interval) — never a console default. */
+export function resolveReservedStartupWait(
+  estimate: ReservedStartupEstimate | null,
+): ReservedStartupWait | null {
+  if (!estimate) return null
+  if (estimate.p90Ms != null) {
+    return { kind: 'percentile', samples: estimate.samples, p90Seconds: msToSeconds(estimate.p90Ms) }
+  }
+  if (estimate.observedMinMs != null && estimate.observedMaxMs != null) {
+    return {
+      kind: 'interval',
+      samples: estimate.samples,
+      minSeconds: msToSeconds(estimate.observedMinMs),
+      maxSeconds: msToSeconds(estimate.observedMaxMs),
+    }
+  }
+  return null
+}
 
 /** The concurrency rungs reachable at one (speed, context) pair. */
 export type ReservedMenuContext = {

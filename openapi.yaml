@@ -192,7 +192,7 @@ components:
 
     Deployment:
       type: object
-      required: [id, orgId, modelId, versionId, name, state, coldStartEstimate, declaredSpec, reservedDuration, createdAt, updatedAt]
+      required: [id, orgId, modelId, versionId, name, state, coldStartEstimate, startupClass, declaredSpec, reservedDuration, createdAt, updatedAt]
       description: >-
         The tenant-facing deployment entity (ADR-0052 ticket #47). THE MACHINE
         IS NOT ON THE WIRE: no card type, no card count, no TP/PP, no VRAM, no
@@ -219,6 +219,11 @@ components:
             observedMaxMs: { type: integer, nullable: true, description: "Slowest measured cold start in the slice (ms)" }
             estimatedReadyAt: { type: string, format: date-time, nullable: true, description: "updatedAt + p90Ms; null below the sample floor and once the warming has outlived the measured window" }
             provenance: { type: string, enum: [measured, derived, heuristic, quote], description: "Origin of the published figure (ADR-0076): 'derived' for the P90, 'measured' for the observed interval" }
+        startupClass:
+          type: string
+          enum: [hot, cold]
+          nullable: true
+          description: "ADR-0082 decision 7 — the delivery class of the FIRST load while the row is warming (creating|provisioning|loading|cold_starting); null in every other state. 'hot' = every weight sha the version's pinned hub commit names is an attested replica on the owning provider's copy shelf, so the transfer leg is zero; 'cold' = everything else, including every unknown (partial shelf, unreadable version, upload-source version, non-copy shelf). It is a delivery property, not a machine fact: no card, count, band, TP/PP, VRAM, rate or provider identity is disclosed. The class never changes the 300 s SLA — it promises no transfer, not a shorter init."
         declaredSpec:
           type: object
           nullable: true
@@ -342,7 +347,7 @@ components:
 
     ReservedQuoteSellable:
       type: object
-      required: [sellable, handle, expiresAt, echo, tiers, warnings]
+      required: [sellable, handle, expiresAt, echo, tiers, warnings, startupClass, startupEstimate]
       description: >-
         A sellable declaration. The handle is opaque, tenant-bound, expiring
         and single-use; it names the frozen arrangement, and it is the ONLY
@@ -368,6 +373,21 @@ components:
             The promise in one sentence, in the quote's own numbers: per-stream,
             at the declared peak concurrency, with the declared context fully
             loaded (ADR-0072). Advisory notes that do not block the purchase.
+        startupClass:
+          type: string
+          enum: [hot, cold]
+          description: "ADR-0082 decision 7 — the class the FIRST load will have: 'hot' only when every weight sha the version's pinned hub commit names is an attested replica on EVERY provider that could seat this arrangement (any cold seat could take the first load); 'cold' otherwise, including every unknown. A delivery property, not a machine fact."
+        startupEstimate:
+          type: object
+          nullable: true
+          required: [samples, p90Ms, observedMinMs, observedMaxMs, provenance]
+          description: "ADR-0082 decision 8 — the version BAND's measured cold-start window on this arrangement's card slice (rolling 30 days, analytics 20-sample floor per band). At/above the floor: p90Ms with provenance 'derived'. Below it: the observed min–max interval with provenance 'measured'. Null when the band has no samples — never the mixed-card figure (a card-only window spanning 0.5B–32B is not an estimate for any one of them). No estimatedReadyAt: a quote has no anchor instant yet."
+          properties:
+            samples: { type: integer, minimum: 1 }
+            p90Ms: { type: integer, nullable: true }
+            observedMinMs: { type: integer, nullable: true }
+            observedMaxMs: { type: integer, nullable: true }
+            provenance: { type: string, enum: [measured, derived, heuristic, quote] }
 
     ReservedQuoteRefusal:
       type: object

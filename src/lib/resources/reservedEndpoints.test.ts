@@ -14,6 +14,7 @@ import {
   fetchReservedPrice,
   renewReservedDeployment,
   reservedRefusalVerdict,
+  resolveReservedStartupWait,
 } from './reservedEndpoints'
 import { mockFetchJson } from '@/test/fetch-stub'
 
@@ -29,6 +30,14 @@ const SELLABLE = {
     { duration: 'quarter', priceCents: 476_832, availability: 'unavailable' },
   ],
   warnings: [],
+  startupClass: 'cold',
+  startupEstimate: {
+    samples: 3,
+    p90Ms: null,
+    observedMinMs: 280_666,
+    observedMaxMs: 342_050,
+    provenance: 'measured',
+  },
 }
 
 const UNSELLABLE = {
@@ -80,6 +89,11 @@ describe('resources/reservedEndpoints — the reserved wire contract (ADR-0052)'
     expect(body).not.toHaveProperty('plan')
     expect(body).not.toHaveProperty('idempotencyKey')
     expect(quote.sellable).toBe(true)
+    if (!quote.sellable) throw new Error('unreachable')
+    // ADR-0082 decisions 7/8 — the quote answers the first load's class and
+    // the version band's measured window; neither names a machine.
+    expect(quote.startupClass).toBe('cold')
+    expect(quote.startupEstimate?.observedMaxMs).toBe(342_050)
   })
 
   it('a refusal is a 200 body, not an error — the reasons and the alternatives come with it', async () => {
@@ -165,6 +179,51 @@ describe('resources/reservedEndpoints — the reserved wire contract (ADR-0052)'
     const body = JSON.parse(String((f.mock.calls[0]![1] as RequestInit).body)) as Record<string, unknown>
     expect(body).toEqual({ duration: 'month', expectedReservedUntil: '2026-11-20T12:00:00.000Z' })
     expect(body).not.toHaveProperty('idempotencyKey')
+  })
+})
+
+describe('resources/reservedEndpoints — the quote startup wait (ADR-0082 / gh #76)', () => {
+  // The quote ships TWO estimate shapes and no anchor instant. The console
+  // must not blur them: a P90 is a P90, an interval is an interval, and the
+  // below-floor branch never gets a ready time it was not given.
+  it('resolves a P90 as a percentile with no ready time', () => {
+    expect(
+      resolveReservedStartupWait({
+        samples: 24,
+        p90Ms: 285_000,
+        observedMinMs: 279_000,
+        observedMaxMs: 342_050,
+        provenance: 'derived',
+      }),
+    ).toEqual({ kind: 'percentile', samples: 24, p90Seconds: 285 })
+  })
+
+  it('resolves a below-floor window as an interval and invents no ETA', () => {
+    expect(
+      resolveReservedStartupWait({
+        samples: 3,
+        p90Ms: null,
+        observedMinMs: 280_666,
+        observedMaxMs: 342_050,
+        provenance: 'measured',
+      }),
+    ).toEqual({ kind: 'interval', samples: 3, minSeconds: 281, maxSeconds: 342 })
+  })
+
+  it('resolves no estimate as null — never a console default', () => {
+    expect(resolveReservedStartupWait(null)).toBeNull()
+  })
+
+  it('resolves a shape with neither a percentile nor a full interval as null', () => {
+    expect(
+      resolveReservedStartupWait({
+        samples: 3,
+        p90Ms: null,
+        observedMinMs: 280_666,
+        observedMaxMs: null,
+        provenance: 'measured',
+      }),
+    ).toBeNull()
   })
 })
 

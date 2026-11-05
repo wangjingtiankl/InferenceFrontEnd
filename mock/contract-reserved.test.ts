@@ -38,6 +38,14 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
     echo: Declaration
     tiers: Tier[]
     warnings: string[]
+    startupClass: 'hot' | 'cold'
+    startupEstimate: {
+      samples: number
+      p90Ms: number | null
+      observedMinMs: number | null
+      observedMaxMs: number | null
+      provenance: string
+    } | null
   }
   type Unsellable = {
     sellable: false
@@ -61,10 +69,14 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
   type WireDeployment = Record<string, unknown>
 
   /** The measured seeded version — its detection ran, so the platform can
-   *  promise for it. */
+   *  promise for it. 0.6B: the mock publishes the measured interval. */
   const MEASURED = { modelId: 'mdl_qwentest000000000000000', versionId: 'ver_qwenv10000000000000000' }
   /** The second seeded version — still `validating`, nothing measured yet. */
   const UNMEASURED = { modelId: 'mdl_qwentest000000000000000', versionId: 'ver_qwenv20000000000000000' }
+  /** A hub-pinned 0.6B version — the mock's stand-in for the hot class. */
+  const HUB = { modelId: 'mdl_hubqwen00000000000000', versionId: 'ver_hubv1default00000000' }
+  /** An 8B version — its band has no measured cold starts in the mock. */
+  const LLAMA = { modelId: 'mdl_llamademo0000000000000', versionId: 'ver_llamav100000000000000' }
 
   /** Narrow the quote union on its discriminant — a sale and a refusal are
    *  different bodies. */
@@ -98,6 +110,28 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
     expect(sellable.tiers.every((t) => t.priceCents > 0)).toBe(true)
     expect(sellable.tiers.every((t) => t.availability === 'available')).toBe(true)
     expect(sellable.warnings).toEqual([])
+    // ADR-0082 decisions 7/8 — the first load's class and band window. The
+    // 0.6B upload is cold and below the sample floor: interval only, no ETA.
+    expect(sellable.startupClass).toBe('cold')
+    expect(sellable.startupEstimate).toMatchObject({
+      samples: 3,
+      p90Ms: null,
+      provenance: 'measured',
+    })
+    expect(sellable.startupEstimate).not.toHaveProperty('estimatedReadyAt')
+  })
+
+  it('quote publishes both startup shapes and the honest null (gh #76)', async () => {
+    // The percentile branch: a hub-pinned version is the mock's hot stand-in,
+    // and its 0.6B band carries enough samples for a P90.
+    const hub = sellableQuote((await quote(db, cookie, { ...HUB, speedTps: 64, contextLength: 2048, peakConcurrency: 1 })).body)
+    expect(hub.startupClass).toBe('hot')
+    expect(hub.startupEstimate).toMatchObject({ p90Ms: 285_000, provenance: 'derived' })
+
+    // No samples for this band — the quote answers null, never a fallback.
+    const llama = sellableQuote((await quote(db, cookie, { ...LLAMA, speedTps: 64, contextLength: 2048, peakConcurrency: 1 })).body)
+    expect(llama.startupClass).toBe('cold')
+    expect(llama.startupEstimate).toBeNull()
   })
 
   it('POST /deployments/reserved/quote answers 200 with an UNSELLABLE body — a named reason and only feasible alternatives', async () => {

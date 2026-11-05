@@ -48,6 +48,64 @@ const RESERVED_CENTS_PER_WEIGHT_DAY = 76
 /** The handle's window: 30 minutes, single use. */
 export const RESERVED_QUOTE_TTL_MS = 30 * 60 * 1000
 
+/** ADR-0082 decision 7 — the first load's delivery class. */
+export type StartupClass = 'hot' | 'cold'
+
+/** ADR-0082 decision 8 — the quote's band window. No `estimatedReadyAt`: a
+ *  quote has no anchor instant yet. */
+export type StartupEstimate = {
+  samples: number
+  p90Ms: number | null
+  observedMinMs: number | null
+  observedMaxMs: number | null
+  provenance: 'measured' | 'derived' | 'heuristic' | 'quote'
+}
+
+export type ReservedStartup = {
+  startupClass: StartupClass
+  startupEstimate: StartupEstimate | null
+}
+
+/** Demo evidence for the two estimate shapes (ADR-0082's measured legs):
+ *  the 0.6B cold band is below the 20-sample floor, so it publishes the raw
+ *  interval; the hot projection carries a P90 so the percentile branch is
+ *  demoable too. */
+const COLD_START_WINDOW: StartupEstimate = {
+  samples: 3,
+  p90Ms: null,
+  observedMinMs: 280_666,
+  observedMaxMs: 342_050,
+  provenance: 'measured',
+}
+const HOT_START_WINDOW: StartupEstimate = {
+  samples: 24,
+  p90Ms: 285_000,
+  observedMinMs: 279_000,
+  observedMaxMs: 342_050,
+  provenance: 'derived',
+}
+
+/**
+ * The quote's startup facts for one version.
+ *
+ * The mock has no shelf, so a hub-pinned version stands in for the hot class
+ * (the real verdict is an ALL-sha attestation on every seatable provider,
+ * ADR-0082 decision 3). The estimate follows the parameter band: the 0.6B
+ * models demonstrate the measured interval (cold) and the P90 (hot); the 8B
+ * model has no samples, so it demonstrates the honest `null` — never a
+ * console-side default and never a mixed-card figure.
+ */
+export function reservedStartup(version: ModelVersionRow): ReservedStartup {
+  const hot = version.source === 'hub' && !!version.hubRef
+  const startupClass: StartupClass = hot ? 'hot' : 'cold'
+  if (hot) return { startupClass, startupEstimate: HOT_START_WINDOW }
+  const params = version.detectionResult?.parameterCount
+  if (typeof params === 'number' && params <= 2) {
+    return { startupClass, startupEstimate: COLD_START_WINDOW }
+  }
+  return { startupClass, startupEstimate: null }
+}
+
 /** The next rung up on a ladder, or null when the declaration is above the
  *  ladder's top rung (nothing can be promised for it). */
 export function ladderRung(ladder: number[], value: number): number | null {

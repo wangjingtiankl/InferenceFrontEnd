@@ -630,6 +630,17 @@
       "concurrencyHint": "The concurrency rungs available at this speed and context",
       "quoteExpires": "Quote valid until {{at}}",
       "promiseLabel": "What the platform priced",
+      "startup": {
+        "title": "First load",
+        "class": {
+          "hot": "Every weight this load needs already has a verified replica on the delivery side — the first load does not cross the model hub.",
+          "cold": "The first load has to transfer model weights — the delivery side does not have verified replicas covering every one."
+        },
+        "percentile": "Of {{samples}} cold starts for this size band in the last 30 days, 90% finished within {{p90}}s",
+        "interval": "{{samples}} cold starts for this size band in the last 30 days took {{min}}–{{max}}s",
+        "noEta": "Too few samples to draw a conclusion — no ready time is given here",
+        "noSamples": "This size band has no cold-start samples yet — the platform gives no estimate"
+      },
       "pricesTitle": "Four tier prices (cold start, staging and storage included)",
       "tierColumn": "Duration",
       "priceColumn": "Price",

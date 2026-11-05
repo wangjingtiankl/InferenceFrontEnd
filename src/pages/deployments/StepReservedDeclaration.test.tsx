@@ -82,6 +82,14 @@ const QUOTE = {
     { duration: 'quarter', priceCents: 476_832, availability: 'available' },
   ],
   warnings: [],
+  startupClass: 'cold',
+  startupEstimate: {
+    samples: 3,
+    p90Ms: null,
+    observedMinMs: 280_666,
+    observedMaxMs: 342_050,
+    provenance: 'measured',
+  },
 } as const
 
 /** A refusal: the named reason plus the counterfactual that would sell. */
@@ -218,6 +226,60 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     const step = mountStep(hook.result.current)
     const text = step.container.textContent ?? ''
     expect(text).toContain('64 tok/s · 8192 ctx · 8×')
+    step.unmount()
+  })
+
+  it('shows the measured first-load window and never invents a ready time (gh #76)', async () => {
+    vi.mocked(quoteReservedEndpoint).mockResolvedValue(QUOTE as never)
+    const hook = await setupWizard()
+
+    const step = mountStep(hook.result.current)
+    const text = step.container.textContent ?? ''
+    expect(text).toContain('deployments.reserved.startup.title')
+    expect(text).toContain('deployments.reserved.startup.class.cold')
+    // Below the sample floor: the observed interval, no percentile, no ETA.
+    expect(text).toContain('deployments.reserved.startup.interval')
+    expect(text).toContain('deployments.reserved.startup.noEta')
+    expect(text).not.toContain('deployments.reserved.startup.percentile')
+    step.unmount()
+  })
+
+  it('shows a hot class with the P90 branch when the band is above the floor (gh #76)', async () => {
+    vi.mocked(quoteReservedEndpoint).mockResolvedValue({
+      ...QUOTE,
+      startupClass: 'hot',
+      startupEstimate: {
+        samples: 24,
+        p90Ms: 285_000,
+        observedMinMs: 279_000,
+        observedMaxMs: 342_050,
+        provenance: 'derived',
+      },
+    } as never)
+    const hook = await setupWizard()
+
+    const step = mountStep(hook.result.current)
+    const text = step.container.textContent ?? ''
+    expect(text).toContain('deployments.reserved.startup.class.hot')
+    expect(text).toContain('deployments.reserved.startup.percentile')
+    expect(text).not.toContain('deployments.reserved.startup.interval')
+    expect(text).not.toContain('deployments.reserved.startup.noEta')
+    step.unmount()
+  })
+
+  it('says the band has no samples instead of falling back to a console number (gh #76)', async () => {
+    vi.mocked(quoteReservedEndpoint).mockResolvedValue({
+      ...QUOTE,
+      startupEstimate: null,
+    } as never)
+    const hook = await setupWizard()
+
+    const step = mountStep(hook.result.current)
+    const text = step.container.textContent ?? ''
+    expect(text).toContain('deployments.reserved.startup.class.cold')
+    expect(text).toContain('deployments.reserved.startup.noSamples')
+    expect(text).not.toContain('deployments.reserved.startup.percentile')
+    expect(text).not.toContain('deployments.reserved.startup.interval')
     step.unmount()
   })
 
