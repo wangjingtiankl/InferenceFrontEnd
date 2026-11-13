@@ -75,11 +75,23 @@ export type ModelVersion = {
 
 // The promised usage a reserved endpoint was bought for (ADR-0052 / #47).
 // The buyer declared it; the platform priced it; the row froze it.
-export type DeclaredSpec = {
+//
+// TWO ARMS (ADR-0084): a token endpoint freezes (speed, context,
+// concurrency); a speech endpoint freezes (RTF, concurrency) — no context
+// axis exists on that arm. Field presence is the discriminant, exactly as on
+// the quote wire.
+export type LlmDeclaredSpec = {
   speedTps: number
   contextLength: number
   peakConcurrency: number
 }
+
+export type SpeechDeclaredSpec = {
+  speedRtf: number
+  peakConcurrency: number
+}
+
+export type DeclaredSpec = LlmDeclaredSpec | SpeechDeclaredSpec
 
 // ADR-0052 / #47 — the tenant-facing deployment entity is a PURCHASE PROMISE,
 // not a set of machine facts. The row lost gpuType / gpuCount / TP / PP /

@@ -1,24 +1,28 @@
 // useReservedPath — the RESERVED path's menu, declaration and quote (ADR-0052).
 //
-// The reserved path is REQUIREMENT IN, PACKAGE OUT: the buyer states three
-// usage numbers, the platform solves the arrangement and prices it. Three
-// pieces live here:
+// The reserved path is REQUIREMENT IN, PACKAGE OUT: the buyer states its
+// usage numbers, the platform solves the arrangement and prices it. The usage
+// numbers are ARM-SHAPED (ADR-0084): a token version takes (speed, context,
+// concurrency), a speech version (RTF, concurrency). The arm is the version's
+// own fact — the console learns it from the MENU (a speech rung has no
+// `contexts`; plan Appendix A.1) and never lets the request choose.
+//
+// Three pieces live here:
 //
 //  1. The MENU (ADR-0052 §#51) — what the platform can actually back for the
 //     chosen model version. It is solved by the same inverse the quote runs,
 //     so every rung the console offers is a rung the quote can price.
 //  2. The DECLARATION — the buyer's choice, snapped onto the menu's rungs.
-//  3. The QUOTE — the four prices, re-solved on EVERY change of the
-//     declaration (§#51: the quote runs on every change).
+//  3. The QUOTE — the prices, re-solved on EVERY change of the declaration
+//     (§#51: the quote runs on every change).
 //
 // A refusal is a BODY, not an error: it carries the named reasons and the
 // counterfactuals that would sell, and the buyer stays on the declaration
 // step.
 //
 // No machine fact crosses this boundary: the request names the model, the
-// version and the three usage numbers, and nothing else. The served
-// arithmetic is the platform's choice (ADR-0052 decision 6) — the buyer
-// never names it.
+// version and the usage numbers, and nothing else. The served arithmetic is
+// the platform's choice (ADR-0052 decision 6) — the buyer never names it.
 //
 // Org scoping is the store's, not this hook's: useOrgQuery/useOrgMutation
 // inject the active org into their fetchers, so the hook takes no orgId —
@@ -39,7 +43,17 @@ import {
   type ReservedSellableQuote,
   type ReservedUnsellableQuote,
 } from '@/lib/resources/reservedEndpoints'
-import { snapUsageFrom, type ReservedUsage } from '@/lib/reservedMenu'
+import {
+  isSpeechUsage,
+  reservedMenuArm,
+  snapUsageFrom,
+  RESERVED_LLM_USAGE_DEFAULT,
+  RESERVED_SPEECH_USAGE_DEFAULT,
+  type ReservedLlmUsage,
+  type ReservedMenuArm,
+  type ReservedSpeechUsage,
+  type ReservedUsage,
+} from '@/lib/reservedMenu'
 
 export type UseReservedPathArgs = {
   modelId: string
@@ -53,9 +67,38 @@ export type UseReservedPathArgs = {
   setVersionId: (id: string) => void
 }
 
+/** The declaration the hook currently holds — usage plus the ids it prices. */
+function toDeclaration(modelId: string, versionId: string, usage: ReservedUsage): ReservedDeclarationInput {
+  return isSpeechUsage(usage)
+    ? { modelId, versionId, speedRtf: usage.speedRtf, peakConcurrency: usage.peakConcurrency }
+    : {
+        modelId,
+        versionId,
+        speedTps: usage.speedTps,
+        contextLength: usage.contextLength,
+        peakConcurrency: usage.peakConcurrency,
+      }
+}
+
+/** The same declaration in the arm's own units — the stale-quote guard. */
+function sameDeclaration(priced: ReservedDeclarationInput, effective: ReservedDeclarationInput): boolean {
+  if (priced.modelId !== effective.modelId || priced.versionId !== effective.versionId) return false
+  if ('speedTps' in priced && 'speedTps' in effective) {
+    return (
+      priced.speedTps === effective.speedTps &&
+      priced.contextLength === effective.contextLength &&
+      priced.peakConcurrency === effective.peakConcurrency
+    )
+  }
+  if ('speedRtf' in priced && 'speedRtf' in effective) {
+    return priced.speedRtf === effective.speedRtf && priced.peakConcurrency === effective.peakConcurrency
+  }
+  return false
+}
+
 export function useReservedPath({ modelId, versionId, t, setModelId, setVersionId }: UseReservedPathArgs) {
   const [reservedDuration, setReservedDuration] = useState<ReservedDuration>('week')
-  const [usage, setUsage] = useState<ReservedUsage>({ speedTps: 64, contextLength: 8192, peakConcurrency: 8 })
+  const [usage, setUsage] = useState<ReservedUsage>(RESERVED_LLM_USAGE_DEFAULT)
 
   // The MENU: what the platform can back for this model version. It is the
   // source of the rungs the declaration is drawn from — the console never
@@ -66,6 +109,10 @@ export function useReservedPath({ modelId, versionId, t, setModelId, setVersionI
     { enabled: !!modelId.trim() && !!versionId.trim() },
   )
   const menu = menuQ.data ?? null
+
+  // The arm is the MENU's wire shape (plan Appendix A.1). Null while the
+  // menu loads and for an empty menu: neither publishes a rung.
+  const arm: ReservedMenuArm | null = useMemo(() => (menu ? reservedMenuArm(menu) : null), [menu])
 
   // The EFFECTIVE declaration — the buyer's choice snapped onto the menu's
   // rungs. It is null until the menu has arrived: the menu IS the
@@ -78,15 +125,9 @@ export function useReservedPath({ modelId, versionId, t, setModelId, setVersionI
   const effective = useMemo<ReservedDeclarationInput | null>(() => {
     if (!modelId.trim() || !versionId.trim()) return null
     if (!menu) return null
-    if (menu.speeds.length === 0) return null
-    const resolved = snapUsageFrom(menu, usage) ?? usage
-    return {
-      modelId: modelId.trim(),
-      versionId: versionId.trim(),
-      speedTps: resolved.speedTps,
-      contextLength: resolved.contextLength,
-      peakConcurrency: resolved.peakConcurrency,
-    }
+    const resolved = snapUsageFrom(menu, usage)
+    if (!resolved) return null
+    return toDeclaration(modelId.trim(), versionId.trim(), resolved)
   }, [menu, usage, modelId, versionId])
 
   // The menu's REFUSAL PACKET — present only when the menu came back empty.
@@ -119,39 +160,43 @@ export function useReservedPath({ modelId, versionId, t, setModelId, setVersionI
     },
   )
 
-  // The quote FOLLOWS the declaration: every change re-solves it (§#51).
+  // The quote FOLLOWS the declaration: every change re-solves it (§#51). The
+  // effect keys on the arm's own scalars, so a token quote is never re-fired
+  // for a speech change (and the reverse).
   const { mutate: requestQuote } = quoteM
   const effModelId = effective?.modelId ?? ''
   const effVersionId = effective?.versionId ?? ''
-  const effSpeed = effective?.speedTps ?? 0
-  const effContext = effective?.contextLength ?? 0
+  const effSpeedTps = effective && 'speedTps' in effective ? effective.speedTps : 0
+  const effContext = effective && 'speedTps' in effective ? effective.contextLength : 0
+  const effSpeedRtf = effective && 'speedRtf' in effective ? effective.speedRtf : 0
   const effConcurrency = effective?.peakConcurrency ?? 0
 
   useEffect(() => {
-    if (!effModelId || !effVersionId || !effSpeed) return
-    requestQuote({
-      modelId: effModelId,
-      versionId: effVersionId,
-      speedTps: effSpeed,
-      contextLength: effContext,
-      peakConcurrency: effConcurrency,
-    })
-  }, [effModelId, effVersionId, effSpeed, effContext, effConcurrency, requestQuote])
+    if (!effModelId || !effVersionId) return
+    if (effSpeedTps > 0) {
+      requestQuote({
+        modelId: effModelId,
+        versionId: effVersionId,
+        speedTps: effSpeedTps,
+        contextLength: effContext,
+        peakConcurrency: effConcurrency,
+      })
+    } else if (effSpeedRtf > 0) {
+      requestQuote({
+        modelId: effModelId,
+        versionId: effVersionId,
+        speedRtf: effSpeedRtf,
+        peakConcurrency: effConcurrency,
+      })
+    }
+  }, [effModelId, effVersionId, effSpeedTps, effContext, effSpeedRtf, effConcurrency, requestQuote])
 
   // The quote that belongs to the CURRENT declaration. The mutation carries
   // the declaration it priced, so a quote solved for an older declaration is
   // dropped — a stale handle can never be bought.
   const priced = quoteM.variables
   const reservedQuote: ReservedQuote | null =
-    quoteM.data &&
-    priced &&
-    priced.modelId === effective?.modelId &&
-    priced.versionId === effective?.versionId &&
-    priced.speedTps === effective?.speedTps &&
-    priced.contextLength === effective?.contextLength &&
-    priced.peakConcurrency === effective?.peakConcurrency
-      ? quoteM.data
-      : null
+    quoteM.data && priced && effective && sameDeclaration(priced, effective) ? quoteM.data : null
 
   // A refusal is not a quote you can buy: only a SELLABLE quote opens the
   // purchase step.
@@ -161,50 +206,69 @@ export function useReservedPath({ modelId, versionId, t, setModelId, setVersionI
     reservedQuote && !reservedQuote.sellable ? reservedQuote : null
 
   // The buyer's choice, snapped onto the rungs the platform published: the
-  // console shows the rung it will be sold, not the number it asked for.
-  const shown: ReservedUsage = effective
-    ? {
-        speedTps: effective.speedTps,
-        contextLength: effective.contextLength,
-        peakConcurrency: effective.peakConcurrency,
-      }
-    : usage
+  // console shows the rung it will be sold, not the number it asked for. A
+  // usage held from the other arm is replaced by that arm's default — the
+  // declaration shown always matches the menu's arm.
+  const fallbackUsage = arm === 'speech' ? RESERVED_SPEECH_USAGE_DEFAULT : RESERVED_LLM_USAGE_DEFAULT
+  const usageForArm: ReservedUsage =
+    arm === null || (arm === 'speech') === isSpeechUsage(usage) ? usage : fallbackUsage
+  const shown: ReservedUsage = effective ?? usageForArm
 
-  /**
-   * Move one dimension and re-snap the others onto the menu: the context a
-   * speed can carry is not the context another speed can carry.
-   */
-  function applyUsage(change: Partial<ReservedUsage>) {
-    setUsage((prev) => (menu ? snapUsageFrom(menu, prev, change) ?? { ...prev, ...change } : { ...prev, ...change }))
+  /** Take the previous usage of the menu's arm — a declaration kept across a
+   *  version switch is re-seeded from the new arm's default. */
+  const baseForArm = (u: ReservedUsage): ReservedUsage =>
+    arm === null || (arm === 'speech') === isSpeechUsage(u)
+      ? u
+      : arm === 'speech'
+        ? RESERVED_SPEECH_USAGE_DEFAULT
+        : RESERVED_LLM_USAGE_DEFAULT
+  const tokenBase = (u: ReservedUsage): ReservedLlmUsage => (isSpeechUsage(u) ? RESERVED_LLM_USAGE_DEFAULT : u)
+  const speechBase = (u: ReservedUsage): ReservedSpeechUsage => (isSpeechUsage(u) ? u : RESERVED_SPEECH_USAGE_DEFAULT)
+
+  /** Apply one field to the PREVIOUS declaration and snap it onto the menu.
+   *  The updater form matters: several setters may fire in one React batch
+   *  (a screen setting speed, context and concurrency together), and each
+   *  must build on the value the previous one left behind. */
+  function commitUsage(change: (base: ReservedUsage) => ReservedUsage) {
+    setUsage((prev) => {
+      const wanted = change(baseForArm(prev))
+      return menu ? (snapUsageFrom(menu, wanted) ?? wanted) : wanted
+    })
   }
-  const setReservedSpeedTps = (v: number) => applyUsage({ speedTps: v })
-  const setReservedContextLength = (v: number) => applyUsage({ contextLength: v })
-  const setReservedConcurrency = (v: number) => applyUsage({ peakConcurrency: v })
+
+  const setReservedSpeedTps = (v: number) => commitUsage((base) => ({ ...tokenBase(base), speedTps: v }))
+  const setReservedContextLength = (v: number) => commitUsage((base) => ({ ...tokenBase(base), contextLength: v }))
+  const setReservedSpeedRtf = (v: number) => commitUsage((base) => ({ ...speechBase(base), speedRtf: v }))
+  const setReservedConcurrency = (v: number) => commitUsage((base) => ({ ...base, peakConcurrency: v }))
 
   /**
    * Adopt a counterfactual. The alternative's `params` are a COMPLETE
    * declaration: they REPLACE the whole declaration, and the quote is
    * re-solved against them by the effect above — never a client-side tweak
-   * of the numbers the buyer picked.
+   * of the numbers the buyer picked. The arm of `params` is the arm the
+   * other version published; the snap above re-reads it from the new menu.
    */
   function adoptAlternative(alternative: ReservedAlternative) {
     const params = alternative.params
     setModelId(params.modelId)
     setVersionId(params.versionId)
-    setUsage({
-      speedTps: params.speedTps,
-      contextLength: params.contextLength,
-      peakConcurrency: params.peakConcurrency,
-    })
+    setUsage(
+      'speedTps' in params
+        ? { speedTps: params.speedTps, contextLength: params.contextLength, peakConcurrency: params.peakConcurrency }
+        : { speedRtf: params.speedRtf, peakConcurrency: params.peakConcurrency },
+    )
   }
 
   return {
     reservedDuration,
     setReservedDuration,
-    reservedSpeedTps: shown.speedTps,
+    reservedArm: arm,
+    reservedSpeedTps: 'speedTps' in shown ? shown.speedTps : 0,
     setReservedSpeedTps,
-    reservedContextLength: shown.contextLength,
+    reservedContextLength: 'speedTps' in shown ? shown.contextLength : 0,
     setReservedContextLength,
+    reservedSpeedRtf: 'speedRtf' in shown ? shown.speedRtf : 0,
+    setReservedSpeedRtf,
     reservedConcurrency: shown.peakConcurrency,
     setReservedConcurrency,
     reservedMenu: menu,

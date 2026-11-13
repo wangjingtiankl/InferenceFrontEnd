@@ -92,6 +92,33 @@ const QUOTE = {
   },
 } as const
 
+/** A SPEECH menu (ADR-0084): RTF rungs and the concurrency each reaches.
+ *  No `contexts` anywhere — its absence is the wire's arm discriminant. */
+const SPEECH_MENU = {
+  sellable: true,
+  speeds: [
+    { speedRtf: 1, peakConcurrency: [1, 2, 4] },
+    { speedRtf: 2, peakConcurrency: [2, 4] },
+  ],
+} as const
+
+/** A speech quote: the promise is (RTF, streams) — no context axis. */
+const SPEECH_QUOTE = {
+  sellable: true,
+  handle: 'quote-handle-2',
+  expiresAt: new Date(Date.now() + 1_800_000).toISOString(),
+  echo: { modelId: 'm1', versionId: 'v1', speedRtf: 1, peakConcurrency: 1 },
+  tiers: [
+    { duration: 'day', priceCents: 7_600, availability: 'available' },
+    { duration: 'week', priceCents: 10_600, availability: 'available' },
+    { duration: 'month', priceCents: 17_400, availability: 'available' },
+    { duration: 'quarter', priceCents: 34_900, availability: 'available' },
+  ],
+  warnings: [],
+  startupClass: 'cold',
+  startupEstimate: null,
+} as const
+
 /** A refusal: the named reason plus the counterfactual that would sell. */
 const REFUSAL = {
   sellable: false,
@@ -384,6 +411,59 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     expect(text).toContain('deployments.reserved.alternative.other_version')
     // The rungs are the platform's — an empty menu publishes none.
     expect(optionsOf(step.container, 'res-speed')).toEqual([])
+    step.unmount()
+  })
+
+  it('a SPEECH menu draws RTF × concurrency and NO context axis (ADR-0084)', async () => {
+    vi.mocked(fetchReservedOptions).mockResolvedValue(SPEECH_MENU as never)
+    vi.mocked(quoteReservedEndpoint).mockResolvedValue(SPEECH_QUOTE as never)
+    const hook = await setupWizard()
+
+    const step = mountStep(hook.result.current)
+    // The arm is the menu's wire shape — never a request field.
+    expect(hook.result.current.reservedArm).toBe('speech')
+    expect(optionsOf(step.container, 'res-speed-rtf')).toEqual(['1', '2'])
+    expect(optionsOf(step.container, 'res-concurrency')).toEqual(['1', '2', '4'])
+    // A speech declaration has no context: the select does not exist.
+    expect(step.container.querySelector('#res-context')).toBeNull()
+    // The declaration sent is the speech shape — no speedTps/contextLength.
+    expect(quoteReservedEndpoint).toHaveBeenLastCalledWith(ORG.id, {
+      modelId: 'm1',
+      versionId: 'v1',
+      speedRtf: 1,
+      peakConcurrency: 1,
+    })
+    // The promise is printed in the arm's own units.
+    expect(step.container.textContent ?? '').toContain('1× RTF · 1×')
+    step.unmount()
+  })
+
+  it('moving the speech RTF re-narrows the concurrency rungs', async () => {
+    vi.mocked(fetchReservedOptions).mockResolvedValue(SPEECH_MENU as never)
+    vi.mocked(quoteReservedEndpoint).mockResolvedValue({
+      ...SPEECH_QUOTE,
+      echo: { modelId: 'm1', versionId: 'v1', speedRtf: 2, peakConcurrency: 2 },
+    } as never)
+    const hook = await setupWizard()
+
+    const step = mountStep(hook.result.current)
+    act(() => {
+      pick(step.container, 'res-speed-rtf', '2')
+    })
+    await flush()
+    await flushTask()
+    step.rerender(hook.result.current)
+
+    // 2× RTF does not reach 1 stream: the list narrows and the declaration
+    // snaps up to 2.
+    expect(optionsOf(step.container, 'res-concurrency')).toEqual(['2', '4'])
+    expect(hook.result.current.reservedConcurrency).toBe(2)
+    expect(quoteReservedEndpoint).toHaveBeenLastCalledWith(ORG.id, {
+      modelId: 'm1',
+      versionId: 'v1',
+      speedRtf: 2,
+      peakConcurrency: 2,
+    })
     step.unmount()
   })
 

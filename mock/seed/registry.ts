@@ -180,6 +180,84 @@ export function seedRegistry(ctx: SeedCtx): void {
     },
   )
 
+  // Speech models (ADR-0084) — the reserved face's second arm. The ARM is
+  // the version's detected family; the mock never learns it from a request.
+  // The ASR model is measured (architecture set), so its menu publishes the
+  // RTF × concurrency matrix and the quote sells. The TTS model has NO
+  // measured checkpoint — today's CosyVoice arm: an EMPTY menu with a
+  // speech-shaped refusal packet.
+  db.models.push(
+    {
+      id: 'mdl_speechasr00000000000000',
+      orgId: 'org_acme000000000000000000',
+      name: 'sensevoice-demo',
+      description: 'SenseVoiceSmall speech-recognition demo model (seeded)',
+      defaultVersionId: 'ver_speechasrv100000000000',
+      lifecycleState: 'active',
+      createdAt: iso(t0 + 5 * 864e5),
+      updatedAt: iso(t0 + 5 * 864e5),
+    },
+    {
+      id: 'mdl_speechtts00000000000000',
+      orgId: 'org_acme000000000000000000',
+      name: 'cosyvoice-demo',
+      description: 'CosyVoice2 text-to-speech demo model (seeded, not yet measured)',
+      defaultVersionId: 'ver_speechttsv100000000000',
+      lifecycleState: 'active',
+      createdAt: iso(t0 + 5 * 864e5),
+      updatedAt: iso(t0 + 5 * 864e5),
+    },
+  )
+  db.versions.push(
+    {
+      id: 'ver_speechasrv100000000000',
+      orgId: 'org_acme000000000000000000',
+      modelId: 'mdl_speechasr00000000000000',
+      versionNumber: 1,
+      tag: 'small',
+      lifecycleState: 'available',
+      visibility: 'private',
+      manifestUri: 'models/org_acme000000000000000000/mdl_speechasr00000000000000/1/manifest.json',
+      detectionResult: {
+        family: 'sensevoice',
+        architecture: 'SenseVoiceSmall',
+        parameterCount: 0.23,
+        confidence: 'high',
+        warnings: [],
+        compatibleRuntimes: [{ runtime: 'speech', priority: 1 }],
+        detectedVia: 2,
+      },
+      lineageType: 'upload',
+      detectedAt: iso(t0 + 5 * 864e5),
+      createdAt: iso(t0 + 5 * 864e5),
+      updatedAt: iso(t0 + 5 * 864e5),
+    },
+    {
+      id: 'ver_speechttsv100000000000',
+      orgId: 'org_acme000000000000000000',
+      modelId: 'mdl_speechtts00000000000000',
+      versionNumber: 1,
+      tag: 'v2',
+      lifecycleState: 'available',
+      visibility: 'private',
+      manifestUri: 'models/org_acme000000000000000000/mdl_speechtts00000000000000/1/manifest.json',
+      // Detected as a speech family, but nothing has been measured for it —
+      // the empty-menu refusal packet is the platform's honest answer.
+      detectionResult: {
+        family: 'cosyvoice',
+        architecture: null,
+        confidence: 'low',
+        warnings: [],
+        compatibleRuntimes: [{ runtime: 'speech', priority: 1 }],
+        detectedVia: 2,
+      },
+      lineageType: 'upload',
+      detectedAt: iso(t0 + 5 * 864e5),
+      createdAt: iso(t0 + 5 * 864e5),
+      updatedAt: iso(t0 + 5 * 864e5),
+    },
+  )
+
   // ── Deployments ──
   const deployments: DeploymentRow[] = [
     {

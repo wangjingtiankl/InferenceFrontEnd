@@ -6,7 +6,15 @@
 // can price. A snap that returned a value the menu does not publish would
 // put "the menu said yes, the quote said 暂不可售" back on the table.
 import { describe, expect, it } from 'vitest'
-import { menuConcurrency, menuContexts, menuSpeeds, snapUsageFrom } from './reservedMenu'
+import {
+  menuConcurrency,
+  menuContexts,
+  menuSpeechConcurrency,
+  menuSpeechSpeeds,
+  menuSpeeds,
+  reservedMenuArm,
+  snapUsageFrom,
+} from './reservedMenu'
 import type { ReservedMenu } from '@/lib/resources/reservedEndpoints'
 
 const MENU: ReservedMenu = {
@@ -21,6 +29,16 @@ const MENU: ReservedMenu = {
         { contextLength: 16384, peakConcurrency: [16] },
       ],
     },
+  ],
+}
+
+/** A speech menu (ADR-0084): RTF rungs and the concurrency each reaches —
+ *  no `contexts` anywhere, which IS the arm discriminant. */
+const SPEECH_MENU: ReservedMenu = {
+  sellable: true,
+  speeds: [
+    { speedRtf: 1, peakConcurrency: [1, 2, 4] },
+    { speedRtf: 2, peakConcurrency: [2, 4] },
   ],
 }
 
@@ -58,15 +76,64 @@ describe('the reserved menu — the console only offers published rungs', () => 
     // same context with 8 or 16 only. Moving the speed therefore moves the
     // concurrency with it — a flat list would have offered 4 there.
     expect(
-      snapUsageFrom(MENU, { speedTps: 64, contextLength: 8192, peakConcurrency: 4 }, { speedTps: 128 }),
+      snapUsageFrom(MENU, { speedTps: 128, contextLength: 8192, peakConcurrency: 4 }),
     ).toEqual({ speedTps: 128, contextLength: 8192, peakConcurrency: 8 })
     // And the context follows: 16384 ctx at 128 tok/s carries 16 streams.
     expect(
-      snapUsageFrom(MENU, { speedTps: 64, contextLength: 8192, peakConcurrency: 8 }, { speedTps: 128, contextLength: 16384 }),
+      snapUsageFrom(MENU, { speedTps: 128, contextLength: 16384, peakConcurrency: 8 }),
     ).toEqual({ speedTps: 128, contextLength: 16384, peakConcurrency: 16 })
   })
 
   it('has nothing to snap when the platform published no rung at all', () => {
     expect(snapUsageFrom({ sellable: false, speeds: [] }, { speedTps: 64, contextLength: 8192, peakConcurrency: 8 })).toBeNull()
+  })
+})
+
+describe('the reserved menu — the SPEECH arm (ADR-0084)', () => {
+  it('reads the arm off the wire shape: `contexts` is the token arm\'s field', () => {
+    expect(reservedMenuArm(MENU)).toBe('llm')
+    expect(reservedMenuArm(SPEECH_MENU)).toBe('speech')
+    // An EMPTY menu publishes no rung, so it names no arm.
+    expect(reservedMenuArm({ sellable: false, speeds: [] })).toBeNull()
+  })
+
+  it('lists the speech rungs — RTF × concurrency, and no context axis', () => {
+    expect(menuSpeechSpeeds(SPEECH_MENU)).toEqual([1, 2])
+    expect(menuSpeechConcurrency(SPEECH_MENU, 1)).toEqual([1, 2, 4])
+    expect(menuSpeechConcurrency(SPEECH_MENU, 2)).toEqual([2, 4])
+    // An RTF the menu does not publish has no concurrency of its own.
+    expect(menuSpeechConcurrency(SPEECH_MENU, 4)).toEqual([])
+    // The token readers never see a speech rung (and the reverse).
+    expect(menuSpeeds(SPEECH_MENU)).toEqual([])
+    expect(menuContexts(SPEECH_MENU, 1)).toEqual([])
+    expect(menuSpeechSpeeds(MENU)).toEqual([])
+  })
+
+  it('snaps a speech declaration up the RTF ladder and onto its own concurrency rungs', () => {
+    // 1.5× is sold as the 2× rung; 3 streams as the 4 rung AT THAT RTF (the
+    // 2× row does not reach 1, so the matrix is still not two lists).
+    expect(snapUsageFrom(SPEECH_MENU, { speedRtf: 1.5, peakConcurrency: 3 })).toEqual({
+      speedRtf: 2,
+      peakConcurrency: 4,
+    })
+    // Idempotent on a published rung.
+    expect(snapUsageFrom(SPEECH_MENU, { speedRtf: 1, peakConcurrency: 2 })).toEqual({
+      speedRtf: 1,
+      peakConcurrency: 2,
+    })
+  })
+
+  it('re-seeds a declaration held from the OTHER arm with the menu arm\'s default', () => {
+    // The console's opening state is a token triple; a speech menu never
+    // snaps it as if it were a speech declaration (nor the reverse).
+    expect(snapUsageFrom(SPEECH_MENU, { speedTps: 64, contextLength: 8192, peakConcurrency: 8 })).toEqual({
+      speedRtf: 1,
+      peakConcurrency: 1,
+    })
+    expect(snapUsageFrom(MENU, { speedRtf: 4, peakConcurrency: 4 })).toEqual({
+      speedTps: 64,
+      contextLength: 8192,
+      peakConcurrency: 8,
+    })
   })
 })

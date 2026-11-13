@@ -32,8 +32,10 @@ import {
   RESERVED_QUOTE_TTL_MS,
   RESERVED_CONCURRENCY_LADDER,
   RESERVED_CONTEXT_LADDER,
+  RESERVED_RTF_LADDER,
   RESERVED_SPEED_LADDER,
   reservedAlternatives,
+  reservedArmOf,
   reservedRefusals,
   reservedStartup,
   type ReservedDeclaration,
@@ -59,25 +61,41 @@ export const registryReservedRoutes: Route[] = [
         fail(ctx, 400, 'core.INVALID_ARGUMENT', 'modelId and versionId are required', { params: ['modelId', 'versionId'] })
         return
       }
-      const speedTps = Number(b.speedTps)
-      const contextLength = Number(b.contextLength)
-      const peakConcurrency = Number(b.peakConcurrency)
-      if (
-        !Number.isFinite(speedTps) || speedTps <= 0 ||
-        !Number.isFinite(contextLength) || contextLength <= 0 ||
-        !Number.isFinite(peakConcurrency) || peakConcurrency <= 0
-      ) {
-        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'speedTps, contextLength and peakConcurrency must be positive numbers', {
-          params: ['speedTps', 'contextLength', 'peakConcurrency'],
-        })
-        return
-      }
       const model = ctx.db.models.find((m) => m.id === modelId && m.orgId === org.orgId && m.lifecycleState !== 'deleted')
       if (!model) return void notFoundInOrg(ctx, 'model-registry.MODEL_NOT_FOUND', 'Model')
       const version = ctx.db.versions.find((v) => v.id === versionId && v.modelId === model.id && v.orgId === org.orgId)
       if (!version) return void notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
 
-      const declaration: ReservedDeclaration = { modelId: model.id, versionId: version.id, speedTps, contextLength, peakConcurrency }
+      // The ARM is the VERSION's fact (ADR-0084), never the caller's: the
+      // version's detected family decides which declaration shape is legal,
+      // and a body naming the OTHER arm is a caller bug — 400
+      // core.INVALID_ARGUMENT, never a sellability verdict.
+      const positive = (value: number) => Number.isFinite(value) && value > 0
+      const peakConcurrency = Number(b.peakConcurrency)
+      let declaration: ReservedDeclaration
+      if (reservedArmOf(version) === 'speech') {
+        const speedRtf = Number(b.speedRtf)
+        if (!positive(speedRtf) || !positive(peakConcurrency) || b.speedTps !== undefined || b.contextLength !== undefined) {
+          fail(ctx, 400, 'core.INVALID_ARGUMENT', 'A speech version declares speedRtf and peakConcurrency — no speedTps or contextLength', {
+            params: ['speedRtf', 'peakConcurrency'],
+          })
+          return
+        }
+        declaration = { modelId: model.id, versionId: version.id, speedRtf, peakConcurrency }
+      } else {
+        const speedTps = Number(b.speedTps)
+        const contextLength = Number(b.contextLength)
+        if (
+          !positive(speedTps) || !positive(contextLength) || !positive(peakConcurrency) ||
+          b.speedRtf !== undefined
+        ) {
+          fail(ctx, 400, 'core.INVALID_ARGUMENT', 'A token version declares speedTps, contextLength and peakConcurrency — no speedRtf', {
+            params: ['speedTps', 'contextLength', 'peakConcurrency'],
+          })
+          return
+        }
+        declaration = { modelId: model.id, versionId: version.id, speedTps, contextLength, peakConcurrency }
+      }
       const refusals = reservedRefusals(version, declaration)
       if (refusals.length > 0) {
         // A refusal is a BODY: the named reasons plus the counterfactuals that
@@ -90,15 +108,36 @@ export const registryReservedRoutes: Route[] = [
         return
       }
       // Sellable: the LADDER RUNGS are the promise — a declared 100 tok/s is
-      // sold as the 128 rung, and the echo carries the rungs, not the input.
-      const declaredSpec: DeclaredSpecRow = {
-        speedTps: ladderRung(RESERVED_SPEED_LADDER, speedTps)!,
-        contextLength: ladderRung(RESERVED_CONTEXT_LADDER, contextLength)!,
-        peakConcurrency: ladderRung(RESERVED_CONCURRENCY_LADDER, peakConcurrency)!,
-      }
+      // sold as the 128 rung (a declared 1.5× as the 2× RTF rung), and the
+      // echo carries the rungs, not the input.
+      const declaredSpec: DeclaredSpecRow =
+        'speedRtf' in declaration
+          ? {
+              speedRtf: ladderRung(RESERVED_RTF_LADDER, declaration.speedRtf)!,
+              peakConcurrency: ladderRung(RESERVED_CONCURRENCY_LADDER, declaration.peakConcurrency)!,
+            }
+          : {
+              speedTps: ladderRung(RESERVED_SPEED_LADDER, declaration.speedTps)!,
+              contextLength: ladderRung(RESERVED_CONTEXT_LADDER, declaration.contextLength)!,
+              peakConcurrency: ladderRung(RESERVED_CONCURRENCY_LADDER, declaration.peakConcurrency)!,
+            }
       // The echo is the full declaration the platform priced — the model and
-      // the version travel with the three raised rungs.
-      const echo: ReservedDeclaration = { modelId: model.id, versionId: version.id, ...declaredSpec }
+      // the version travel with the raised rungs.
+      const echo: ReservedDeclaration =
+        'speedRtf' in declaredSpec
+          ? {
+              modelId: model.id,
+              versionId: version.id,
+              speedRtf: declaredSpec.speedRtf,
+              peakConcurrency: declaredSpec.peakConcurrency,
+            }
+          : {
+              modelId: model.id,
+              versionId: version.id,
+              speedTps: declaredSpec.speedTps,
+              contextLength: declaredSpec.contextLength,
+              peakConcurrency: declaredSpec.peakConcurrency,
+            }
       const now = ctx.db.now()
       // The four package tiers, day → week → month → quarter. The platform
       // publishes no warm-up state: every tier it priced reads `available`

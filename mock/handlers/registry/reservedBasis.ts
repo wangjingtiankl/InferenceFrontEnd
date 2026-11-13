@@ -22,6 +22,20 @@ export const RESERVED_SPEED_LADDER = [8, 16, 32, 64, 128, 256, 512, 1024, 2048, 
 export const RESERVED_CONTEXT_LADDER = [1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144]
 export const RESERVED_CONCURRENCY_LADDER = [1, 2, 4, 8, 16, 32, 64]
 
+/** The SPEECH arm's speed ladder (ADR-0084 decision 1): RTF multiples, 1× =
+ *  realtime, doubling to 8×. No context ladder exists on this arm. */
+export const RESERVED_RTF_LADDER = [1, 2, 4, 8]
+
+/** The detected families the speech arm serves (the backend's own set). The
+ *  ARM is the version's fact, not the request's (ADR-0084). */
+const SPEECH_FAMILIES = new Set(['whisper', 'sensevoice', 'cosyvoice'])
+
+export type ReservedArm = 'llm' | 'speech'
+
+export function reservedArmOf(version: ModelVersionRow): ReservedArm {
+  return SPEECH_FAMILIES.has(version.detectionResult?.family ?? '') ? 'speech' : 'llm'
+}
+
 /** The window a tier buys (seconds) and the duration multiplier over the base
  *  rate — the SAME shape the platform prices with
  *  (F:/InferenceAndTrain/src/modules/deployment-lifecycle/service.ts:669-677,
@@ -114,12 +128,16 @@ export function ladderRung(ladder: number[], value: number): number | null {
 }
 
 /** The price of one window for one promise (CNY cents) — base rate × window
- *  length × the duration multiplier, the platform's own shape. */
+ *  length × the duration multiplier, the platform's own shape. The weight is
+ *  the promise in the arm's own rungs: tokens/s × context × streams, or the
+ *  RTF multiple × streams (ADR-0084) — one owner for both arms. */
 export function reservedPriceCents(spec: DeclaredSpecRow, duration: ReservedDurationRow): number {
   const weight =
-    (spec.speedTps / RESERVED_SPEED_LADDER[0]!) *
-    (spec.contextLength / RESERVED_CONTEXT_LADDER[0]!) *
-    spec.peakConcurrency
+    'speedRtf' in spec
+      ? (spec.speedRtf / RESERVED_RTF_LADDER[0]!) * spec.peakConcurrency
+      : (spec.speedTps / RESERVED_SPEED_LADDER[0]!) *
+        (spec.contextLength / RESERVED_CONTEXT_LADDER[0]!) *
+        spec.peakConcurrency
   const window = RESERVED_TIER_WINDOWS[duration]
   const dayCents = RESERVED_CENTS_PER_WEIGHT_DAY * weight
   return Math.ceil(dayCents * (window.seconds / 86_400) * window.multiplier)
@@ -134,14 +152,30 @@ export function rowTierPrice(db: Db, row: DeploymentRow, duration: ReservedDurat
   return row.declaredSpec ? reservedPriceCents(row.declaredSpec, duration) : 0
 }
 
-/** The buyer's declaration — four usage numbers, no machine facts and no
- *  quantization knob (the platform picks the served arithmetic). */
-export type ReservedDeclaration = {
+/** The token arm's declaration (ADR-0052) — usage numbers, no machine facts
+ *  and no quantization knob (the platform picks the served arithmetic). */
+export type ReservedLlmDeclaration = {
   modelId: string
   versionId: string
   speedTps: number
   contextLength: number
   peakConcurrency: number
+}
+
+/** The speech arm's declaration (ADR-0084) — RTF per stream and streams; no
+ *  context axis exists, and the arm is the version's own fact. */
+export type ReservedSpeechDeclaration = {
+  modelId: string
+  versionId: string
+  speedRtf: number
+  peakConcurrency: number
+}
+
+export type ReservedDeclaration = ReservedLlmDeclaration | ReservedSpeechDeclaration
+
+/** The arm a declaration was written for — field presence, as on the wire. */
+export function declarationArm(decl: ReservedDeclaration): ReservedArm {
+  return 'speedRtf' in decl ? 'speech' : 'llm'
 }
 
 /** A named refusal — the wire vocabulary is exactly two codes; the finer
@@ -170,12 +204,17 @@ export type ReservedAlternative = {
  *  The finer matcher diagnosis stays in `detail`. */
 export function reservedRefusals(version: ModelVersionRow, decl: ReservedDeclaration): ReservedRefusal[] {
   const refusals: ReservedRefusal[] = []
-  const speed = ladderRung(RESERVED_SPEED_LADDER, decl.speedTps)
-  const context = ladderRung(RESERVED_CONTEXT_LADDER, decl.contextLength)
-  const concurrency = ladderRung(RESERVED_CONCURRENCY_LADDER, decl.peakConcurrency)
   const over: string[] = []
-  if (speed === null) over.push(`${decl.speedTps} tok/s is above the top rung (${RESERVED_SPEED_LADDER.at(-1)} tok/s)`)
-  if (context === null) over.push(`${decl.contextLength} tokens of context is above the top rung (${RESERVED_CONTEXT_LADDER.at(-1)} tokens)`)
+  const concurrency = ladderRung(RESERVED_CONCURRENCY_LADDER, decl.peakConcurrency)
+  if ('speedRtf' in decl) {
+    const rtf = ladderRung(RESERVED_RTF_LADDER, decl.speedRtf)
+    if (rtf === null) over.push(`${decl.speedRtf}× realtime is above the top rung (${RESERVED_RTF_LADDER.at(-1)}×)`)
+  } else {
+    const speed = ladderRung(RESERVED_SPEED_LADDER, decl.speedTps)
+    const context = ladderRung(RESERVED_CONTEXT_LADDER, decl.contextLength)
+    if (speed === null) over.push(`${decl.speedTps} tok/s is above the top rung (${RESERVED_SPEED_LADDER.at(-1)} tok/s)`)
+    if (context === null) over.push(`${decl.contextLength} tokens of context is above the top rung (${RESERVED_CONTEXT_LADDER.at(-1)} tokens)`)
+  }
   if (concurrency === null) over.push(`${decl.peakConcurrency} concurrent streams is above the top rung (${RESERVED_CONCURRENCY_LADDER.at(-1)})`)
   if (over.length > 0) {
     refusals.push({ code: 'over_limit', detail: `The declaration exceeds what the platform can promise — ${over.join('; ')}` })
@@ -199,11 +238,19 @@ export function reservedAlternatives(
   decl: ReservedDeclaration,
 ): ReservedAlternative[] {
   const candidates: ReservedAlternative[] = []
-  if (ladderRung(RESERVED_SPEED_LADDER, decl.speedTps) === null) {
-    candidates.push({ kind: 'lower_speed', params: { ...decl, speedTps: RESERVED_SPEED_LADDER.at(-1)! } })
-  }
-  if (ladderRung(RESERVED_CONTEXT_LADDER, decl.contextLength) === null) {
-    candidates.push({ kind: 'lower_context', params: { ...decl, contextLength: RESERVED_CONTEXT_LADDER.at(-1)! } })
+  if ('speedRtf' in decl) {
+    // The speech arm's only speed counterfactual is a lower RTF rung; there
+    // is no context to lower.
+    if (ladderRung(RESERVED_RTF_LADDER, decl.speedRtf) === null) {
+      candidates.push({ kind: 'lower_speed', params: { ...decl, speedRtf: RESERVED_RTF_LADDER.at(-1)! } })
+    }
+  } else {
+    if (ladderRung(RESERVED_SPEED_LADDER, decl.speedTps) === null) {
+      candidates.push({ kind: 'lower_speed', params: { ...decl, speedTps: RESERVED_SPEED_LADDER.at(-1)! } })
+    }
+    if (ladderRung(RESERVED_CONTEXT_LADDER, decl.contextLength) === null) {
+      candidates.push({ kind: 'lower_context', params: { ...decl, contextLength: RESERVED_CONTEXT_LADDER.at(-1)! } })
+    }
   }
   if (ladderRung(RESERVED_CONCURRENCY_LADDER, decl.peakConcurrency) === null) {
     // The promise is per-stream AT the declared concurrency, so a concurrency
@@ -216,12 +263,16 @@ export function reservedAlternatives(
   if (!version.detectionResult?.architecture) {
     // A sibling version of the SAME model that HAS been measured — the one
     // counterfactual that answers "nothing measured for this checkpoint".
+    // The sibling must serve the SAME arm: a token version cannot take a
+    // speech declaration (and the reverse is a 400).
+    const arm = reservedArmOf(version)
     const sibling = db.versions.find(
       (v) =>
         v.modelId === model.id &&
         v.id !== version.id &&
         v.orgId === model.orgId &&
         v.lifecycleState === 'available' &&
+        reservedArmOf(v) === arm &&
         Boolean(v.detectionResult?.architecture),
     )
     if (sibling) candidates.push({ kind: 'other_version', params: { ...decl, versionId: sibling.id } })
@@ -229,6 +280,7 @@ export function reservedAlternatives(
   return candidates.filter((candidate) => {
     const candidateVersion = db.versions.find((v) => v.id === candidate.params.versionId)
     if (!candidateVersion) return false
+    if (reservedArmOf(candidateVersion) !== declarationArm(candidate.params)) return false
     return reservedRefusals(candidateVersion, candidate.params).length === 0
   })
 }

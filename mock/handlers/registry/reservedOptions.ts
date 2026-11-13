@@ -15,9 +15,12 @@ import { notFoundInOrg, resolveOrg } from '../util'
 import {
   RESERVED_CONCURRENCY_LADDER,
   RESERVED_CONTEXT_LADDER,
+  RESERVED_RTF_LADDER,
   RESERVED_SPEED_LADDER,
   reservedAlternatives,
+  reservedArmOf,
   reservedRefusals,
+  type ReservedDeclaration,
 } from './reservedBasis'
 
 export const registryReservedOptionsRoutes: Route[] = [
@@ -54,14 +57,26 @@ export const registryReservedOptionsRoutes: Route[] = [
       // console never has to invent one. The counterfactuals are built from
       // the EASIEST rung, because there is no declaration to refuse yet —
       // the buyer never chose one.
+      const arm = reservedArmOf(version)
       if (!version.detectionResult?.architecture) {
-        const decl = {
-          modelId: model.id,
-          versionId: version.id,
-          speedTps: RESERVED_SPEED_LADDER[0]!,
-          contextLength: RESERVED_CONTEXT_LADDER[0]!,
-          peakConcurrency: RESERVED_CONCURRENCY_LADDER[0]!,
-        }
+        // The EASIEST declaration of the version's own arm — the buyer never
+        // chose one, and a token declaration cannot describe a speech
+        // endpoint (ADR-0084).
+        const decl: ReservedDeclaration =
+          arm === 'speech'
+            ? {
+                modelId: model.id,
+                versionId: version.id,
+                speedRtf: RESERVED_RTF_LADDER[0]!,
+                peakConcurrency: RESERVED_CONCURRENCY_LADDER[0]!,
+              }
+            : {
+                modelId: model.id,
+                versionId: version.id,
+                speedTps: RESERVED_SPEED_LADDER[0]!,
+                contextLength: RESERVED_CONTEXT_LADDER[0]!,
+                peakConcurrency: RESERVED_CONCURRENCY_LADDER[0]!,
+              }
         ok(ctx, 200, {
           sellable: false,
           speeds: [],
@@ -70,15 +85,24 @@ export const registryReservedOptionsRoutes: Route[] = [
         })
         return
       }
+      // A speech menu carries NO contexts (ADR-0084): an RTF rung and the
+      // concurrency rungs it reaches. Its shape is the wire's arm
+      // discriminant — `contexts` exists only on the token arm.
       ok(ctx, 200, {
         sellable: true,
-        speeds: RESERVED_SPEED_LADDER.map((speedTps) => ({
-          speedTps,
-          contexts: RESERVED_CONTEXT_LADDER.map((contextLength) => ({
-            contextLength,
-            peakConcurrency: [...RESERVED_CONCURRENCY_LADDER],
-          })),
-        })),
+        speeds:
+          arm === 'speech'
+            ? RESERVED_RTF_LADDER.map((speedRtf) => ({
+                speedRtf,
+                peakConcurrency: [...RESERVED_CONCURRENCY_LADDER],
+              }))
+            : RESERVED_SPEED_LADDER.map((speedTps) => ({
+                speedTps,
+                contexts: RESERVED_CONTEXT_LADDER.map((contextLength) => ({
+                  contextLength,
+                  peakConcurrency: [...RESERVED_CONCURRENCY_LADDER],
+                })),
+              })),
       })
     },
   },

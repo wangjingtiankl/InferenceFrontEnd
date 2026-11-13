@@ -109,12 +109,20 @@ type DeploymentEventRow = {
 /** The promise a reserved endpoint was bought for (ADR-0052 / #47) — the
  *  LADDER RUNGS the platform priced, frozen on the row. Null on a row bought
  *  before the promise contract: the console renders a 历史包 badge instead of
- *  an invented promise. */
-export type DeclaredSpecRow = {
+ *  an invented promise. TWO ARMS (ADR-0084): a token promise carries the
+ *  context axis, a speech promise (RTF, streams) has none. */
+export type LlmDeclaredSpecRow = {
   speedTps: number
   contextLength: number
   peakConcurrency: number
 }
+
+export type SpeechDeclaredSpecRow = {
+  speedRtf: number
+  peakConcurrency: number
+}
+
+export type DeclaredSpecRow = LlmDeclaredSpecRow | SpeechDeclaredSpecRow
 
 /** ADR-0041 duration tiers — the only purchasable reserved windows. */
 export type ReservedDurationRow = 'day' | 'week' | 'month' | 'quarter'

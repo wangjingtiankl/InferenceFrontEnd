@@ -5,7 +5,13 @@ import { ListError } from '@/components/ui/list-row'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatDeclaredSpec } from '@/lib/declaredSpec'
-import { menuConcurrency, menuContexts, menuSpeeds } from '@/lib/reservedMenu'
+import {
+  menuConcurrency,
+  menuContexts,
+  menuSpeechConcurrency,
+  menuSpeechSpeeds,
+  menuSpeeds,
+} from '@/lib/reservedMenu'
 import { reservedRefusalVerdict, resolveReservedStartupWait } from '@/lib/resources/reservedEndpoints'
 import type { ReservedAlternative, ReservedRefusal } from '@/lib/resources/reservedEndpoints'
 import type { DeployWizard } from './useDeployWizard'
@@ -38,10 +44,13 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const {
+    reservedArm,
     reservedSpeedTps,
     setReservedSpeedTps,
     reservedContextLength,
     setReservedContextLength,
+    reservedSpeedRtf,
+    setReservedSpeedRtf,
     reservedConcurrency,
     setReservedConcurrency,
     reservedMenu,
@@ -61,74 +70,113 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
     return <p className="text-xs text-enterprise-subtle">{t('deployments.sizingPreview.pickFirst')}</p>
   }
 
-  const speeds = reservedMenu ? menuSpeeds(reservedMenu) : []
-  const contexts = reservedMenu ? menuContexts(reservedMenu, reservedSpeedTps) : []
-  const concurrencies = reservedMenu ? menuConcurrency(reservedMenu, reservedSpeedTps, reservedContextLength) : []
-  const noRungs = speeds.length === 0
+  // The TWO ARMS (ADR-0084) draw different declarations: the token arm's
+  // (speed, context, concurrency) matrix, or the speech arm's (RTF,
+  // concurrency) with no context axis. The arm is the menu's wire shape;
+  // `null` is a loading or empty menu, and neither has rungs to declare.
+  const speeds = reservedMenu && reservedArm === 'llm' ? menuSpeeds(reservedMenu) : []
+  const contexts = reservedMenu && reservedArm === 'llm' ? menuContexts(reservedMenu, reservedSpeedTps) : []
+  const concurrencies =
+    reservedMenu && reservedArm === 'llm'
+      ? menuConcurrency(reservedMenu, reservedSpeedTps, reservedContextLength)
+      : reservedMenu && reservedArm === 'speech'
+        ? menuSpeechConcurrency(reservedMenu, reservedSpeedRtf)
+        : []
+  const rtfSpeeds = reservedMenu && reservedArm === 'speech' ? menuSpeechSpeeds(reservedMenu) : []
   // ADR-0082 decisions 7/8 — the first load's delivery class and its measured
   // band window. The quote has no anchor instant, so neither branch carries a
   // ready time.
   const startupWait = reservedSellable ? resolveReservedStartupWait(reservedSellable.startupEstimate) : null
 
+  const concurrencyField = (
+    <div className="space-y-1.5">
+      <Label htmlFor="res-concurrency">{t('deployments.reserved.concurrencyLabel')}</Label>
+      <Select
+        id="res-concurrency"
+        value={String(reservedConcurrency)}
+        onChange={(e) => setReservedConcurrency(Number(e.target.value))}
+      >
+        {concurrencies.map((concurrency) => (
+          <option key={concurrency} value={concurrency}>
+            {concurrency}×
+          </option>
+        ))}
+      </Select>
+      <span className="block text-xs leading-4 text-enterprise-muted">{t('deployments.reserved.concurrencyHint')}</span>
+    </div>
+  )
+
   return (
     <div className="space-y-4">
-      <p className="text-sm leading-6 text-enterprise-muted">{t('deployments.reserved.declarationDesc')}</p>
+      {reservedArm ? (
+        <p className="text-sm leading-6 text-enterprise-muted">
+          {t(
+            reservedArm === 'speech'
+              ? 'deployments.reserved.speechDeclarationDesc'
+              : 'deployments.reserved.declarationDesc',
+          )}
+        </p>
+      ) : null}
 
       {reservedMenuError ? <ListError message={reservedMenuError} /> : null}
       {reservedMenuLoading ? (
         <p className="text-xs text-enterprise-muted">{t('deployments.reserved.menuLoading')}</p>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="res-speed">{t('deployments.reserved.speedLabel')}</Label>
-          <Select
-            id="res-speed"
-            value={String(reservedSpeedTps)}
-            disabled={noRungs}
-            onChange={(e) => setReservedSpeedTps(Number(e.target.value))}
-          >
-            {speeds.map((speed) => (
-              <option key={speed} value={speed}>
-                {speed} tok/s
-              </option>
-            ))}
-          </Select>
-          <span className="block text-xs leading-4 text-enterprise-muted">{t('deployments.reserved.speedHint')}</span>
+      {reservedArm === 'llm' ? (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="res-speed">{t('deployments.reserved.speedLabel')}</Label>
+            <Select
+              id="res-speed"
+              value={String(reservedSpeedTps)}
+              onChange={(e) => setReservedSpeedTps(Number(e.target.value))}
+            >
+              {speeds.map((speed) => (
+                <option key={speed} value={speed}>
+                  {speed} tok/s
+                </option>
+              ))}
+            </Select>
+            <span className="block text-xs leading-4 text-enterprise-muted">{t('deployments.reserved.speedHint')}</span>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="res-context">{t('deployments.reserved.contextLabel')}</Label>
+            <Select
+              id="res-context"
+              value={String(reservedContextLength)}
+              onChange={(e) => setReservedContextLength(Number(e.target.value))}
+            >
+              {contexts.map((context) => (
+                <option key={context} value={context}>
+                  {context}
+                </option>
+              ))}
+            </Select>
+            <span className="block text-xs leading-4 text-enterprise-muted">{t('deployments.reserved.contextHint')}</span>
+          </div>
+          {concurrencyField}
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="res-context">{t('deployments.reserved.contextLabel')}</Label>
-          <Select
-            id="res-context"
-            value={String(reservedContextLength)}
-            disabled={noRungs}
-            onChange={(e) => setReservedContextLength(Number(e.target.value))}
-          >
-            {contexts.map((context) => (
-              <option key={context} value={context}>
-                {context}
-              </option>
-            ))}
-          </Select>
-          <span className="block text-xs leading-4 text-enterprise-muted">{t('deployments.reserved.contextHint')}</span>
+      ) : reservedArm === 'speech' ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="res-speed-rtf">{t('deployments.reserved.speedRtfLabel')}</Label>
+            <Select
+              id="res-speed-rtf"
+              value={String(reservedSpeedRtf)}
+              onChange={(e) => setReservedSpeedRtf(Number(e.target.value))}
+            >
+              {rtfSpeeds.map((speedRtf) => (
+                <option key={speedRtf} value={speedRtf}>
+                  {speedRtf}× RTF
+                </option>
+              ))}
+            </Select>
+            <span className="block text-xs leading-4 text-enterprise-muted">{t('deployments.reserved.speedRtfHint')}</span>
+          </div>
+          {concurrencyField}
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="res-concurrency">{t('deployments.reserved.concurrencyLabel')}</Label>
-          <Select
-            id="res-concurrency"
-            value={String(reservedConcurrency)}
-            disabled={noRungs}
-            onChange={(e) => setReservedConcurrency(Number(e.target.value))}
-          >
-            {concurrencies.map((concurrency) => (
-              <option key={concurrency} value={concurrency}>
-                {concurrency}×
-              </option>
-            ))}
-          </Select>
-          <span className="block text-xs leading-4 text-enterprise-muted">{t('deployments.reserved.concurrencyHint')}</span>
-        </div>
-      </div>
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" onClick={handleReservedContinue} disabled={!reservedSellable}>
@@ -276,7 +324,12 @@ function RefusalBlock({
           <ul className="space-y-2">
             {alternatives.map((alternative) => {
               const p = alternative.params
-              const key = `${alternative.kind}:${p.modelId}:${p.versionId}:${p.speedTps}:${p.contextLength}:${p.peakConcurrency}`
+              // The params are arm-shaped (ADR-0084): a speech counterfactual
+              // has no context rung to key on.
+              const key =
+                'speedTps' in p
+                  ? `${alternative.kind}:${p.modelId}:${p.versionId}:${p.speedTps}:${p.contextLength}:${p.peakConcurrency}`
+                  : `${alternative.kind}:${p.modelId}:${p.versionId}:${p.speedRtf}:${p.peakConcurrency}`
               return (
                 <li key={key}>
                   <Button

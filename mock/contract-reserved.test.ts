@@ -532,3 +532,181 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
     expect(matchRoute(routes, 'POST', '/deployments/serverless')?.route.pattern).toBe('/deployments/serverless')
   })
 })
+
+// The reserved SPEECH arm (ADR-0084): the same two faces, a different
+// declaration shape. The ARM is the version's detected family, never the
+// caller's choice — and `contexts` on the menu is the wire discriminant the
+// console reads (its absence IS the speech arm).
+describe('reserved speech arm (ADR-0084)', () => {
+  type SpeechDeclaration = {
+    modelId: string
+    versionId: string
+    speedRtf: number
+    peakConcurrency: number
+  }
+  type Tier = { duration: string; priceCents: number; availability: string }
+  type SpeechSellable = {
+    sellable: true
+    handle: string
+    expiresAt: string
+    echo: SpeechDeclaration
+    tiers: Tier[]
+    warnings: string[]
+  }
+  type SpeechUnsellable = {
+    sellable: false
+    reasons: { code: string; detail: string }[]
+    alternatives: { kind: string; params: Record<string, unknown> }[]
+  }
+  type Purchase = {
+    deployment: {
+      id: string
+      state: string
+      declaredSpec: { speedRtf: number; peakConcurrency: number } | null
+      reservedDuration: string | null
+      reservedUntil: string | null
+    }
+    paidCents: number
+    reservedUntil: string
+  }
+
+  /** The measured seeded ASR version (SenseVoiceSmall) — the platform can
+   *  promise for it. */
+  const SENSEVOICE = { modelId: 'mdl_speechasr00000000000000', versionId: 'ver_speechasrv100000000000' }
+  /** The seeded TTS version — detected as a speech family, nothing measured:
+   *  the empty-menu face. */
+  const COSYVOICE = { modelId: 'mdl_speechtts00000000000000', versionId: 'ver_speechttsv100000000000' }
+  /** A token version, for the wrong-arm probe. */
+  const TOKEN = { modelId: 'mdl_qwentest000000000000000', versionId: 'ver_qwenv10000000000000000' }
+
+  async function speechQuote(db: Db, cookie: Record<string, string>, body: SpeechDeclaration) {
+    const { res } = await callAsync(db, 'POST', `/deployments/reserved/quote?orgId=${ORG}`, { cookie, body })
+    return { res, body: peelEnvelope<SpeechSellable | SpeechUnsellable>(res.json()) }
+  }
+
+  it('GET /deployments/reserved/options publishes the RTF matrix with NO contexts axis', async () => {
+    const { res } = await callAsync(
+      db,
+      'GET',
+      `/deployments/reserved/options?orgId=${ORG}&modelId=${SENSEVOICE.modelId}&versionId=${SENSEVOICE.versionId}`,
+      { cookie },
+    )
+    expect(res.statusCode).toBe(200)
+    const menu = peelEnvelope<{
+      sellable: boolean
+      speeds: { speedRtf: number; peakConcurrency: number[]; contexts?: unknown }[]
+    }>(res.json())
+    expect(menu.sellable).toBe(true)
+    expect(menu.speeds.length).toBeGreaterThan(0)
+    // Every rung is a speech rung — no contexts key anywhere. That shape is
+    // the arm discriminant the console reads (ADR-0084).
+    for (const speed of menu.speeds) {
+      expect(typeof speed.speedRtf).toBe('number')
+      expect(Array.isArray(speed.peakConcurrency)).toBe(true)
+      expect(speed).not.toHaveProperty('contexts')
+    }
+    // A rung the menu publishes is a rung the quote can price — the menu
+    // never offers a declaration the quote refuses.
+    const speed = menu.speeds[0]!
+    const quoted = await speechQuote(db, cookie, {
+      ...SENSEVOICE,
+      speedRtf: speed.speedRtf,
+      peakConcurrency: speed.peakConcurrency[0]!,
+    })
+    expect(quoted.res.statusCode).toBe(200)
+    expect(quoted.body.sellable).toBe(true)
+    // No price and no machine fact on the menu face.
+    const raw = JSON.stringify(menu)
+    expect(raw).not.toMatch(/price|cents/i)
+    expect(raw).not.toMatch(/gpu|vram|band|tensor|pipeline|contexts/i)
+  })
+
+  it('POST /deployments/reserved/quote sells a speech declaration at the RTF ladder rungs', async () => {
+    // A declared 1.5× is sold as the 2× rung; 3 streams as the 4 rung.
+    const { res, body } = await speechQuote(db, cookie, { ...SENSEVOICE, speedRtf: 1.5, peakConcurrency: 3 })
+    expect(res.statusCode).toBe(200)
+    if (!body.sellable) throw new Error(`expected sellable, got ${body.reasons.map((r) => r.code).join(', ')}`)
+    expect(body.echo).toEqual({ ...SENSEVOICE, speedRtf: 2, peakConcurrency: 4 })
+    expect(body.tiers.map((t) => t.duration)).toEqual(['day', 'week', 'month', 'quarter'])
+    expect(body.tiers.every((t) => t.priceCents > 0 && t.availability === 'available')).toBe(true)
+    expect(body.warnings).toEqual([])
+  })
+
+  it('POST /deployments/reserved buys the speech promise — the row carries {speedRtf, peakConcurrency} and debits once', async () => {
+    const quoted = await speechQuote(db, cookie, { ...SENSEVOICE, speedRtf: 2, peakConcurrency: 4 })
+    if (!quoted.body.sellable) throw new Error('expected a sellable speech quote')
+    const quoteBody = quoted.body
+
+    const bought = await callAsync(db, 'POST', `/deployments/reserved?orgId=${ORG}`, {
+      cookie,
+      body: { handle: quoteBody.handle, duration: 'month', name: 'asr-reserved-1' },
+    })
+    expect(bought.res.statusCode).toBe(200)
+    const receipt = peelEnvelope<Purchase>(bought.res.json())
+    expect(receipt.paidCents).toBe(quoteBody.tiers.find((t) => t.duration === 'month')!.priceCents)
+    expect(receipt.deployment.state).toBe('provisioning')
+    // The promise frozen on the row is the speech shape — no context field,
+    // no machine fact.
+    expect(receipt.deployment.declaredSpec).toEqual({ speedRtf: 2, peakConcurrency: 4 })
+    expect(receipt.deployment.declaredSpec).not.toHaveProperty('contextLength')
+    expect(receipt.deployment.reservedDuration).toBe('month')
+    expect(db.contractBalanceEntries.filter((e) => e.meterKey === 'reserved_endpoint')).toHaveLength(1)
+
+    // The deployment row published by the read face keeps the same promise.
+    const fetched = await callAsync(db, 'GET', `/deployments/${receipt.deployment.id}?orgId=${ORG}`, { cookie })
+    const row = dig<{ declaredSpec: unknown }>(fetched.res.json(), 'deployment')
+    expect(row.declaredSpec).toEqual({ speedRtf: 2, peakConcurrency: 4 })
+  })
+
+  it('the wrong arm is a 400 core.INVALID_ARGUMENT, never a sellability verdict', async () => {
+    // A token body against a speech version.
+    const tokenBody = await callAsync(db, 'POST', `/deployments/reserved/quote?orgId=${ORG}`, {
+      cookie,
+      body: { ...SENSEVOICE, speedTps: 128, contextLength: 8192, peakConcurrency: 1 },
+    })
+    expect(tokenBody.res.statusCode).toBe(400)
+    expect(errorCode(tokenBody.res)).toBe('core.INVALID_ARGUMENT')
+
+    // A speech body against a token version.
+    const speechBody = await callAsync(db, 'POST', `/deployments/reserved/quote?orgId=${ORG}`, {
+      cookie,
+      body: { ...TOKEN, speedRtf: 1, peakConcurrency: 1 },
+    })
+    expect(speechBody.res.statusCode).toBe(400)
+    expect(errorCode(speechBody.res)).toBe('core.INVALID_ARGUMENT')
+
+    // A mixed body — the arm's own fields plus the other arm's — is a caller
+    // bug too, not a declaration to price.
+    const mixed = await callAsync(db, 'POST', `/deployments/reserved/quote?orgId=${ORG}`, {
+      cookie,
+      body: { ...SENSEVOICE, speedRtf: 1, contextLength: 8192, peakConcurrency: 1 },
+    })
+    expect(mixed.res.statusCode).toBe(400)
+    expect(errorCode(mixed.res)).toBe('core.INVALID_ARGUMENT')
+  })
+
+  it('the unmeasured TTS version answers an EMPTY speech-shaped menu packet', async () => {
+    const { res } = await callAsync(
+      db,
+      'GET',
+      `/deployments/reserved/options?orgId=${ORG}&modelId=${COSYVOICE.modelId}&versionId=${COSYVOICE.versionId}`,
+      { cookie },
+    )
+    expect(res.statusCode).toBe(200)
+    const menu = peelEnvelope<{
+      sellable: boolean
+      speeds: unknown[]
+      reasons: { code: string; detail: string }[]
+      alternatives: { kind: string; params: Record<string, unknown> }[]
+    }>(res.json())
+    expect(menu.sellable).toBe(false)
+    expect(menu.speeds).toEqual([])
+    expect(menu.reasons.map((r) => r.code)).toContain('no_measurement')
+    // No sibling speech version exists, so no counterfactual is offered —
+    // and none may cross into the token arm's declaration shape.
+    expect(menu.alternatives).toEqual([])
+    const raw = JSON.stringify(menu)
+    expect(raw).not.toMatch(/price|cents/i)
+    expect(raw).not.toMatch(/gpu|vram|band|tensor|pipeline/i)
+  })
+})

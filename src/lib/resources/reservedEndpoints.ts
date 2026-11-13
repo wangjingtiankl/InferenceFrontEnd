@@ -32,10 +32,10 @@ export type ReservedEndpointPurchase = {
   duration: ReservedDuration
 }
 
-/** The four usage numbers a buyer states. The model names its own size bucket
+/** The token arm's declaration (ADR-0052). The model names its own size bucket
  *  and its own native window; neither is an input — and the served arithmetic
  *  is the platform's choice (ADR-0052 decision 6), never the buyer's. */
-export type ReservedDeclarationInput = {
+export type ReservedLlmDeclaration = {
   modelId: string
   versionId: string
   /** Tokens per second promised to ONE stream. */
@@ -45,6 +45,24 @@ export type ReservedDeclarationInput = {
   /** Peak simultaneous streams. */
   peakConcurrency: number
 }
+
+/** The speech arm's declaration (ADR-0084). A speech request is a clip, not a
+ *  growing prompt: the promise is real-time factor per stream and there is no
+ *  context axis — a `contextLength` on this body is a caller bug, not a
+ *  declaration. The arm is the VERSION's fact, never the request's. */
+export type ReservedSpeechDeclaration = {
+  modelId: string
+  versionId: string
+  /** Audio seconds served per wall-clock second, per stream. */
+  speedRtf: number
+  /** Peak simultaneous streams. */
+  peakConcurrency: number
+}
+
+/** What a buyer states — the arm follows the version's own family (ADR-0084).
+ *  The wire carries no `declarationKind`: `speedRtf` versus `speedTps` is the
+ *  discriminant, and the console reads the arm off the MENU the same way. */
+export type ReservedDeclarationInput = ReservedLlmDeclaration | ReservedSpeechDeclaration
 
 /** A tier's buyability. The platform publishes no warm-up state: every tier it
  *  priced reads `available`, and `unavailable` means the platform will not open
@@ -60,8 +78,8 @@ export type ReservedTier = {
 }
 
 /** The LADDER-NORMALIZED numbers the platform priced — a declared 100 tok/s is
- *  sold as the 128 rung. The panel shows these, not the raw input: what is
- *  displayed is what is promised. */
+ *  sold as the 128 rung (a declared 1.5× is sold as the 2× rung). The panel
+ *  shows these, not the raw input: what is displayed is what is promised. */
 export type ReservedEcho = ReservedDeclarationInput
 
 /** The refusal vocabulary (ADR-0052 decision 10): the declaration is too big
@@ -100,7 +118,9 @@ export function reservedRefusalVerdict(reason: ReservedRefusal): ReservedRefusal
 
 /** What a refused declaration could become instead. `params` is a COMPLETE
  *  re-sendable declaration — adopting one replaces the whole declaration and
- *  re-quotes; it is never a client-side transform of the current input. */
+ *  re-quotes; it is never a client-side transform of the current input.
+ *  `lower_context` exists only on the token arm: a speech declaration has no
+ *  context to lower. */
 export type ReservedAlternativeKind =
   | 'lower_speed'
   | 'lower_context'
@@ -209,13 +229,26 @@ export type ReservedMenuContext = {
   peakConcurrency: number[]
 }
 
-/** One reachable speed and the contexts it reaches. */
-export type ReservedMenuSpeed = {
+/** One reachable token speed and the contexts it reaches. */
+export type ReservedLlmMenuSpeed = {
   /** Speed rung, in tokens/s. */
   speedTps: number
   /** Reachable context rungs at this speed, ascending. */
   contexts: ReservedMenuContext[]
 }
+
+/** One reachable speech rung (ADR-0084): an RTF multiple and the concurrency
+ *  rungs the platform can back at it. No `contexts` — its ABSENCE is the
+ *  wire's arm discriminant (plan Appendix A.1: field presence, not a flag). */
+export type ReservedSpeechMenuSpeed = {
+  /** Speed rung, in real-time multiples. */
+  speedRtf: number
+  /** Reachable peak-concurrency rungs at this speed, ascending. */
+  peakConcurrency: number[]
+}
+
+/** A menu speed rung — token arm or speech arm. */
+export type ReservedMenuSpeed = ReservedLlmMenuSpeed | ReservedSpeechMenuSpeed
 
 /**
  * GET /deployments/reserved/options — the MENU: what the platform can
