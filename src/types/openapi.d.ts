@@ -2660,7 +2660,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Price a dedicated endpoint from a USAGE DECLARATION (ADR-0052 decision 1): the buyer states the model, the per-stream speed, the context length and the peak concurrency, and receives four all-inclusive tier prices. Nothing about the machine crosses this boundary — no card type, no card count, no band, no TP/PP, no VRAM and no unit rate (decision 2). The platform solves the arrangement, prices it through the ONE price function, and returns an OPAQUE handle; the handle is the only thing POST /api/deployments/reserved needs. */
+        /** Price a dedicated endpoint from a USAGE DECLARATION (ADR-0052 decision 1): the buyer states the model, the per-stream speed, the context length and the peak concurrency, and receives four all-inclusive tier prices. Nothing about the machine crosses this boundary — no card type, no card count, no band, no TP/PP, no VRAM and no unit rate (decision 2). The platform solves the arrangement, prices it through the ONE price function, and returns an OPAQUE handle; the handle is the only thing POST /api/deployments/reserved needs. A speech version (ADR-0084) declares (speedRtf, peakConcurrency) instead — same route, same 200-for-every-verdict rule, same handle: the speech handle buys through the same POST /api/deployments/reserved. */
         post: {
             parameters: {
                 query: {
@@ -2673,7 +2673,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["ReservedDeclaration"];
+                    "application/json": components["schemas"]["ReservedDeclaration"] | components["schemas"]["ReservedSpeechDeclaration"];
                 };
             };
             responses: {
@@ -2712,7 +2712,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The reserved endpoint's MENU (ADR-0052 §#51): for one model version, which (speed, context, concurrency) rungs the platform can actually back. The answer is computed by the SAME inverse the quote runs, so a rung the menu offers is a rung the quote can price — the face is not a second, looser estimator. It carries no price and no machine fact: the menu says what can be backed, the quote says what it costs. The read is live and stateless — the ladder is never stored or versioned, so a whitelist expansion lengthens the menu and changes nothing else. */
+        /** The reserved endpoint's MENU (ADR-0052 §#51): for one model version, which (speed, context, concurrency) rungs the platform can actually back — a speech version (ADR-0084) answers the same route with (speedRtf, peakConcurrency) rungs and no contexts. The answer is computed by the SAME inverse the quote runs, so a rung the menu offers is a rung the quote can price — the face is not a second, looser estimator. It carries no price and no machine fact: the menu says what can be backed, the quote says what it costs. The read is live and stateless — the ladder is never stored or versioned, so a whitelist expansion lengthens the menu and changes nothing else. */
         get: {
             parameters: {
                 query: {
@@ -2769,7 +2769,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Buy a prepaid dedicated endpoint (ADR-0041 Track B, ADR-0052 decision 2): the QUOTE HANDLE names the arrangement, so the body carries no machine facts. The tier price is all-inclusive (cold start, staging and storage are inside the multiplier — never separate lines) and is computed by the ONE price function from the quote's arrangement (`preview ≡ bill`). The wallet is debited the tier price BEFORE the deployment row exists (insufficient/unfunded wallet refuses, no row is left) and the capacity behind the quote is re-checked before the debit (RESERVED_NO_CAPACITY), so a reservation is never paid for and then fails to start. The row lands billingMode=prepaid + keepWarm + reservedUntil — it never owes metered GPU-second billing nor idle-scales within the window. The HANDLE carries one-shot idempotency (ADR-0052 ticket #47): there is no `idempotencyKey` field. A replay of the same handle with the same payload returns the committed deployment without a second debit; a replay with a DRIFTED payload is refused. */
+        /** Buy a prepaid dedicated endpoint (ADR-0041 Track B, ADR-0052 decision 2): the QUOTE HANDLE names the arrangement, so the body carries no machine facts. The tier price is all-inclusive (cold start, staging and storage are inside the multiplier — never separate lines) and is computed by the ONE price function from the quote's arrangement (`preview ≡ bill`). The wallet is debited the tier price BEFORE the deployment row exists (insufficient/unfunded wallet refuses, no row is left) and the capacity behind the quote is re-checked before the debit (RESERVED_NO_CAPACITY), so a reservation is never paid for and then fails to start. The row lands billingMode=prepaid + keepWarm + reservedUntil — it never owes metered GPU-second billing nor idle-scales within the window. The HANDLE carries one-shot idempotency (ADR-0052 ticket #47): there is no `idempotencyKey` field. A replay of the same handle with the same payload returns the committed deployment without a second debit; a replay with a DRIFTED payload is refused. A SPEECH handle (ADR-0084) is bought through the same body: inside the debit transaction the server also records the sold window in the speech promise ledger (declared rung, the measured per-stream basis, the derate) and the row's `declaredSpec` carries the speech rungs. */
         post: {
             parameters: {
                 query: {
@@ -4055,76 +4055,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/dispatch/frameworks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List training frameworks */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description frameworks */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/dispatch/frameworks/{frameworkId}/health": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Framework health */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    frameworkId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description health */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/chat/completions": {
         parameters: {
             query?: never;
@@ -4501,6 +4431,146 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audio/transcriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** OpenAI audio transcriptions (ADR-0083; multipart upload forwarded verbatim to a custom-protocol speech runtime; model names a speech deployment). Bounded at 25 MiB (the OpenAI file limit), independent of the 10 MiB JSON cap. Every response carries x-request-id */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** @description Speech deployment name, routes to pinned version */
+                        model: string;
+                        /**
+                         * Format: binary
+                         * @description Audio file (wav/mp3/…); binary never round-trips through JSON
+                         */
+                        file: string;
+                        language?: string;
+                        prompt?: string;
+                        response_format?: string;
+                        temperature?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description JSON {text} */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            text?: string;
+                        };
+                    };
+                };
+                /** @description missing file / unsupported protocol (non-speech deployment) / stream:true */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description deployment not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description multipart body exceeds 25 MiB */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audio/speech": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** OpenAI audio speech / TTS (ADR-0083; JSON request proxied to a custom-protocol speech runtime, BINARY audio response streamed with content-type passthrough; model names a speech deployment). Phase 1 refuses stream:true. Every response carries x-request-id */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Speech deployment name, routes to pinned version */
+                        model: string;
+                        /** @description Text to synthesize */
+                        input: string;
+                        /** @description Built-in voice id (phase 1 ships built-in voices only) */
+                        voice?: string;
+                        response_format?: string;
+                        speed?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Binary audio (content-type passthrough, e.g. audio/mpeg) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "audio/mpeg": string;
+                    };
+                };
+                /** @description unsupported protocol (non-speech deployment) / stream:true */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description deployment not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -4935,6 +5005,181 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/projects/{projectId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The project's grant rota (owner/admin not required — any member with access may read who is on the project) */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            members?: {
+                                id?: string;
+                                userId?: string;
+                                /** Format: date-time */
+                                grantedAt?: string;
+                            }[];
+                            total?: number;
+                        };
+                    };
+                };
+                /** @description projects.PROJECT_FORBIDDEN — no grant on this project for this org member */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description projects.PROJECT_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Grant one org member on this project (gh #204 slice A) — org owner/admin only; idempotent (a repeated grant returns the existing row) */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description the granted org member (framework org_members.user_id shape) */
+                        userId: string;
+                    };
+                };
+            };
+            responses: {
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            member?: {
+                                id?: string;
+                                /** Format: uuid */
+                                orgId?: string;
+                                projectId?: string;
+                                userId?: string;
+                                /** Format: date-time */
+                                grantedAt?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description projects.PROJECT_FORBIDDEN — the caller is an org member without owner/admin (rota management is leadership's), or holds no grant on this project */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description projects.PROJECT_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        /** Revoke one member's grant — org owner/admin only; idempotent (revoking an absent grant succeeds) */
+        delete: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        userId: string;
+                    };
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            revoked?: boolean;
+                        };
+                    };
+                };
+                /** @description projects.PROJECT_FORBIDDEN */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description projects.PROJECT_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/projects/{projectId}/usage": {
@@ -7368,15 +7613,15 @@ export interface components {
              * @enum {string|null}
              */
             startupClass: "hot" | "cold" | null;
-            /** @description The promise this endpoint was bought for — the buyer's own four-side declaration, frozen at purchase. NULL on rows bought before ADR-0052 (the console renders a 历史包 badge; a legacy row is never given an invented promise). */
-            declaredSpec: {
+            /** @description The promise this endpoint was bought for — the buyer's own declaration, frozen at purchase. Token arm: speedTps/contextLength/peakConcurrency; speech arm (ADR-0084): speedRtf/peakConcurrency. NULL on rows bought before ADR-0052 (the console renders a 历史包 badge; a legacy row is never given an invented promise). */
+            declaredSpec: ({
                 /** @description Promised tokens/s for ONE stream. */
                 speedTps: number;
                 /** @description Promised context window, in tokens. */
                 contextLength: number;
                 /** @description Promised peak simultaneous streams. */
                 peakConcurrency: number;
-            } | null;
+            } | components["schemas"]["ReservedSpeechDeclaredSpec"]) | null;
             /**
              * @description The bought package term. NULL on metered rows and on legacy rows.
              * @enum {string|null}
@@ -7489,6 +7734,31 @@ export interface components {
             /** @description Peak simultaneous streams. Quantized UP to the nearest ladder rung (1…64). A declared value beyond the ladder is NOT a validation error — the quote answers 200 with the `over_limit` verdict. */
             peakConcurrency: number;
         };
+        /** @description A speech version's declaration (ADR-0084). The ARM is decided by the version's own family — a server-side fact — never by the request: a speech version takes this shape, a token version takes ReservedDeclaration, and a body naming the other arm is 400 core.INVALID_ARGUMENT (a caller bug, never a sellability verdict). The wire carries no `declarationKind`: the presence of `speedRtf` versus `speedTps` is the discriminant, and `contexts`/`contextLength` do not exist on this arm — a speech request is a clip, and (speedRtf, peakConcurrency) is the whole declaration. */
+        ReservedSpeechDeclaration: {
+            modelId: string;
+            versionId: string;
+            /** @description Promised real-time multiple for ONE stream: audio seconds served per wall-clock second. Quantized UP to the nearest ladder rung (1×/2×/4×/8×). A declared value above 8× is NOT a validation error — the quote answers 200 with the `over_limit` verdict. */
+            speedRtf: number;
+            /** @description Peak simultaneous streams (1…64). Quantized UP to the nearest ladder rung; a value beyond the ladder is a 200 `over_limit` verdict. */
+            peakConcurrency: number;
+        };
+        /** @description The speech arm's frozen promise (ADR-0084), published as `declaredSpec` on a deployment the speech handle bought. Same machine-free wire as the token arm's spec: the LADDER RUNGS the endpoint was sold for, never the raw declaration and never the fulfillment (card, count, TP/PP, workspace) behind them. */
+        ReservedSpeechDeclaredSpec: {
+            /** @description Promised real-time multiple for ONE stream (a rung: 1/2/4/8). */
+            speedRtf: number;
+            /** @description Promised peak simultaneous streams. */
+            peakConcurrency: number;
+        };
+        /** @description ADR-0082 decision 8 — the version BAND's measured cold-start window on this arrangement's card slice (rolling 30 days, analytics 20-sample floor per band). At/above the floor: p90Ms with provenance 'derived'. Below it: the observed min–max interval with provenance 'measured'. Null when the band has no samples — never the mixed-card figure (a card-only window spanning 0.5B–32B is not an estimate for any one of them). No estimatedReadyAt: a quote has no anchor instant yet. */
+        ReservedStartupEstimate: {
+            samples: number;
+            p90Ms: number | null;
+            observedMinMs: number | null;
+            observedMaxMs: number | null;
+            /** @enum {string} */
+            provenance: "measured" | "derived" | "heuristic" | "quote";
+        } | null;
         /** @description One all-inclusive package tier. The price is what the purchase debits — preview ≡ bill (ADR-0052 decision 12). */
         ReservedQuoteTier: {
             duration: components["schemas"]["ReservedDuration"];
@@ -7524,15 +7794,7 @@ export interface components {
              * @enum {string}
              */
             startupClass: "hot" | "cold";
-            /** @description ADR-0082 decision 8 — the version BAND's measured cold-start window on this arrangement's card slice (rolling 30 days, analytics 20-sample floor per band). At/above the floor: p90Ms with provenance 'derived'. Below it: the observed min–max interval with provenance 'measured'. Null when the band has no samples — never the mixed-card figure (a card-only window spanning 0.5B–32B is not an estimate for any one of them). No estimatedReadyAt: a quote has no anchor instant yet. */
-            startupEstimate: {
-                samples: number;
-                p90Ms: number | null;
-                observedMinMs: number | null;
-                observedMaxMs: number | null;
-                /** @enum {string} */
-                provenance: "measured" | "derived" | "heuristic" | "quote";
-            } | null;
+            startupEstimate: components["schemas"]["ReservedStartupEstimate"];
         };
         /** @description A named refusal (ADR-0052 decision 10). The wire vocabulary is three codes; the finer matcher diagnosis stays in `detail`. */
         ReservedQuoteRefusal: {
@@ -7549,6 +7811,40 @@ export interface components {
             kind: "lower_speed" | "lower_context" | "lower_concurrency" | "other_version";
             params: components["schemas"]["ReservedDeclaration"];
         };
+        /** @description A sellable speech declaration (ADR-0084). The handle, tier, delivery and provenance contract is the token arm's — only `echo` differs: it carries the speech LADDER RUNGS. The handle is spent by the same POST /api/deployments/reserved: the purchase writes the sold window's speech promise (declared rung, measured basis, derate) inside the debit transaction and admits the endpoint right after commit. */
+        ReservedSpeechQuoteSellable: {
+            /** @enum {boolean} */
+            sellable: true;
+            /** @description Opaque, tenant-bound, single-use, 30-minute window. Encodes nothing the client can read. */
+            handle: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** @description The declaration the platform actually priced — the LADDER RUNGS, not the raw input (a declared 1.5× is sold as the 2× rung). */
+            echo: components["schemas"]["ReservedSpeechDeclaration"];
+            /** @description The four package tiers, day → week → month → quarter. */
+            tiers: components["schemas"]["ReservedQuoteTier"][];
+            /** @description The promise in the arm's own units: N streams at R× real time each — an audio-seconds-per-wall-clock-second rate measured on the card, not a projection. */
+            warnings: string[];
+            /**
+             * @description ADR-0082 decision 7 — the class the FIRST load will have; a delivery property, not a machine fact.
+             * @enum {string}
+             */
+            startupClass: "hot" | "cold";
+            startupEstimate: components["schemas"]["ReservedStartupEstimate"];
+        };
+        /** @description A speech counterfactual the console can offer as ONE CLICK. `kind` has no `lower_context` on this arm — the arm has no context; the direction follows the refusal's binding axis (speed or concurrency). `params` is a complete re-sendable speech declaration, solved before it is offered. */
+        ReservedSpeechQuoteAlternative: {
+            /** @enum {string} */
+            kind: "lower_speed" | "lower_concurrency" | "other_version";
+            params: components["schemas"]["ReservedSpeechDeclaration"];
+        };
+        /** @description A speech declaration the platform will not sell. The refusal vocabulary is the shared three codes; only the alternatives' params are arm-shaped. */
+        ReservedSpeechQuoteUnsellable: {
+            /** @enum {boolean} */
+            sellable: false;
+            reasons: components["schemas"]["ReservedQuoteRefusal"][];
+            alternatives: components["schemas"]["ReservedSpeechQuoteAlternative"][];
+        };
         /** @description A declaration the platform will not sell, with the reasons and the counterfactuals that would be sellable. */
         ReservedQuoteUnsellable: {
             /** @enum {boolean} */
@@ -7556,8 +7852,8 @@ export interface components {
             reasons: components["schemas"]["ReservedQuoteRefusal"][];
             alternatives: components["schemas"]["ReservedQuoteAlternative"][];
         };
-        /** @description The quote verdict. The route ALWAYS answers 200 (ADR-0052 ticket #47): unsellability is a VERDICT the console renders, not a transport failure — a refusal delivered as an HTTP error would put the same information in a shape the refusal block cannot read. */
-        ReservedQuoteResponse: components["schemas"]["ReservedQuoteSellable"] | components["schemas"]["ReservedQuoteUnsellable"];
+        /** @description The quote verdict. The route ALWAYS answers 200 (ADR-0052 ticket #47): unsellability is a VERDICT the console renders, not a transport failure — a refusal delivered as an HTTP error would put the same information in a shape the refusal block cannot read. The arm is the version's (ADR-0084): a token version answers the ReservedDeclaration shapes, a speech version the ReservedSpeechDeclaration ones. */
+        ReservedQuoteResponse: components["schemas"]["ReservedQuoteSellable"] | components["schemas"]["ReservedQuoteUnsellable"] | components["schemas"]["ReservedSpeechQuoteSellable"] | components["schemas"]["ReservedSpeechQuoteUnsellable"];
         /** @description The tier prices of an EXISTING reserved endpoint, read from its own row. */
         ReservedPriceTiers: {
             tiers: components["schemas"]["ReservedQuoteTier"][];
@@ -7570,18 +7866,31 @@ export interface components {
             reasons?: components["schemas"]["ReservedQuoteRefusal"][];
             /** @description The counterfactuals that would sell — present only when the menu is empty. */
             alternatives?: components["schemas"]["ReservedQuoteAlternative"][];
-            /** @description Reachable speed rungs, ascending. Each carries the contexts it reaches. */
-            speeds: {
-                /** @example 64 */
-                speedTps: number;
-                /** @description Reachable context rungs at THIS speed, ascending. */
-                contexts: {
-                    /** @example 8192 */
-                    contextLength: number;
-                    /** @description Reachable peak-concurrency rungs at THIS (speed, context), ascending. */
-                    peakConcurrency: number[];
-                }[];
+            /** @description Reachable speed rungs, ascending. A token rung carries the contexts it reaches; a speech rung (ADR-0084) carries no `contexts` — its absence is the wire's arm discriminant. */
+            speeds: (components["schemas"]["ReservedSpeedOption"] | components["schemas"]["ReservedSpeechSpeedOption"])[];
+        };
+        /** @description One token-arm speed rung and the contexts it reaches. */
+        ReservedSpeedOption: {
+            /** @example 64 */
+            speedTps: number;
+            /** @description Reachable context rungs at THIS speed, ascending. */
+            contexts: {
+                /** @example 8192 */
+                contextLength: number;
+                /** @description Reachable peak-concurrency rungs at THIS (speed, context), ascending. */
+                peakConcurrency: number[];
             }[];
+        };
+        /** @description One speech-arm speed rung (ADR-0084): an RTF multiple and the concurrency rungs the platform can back at it. No `contexts` — a speech request is a clip, so the declaration has no context axis. */
+        ReservedSpeechSpeedOption: {
+            /**
+             * @description Real-time multiple ladder rung (audio seconds served per wall-clock second).
+             * @example 2
+             * @enum {integer}
+             */
+            speedRtf: 1 | 2 | 4 | 8;
+            /** @description Reachable peak-concurrency rungs at THIS speed, ascending. */
+            peakConcurrency: number[];
         };
         /** @description SLO inputs for serverless estimates. Absence means current behavior. */
         SloInput: {
@@ -7655,8 +7964,6 @@ export interface components {
             quote?: components["schemas"]["TrainingJobQuoteView"] | null;
             /** @description ADR-0049 Phase 4: the org's prepaid reserved deployment this job trains on inside its paid window */
             reservedDeploymentId?: string | null;
-            /** Format: date-time */
-            runningEnteredAt?: string | null;
             outputVersionId?: string | null;
             error?: string | null;
             /** Format: date-time */
@@ -7785,15 +8092,15 @@ export interface components {
             state: string;
             /** @enum {string} */
             health: "healthy" | "idle" | "stopped" | "starting" | "unhealthy";
-            /** @description The promise this endpoint was bought for. NULL on a row bought before ADR-0052 — a legacy row is never given an invented promise. */
-            declaredSpec: {
+            /** @description The promise this endpoint was bought for. Token arm: speedTps/contextLength/peakConcurrency; speech arm (ADR-0084): speedRtf/peakConcurrency. NULL on a row bought before ADR-0052 — a legacy row is never given an invented promise. */
+            declaredSpec: ({
                 /** @description Promised tokens/s for ONE stream. */
                 speedTps: number;
                 /** @description Context window the endpoint is promised to serve, in tokens. */
                 contextLength: number;
                 /** @description Promised peak simultaneous streams. */
                 peakConcurrency: number;
-            } | null;
+            } | components["schemas"]["ReservedSpeechDeclaredSpec"]) | null;
             /** Format: date-time */
             reservedUntil: string | null;
             endpointUrl: string | null;

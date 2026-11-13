@@ -395,3 +395,104 @@ paths:
           description: Job row {id, status, duration_s?, has_result, result_url?…}
         "404":
           description: job_not_found
+  /api/v1/audio/transcriptions:
+    post:
+      tags:
+        - Gateway
+      security:
+        - bearerAuth: []
+      summary: OpenAI audio transcriptions (ADR-0083; multipart upload forwarded
+        verbatim to a custom-protocol speech runtime; model names a speech
+        deployment). Bounded at 25 MiB (the OpenAI file limit), independent of
+        the 10 MiB JSON cap. Every response carries x-request-id
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - model
+                - file
+              properties:
+                model:
+                  type: string
+                  description: Speech deployment name, routes to pinned version
+                file:
+                  type: string
+                  format: binary
+                  description: Audio file (wav/mp3/…); binary never round-trips through JSON
+                language:
+                  type: string
+                prompt:
+                  type: string
+                response_format:
+                  type: string
+                temperature:
+                  type: number
+      responses:
+        "200":
+          description: JSON {text}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  text:
+                    type: string
+        "400":
+          description: missing file / unsupported protocol (non-speech deployment) /
+            stream:true
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: deployment not found
+        "413":
+          description: multipart body exceeds 25 MiB
+  /api/v1/audio/speech:
+    post:
+      tags:
+        - Gateway
+      security:
+        - bearerAuth: []
+      summary: OpenAI audio speech / TTS (ADR-0083; JSON request proxied to a
+        custom-protocol speech runtime, BINARY audio response streamed with
+        content-type passthrough; model names a speech deployment). Phase 1
+        refuses stream:true. Every response carries x-request-id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - model
+                - input
+              properties:
+                model:
+                  type: string
+                  description: Speech deployment name, routes to pinned version
+                input:
+                  type: string
+                  description: Text to synthesize
+                voice:
+                  type: string
+                  description: Built-in voice id (phase 1 ships built-in voices only)
+                response_format:
+                  type: string
+                speed:
+                  type: number
+      responses:
+        "200":
+          description: Binary audio (content-type passthrough, e.g. audio/mpeg)
+          content:
+            audio/mpeg:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: unsupported protocol (non-speech deployment) / stream:true
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: deployment not found
