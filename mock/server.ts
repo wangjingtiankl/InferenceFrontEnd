@@ -70,7 +70,23 @@ export function createMockMiddleware(db: Db, routes: Route[] = allRoutes()): Moc
       const routePath = pathname === '/api' ? '/' : pathname.startsWith('/api/') ? pathname.slice('/api'.length) : pathname
       const match = matchRoute(routes, method, routePath)
       if (!match) {
-        json(resToCtx(req, res, url), 404, { success: false, error: { code: 'core.NOT_FOUND', message: `No mock route for ${method} ${pathname}` } })
+        // A mock-specific code, NOT `core.NOT_FOUND`: the backend's 404 means
+        // "this resource does not exist", and a developer who sees one has to
+        // tell the two apart — was the route refused, or does the mock simply
+        // not have it? The mock is a hand-written stand-in, so a missing route
+        // is usually MOCK DRIFT (the backend added it and the mock has not
+        // caught up), not a backend answer. The code says so; the message says
+        // what to do about it.
+        json(resToCtx(req, res, url), 404, {
+          success: false,
+          error: {
+            code: 'mock.ROUTE_NOT_MOCKED',
+            message:
+              `No mock route for ${method} ${pathname} — the MOCK does not serve this path. ` +
+              `Either the backend added it and the mock has not caught up (check the backend's openapi.yaml), or the path is wrong. ` +
+              `This is the mock answering, not the backend.`,
+          },
+        })
         return
       }
 

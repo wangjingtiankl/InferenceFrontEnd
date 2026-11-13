@@ -59,6 +59,7 @@
     "moreNav": "More navigation",
     "closeMoreNav": "Close more navigation",
     "mainContent": "Main content",
+    "mockMode": "MOCK MODE — data comes from the in-process mock; requests never reach a real backend",
     "notificationsAria": "Notifications, {{count}} unread",
     "userMenu": {
       "label": "Account menu"
@@ -622,8 +623,11 @@
     "gpuSelect": {},
     "reserved": {
       "declarationDesc": "Say what you need: speed, context, concurrency. The platform fits the machine and returns four all-inclusive tier prices — the hardware details are the platform's business.",
+      "speechDeclarationDesc": "Say what you need: the real-time factor each stream must hold, and the peak concurrency. Audio requests count audio seconds, not tokens — there is no context axis. The platform fits the machine and returns four all-inclusive tier prices.",
       "speedLabel": "Speed (tok/s)",
       "speedHint": "The speed rungs the platform can serve",
+      "speedRtfLabel": "Realtime factor (RTF, per stream)",
+      "speedRtfHint": "1× is realtime: each stream processes at least 1 audio second per wall-clock second",
       "contextLabel": "Context (tokens)",
       "contextHint": "The context rungs available at this speed",
       "concurrencyLabel": "Peak concurrency",

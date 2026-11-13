@@ -5,8 +5,8 @@
 //
 // GET /notifications/inbox    → {inbox: Notification[], nextCursor: string|null}
 // POST /notifications/inbox/{notificationId}/read → {read: true}
-// POST /notifications/inbox/read-all → {marked: number}
-// POST /notifications/inbox/{notificationId}/archive → {archived: true}
+// POST /notifications/inbox/read-all → {read: number}
+// POST /notifications/inbox/{notificationId}/archive → {archived: number}
 //
 // All routes are org-scoped AND per-user: the hub filters user_id + org_id
 // from the authenticated session, so the console cannot (and must not) name a
@@ -31,6 +31,20 @@ export interface InboxPage {
   unreadTotal: number
 }
 
+/**
+ * The wire WRAPPERS — the post-envelope layer each answer is wrapped in.
+ * Declared here (not inline at the call site) so the wire contract can be
+ * checked against the backend's openapi.yaml: a renamed wrapper key breaks
+ * the build instead of reaching the screen as an undefined read. See
+ * src/types/wire-contract.ts.
+ *
+ * read-all and archive answer a COUNT (the spec's `read` / `archived`), not a
+ * flag — the count is how many rows this call touched.
+ */
+export type NotificationReadWire = { read: true }
+export type NotificationsReadAllWire = { read: number }
+export type NotificationArchiveWire = { archived: number }
+
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const notificationsKeys = {
   all: (orgId: string | null) => ['notifications', orgId] as const,
@@ -45,16 +59,16 @@ export function fetchInbox(
 }
 
 /** Mark one notification read. Idempotent server-side; another user's id is a 404. */
-export function markNotificationRead(orgId: string, notificationId: string): Promise<{ read: true }> {
-  return apiFetch<{ read: true }>(`/notifications/inbox/${encodeURIComponent(notificationId)}/read`, {
+export function markNotificationRead(orgId: string, notificationId: string): Promise<NotificationReadWire> {
+  return apiFetch<NotificationReadWire>(`/notifications/inbox/${encodeURIComponent(notificationId)}/read`, {
     method: 'POST',
     orgId,
   })
 }
 
 /** Mark EVERY unread notification read in one call. Returns the count marked. */
-export function markAllNotificationsRead(orgId: string): Promise<{ marked: number }> {
-  return apiFetch<{ marked: number }>('/notifications/inbox/read-all', { method: 'POST', orgId })
+export function markAllNotificationsRead(orgId: string): Promise<NotificationsReadAllWire> {
+  return apiFetch<NotificationsReadAllWire>('/notifications/inbox/read-all', { method: 'POST', orgId })
 }
 
 /**
@@ -62,8 +76,8 @@ export function markAllNotificationsRead(orgId: string): Promise<{ marked: numbe
  * status=archived; there is no unarchive route). Idempotent; another
  * user's id is a 404.
  */
-export function archiveNotification(orgId: string, notificationId: string): Promise<{ archived: true }> {
-  return apiFetch<{ archived: true }>(
+export function archiveNotification(orgId: string, notificationId: string): Promise<NotificationArchiveWire> {
+  return apiFetch<NotificationArchiveWire>(
     `/notifications/inbox/${encodeURIComponent(notificationId)}/archive`,
     { method: 'POST', orgId },
   )

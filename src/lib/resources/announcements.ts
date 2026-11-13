@@ -22,6 +22,18 @@ export type PublicAnnouncement = components['schemas']['PublicAnnouncement']
 export type AdminAnnouncement = components['schemas']['Announcement']
 export type AnnouncementKind = PublicAnnouncement['kind']
 
+/**
+ * The wire WRAPPERS — the post-envelope layer each answer is wrapped in.
+ * Declared here (not inline at the call site) so the wire contract can be
+ * checked against the backend's openapi.yaml: a renamed wrapper key breaks
+ * the build instead of reaching the screen as an undefined read. See
+ * src/types/wire-contract.ts.
+ */
+export type PublicAnnouncementsWire = { items: PublicAnnouncement[] }
+export type AdminAnnouncementsWire = { items: AdminAnnouncement[] }
+export type AnnouncementEntryWire = { entry: AdminAnnouncement }
+export type AnnouncementDeleteWire = { deleted: true }
+
 /** Write payload for POST /admin/announcements (operator console form). */
 export interface CreateAnnouncementInput {
   kind?: AnnouncementKind
@@ -47,15 +59,15 @@ export const announcementsKeys = {
 }
 
 export async function fetchPublicAnnouncements(): Promise<PublicAnnouncement[]> {
-  return (await apiFetch<{ items: PublicAnnouncement[] }>('/announcements')).items
+  return (await apiFetch<PublicAnnouncementsWire>('/announcements')).items
 }
 
 export async function fetchAdminAnnouncements(): Promise<AdminAnnouncement[]> {
-  return (await apiFetch<{ items: AdminAnnouncement[] }>('/admin/announcements')).items
+  return (await apiFetch<AdminAnnouncementsWire>('/admin/announcements')).items
 }
 
 export async function createAnnouncement(input: CreateAnnouncementInput): Promise<AdminAnnouncement> {
-  return (await apiFetch<{ entry: AdminAnnouncement }>('/admin/announcements', {
+  return (await apiFetch<AnnouncementEntryWire>('/admin/announcements', {
     method: 'POST',
     body: JSON.stringify(input),
   })).entry
@@ -65,14 +77,14 @@ export async function updateAnnouncement(
   announcementId: string,
   input: UpdateAnnouncementInput,
 ): Promise<AdminAnnouncement> {
-  return (await apiFetch<{ entry: AdminAnnouncement }>(
+  return (await apiFetch<AnnouncementEntryWire>(
     `/admin/announcements/${encodeURIComponent(announcementId)}`,
     { method: 'PATCH', body: JSON.stringify(input) },
   )).entry
 }
 
 export async function deleteAnnouncement(announcementId: string): Promise<void> {
-  await apiFetch<{ deleted: true }>(`/admin/announcements/${encodeURIComponent(announcementId)}`, { method: 'DELETE' })
+  await apiFetch<AnnouncementDeleteWire>(`/admin/announcements/${encodeURIComponent(announcementId)}`, { method: 'DELETE' })
 }
 
 /**

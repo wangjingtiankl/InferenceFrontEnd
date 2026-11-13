@@ -99,13 +99,13 @@ vi.mock('@/lib/resources/notifications', async (importOriginal) => {
           marked += 1
         }
       }
-      return { marked }
+      return { read: marked }
     }),
     archiveNotification: vi.fn(async (orgId: string, notificationId: string) => {
       state.archiveCalls.push([orgId, notificationId])
       const found = state.items.find((i) => (i as Notification).id === notificationId) as Notification | undefined
       if (found) found.archivedAt = '2026-09-25T13:00:00.000Z'
-      return { archived: true }
+      return { archived: 1 }
     }),
   }
 })

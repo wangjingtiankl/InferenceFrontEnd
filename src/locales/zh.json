@@ -59,6 +59,7 @@
     "moreNav": "更多导航",
     "closeMoreNav": "关闭更多导航",
     "mainContent": "主内容",
+    "mockMode": "MOCK 模式 — 数据来自内置假后端，请求没有到真实后端",
     "notificationsAria": "通知，{{count}} 条未读",
     "userMenu": {
       "label": "账户菜单"
@@ -622,8 +623,11 @@
     "gpuSelect": {},
     "reserved": {
       "declarationDesc": "只说你要什么：速度、上下文、并发。平台选配机器并给出四档包价 —— 硬件细节由平台负责。",
+      "speechDeclarationDesc": "只说你要什么：每路流要保证的实时系数与峰值并发。音频请求计音频秒而不是 token，没有上下文这一维 —— 平台选配机器并给出四档包价。",
       "speedLabel": "速度 (tok/s)",
       "speedHint": "平台可售的速度档位",
+      "speedRtfLabel": "实时系数 (每流)",
+      "speedRtfHint": "1× 即实时：每路流每墙钟秒至少处理 1 秒音频",
       "contextLabel": "上下文 (tokens)",
       "contextHint": "该速度下可售的上下文档位",
       "concurrencyLabel": "峰值并发",

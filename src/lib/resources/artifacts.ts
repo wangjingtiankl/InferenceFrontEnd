@@ -15,8 +15,8 @@ import { apiFetch } from '@/lib/api'
 export function initBlobUpload(
   orgId: string,
   blobKey: string,
-): Promise<{ uploadUrl: string | null; requiredHeaders?: Record<string, string>; blobKey: string; exists?: boolean }> {
-  return apiFetch<{ uploadUrl: string | null; requiredHeaders?: Record<string, string>; blobKey: string; exists?: boolean }>(
+): Promise<InitUploadWire> {
+  return apiFetch<InitUploadWire>(
     '/artifacts/blobs/init-upload',
     {
       method: 'POST',
@@ -49,6 +49,24 @@ export type MultipartCompleteInput = {
   parts: { partNumber: number; etag: string }[]
 }
 export type BlobRef = { sha256: string; size: number; originalPath: string | null }
+
+/**
+ * The wire WRAPPERS — the post-envelope layer each answer is wrapped in.
+ * Declared here (not inline at the call site) so the wire contract can be
+ * checked against the backend's openapi.yaml: a renamed wrapper key breaks
+ * the build instead of reaching the screen as an undefined read. See
+ * src/types/wire-contract.ts.
+ */
+export type InitUploadWire = {
+  uploadUrl: string | null
+  requiredHeaders?: Record<string, string>
+  blobKey: string
+  exists?: boolean
+}
+export type MultipartSignPartsWire = { urls: MultipartPartUrl[] }
+export type MultipartListPartsWire = { parts: MultipartStoredPart[] }
+export type MultipartCompleteWire = { blob: BlobRef }
+export type MultipartAbortWire = { aborted: boolean }
 
 // ── 取回出口（gh #198）──
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
@@ -87,7 +105,7 @@ export async function signMultipartParts(
   orgId: string,
   payload: { uploadId: string; key: string; partNumbers: number[] },
 ): Promise<MultipartPartUrl[]> {
-  return (await apiFetch<{ urls: MultipartPartUrl[] }>('/artifacts/blobs/multipart/sign-parts', {
+  return (await apiFetch<MultipartSignPartsWire>('/artifacts/blobs/multipart/sign-parts', {
     method: 'POST',
     orgId,
     body: JSON.stringify(payload),
@@ -98,7 +116,7 @@ export async function listMultipartParts(
   orgId: string,
   payload: { uploadId: string; key: string },
 ): Promise<MultipartStoredPart[]> {
-  return (await apiFetch<{ parts: MultipartStoredPart[] }>('/artifacts/blobs/multipart/list-parts', {
+  return (await apiFetch<MultipartListPartsWire>('/artifacts/blobs/multipart/list-parts', {
     method: 'POST',
     orgId,
     body: JSON.stringify(payload),
@@ -106,7 +124,7 @@ export async function listMultipartParts(
 }
 
 export function completeMultipartUpload(orgId: string, payload: MultipartCompleteInput): Promise<{ blob: BlobRef }> {
-  return apiFetch<{ blob: BlobRef }>('/artifacts/blobs/multipart/complete', {
+  return apiFetch<MultipartCompleteWire>('/artifacts/blobs/multipart/complete', {
     method: 'POST',
     orgId,
     body: JSON.stringify(payload),
@@ -117,7 +135,7 @@ export function abortMultipartUpload(
   orgId: string,
   payload: { uploadId: string; key: string },
 ): Promise<{ aborted: boolean }> {
-  return apiFetch<{ aborted: boolean }>('/artifacts/blobs/multipart/abort', {
+  return apiFetch<MultipartAbortWire>('/artifacts/blobs/multipart/abort', {
     method: 'POST',
     orgId,
     body: JSON.stringify(payload),

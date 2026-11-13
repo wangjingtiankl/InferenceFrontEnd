@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-11-05
-verified-against: cbee49d6be83f201663ef8c6c9b6d33f08e78a22
+last-verified: 2026-11-13
+verified-against: be73f48ada337cce95be008a655dbe62a5778207
 agent-audience: context
 paths-scope: backend
 ---
@@ -57,7 +57,7 @@ Browser :5173 ──(vite proxy /api + /health + /ready)──> Backend :3000 �
 | `src/i18n/` + `src/locales/` | i18next bootstrap/config; `src/locales/zh.json` + `src/locales/en.json` — 34 top-level namespaces each (key sets identical) + `src/locales/operator.{zh,en}.json` — the **console-only** book (the operator card-hour ledger's copy), imported only by the Billing route chunk so the band ladder never reaches the public bundle |
 | `src/types/` | Hand-written `src/types/api.ts`; `src/types/openapi.d.ts` is GENERATED — never edit |
 | `src/test/` | The unit-test harness — `testkit.tsx` (`renderHook`/`flush`/`seedOrg`, no @testing-library) + `fetch-stub.ts` (the fetch/XHR/SSE doubles — one implementation) |
-| `mock/` | In-process backend for the `/api` namespace, wired by a Vite plugin (never imported by `src/`, except `mock/testkit.ts` importing `peelEnvelope`) |
+| `mock/` | In-process backend for the `/api` namespace, wired by a Vite plugin (never imported by `src/`, except `mock/testkit.ts` importing `peelEnvelope`). It is a HAND-WRITTEN stand-in, not a proxy: it answers a route it does not serve with `mock.ROUTE_NOT_MOCKED` (its own code — NOT the backend's `core.NOT_FOUND`), because a missing route there means mock drift, not a backend answer. With `VITE_MOCK=true` it is mounted BEFORE the dev proxy, so `/api/*` never reaches `:3000` — the console chrome says MOCK MODE (`src/lib/mockMode.ts`) so that is never a surprise |
 | `scripts/` | `check-tokens.mjs`, `check-design-tokens.mjs`, `check-docs.mjs`, `sync-openapi.mjs`, `write-version.mjs` (writes `dist/version.json` — the build's visible identity), `release-console.mjs` (the prod console cut — dry run by default), `install-hooks.mjs` |
 | `en/` | Second HTML entry for the English public pages (a real build input) |
 | `demo/` | Committed standalone sub-project (own lockfile, Remotion/Playwright demo video) — outside the root build and `pnpm verify` |
@@ -103,15 +103,18 @@ There is no `format` script and no formatter configured. `pnpm check:docs` runs 
 | `src/lib/publicLocale.ts` | `PUBLIC_PATHS` (`/`, `/login`, `/register`, `/privacy`, `/terms`, `/docs`, `/calculator`) + `/en` variants |
 | `src/lib/error-taxonomy.ts` | One home for error meaning (`classifyCode`, `explainError`), matched on the code leaf only — one leaf is disambiguated by status (`NOT_A_MEMBER`: 403 = the caller is not in the org, 404 = the target user is not in it) |
 | `src/lib/unwrap.ts` | View formatting only — explicitly NOT envelope peeling |
+| `src/types/wire-contract.ts` | The wire contract — every route's post-envelope WRAPPER, asserted against `openapi.yaml`'s key sets. A backend rename of a wrapper key breaks the build HERE |
 
 **Boundaries (mechanically enforced):**
 
 - Never bare `fetch` — `.oxlintrc.json` sets `no-restricted-globals: fetch` to **error** (exemptions: `src/lib/api.ts`, `src/lib/report.ts`, `src/lib/presign-download.ts`, `src/pages/Docs.tsx`, `src/pages/docs/spec.ts`, `mock/**`, `demo/**`, `src/test/**`, `**/*.test.ts(x)`). `fetch` is the only restricted global.
 - Never hand-write query-key arrays — keys are `[domain, orgId, leaf, ...]` from the `*Keys` factories; `orgId` at index 1; invalidate via `xxxKeys.all(activeOrgId)`.
 - Never hand-write `?orgId=` in links/pages; never hardcode an orgId.
+- **Never declare a wire wrapper inline at a call site.** `apiFetch<T>`'s `T` is an unchecked assertion: it says nothing about the wire, so a backend rename of a wrapper key (`versions` → `items`) left tsc silent and the page read a missing field as data. The RESOURCE module owns each wrapper as a named `*Wire` type, and `src/types/wire-contract.ts` asserts its key set against `openapi.yaml` — a rename fails the build there, naming the route. The console's own shapes stay hand-written where the spec is looser (a refined row, a field the console deliberately ignores); the KEY SET is what the contract pins. The same file is where a wrapper that contradicts the spec gets fixed — the spec is the source of truth, and the mock must mirror it.
+- **Never call `apiFetch` outside `src/lib/resources/`** (the dig layer) — the three framework reads are the exceptions (`src/stores/auth.ts`, `src/stores/org.ts`, `src/components/HealthProbe.tsx`). A page that calls it directly re-declares the shape at the call site, and the wire contract stops covering it. `src/lib/resource-boundary.test.ts` locks this, and the `?orgId=` rule with it.
 - Never re-declare a state set, never duplicate envelope unwrapping, never add directory-level re-export barrels (one documented exception: `src/components/ui/list-row.tsx`).
 - Never edit `openapi.yaml`, `public/openapi.yaml`, `public/openapi.json`, `src/types/openapi.d.ts` — run `pnpm sync:openapi`; drift fails the gate. The backend's spec is the source of truth; the root copy is a verbatim mirror.
-- File size: `max-lines: 500` (oxlint **warn**, not error). Current overflows: `mock/rows.ts` (612 — the mock's one schema module; splitting it would fragment every handler's row types), `src/components/closedLoop/render.ts` (592 — the landing closed-loop figure's per-frame renderer; the frames are one state machine, splitting them would scatter one draw order across files) and `src/components/ClosedLoopFigure.tsx` (504 — the figure's DOM contract + mount/unmount). `src/types/openapi.d.ts` is ignored by the linter.
+- File size: `max-lines: 500` (oxlint **warn**, not error). Current overflows: `mock/contract-reserved.test.ts` (712 — the reserved surface's contract suite; splitting it would scatter one wire contract across files), `mock/rows.ts` (637 — the mock's one schema module; splitting it would fragment every handler's row types), `src/components/closedLoop/render.ts` (592 — the landing closed-loop figure's per-frame renderer; the frames are one state machine, splitting them would scatter one draw order across files) and `src/components/ClosedLoopFigure.tsx` (504 — the figure's DOM contract + mount/unmount). `src/types/openapi.d.ts` is ignored by the linter.
 - Known parallel list: `src/components/AuthSplitLayout.tsx` keeps its own deployment-state set for animation timing — do not "fix" it without a reason.
 - **The two patterns that used to breed `react-hooks/exhaustive-deps` warnings are closed** (oxlint now reports 0 of them, only the 3 `max-lines` above). ① A `useMemo` over an array that is rebuilt every render: an inline `?? []` gives the array a **new identity every render**, so the empty list is a **module-level constant** (`NO_DEPLOYMENTS` / `NO_MODELS` / `NO_JOBS` / …) — the memo then actually holds. ② A memo that must re-run on a language switch: react-i18next **rebinds `t`** on `languageChanged` (`useTranslation.js` → `setT(getNewT)`), so `t` is the trigger that moves and `i18n.language` was a redundant second one; `tr` in `CommandPalette` is a type assertion, not a wrapper, so `tr === t` at runtime. A **late** read of a ref inside an effect cleanup (`src/components/ui/modal.tsx`) is deliberate — the fallback target only exists to be read at CLOSE time, when the trigger may be detached — and carries a disable comment saying so.
 

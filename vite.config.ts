@@ -53,6 +53,11 @@ export default defineConfig(({ mode }) => {
     // 免得 dogfood 首跑拿着一个 mock 重启后必然失效的密钥撞 AUTH_MISSING。
     define: {
       __MOCK_DEMO_KEY__: JSON.stringify(mockEnabled ? DEMO.apiKey : ''),
+      // The dev-only "you are talking to the mock" strip. Never true under a
+      // test run: vitest loads .env too (and VITE_MOCK=true is the local
+      // default), so a test that renders the console chrome does not inherit
+      // a developer affordance.
+      __MOCK_MODE__: JSON.stringify(mockEnabled && mode !== 'test'),
       // Build identity — git sha (Docker ARG SOURCE_COMMIT) baked into the
       // bundle; shown in the console footer and attached to client-event
       // reports so first-user bugs are attributable to a deploy. 'dev' fallback.

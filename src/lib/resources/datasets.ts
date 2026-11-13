@@ -7,6 +7,14 @@ import type { Dataset } from '@/types/api'
 /** Peeled shape of GET /datasets — the list page as served: rows + org total. */
 export type DatasetListPage = { datasets: Dataset[]; total: number }
 
+/**
+ * The wire WRAPPER of the create answer — declared here (not inline at the call
+ * site) so the wire contract can be checked against the backend's openapi.yaml:
+ * a renamed wrapper key breaks the build instead of reaching the screen as an
+ * undefined read. See src/types/wire-contract.ts.
+ */
+export type DatasetCreateWire = { dataset: Dataset }
+
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const datasetsKeys = {
   all: (orgId: string | null) => ['datasets', orgId] as const,
@@ -18,5 +26,5 @@ export function fetchDatasets(orgId: string): Promise<DatasetListPage> {
 }
 
 export async function createDataset(orgId: string, payload: Record<string, unknown>): Promise<Dataset> {
-  return (await apiFetch<{ dataset: Dataset }>('/datasets', { method: 'POST', orgId, body: JSON.stringify({ orgId, ...payload }) })).dataset
+  return (await apiFetch<DatasetCreateWire>('/datasets', { method: 'POST', orgId, body: JSON.stringify({ orgId, ...payload }) })).dataset
 }

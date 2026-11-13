@@ -8,6 +8,16 @@ import type { Deployment, DeploymentTimeline } from '@/types/api'
 /** Peeled shape of GET /deployments — the list page as served: rows + org total. */
 export type DeploymentListPage = { deployments: Deployment[]; total: number }
 
+/**
+ * The wire WRAPPERS — the post-envelope layer each answer is wrapped in.
+ * Declared here (not inline at the call site) so the wire contract can be
+ * checked against the backend's openapi.yaml: a renamed wrapper key
+ * (deployment → endpoint) breaks the build instead of reaching the screen as
+ * an undefined read. See src/types/wire-contract.ts.
+ */
+export type DeploymentDetailWire = { deployment: Deployment }
+export type MeteredEligibilityWire = { meteredCreateAllowed: boolean }
+
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const deploymentsKeys = {
   all: (orgId: string | null) => ['deployments', orgId] as const,
@@ -50,13 +60,13 @@ export function fetchDeployments(
 // the BILLING surface: the card-hour price rows stay hidden for non-operators
 // instead of advertising a rate the tenant cannot buy.
 export async function fetchMeteredEligibility(orgId: string): Promise<boolean> {
-  return (await apiFetch<{ meteredCreateAllowed: boolean }>('/deployments/metered-eligibility', { orgId }))
+  return (await apiFetch<MeteredEligibilityWire>('/deployments/metered-eligibility', { orgId }))
     .meteredCreateAllowed
 }
 
 // GET /deployments/:id → { deployment }
 export async function fetchDeployment(orgId: string, deploymentId: string): Promise<Deployment> {
-  return (await apiFetch<{ deployment: Deployment }>(`/deployments/${deploymentId}`, { orgId })).deployment
+  return (await apiFetch<DeploymentDetailWire>(`/deployments/${deploymentId}`, { orgId })).deployment
 }
 
 // GET /deployments/:id/timeline — {success,data:{state,createdAt,updatedAt,
@@ -69,7 +79,7 @@ export function fetchDeploymentTimeline(orgId: string, deploymentId: string): Pr
 // The serverless deploy path uses it; the reserved purchase does NOT (the
 // purchase starts the endpoint itself — 付款即启动).
 export async function startDeployment(orgId: string, deploymentId: string): Promise<Deployment> {
-  return (await apiFetch<{ deployment: Deployment }>(`/deployments/${deploymentId}`, {
+  return (await apiFetch<DeploymentDetailWire>(`/deployments/${deploymentId}`, {
     method: 'PATCH',
     orgId,
     body: JSON.stringify({ action: 'start' }),

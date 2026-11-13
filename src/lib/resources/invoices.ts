@@ -20,6 +20,16 @@ export type InvoiceTitleType = Invoice['titleType']
 export type InvoiceStatus = Invoice['status']
 export type RequestInvoiceInput = components['schemas']['RequestInvoiceInput']
 
+/**
+ * The wire WRAPPERS — the post-envelope layer each answer is wrapped in.
+ * Declared here (not inline at the call site) so the wire contract can be
+ * checked against the backend's openapi.yaml: a renamed wrapper key breaks
+ * the build instead of reaching the screen as an undefined read. See
+ * src/types/wire-contract.ts.
+ */
+export type InvoicesWire = { invoices: Invoice[] }
+export type InvoiceRequestWire = { invoice: Invoice }
+
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const invoicesKeys = {
   all: (orgId: string | null) => ['invoices', orgId] as const,
@@ -28,7 +38,7 @@ export const invoicesKeys = {
 
 /** GET /billing/invoice-requests — this org's invoice ledger, newest first. */
 export async function fetchInvoices(orgId: string): Promise<Invoice[]> {
-  return (await apiFetch<{ invoices: Invoice[] }>('/billing/invoice-requests', { orgId })).invoices
+  return (await apiFetch<InvoicesWire>('/billing/invoice-requests', { orgId })).invoices
 }
 
 /** POST /billing/invoice-requests → the created `requested` row. Errors:
@@ -37,7 +47,7 @@ export async function fetchInvoices(orgId: string): Promise<Invoice[]> {
  *  settled), 409 invoicing.INVOICE_ALREADY_REQUESTED, 400 core.INVALID_ARGUMENT
  *  (Zod: company title without taxId, invalid titleType). */
 export async function requestInvoice(orgId: string, input: RequestInvoiceInput): Promise<Invoice> {
-  return (await apiFetch<{ invoice: Invoice }>('/billing/invoice-requests', {
+  return (await apiFetch<InvoiceRequestWire>('/billing/invoice-requests', {
     method: 'POST',
     orgId,
     body: JSON.stringify(input),

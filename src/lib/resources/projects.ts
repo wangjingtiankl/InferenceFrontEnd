@@ -20,6 +20,20 @@ export type ProjectSpendLine = components['schemas']['ProjectSpendLine']
 export type DeliveryItem = ProjectDelivery['items'][number]
 export type DeliveryItemKind = DeliveryItem['kind']
 
+/**
+ * The wire WRAPPERS — the post-envelope layer each answer is wrapped in.
+ * Declared here (not inline at the call site) so the wire contract can be
+ * checked against the backend's openapi.yaml: a renamed wrapper key breaks
+ * the build instead of reaching the screen as an undefined read. See
+ * src/types/wire-contract.ts.
+ */
+export type ProjectsListWire = { projects: Project[] }
+export type ProjectDetailWire = { project: Project }
+export type ProjectUsageWire = { usage: ProjectSpend }
+export type ProjectSpendLinesWire = { lines: ProjectSpendLine[] }
+export type DeliveriesWire = { deliveries: ProjectDelivery[] }
+export type DeliveryCreateWire = { delivery: ProjectDelivery }
+
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const projectsKeys = {
   all: (orgId: string | null) => ['projects', orgId] as const,
@@ -32,12 +46,12 @@ export const projectsKeys = {
 
 /** GET /projects — the org's projects, newest first. */
 export async function fetchProjects(orgId: string): Promise<Project[]> {
-  return (await apiFetch<{ projects: Project[] }>('/projects', { orgId })).projects
+  return (await apiFetch<ProjectsListWire>('/projects', { orgId })).projects
 }
 
 /** GET /projects/:projectId — 404 on nonexistent or foreign-org. */
 export async function fetchProject(orgId: string, projectId: string): Promise<Project> {
-  return (await apiFetch<{ project: Project }>(`/projects/${projectId}`, { orgId })).project
+  return (await apiFetch<ProjectDetailWire>(`/projects/${projectId}`, { orgId })).project
 }
 
 /** POST /projects — create a client-engagement project. */
@@ -45,7 +59,7 @@ export async function createProject(
   orgId: string,
   input: { name: string; clientLabel?: string | null },
 ): Promise<Project> {
-  return (await apiFetch<{ project: Project }>('/projects', {
+  return (await apiFetch<ProjectDetailWire>('/projects', {
     method: 'POST',
     orgId,
     body: JSON.stringify(input),
@@ -60,7 +74,7 @@ export async function updateProject(
   projectId: string,
   input: { name?: string; clientLabel?: string | null; status?: 'active' | 'archived' },
 ): Promise<Project> {
-  return (await apiFetch<{ project: Project }>(`/projects/${projectId}`, {
+  return (await apiFetch<ProjectDetailWire>(`/projects/${projectId}`, {
     method: 'PATCH',
     orgId,
     body: JSON.stringify(input),
@@ -71,7 +85,7 @@ export async function updateProject(
  *  metered inference/training/eval card-hour charges + reserved-endpoint
  *  purchase/renew debits. Storage drawdowns are org-level and never appear. */
 export async function fetchProjectUsage(orgId: string, projectId: string): Promise<ProjectSpend> {
-  return (await apiFetch<{ usage: ProjectSpend }>(`/projects/${projectId}/usage`, { orgId })).usage
+  return (await apiFetch<ProjectUsageWire>(`/projects/${projectId}/usage`, { orgId })).usage
 }
 
 /** GET /projects/:projectId/usage/lines — the row-level charge lines behind
@@ -80,7 +94,7 @@ export async function fetchProjectUsage(orgId: string, projectId: string): Promi
  *  reserved-purchase key); `refLabel` is the endpoint name where the entity
  *  carries one. */
 export async function fetchProjectSpendLines(orgId: string, projectId: string): Promise<ProjectSpendLine[]> {
-  return (await apiFetch<{ lines: ProjectSpendLine[] }>(`/projects/${projectId}/usage/lines`, { orgId })).lines
+  return (await apiFetch<ProjectSpendLinesWire>(`/projects/${projectId}/usage/lines`, { orgId })).lines
 }
 
 /** GET /projects/:projectId/statement — the white-label reconciliation
@@ -91,7 +105,7 @@ export function exportProjectStatement(orgId: string, projectId: string): Promis
 
 /** GET /projects/:projectId/deliveries — manifests, newest first. */
 export async function fetchDeliveries(orgId: string, projectId: string): Promise<ProjectDelivery[]> {
-  return (await apiFetch<{ deliveries: ProjectDelivery[] }>(`/projects/${projectId}/deliveries`, { orgId })).deliveries
+  return (await apiFetch<DeliveriesWire>(`/projects/${projectId}/deliveries`, { orgId })).deliveries
 }
 
 /** POST /projects/:projectId/deliveries — package a delivery manifest. Each ref
@@ -104,7 +118,7 @@ export async function createDelivery(
   projectId: string,
   input: { title: string; items: DeliveryItem[] },
 ): Promise<ProjectDelivery> {
-  return (await apiFetch<{ delivery: ProjectDelivery }>(`/projects/${projectId}/deliveries`, {
+  return (await apiFetch<DeliveryCreateWire>(`/projects/${projectId}/deliveries`, {
     method: 'POST',
     orgId,
     body: JSON.stringify(input),

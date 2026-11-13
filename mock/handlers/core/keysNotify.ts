@@ -143,7 +143,7 @@ export const coreKeyNotifyRoutes: Route[] = [
           marked += 1
         }
       }
-      ok(ctx, 200, { marked })
+      ok(ctx, 200, { read: marked })
     },
   },
   {
@@ -158,7 +158,7 @@ export const coreKeyNotifyRoutes: Route[] = [
       )
       if (!row) return void fail(ctx, 404, 'notifications.NOT_FOUND', 'Notification not found')
       row.archivedAt ??= new Date(ctx.db.now()).toISOString()
-      ok(ctx, 200, { archived: true })
+      ok(ctx, 200, { archived: 1 })
     },
   },
 ]

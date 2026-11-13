@@ -25,6 +25,17 @@ export type TrainingCostEstimate = components['schemas']['TrainingCostEstimate']
  *  console reads. */
 export type BillingUsageResponse = { usage: MeteredUsage }
 
+/**
+ * The wire WRAPPERS — the post-envelope layer each answer is wrapped in.
+ * Declared here (not inline at the call site) so the wire contract can be
+ * checked against the backend's openapi.yaml: a renamed wrapper key breaks
+ * the build instead of reaching the screen as an undefined read. See
+ * src/types/wire-contract.ts.
+ */
+export type EvalChargesWire = { charges: EvalRunCharge[] }
+export type WalletBalanceWire = { balance: WalletBalance | null; grantCents?: number }
+export type WalletTopupWire = { checkout: CheckoutSession }
+
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const billingKeys = {
   all: (orgId: string | null) => ['billing', orgId] as const,
@@ -75,7 +86,7 @@ export function fetchInferenceLines(
 
 // GET /billing/eval/charges — {success,data:{charges:EvalRunCharge[]}}.
 export async function fetchEvalCharges(orgId: string, params?: { limit?: number }): Promise<EvalRunCharge[]> {
-  return (await apiFetch<{ charges: EvalRunCharge[] }>('/billing/eval/charges', { orgId, params })).charges
+  return (await apiFetch<EvalChargesWire>('/billing/eval/charges', { orgId, params })).charges
 }
 
 // ADR-0052 §the training face: the estimate body names the JOB only — the
@@ -111,7 +122,7 @@ export type WalletBalance = Pick<ContractBalance, 'id' | 'orgId' | 'balanceCents
 export async function fetchWalletBalance(
   orgId: string,
 ): Promise<{ balance: WalletBalance | null; grantCents: number }> {
-  const res = await apiFetch<{ balance: WalletBalance | null; grantCents?: number }>('/balances', { orgId })
+  const res = await apiFetch<WalletBalanceWire>('/balances', { orgId })
   return { balance: res.balance, grantCents: res.grantCents ?? 0 }
 }
 
@@ -123,7 +134,7 @@ export function createWalletTopup(
   orgId: string,
   input: { amountCents: number; successUrl: string; cancelUrl: string },
 ): Promise<{ checkout: CheckoutSession }> {
-  return apiFetch<{ checkout: CheckoutSession }>('/billing/topup', {
+  return apiFetch<WalletTopupWire>('/billing/topup', {
     method: 'POST',
     orgId,
     body: JSON.stringify(input),

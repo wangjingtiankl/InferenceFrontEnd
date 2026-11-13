@@ -43,6 +43,16 @@ export const trainingKeys = {
 /** Peeled shape of GET /training/jobs — rows + the same-filter org total. */
 export type TrainingJobListPage = { jobs: TrainingJob[]; total: number }
 
+/**
+ * The wire WRAPPERS — the post-envelope layer each answer is wrapped in.
+ * Declared here (not inline at the call site) so the wire contract can be
+ * checked against the backend's openapi.yaml: a renamed wrapper key breaks
+ * the build instead of reaching the screen as an undefined read. See
+ * src/types/wire-contract.ts.
+ */
+export type TrainingJobCreateWire = { job: TrainingJob }
+export type TrainingLimitsWire = { limits: TrainingLimits }
+
 export function fetchTrainingJobs(
   orgId: string,
   params?: { state?: string; limit?: number | string },
@@ -55,7 +65,7 @@ export function fetchTrainingJob(orgId: string, jobId: string): Promise<Training
 }
 
 export async function createTrainingJob(orgId: string, payload: Record<string, unknown>): Promise<TrainingJob> {
-  return (await apiFetch<{ job: TrainingJob }>('/training/jobs', { method: 'POST', orgId, body: JSON.stringify({ orgId, ...payload }) })).job
+  return (await apiFetch<TrainingJobCreateWire>('/training/jobs', { method: 'POST', orgId, body: JSON.stringify({ orgId, ...payload }) })).job
 }
 
 export function cancelTrainingJob(orgId: string, jobId: string): Promise<unknown> {
@@ -68,5 +78,5 @@ export function resumeTrainingJob(orgId: string, jobId: string): Promise<unknown
 
 // GET /training/limits — {limits: TrainingLimits} keyed payload, dug explicitly.
 export async function fetchTrainingLimits(orgId: string): Promise<TrainingLimits> {
-  return (await apiFetch<{ limits: TrainingLimits }>('/training/limits', { orgId })).limits
+  return (await apiFetch<TrainingLimitsWire>('/training/limits', { orgId })).limits
 }

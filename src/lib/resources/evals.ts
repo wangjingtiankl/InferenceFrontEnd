@@ -15,6 +15,14 @@ export type RunResponse = { run: EvalRun; report: EvalReport | null; settledLegs
 /** Peeled shape of GET /eval/runs — the list page as served: rows + org total. */
 export type EvalRunListPage = { runs: EvalRun[]; total: number }
 
+/**
+ * The wire WRAPPER of the create answer — declared here (not inline at the call
+ * site) so the wire contract can be checked against the backend's openapi.yaml:
+ * a renamed wrapper key breaks the build instead of reaching the screen as an
+ * undefined read. See src/types/wire-contract.ts.
+ */
+export type EvalRunCreateWire = { run: EvalRun }
+
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const evalsKeys = {
   all: (orgId: string | null) => ['evals', orgId] as const,
@@ -31,7 +39,7 @@ export function fetchEvalRun(orgId: string, runId: string): Promise<RunResponse>
 }
 
 export async function createEvalRun(orgId: string, payload: Record<string, unknown>): Promise<EvalRun> {
-  return (await apiFetch<{ run: EvalRun }>('/eval/runs', { method: 'POST', orgId, body: JSON.stringify({ orgId, ...payload }) })).run
+  return (await apiFetch<EvalRunCreateWire>('/eval/runs', { method: 'POST', orgId, body: JSON.stringify({ orgId, ...payload }) })).run
 }
 
 /**

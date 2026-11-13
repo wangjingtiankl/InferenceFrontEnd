@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { SK } from '@/lib/storageKeys'
 import { ChevronRight, MoreHorizontal, X } from 'lucide-react'
 import { TopBar } from '@/components/layout/TopBar'
+import { MockModeStrip } from '@/components/MockModeStrip'
 
 const nav = NAV_ITEMS
 
@@ -127,6 +128,13 @@ export function Layout() {
 
       {/* header — enterprise 55px hairline border-enterprise-border like Landing */}
       <TopBar />
+
+      {/* MOCK 提示条 — the in-process mock answers /api/* BEFORE the dev proxy
+          (mock/server.ts), so with it on nothing reaches a real backend. The
+          sign used to be one line in the dev log; this says it where the
+          developer is looking. Dev-only: the flag is off in a test run and in
+          a build without VITE_MOCK. */}
+      <MockModeStrip />
 
       {/* 置顶公告横幅 — pinned 条目的唯一打断面；同款 hairline/raised/mono 词汇，
           行动链接只收 console 相对路径（announcementActionPath 已过滤）。 */}

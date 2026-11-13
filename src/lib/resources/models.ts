@@ -8,6 +8,17 @@ import type { Model, ModelVersion } from '@/types/api'
 /** Peeled shape of GET /models — the list page as served: rows + org total. */
 export type ModelListPage = { models: Model[]; total: number }
 
+/**
+ * The wire WRAPPERS — the post-envelope layer each answer is wrapped in.
+ * They are declared here (not inline at the call site) so the wire contract
+ * can be checked against the backend's openapi.yaml: a renamed wrapper key
+ * (versions → items) breaks the build instead of reaching the screen as an
+ * undefined read. See src/types/wire-contract.ts.
+ */
+export type ModelDetailWire = { model: Model }
+export type ModelVersionsWire = { versions: ModelVersion[] }
+export type ModelVersionWire = { version: ModelVersion }
+
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 // `all` is the domain prefix: invalidating it refreshes every models query for the org.
 export const modelsKeys = {
@@ -26,15 +37,15 @@ export function fetchModels(orgId: string, params?: { limit?: number | string })
 }
 
 export async function fetchModel(orgId: string, modelId: string): Promise<Model> {
-  return (await apiFetch<{ model: Model }>(`/models/${modelId}`, { orgId })).model
+  return (await apiFetch<ModelDetailWire>(`/models/${modelId}`, { orgId })).model
 }
 
 export async function fetchModelVersions(orgId: string, modelId: string): Promise<ModelVersion[]> {
-  return (await apiFetch<{ versions: ModelVersion[] }>(`/models/${modelId}/versions`, { orgId })).versions
+  return (await apiFetch<ModelVersionsWire>(`/models/${modelId}/versions`, { orgId })).versions
 }
 
 export async function fetchModelVersion(orgId: string, modelId: string, versionId: string): Promise<ModelVersion> {
-  return (await apiFetch<{ version: ModelVersion }>(`/models/${modelId}/versions/${versionId}`, { orgId })).version
+  return (await apiFetch<ModelVersionWire>(`/models/${modelId}/versions/${versionId}`, { orgId })).version
 }
 
 // BYO-adapter version create (ADR-0045): the only tenant blobs path left on
@@ -55,7 +66,7 @@ export async function createAdapterVersion(
   modelId: string,
   input: AdapterVersionInput,
 ): Promise<ModelVersion> {
-  return (await apiFetch<{ version: ModelVersion }>(`/models/${modelId}/versions`, {
+  return (await apiFetch<ModelVersionWire>(`/models/${modelId}/versions`, {
     method: 'POST',
     orgId,
     body: JSON.stringify({
