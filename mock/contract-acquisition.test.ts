@@ -169,4 +169,18 @@ describe('notifications inbox (hub §8.3)', () => {
     const noOrg = await callAsync(db, 'GET', '/notifications/inbox', { cookie })
     expect(noOrg.res.statusCode).toBe(400)
   })
+
+  it('claiming an org you do not belong to (or an unknown orgId) is 403 org.NOT_A_MEMBER — the gate fails closed', async () => {
+    // The seed's second org (the referral inviter) has no membership row for
+    // the demo user, and an unknown org has none either — the org-guard
+    // refuses both with the same 403 before the inbox is read (fail closed).
+    const other = 'f47ac10b-58cc-4372-a567-0e02b2c3d479'
+    const notMine = await callAsync(db, 'GET', `/notifications/inbox?orgId=${other}`, { cookie })
+    expect(notMine.res.statusCode).toBe(403)
+    expect(errorCode(notMine.res)).toBe('org.NOT_A_MEMBER')
+
+    const unknown = await callAsync(db, 'GET', '/notifications/inbox?orgId=org_nope', { cookie })
+    expect(unknown.res.statusCode).toBe(403)
+    expect(errorCode(unknown.res)).toBe('org.NOT_A_MEMBER')
+  })
 })

@@ -2,10 +2,10 @@
 // framework surfaces whose org scope resolves via ?orgId=/body, not the path.
 // Split from handlers/core.ts (#37).
 
-import { fail, ok, type Ctx, type Route } from '../../router'
+import { fail, ok, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
 import type { ApiKeyRow } from '../../rows'
-import { bodyObject, requireFields } from '../util'
+import { bodyObject, requireFields, resolveOrg } from '../util'
 
 export const coreKeyNotifyRoutes: Route[] = [
   // ── API keys (plaintext returned once on create; list never carries it) ──
@@ -13,8 +13,9 @@ export const coreKeyNotifyRoutes: Route[] = [
     method: 'GET',
     pattern: '/api-keys',
     handler: (ctx) => {
-      const org = resolveOrgRef(ctx)
-      if (!org) return
+      const g = resolveOrg(ctx)
+      if (!g.ok) return
+      const org = g.orgId
       // Wire parity with @saaskit/module-api-keys: the row carries keyPrefix
       // (no `prefix` alias) and null lastUsedAt/revokedAt — the console type
       // reads keyPrefix.
@@ -39,8 +40,9 @@ export const coreKeyNotifyRoutes: Route[] = [
     method: 'POST',
     pattern: '/api-keys',
     handler: (ctx) => {
-      const org = resolveOrgRef(ctx)
-      if (!org) return
+      const g = resolveOrg(ctx)
+      if (!g.ok) return
+      const org = g.orgId
       const b = bodyObject(ctx)
       if (!requireFields(ctx, b, ['name'])) return
       const random = () => Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)] ?? '0').join('')
@@ -68,8 +70,9 @@ export const coreKeyNotifyRoutes: Route[] = [
     method: 'DELETE',
     pattern: '/api-keys/:keyId',
     handler: (ctx) => {
-      const org = resolveOrgRef(ctx)
-      if (!org) return
+      const g = resolveOrg(ctx)
+      if (!g.ok) return
+      const org = g.orgId
       const row = ctx.db.apiKeys.find((k) => k.id === ctx.params.keyId && k.orgId === org)
       if (!row) return void fail(ctx, 404, 'api-keys.KEY_NOT_FOUND', 'API key not found')
       row.revoked = true
@@ -87,8 +90,9 @@ export const coreKeyNotifyRoutes: Route[] = [
     method: 'GET',
     pattern: '/notifications/inbox',
     handler: (ctx) => {
-      const org = resolveOrgRef(ctx)
-      if (!org) return
+      const g = resolveOrg(ctx)
+      if (!g.ok) return
+      const org = g.orgId
       if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Not authenticated')
       const status = ctx.query.get('status') ?? 'all'
       const limit = Math.min(Math.max(Number(ctx.query.get('limit') ?? 20) || 20, 1), 100)
@@ -115,8 +119,9 @@ export const coreKeyNotifyRoutes: Route[] = [
     method: 'POST',
     pattern: '/notifications/inbox/:notificationId/read',
     handler: (ctx) => {
-      const org = resolveOrgRef(ctx)
-      if (!org) return
+      const g = resolveOrg(ctx)
+      if (!g.ok) return
+      const org = g.orgId
       if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Not authenticated')
       const row = ctx.db.notifications.find(
         (n) => n.id === ctx.params.notificationId && n.orgId === org && n.userId === ctx.user!.id,
@@ -132,8 +137,9 @@ export const coreKeyNotifyRoutes: Route[] = [
     method: 'POST',
     pattern: '/notifications/inbox/read-all',
     handler: (ctx) => {
-      const org = resolveOrgRef(ctx)
-      if (!org) return
+      const g = resolveOrg(ctx)
+      if (!g.ok) return
+      const org = g.orgId
       if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Not authenticated')
       const now = new Date(ctx.db.now()).toISOString()
       let marked = 0
@@ -150,8 +156,9 @@ export const coreKeyNotifyRoutes: Route[] = [
     method: 'POST',
     pattern: '/notifications/inbox/:notificationId/archive',
     handler: (ctx) => {
-      const org = resolveOrgRef(ctx)
-      if (!org) return
+      const g = resolveOrg(ctx)
+      if (!g.ok) return
+      const org = g.orgId
       if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Not authenticated')
       const row = ctx.db.notifications.find(
         (n) => n.id === ctx.params.notificationId && n.orgId === org && n.userId === ctx.user!.id,
@@ -162,25 +169,3 @@ export const coreKeyNotifyRoutes: Route[] = [
     },
   },
 ]
-
-// Org resolution for framework surfaces: ?orgId= query wins, body.orgId accepted.
-// Same gate as the shared resolveOrg — the backend's org-guard answers a
-// claimed org the session does not belong to (or an unknown orgId) with
-// `403 org.NOT_A_MEMBER`, fail-closed.
-function resolveOrgRef(ctx: Ctx): string | null {
-  const fromQuery = ctx.query.get('orgId')
-  const fromBody = bodyObject(ctx).orgId
-  const orgId = fromQuery || (typeof fromBody === 'string' ? fromBody : '')
-  if (!orgId) {
-    fail(ctx, 400, 'core.INVALID_ARGUMENT', 'Missing ?orgId= — every org-scoped route requires it', { param: 'orgId' })
-    return null
-  }
-  const member = ctx.user
-    ? ctx.db.memberships.some((m) => m.orgId === orgId && m.userId === ctx.user!.id)
-    : true
-  if (!member) {
-    fail(ctx, 403, 'org.NOT_A_MEMBER', `User is not a member of org ${orgId}`)
-    return null
-  }
-  return orgId
-}
