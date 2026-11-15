@@ -1,5 +1,9 @@
-// The wire contract — the console's declared WRAPPER for every route, checked
-// against the backend's openapi.yaml.
+// The wire contract — the console's declared WRAPPER for every route the
+// backend's openapi.yaml gives a 200 schema for, checked against that schema.
+// The reserved surface (ADR-0052/0084: quote, menu, purchase, renew, price
+// table) and the sizing pair (serverless estimate + paid serverless deploy)
+// are asserted here too — the quote per VERDICT, its 200 schema being a
+// `sellable`-discriminated union.
 //
 // WHY THIS FILE EXISTS
 // apiFetch peels the {success,data}/{data} envelope and hands the resource
@@ -19,8 +23,10 @@
 //   'spec-only keys' → the spec grew a key the console does not dig. That is
 //     legal (an additive field), so assert the SUBSET form instead.
 //
-// The routes the spec does NOT describe (@saaskit framework routes: /orgs/*,
-// /api-keys) are absent here — there is no contract to check them against.
+// The routes with no 200 SCHEMA to compare against are absent here — the
+// @saaskit framework routes (/orgs/* with its /members, /api-keys): the spec
+// DESCRIBES those responses but publishes no schema for them, so there is no
+// key set to check.
 //
 // The spec types below come from src/types/openapi.d.ts, which
 // `pnpm sync:openapi` regenerates from the backend's docs/openapi.yaml.
@@ -92,6 +98,14 @@ import type {
   MultipartAbortWire,
 } from '@/lib/resources/artifacts'
 import type { AuditPage } from '@/lib/resources/audit'
+import type {
+  ReservedEndpointPurchase,
+  ReservedMenu,
+  ReservedPriceTable,
+  ReservedSellableQuote,
+  ReservedUnsellableQuote,
+} from '@/lib/resources/reservedEndpoints'
+import type { ServerlessDeployResponse, ServerlessEstimate } from '@/lib/resources/sizing'
 
 // ── the assertion machinery ────────────────────────────────────────────────
 
@@ -140,6 +154,19 @@ type SpecDeploymentDetail = paths['/api/deployments/{deploymentId}']['get']['res
 type SpecDeploymentPatch = paths['/api/deployments/{deploymentId}']['patch']['responses'][200]['content']['application/json']
 type SpecMeteredEligibility = paths['/api/deployments/metered-eligibility']['get']['responses'][200]['content']['application/json']
 
+// reserved — the prepaid endpoint surface (ADR-0041 Track B; the quote path is
+// ADR-0052, the speech arm ADR-0084).
+type SpecReservedQuote = paths['/api/deployments/reserved/quote']['post']['responses'][200]['content']['application/json']
+type SpecReservedOptions = paths['/api/deployments/reserved/options']['get']['responses'][200]['content']['application/json']
+type SpecReservedPurchase = paths['/api/deployments/reserved']['post']['responses'][200]['content']['application/json']
+type SpecReservedRenew = paths['/api/deployments/{deploymentId}/renew']['post']['responses'][200]['content']['application/json']
+type SpecReservedPriceTable = paths['/api/deployments/{deploymentId}/reserved-price']['get']['responses'][200]['content']['application/json']
+// The quote's 200 schema is a FOUR-way union (two verdicts × two arms)
+// discriminated on `sellable`; the generated literals (`sellable: true` /
+// `sellable: false`) let Extract split the verdicts apart.
+type SpecQuoteSellable = Extract<SpecReservedQuote, { sellable: true }>
+type SpecQuoteUnsellable = Extract<SpecReservedQuote, { sellable: false }>
+
 type SpecTrainingJobs = paths['/api/training/jobs']['get']['responses'][200]['content']['application/json']
 type SpecTrainingJobDetail = paths['/api/training/jobs/{jobId}']['get']['responses'][200]['content']['application/json']
 type SpecTrainingJobCreate = paths['/api/training/jobs']['post']['responses'][200]['content']['application/json']
@@ -182,6 +209,12 @@ type SpecObservabilityTraining = paths['/api/observability/training/{jobId}']['g
 type SpecAuditEntries = paths['/api/audit/entries']['get']['responses'][200]['content']['application/json']
 
 type SpecServerlessEstimate = paths['/api/sizing/serverless-estimate']['post']['responses'][200]['content']['application/json']
+// The free estimate's answer carries an OPTIONAL `estimate` (the console
+// tolerates a bare estimate too — see the DigsKey block); the DIGGED payload
+// is the spec's ServerlessEstimate schema. The paid deploy answers the same
+// fields FLAT + deploymentId (the spec's allOf → an intersection here).
+type SpecServerlessEstimatePayload = NonNullable<SpecServerlessEstimate['estimate']>
+type SpecServerlessDeploy = paths['/api/deployments/serverless']['post']['responses'][200]['content']['application/json']
 
 // The notifications routes answer the SaasKit envelope — apiFetch peels it and
 // the console sees the `data` payload, so the spec side is the `data` object.
@@ -217,6 +250,16 @@ export type DeploymentsListContract = Assert<ExactKeys<DeploymentListPage, SpecD
 export type DeploymentDetailContract = Assert<ExactKeys<DeploymentDetailWire, SpecDeploymentDetail>>
 export type DeploymentPatchContract = Assert<ExactKeys<DeploymentDetailWire, SpecDeploymentPatch>>
 export type MeteredEligibilityContract = Assert<ExactKeys<MeteredEligibilityWire, SpecMeteredEligibility>>
+
+// reserved — purchase and renew share the receipt (the handle buys, the CAS
+// base extends); the quote's two VERDICTS are asserted arm by arm, because a
+// key set over the whole union would see the common keys only (`sellable`).
+export type ReservedQuoteSellableContract = Assert<ExactKeys<ReservedSellableQuote, SpecQuoteSellable>>
+export type ReservedQuoteUnsellableContract = Assert<ExactKeys<ReservedUnsellableQuote, SpecQuoteUnsellable>>
+export type ReservedMenuContract = Assert<ExactKeys<ReservedMenu, SpecReservedOptions>>
+export type ReservedPurchaseContract = Assert<ExactKeys<ReservedEndpointPurchase, SpecReservedPurchase>>
+export type ReservedRenewContract = Assert<ExactKeys<ReservedEndpointPurchase, SpecReservedRenew>>
+export type ReservedPriceTableContract = Assert<ExactKeys<ReservedPriceTable, SpecReservedPriceTable>>
 
 // training
 export type TrainingJobsContract = Assert<ExactKeys<TrainingJobListPage, SpecTrainingJobs>>
@@ -294,3 +337,10 @@ export type MultipartAbortContract = Assert<ExactKeys<MultipartAbortWire, SpecMu
 // and falls back to the whole body, so the key SET cannot be compared.
 export type TrainingEstimateContract = Assert<DigsKey<SpecTrainingEstimate, 'estimate'>>
 export type ServerlessEstimateContract = Assert<DigsKey<SpecServerlessEstimate, 'estimate'>>
+
+// sizing — the tolerated-bare route's DUG payload is still key-set-checked:
+// the five-field user view equals the spec's ServerlessEstimate schema
+// exactly, and the paid deploy (a schema-bearing route) asserts its whole
+// wrapper.
+export type ServerlessEstimatePayloadContract = Assert<ExactKeys<ServerlessEstimate, SpecServerlessEstimatePayload>>
+export type ServerlessDeployContract = Assert<ExactKeys<ServerlessDeployResponse, SpecServerlessDeploy>>
