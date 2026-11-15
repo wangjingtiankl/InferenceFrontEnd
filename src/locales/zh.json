@@ -2102,6 +2102,7 @@
       "scaling_down": "正在休眠…",
       "scaled_to_zero": "休眠中 · 调用即唤醒",
       "cold_starting": "正在唤醒…",
+      "training_hold": "已暂停 · 供训练占用",
       "failed": "部署失败"
     },
     "training": {

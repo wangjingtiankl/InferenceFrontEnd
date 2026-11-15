@@ -2102,6 +2102,7 @@
       "scaling_down": "Falling asleep…",
       "scaled_to_zero": "Asleep · first call wakes it",
       "cold_starting": "Waking up…",
+      "training_hold": "Paused for training",
       "failed": "Deploy failed"
     },
     "training": {
