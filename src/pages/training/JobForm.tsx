@@ -21,7 +21,7 @@ import { ProjectSelect } from '@/components/ProjectSelect'
 type JobFormProps = {
   form: ReturnType<typeof useJobForm>
   actions: ReturnType<typeof useJobActions>
-  stateCounts: Map<string, number>
+  stateCounts: Record<string, number>
   filterState: string
   setFilterState: (v: string) => void
 }

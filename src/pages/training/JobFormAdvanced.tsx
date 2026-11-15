@@ -15,7 +15,7 @@ export function JobFormAdvanced({
   onDatasetEdit,
 }: {
   form: ReturnType<typeof useJobForm>
-  stateCounts: Map<string, number>
+  stateCounts: Record<string, number>
   filterState: string
   setFilterState: (v: string) => void
   onModelChange: (id: string) => void
@@ -107,7 +107,7 @@ export function JobFormAdvanced({
                     <option value="">{t('training.form.allStatesServer')}</option>
                     <optgroup label={t('training.optgroup.active', { count: formatCount(TRAINING_ACTIVE_STATES.length, locale) })}>
                       {TRAINING_ACTIVE_STATES.map((s) => {
-                        const c = stateCounts.get(s) ?? 0
+                        const c = stateCounts[s] ?? 0
                         const stateLabel = t(`training.states.${s}`, { defaultValue: s })
                         return (
                           <option key={s} value={s}>
@@ -118,7 +118,7 @@ export function JobFormAdvanced({
                     </optgroup>
                     <optgroup label={t('training.optgroup.terminal', { count: formatCount(TRAINING_TERMINAL_STATES.length, locale) })}>
                       {TRAINING_TERMINAL_STATES.map((s) => {
-                        const c = stateCounts.get(s) ?? 0
+                        const c = stateCounts[s] ?? 0
                         const stateLabel = t(`training.states.${s}`, { defaultValue: s })
                         return (
                           <option key={s} value={s}>
