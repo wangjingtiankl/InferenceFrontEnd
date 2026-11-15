@@ -299,7 +299,7 @@ describe('Notifications inbox', () => {
 
     // The click lands on the console's top-up page with the pre-fill intact —
     // the reminder's whole point (`useWallet` reads `?topup=` and pre-fills the
-    // amount; see billing/useWalletTopupLink.test.tsx).
+    // amount; see billing/useWallet.test.tsx, the '?topup deep link' describe).
     expect(location).toEqual({ pathname: '/billing', search: '?topup=19.00' })
   })
 

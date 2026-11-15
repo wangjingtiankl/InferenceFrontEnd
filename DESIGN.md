@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-27
-verified-against: 571127dd0ec51b6f58212b23aa5a1ac565f788ab
+last-verified: 2026-11-16
+verified-against: 8d2b3a3186220fa0f81efbffe7765a26738aed5b
 agent-audience: constraint
 ---
 
@@ -154,7 +154,7 @@ components:
 
 **Creative North Star: "The Blueprint Drafting Table with a Terminal Live on Top"**
 
-This system is one enterprise-token surface stitched by one discipline. Console and landing share the `enterprise-*` ramp — black surfaces, hairline borders, indigo as sole saturated signal, terminal blocks held dark even in the light theme — with `.light` remapping the same token names (values: §2 “Neutral — enterprise ramp”); login/register follow the same ramp (`AuthSplitLayout` split shell, card themes like any console surface). The Paper×Clay×Sage palette (`--ink`/`--clay`/`--sage`/`--surface` and the shadcn `primary`/`card`/`muted` aliases) remains registered in `src/index.css` → `tailwind.config.js` but has no `src/` consumers — every component speaks `enterprise-*`. Every state is counted (9 deployment states, 10 training states, envelope `code:message` shown verbatim); `curl → SHA256 → sse → billing` carries the landing narrative.
+This system is one enterprise-token surface stitched by one discipline. Console and landing share the `enterprise-*` ramp — black surfaces, hairline borders, indigo as sole saturated signal, terminal blocks held dark even in the light theme — with `.light` remapping the same token names (values: §2 “Neutral — enterprise ramp”); login/register follow the same ramp (`AuthSplitLayout` split shell, card themes like any console surface). The Paper×Clay×Sage palette (`--ink`/`--clay`/`--sage`/`--surface` and the shadcn `primary`/`card`/`muted` aliases) remains registered in `src/index.css` → `tailwind.config.js` but has no `src/` consumers — every component speaks `enterprise-*`. Every state is counted (10 deployment states, 10 training states, envelope `code:message` shown verbatim); `curl → SHA256 → sse → billing` carries the landing narrative.
 
 Typography carries the split: serif (`Source Serif 4 + Noto Serif SC`) only for titles and emphasis — never UI chrome, and on `zh` only for the landing hero `h1` (§3 “zh resolution”). Sans (`Public Sans + PingFang SC`) carries every body, label, and navigation. Mono (`JetBrains Mono`) is the system voice: `// detect · 14 families`, `model: deployment.name`, `Retry-After`, org `CopyableId`. Density is earned: dashboards are dense tables and status grids; landing is airy with `section-gap:100px` and rhythm bands.
 
@@ -234,7 +234,7 @@ Product-UI vocabulary: one family of shape, one focus treatment, one nav pattern
 
 ### Chips / Badges
 - **Style:** `Badge` via `stateBadge()` + `badge.tsx` — sole owner of state color (terminal palette). `rounded-full`, `font-mono text-xs`, `px-2.5 py-0.5`, with optional `dot` glyph. `AnnouncementPill` is a `border-enterprise-border bg-enterprise-surface` indented pill (`blueprint/AnnouncementPill.tsx`), not a generic chip.
-- **State:** Colors map to deployment/training lifecycle (`creating|provisioning|loading|ready|idle|scaling_down|scaled_to_zero|cold_starting|failed`, `queued|provisioning|initializing|running|checkpointing|finalizing|cancelling|completed|failed|cancelled`). No ad-hoc hue invention.
+- **State:** Colors map to deployment/training lifecycle (`creating|provisioning|loading|ready|idle|scaling_down|scaled_to_zero|cold_starting|training_hold|failed`, `queued|provisioning|initializing|running|checkpointing|finalizing|cancelling|completed|failed|cancelled`). No ad-hoc hue invention.
 
 ### Cards / Containers
 - **Corner Style:** `rounded-none` for shells and grid cells (`BlueprintShell`, `BlueprintGridCell`), `rounded-control 8px` for nested wells/inputs.
@@ -278,7 +278,7 @@ Carries every anti-reference from PRODUCT.md into enforceable visual guardrails.
 - **Do** animate only `transform` + `opacity` (with `will-change`), tiered `150/220/360ms` (`ease-default cubic-bezier(0.25,0.1,0.25,1) / ease-enter 0.16,1,0.3,1 / ease-exit 0.4,0,1,1`), staggered `50ms` lists; gate behind `prefers-reduced-motion` (`0.01ms`).
 - **Do** vary spacing for rhythm — `section-gap:100px` between landing bands, dense `gap-3` inside cards, airy `py-16` between app sections.
 - **Do** reuse primitives: `cn()` is opaque `filter(Boolean).join(' ')`, no `clsx`/`tw-merge`; `JsonViewer`/`CopyableId` + `unwrap` for backend payloads, never `JSON.stringify` in JSX.
-- **Do** mirror the 30-proxy-prefix table in `vite.config.ts` + `nginx.conf` (`proxy_buffering off`, `proxy_cache off`, `try_files $uri /index.html`) when adding routes; keep `build:manualChunks.vendor` for React/Query/Zustand.
+- **Do** mirror the 3-prefix proxy table (`api|health|ready`, boundary-anchored) in `vite.config.ts` + `nginx.conf` (`proxy_buffering off`, `proxy_cache off`, `try_files $uri /index.html`) when adding routes; keep `build:manualChunks.vendor` for React/Query/Zustand.
 
 ### Don't:
 - **Don't** use warm-cream body backgrounds (`oklch L 0.84-0.97, C<0.06, hue 40-100`, names like `--paper/--cream/--sand/--bone/--linen`); body is `enterprise-bg` (`#fff` light / `#000` dark) — warmth is carried by typography/imagery, not global tint.

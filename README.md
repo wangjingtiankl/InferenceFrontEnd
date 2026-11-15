@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-27
-verified-against: 571127dd0ec51b6f58212b23aa5a1ac565f788ab
+last-verified: 2026-11-16
+verified-against: 8d2b3a3186220fa0f81efbffe7765a26738aed5b
 ---
 
 # Togence Console
