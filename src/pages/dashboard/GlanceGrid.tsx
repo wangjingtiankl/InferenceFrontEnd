@@ -27,7 +27,7 @@ export function GlanceGrid({
 }: {
   deployments: Q<Awaited<ReturnType<typeof fetchDeployments>>>
   limitsQ: Q<Awaited<ReturnType<typeof fetchTrainingLimits>>>
-  balanceQ: Q<Awaited<ReturnType<typeof fetchBalance>> | null>
+  balanceQ: Q<Awaited<ReturnType<typeof fetchBalance>>>
   balanceEntriesQ: Q<Awaited<ReturnType<typeof fetchBalanceEntries>>>
   hasJobs: boolean
 }) {
@@ -39,7 +39,7 @@ export function GlanceGrid({
   const balanceTotalCredit = (balanceEntriesQ.data ?? [])
     .filter((e) => e.direction === 'credit')
     .reduce((s, e) => s + e.amountCents, 0)
-  const balanceUsedCents = Math.max(0, balanceTotalCredit - (balanceQ.data?.balanceCents ?? 0))
+  const balanceUsedCents = Math.max(0, balanceTotalCredit - (balanceQ.data?.balance?.balanceCents ?? 0))
 
   // org 一旦有活动数据或任一数据源报错就置顶 —— 即便部署/任务已清空也要渲染，
   // 面板缺席会让限额/余额的入口和重试无处可点。
@@ -122,7 +122,7 @@ export function GlanceGrid({
                 limit={limitsQ.data.concurrency.limit}
                 hint={t('dashboard.glance.meters.concurrencyHint', { defaultValue: '单组织同时在跑的训练任务数上限' })}
               />
-              {balanceQ.data && balanceTotalCredit > 0 ? (
+              {balanceQ.data?.balance && balanceTotalCredit > 0 ? (
                 <UsageMeter
                   label={t('dashboard.glance.meters.balance', { defaultValue: '合约余额' })}
                   used={balanceUsedCents}

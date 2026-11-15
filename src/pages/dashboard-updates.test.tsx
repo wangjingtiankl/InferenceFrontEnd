@@ -72,7 +72,9 @@ vi.mock('@/lib/resources/contracts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/resources/contracts')>()
   return {
     ...actual,
-    fetchBalance: vi.fn(async () => null),
+    // The no-row answer keeps its grant field: {balance:null} is a wire state,
+    // and the stub mirrors the surviving fetcher's shape.
+    fetchBalance: vi.fn(async () => ({ balance: null, grantCents: 0 })),
     fetchBalanceEntries: vi.fn(async () => ({ entries: [] })),
   }
 })

@@ -157,9 +157,9 @@ export function Contracts() {
     refetchOnWindowFocus: true,
   })
   const entries = useOrgQuery(
-    contractsKeys.entries(balance.data?.id ?? 'none'),
-    (orgId) => fetchBalanceEntries(orgId, balance.data!.id),
-    { enabled: !!balance.data, pollWhile: () => hasPendingOrders, pollMs: CONTRACTS_POLL_MS, refetchOnWindowFocus: true },
+    contractsKeys.entries(balance.data?.balance?.id ?? 'none'),
+    (orgId) => fetchBalanceEntries(orgId, balance.data!.balance!.id),
+    { enabled: !!balance.data?.balance, pollWhile: () => hasPendingOrders, pollMs: CONTRACTS_POLL_MS, refetchOnWindowFocus: true },
   )
 
   // 轮询观察到订单状态变化时刷新 'balance' 前缀 —— entries 键嵌在其下，
@@ -210,7 +210,7 @@ export function Contracts() {
   }
 
   const orderRows = orders.data ?? []
-  const bal = balance.data ?? null
+  const bal = balance.data?.balance ?? null
 
   const columns: Column<ContractOrder>[] = [
     {

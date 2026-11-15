@@ -6,8 +6,8 @@ import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { formatApiError } from '@/lib/api'
 import { toConsolePath } from '@/lib/consolePath'
 import { useToast } from '@/components/ui/toast'
-import { fetchWalletBalance, createWalletTopup, billingKeys } from '@/lib/resources/billing'
-import { fetchBalanceEntries, contractsKeys } from '@/lib/resources/contracts'
+import { createWalletTopup } from '@/lib/resources/billing'
+import { contractsKeys, fetchBalance, fetchBalanceEntries } from '@/lib/resources/contracts'
 
 const TOPUP_POLL_MS = 5000
 const TOPUP_POLL_WINDOW_MS = 3 * 60_000
@@ -108,7 +108,9 @@ export function useWallet() {
     if (topupCents != null) setCustomYuan(String(topupCents / 100))
   }, [topupCents])
 
-  const balance = useOrgQuery(billingKeys.wallet, (orgId) => fetchWalletBalance(orgId), {
+  // The shared balance cache domain — one owner (resources/contracts), one
+  // entry for the wallet, the Contracts page and the Dashboard glance alike.
+  const balance = useOrgQuery(contractsKeys.balance, (orgId) => fetchBalance(orgId), {
     pollMs: TOPUP_POLL_MS,
     pollWhile: () => pollDeadline != null && Date.now() < pollDeadline,
   })

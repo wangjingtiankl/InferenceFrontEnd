@@ -6,8 +6,10 @@
 // Post-envelope wire shapes (ok() = {success, data}):
 //   ok({orders}) / ok({entries}) → dig the collection key → T[]
 //   ok({order}) → dig the singleton key → T
-//   ok({balance}) — null until the first credit lands (a valid state, NOT a
-//   404) → dig .balance → ContractBalance | null.
+//   ok({balance, grantCents}) → dig the pair — the balance row is null until
+//   the first credit lands (a valid state, NOT a 404) and the grant remainder
+//   rides beside it as its OWN figure (ADR-0037), so the answer object is
+//   never collapsed; the row inside it carries the null.
 import { apiFetch } from '@/lib/api'
 import type { components } from '@/types/openapi'
 
@@ -37,7 +39,19 @@ export type ContractBalanceEntryView = ContractBalanceEntry & { kind?: ContractB
 export type OrdersWire = { orders: ContractOrder[] }
 export type OrderWire = { order: ContractOrder }
 export type OrderCheckoutWire = { checkout: CheckoutSession }
-export type BalanceWire = { balance: ContractBalance | null }
+/**
+ * GET /balances — the paid row and the GRANT remainder are two facts of ONE
+ * answer (the wallet face renders both, and a grant may land before any
+ * top-up, so the answer must survive a null row with its grant intact —
+ * collapsing the answer to null would drop a real figure).
+ * `grantCents` (ADR-0037) is the drawable platform GRANT remainder: a separate
+ * ledger from the paid balance, always drawn first, expiring if unused — so it
+ * is surfaced as its own figure and never added into `balance.balanceCents`.
+ * The wire's legacy `receivableCents`/`overdue` fields are retired debt
+ * concepts (ADR-0036: balance is the spending cap) and are NOT peeled — no
+ * UI may be built on them (frontend-contract §8.1).
+ * The wire carries no grant expiry date — the UI must not invent one. */
+export type BalanceWire = { balance: ContractBalance | null; grantCents?: number }
 export type BalanceEntriesWire = { entries: ContractBalanceEntryView[] }
 
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
@@ -83,10 +97,14 @@ export async function createOrderCheckout(
   })).checkout
 }
 
-/** GET /balances — the pooled prepaid balance. {balance:null} until the first
- *  credit lands — a valid state, NOT a 404. */
-export async function fetchBalance(orgId: string): Promise<ContractBalance | null> {
-  return (await apiFetch<BalanceWire>('/balances', { orgId })).balance
+/** GET /balances — the pooled prepaid balance with the grant remainder beside
+ *  it (the wallet's funding figures). {balance:null} until the first credit
+ *  lands — a valid state, NOT a 404 — and `grantCents` defaults to 0 when the
+ *  wire omits it, never a missing-field read. The row nulls, the answer does
+ *  not: a no-row answer still carries the grant (see BalanceWire). */
+export async function fetchBalance(orgId: string): Promise<{ balance: ContractBalance | null; grantCents: number }> {
+  const res = await apiFetch<BalanceWire>('/balances', { orgId })
+  return { balance: res.balance, grantCents: res.grantCents ?? 0 }
 }
 
 /** GET /balances/:balanceId/entries — ledger, newest first (credit|debit;

@@ -87,9 +87,9 @@ export function Dashboard() {
     { retry: 1, refetchOnWindowFocus: false },
   )
   const balanceEntriesQ = useOrgQuery(
-    contractsKeys.entries(balanceQ.data?.id ?? 'none'),
-    (orgId) => fetchBalanceEntries(orgId, balanceQ.data!.id),
-    { enabled: !!balanceQ.data, retry: 1, refetchOnWindowFocus: false },
+    contractsKeys.entries(balanceQ.data?.balance?.id ?? 'none'),
+    (orgId) => fetchBalanceEntries(orgId, balanceQ.data!.balance!.id),
+    { enabled: !!balanceQ.data?.balance, retry: 1, refetchOnWindowFocus: false },
   )
 
   // 平台公告板 — 非 org 资源：plain tuple key + 裸 useQuery，

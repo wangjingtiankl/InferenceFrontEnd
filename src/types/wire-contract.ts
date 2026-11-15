@@ -68,7 +68,6 @@ import type {
 import type {
   BillingUsageResponse,
   EvalChargesWire,
-  WalletBalanceWire,
   WalletTopupWire,
 } from '@/lib/resources/billing'
 import type { InvoicesWire, InvoiceRequestWire } from '@/lib/resources/invoices'
@@ -286,14 +285,14 @@ export type ProjectSpendLinesContract = Assert<ExactKeys<ProjectSpendLinesWire, 
 export type DeliveriesContract = Assert<SubsetKeys<DeliveriesWire, SpecDeliveries>>
 export type DeliveryCreateContract = Assert<ExactKeys<DeliveryCreateWire, SpecDeliveryCreate>>
 
-// contracts + balances — GET /balances also publishes the grant remainder and
-// the retired debt figure; the console reads the balance (and the grant).
+// contracts + balances — GET /balances has ONE console wrapper (the wallet
+// face reads the same answer): the grant remainder and the retired debt figure
+// are spec-only keys, and the row itself may be null until the first credit.
 export type OrdersContract = Assert<ExactKeys<OrdersWire, SpecOrders>>
 export type OrderCreateContract = Assert<ExactKeys<OrderWire, SpecOrderCreate>>
 export type OrderCancelContract = Assert<ExactKeys<OrderWire, SpecOrderCancel>>
 export type OrderCheckoutContract = Assert<ExactKeys<OrderCheckoutWire, SpecOrderCheckout>>
 export type BalanceContract = Assert<SubsetKeys<BalanceWire, SpecBalances>>
-export type WalletBalanceContract = Assert<SubsetKeys<WalletBalanceWire, SpecBalances>>
 export type BalanceEntriesContract = Assert<ExactKeys<BalanceEntriesWire, SpecBalanceEntries>>
 
 // billing

@@ -14,9 +14,11 @@
 import { apiFetch } from '@/lib/api'
 import type { components } from '@/types/openapi'
 import type { EvalRunCharge, InferenceBillingLinesPage } from '@/types/api'
-// The money-path types (checkout session, contract balance) are owned by the
-// contract-settlement module — this one only projects them.
-import type { CheckoutSession, ContractBalance } from '@/lib/resources/contracts'
+// The money-path checkout type is owned by the contract-settlement module —
+// this one only projects it. GET /balances (the pooled balance the wallet
+// face reads) is owned there too, entries ledger included; only the top-up
+// checkout, a /billing route, lives here.
+import type { CheckoutSession } from '@/lib/resources/contracts'
 
 export type MeteredUsage = components['schemas']['MeteredUsage']
 export type TrainingCostEstimate = components['schemas']['TrainingCostEstimate']
@@ -33,7 +35,6 @@ export type BillingUsageResponse = { usage: MeteredUsage }
  * src/types/wire-contract.ts.
  */
 export type EvalChargesWire = { charges: EvalRunCharge[] }
-export type WalletBalanceWire = { balance: WalletBalance | null; grantCents?: number }
 export type WalletTopupWire = { checkout: CheckoutSession }
 
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
@@ -45,8 +46,6 @@ export const billingKeys = {
     ['billing', orgId, 'inference-lines', from, to, kind, deploymentId] as const,
   /** Eval charges list (GET /billing/eval/charges). */
   evalCharges: (orgId: string | null) => ['billing', orgId, 'eval-charges'] as const,
-  /** Pooled prepaid wallet balance (GET /balances). */
-  wallet: (orgId: string | null) => ['billing', orgId, 'wallet'] as const,
 }
 
 /** Date-only (YYYY-MM-DD) page inputs → ISO usage window (Billing's committed range). */
@@ -107,24 +106,8 @@ export async function fetchTrainingEstimate(
 // The subscription surface (GET /billing/subscription, POST /billing/checkout,
 // POST /billing/cancel) is retired in-place on the backend and no longer
 // consumed here: a plan carries no price and no rate, and funding a balance is
-// POST /billing/topup.
-
-/** Peeled shape of GET /balances — {balance: null} until the first top-up lands.
- *  `grantCents` (ADR-0037) is the drawable platform GRANT remainder: a separate
- *  ledger from the paid balance, always drawn first, expiring if unused — so it
- *  is surfaced as its own figure and never added into `balance.balanceCents`.
- *  The wire's legacy `receivableCents`/`overdue` fields are retired debt
- *  concepts (ADR-0036: balance is the spending cap) and are NOT peeled — no
- *  UI may be built on them (frontend-contract §8.1).
- *  The wire carries no grant expiry date — the UI must not invent one. */
-export type WalletBalance = Pick<ContractBalance, 'id' | 'orgId' | 'balanceCents' | 'remainderMillicents' | 'state'>
-
-export async function fetchWalletBalance(
-  orgId: string,
-): Promise<{ balance: WalletBalance | null; grantCents: number }> {
-  const res = await apiFetch<WalletBalanceWire>('/balances', { orgId })
-  return { balance: res.balance, grantCents: res.grantCents ?? 0 }
-}
+// POST /billing/topup. The balance itself is read through resources/contracts
+// (GET /balances + its entries ledger) — one owner for the whole answer.
 
 /** POST /billing/topup → 201 {checkout: {sessionId, url, customerId}}. `url` is
  *  the Alipay cashier redirect — navigate with window.location.assign; the
