@@ -7,6 +7,7 @@ import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { apiKeysKeys, fetchApiKeys, createApiKey } from '@/lib/resources/apiKeys'
 import { getStoredApiKey, setStoredApiKey } from '@/lib/utils'
+import { copyText } from '@/lib/unwrap'
 import { useOpenOn } from '@/lib/use-open-on'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
@@ -136,9 +137,12 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
     )
   }
 
+  // Single clipboard entry point (unwrap.copyText) — a copy the platform could
+  // not perform (missing navigator.clipboard, rejected write) stays silent-safe:
+  // no copied badge, no success toast, and never an unhandled rejection.
   const handleCopy = async () => {
     if (!lastKey) return
-    await navigator.clipboard.writeText(lastKey)
+    if (!(await copyText(lastKey))) return
     setCopied(true)
     toast({ variant: 'success', title: t('common.copied') })
     setTimeout(() => setCopied(false), 2000)
@@ -146,7 +150,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
 
   const handleCopyStored = async () => {
     if (!storedKey) return
-    await navigator.clipboard.writeText(storedKey)
+    if (!(await copyText(storedKey))) return
     toast({ variant: 'success', title: t('keys.storedKeyCopiedTitle') })
   }
 

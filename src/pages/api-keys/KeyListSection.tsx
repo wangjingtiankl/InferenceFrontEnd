@@ -17,7 +17,7 @@ import { ConfirmDialog, CONFIRM_TOKEN } from '@/components/ui/confirm-dialog'
 import { useToast } from '@/components/ui/toast'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
-import { formatDateLocale } from '@/lib/unwrap'
+import { copyText, formatDateLocale } from '@/lib/unwrap'
 import type { ApiKey } from '@/types/api'
 
 const SCOPE_LABEL_KEYS: Record<string, string> = {
@@ -88,15 +88,13 @@ export function KeyListSection({
     return out
   })()
 
+  // Single clipboard entry point (unwrap.copyText) — the copied badge and the
+  // toast follow the copy's actual result; a failure never swallows silently.
   const handleCopyPrefix = async (prefix: string) => {
-    try {
-      await navigator.clipboard.writeText(prefix)
-      setCopiedPrefix(prefix)
-      toast({ variant: 'success', title: t('keys.prefixCopiedTitle'), description: prefix })
-      setTimeout(() => setCopiedPrefix(null), 1500)
-    } catch {
-      // ignore
-    }
+    if (!(await copyText(prefix))) return
+    setCopiedPrefix(prefix)
+    toast({ variant: 'success', title: t('keys.prefixCopiedTitle'), description: prefix })
+    setTimeout(() => setCopiedPrefix(null), 1500)
   }
 
   const sortedCount = filtered.length

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Copy, Check } from 'lucide-react'
 import { useOrg } from '@/stores/org'
 import { useLocale } from '@/stores/locale'
-import { formatDateLocale } from '@/lib/unwrap'
+import { copyText, formatDateLocale } from '@/lib/unwrap'
 import { useOrgQuery } from '@/lib/queries'
 import { Button } from '@/components/ui/button'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
@@ -34,13 +34,13 @@ export function ReferralCard() {
   // The invite code IS this org's id — the link is all the user ever shares.
   const inviteLink = `${window.location.origin}/?ref=${activeOrgId}`
 
+  // Single clipboard entry point (unwrap.copyText) — the copied badge is set by
+  // the copy's actual result, so a non-secure context (no navigator.clipboard)
+  // falls back instead of failing silently behind the catch.
   const copyInvite = async () => {
-    try {
-      await navigator.clipboard.writeText(inviteLink)
+    if (await copyText(inviteLink)) {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2000)
-    } catch {
-      setCopied(false)
     }
   }
 

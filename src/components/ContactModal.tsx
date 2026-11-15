@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Copy, MessageCircle, X } from 'lucide-react'
+import { copyText } from '@/lib/unwrap'
 import { IconButton } from '@/components/ui/icon-button'
 import { Modal } from '@/components/ui/modal'
 
@@ -16,13 +17,12 @@ export function ContactModal({ open, onClose }: { open: boolean; onClose: () => 
   const [copied, setCopied] = useState(false)
   const wechatId = String(t('landing.contact.wechatId'))
 
+  // Single clipboard entry point (unwrap.copyText) — non-secure contexts get the
+  // textarea fallback instead of a TypeError on the missing navigator.clipboard.
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(wechatId)
+    if (await copyText(wechatId)) {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2000)
-    } catch {
-      setCopied(false)
     }
   }
 
