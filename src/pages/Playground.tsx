@@ -277,8 +277,7 @@ function PlaygroundInner() {
                 coldStart={runner.coldStart}
                 coldStartRemaining={runner.coldStartRemaining}
                 err={runner.err}
-                errCode={runner.errCode}
-                errStatus={runner.errStatus}
+                errKind={runner.errKind}
                 retryAfter={runner.retryAfter}
                 retryCountdown={runner.retryCountdown}
                 deployment={deployment}
@@ -302,8 +301,7 @@ function PlaygroundInner() {
               onJumpToBottom={follow.jumpToBottom}
               coldStart={runner.coldStart}
               coldStartRemaining={runner.coldStartRemaining}
-              errStatus={runner.errStatus}
-              errCode={runner.errCode}
+              errKind={runner.errKind}
               retryAfter={runner.retryAfter}
               retryCountdown={runner.retryCountdown}
               onRun={onRun}

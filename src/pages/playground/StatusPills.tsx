@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { AnnouncementPill } from '@/components/blueprint/AnnouncementPill'
 import { Badge } from '@/components/ui/badge'
+import type { ErrorKind } from '@/lib/error-taxonomy'
 
 export type StatusPillsProps = {
   coldStart: string | null
   coldStartRemaining: number | null
   err: string | null
-  errCode: string | null
-  errStatus: number | null
+  errKind: ErrorKind | null
   retryAfter: number | null
   retryCountdown: number | null
   deployment: string
@@ -20,8 +20,7 @@ export function StatusPills({
   coldStart,
   coldStartRemaining,
   err,
-  errCode,
-  errStatus,
+  errKind,
   retryAfter,
   retryCountdown,
   deployment,
@@ -56,13 +55,11 @@ export function StatusPills({
         >
           {/* err carries the path's ONE code print (formatApiError semantics:
               `code: message` for ApiError, bare for gateway) — never prefix
-              errCode here again */}
+              errCode here again. The arms below branch on the runner's ONE
+              classification (errKind, src/lib/error-taxonomy.ts) — no rendered-
+              string or status re-derivation here. */}
           {err}
-          {(errStatus === 429 ||
-            errCode?.includes('TOKEN_RATE_LIMITED') ||
-            errCode?.includes('RATE_LIMIT') ||
-            err?.includes('TOKEN_RATE_LIMITED') ||
-            err?.includes('RATE_LIMIT')) && (
+          {errKind === 'rate-limit' && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <AnnouncementPill variant="danger" aria-label={t('playground.aria.rateLimitedRetryAfter')}>
                 429 {t('playground.retryAfter', { sec: retryAfter ?? '?' })} — TOKEN_RATE_LIMITED
@@ -80,10 +77,25 @@ export function StatusPills({
               )}
             </div>
           )}
-          {(errCode?.includes('COLD_START') ||
-            errCode?.toLowerCase().includes('cold_start') ||
-            errStatus === 503 ||
-            err?.toLowerCase().includes('cold_start')) && (
+          {errKind === 'quota' && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {/* api-gateway.QUOTA_EXCEEDED answers 429 as a balance refusal
+                  (frontend-contract §4.2: top up or settle) — it wears the quota
+                  label, never the token-rate-limit one (2026-11-15 mislabel). */}
+              <AnnouncementPill variant="danger">
+                429 {t('playground.retryAfter', { sec: retryAfter ?? '?' })} — QUOTA_EXCEEDED
+              </AnnouncementPill>
+              <Button size="sm" variant="outline" onClick={onRun} type="button" className="bg-enterprise-surface focus-visible:ring-enterprise-indigo">
+                {retryCountdown !== null && retryCountdown > 0
+                  ? t('playground.retryAfter', { sec: retryCountdown })
+                  : retryAfter !== null
+                    ? t('playground.retryAfter', { sec: retryAfter })
+                    : t('playground.retry')}
+              </Button>
+              <Link to="/billing" className="text-xs underline hover:text-enterprise-danger">{t('playground.viewUsageBilling')}</Link>
+            </div>
+          )}
+          {errKind === 'cold-start' && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <AnnouncementPill variant="warning" aria-label={t('playground.aria.coldStart')}>
                 {t('playground.coldStartRetry', { sec: retryAfter !== null ? retryAfter : 5 })}
@@ -97,7 +109,7 @@ export function StatusPills({
               <span className="text-xs text-enterprise-danger">{t('playground.scalingFromZero')}</span>
             </div>
           )}
-          {(errCode?.includes('TOKEN_RATE_LIMITED') || err?.includes('TOKEN_RATE_LIMITED')) && (
+          {errKind === 'rate-limit' && (
             <span className="ml-2 inline-flex">
               <Badge variant="danger" className="text-xs" aria-label={t('playground.aria.rateLimited')}>
                 {t('playground.rateLimitedShort')}

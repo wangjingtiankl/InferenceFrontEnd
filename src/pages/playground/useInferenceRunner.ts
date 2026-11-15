@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { gatewayFetch, readSSE, GatewayApiError, ApiError } from '@/lib/api'
 import { requestWithPolicy } from '@/lib/request-policy'
 import { useOrg } from '@/stores/org'
-import { explainError } from '@/lib/error-taxonomy'
+import { classifyCode, explainError } from '@/lib/error-taxonomy'
+import type { ErrorKind } from '@/lib/error-taxonomy'
 import { MOCK_DEMO_KEY, clamp } from './shared'
 import type { ModelRoute } from './shared'
 
@@ -36,6 +37,10 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
   const [err, setErr] = useState<string | null>(null)
   const [errCode, setErrCode] = useState<string | null>(null)
   const [errStatus, setErrStatus] = useState<number | null>(null)
+  // The ONE classification (src/lib/error-taxonomy.ts) rides the return so the
+  // display components branch on kind instead of re-deriving a category from
+  // rendered strings or the status code.
+  const [errKind, setErrKind] = useState<ErrorKind | null>(null)
   const [coldStart, setColdStart] = useState<string | null>(null)
   const [coldStartRemaining, setColdStartRemaining] = useState<number | null>(null)
   const [retryAfter, setRetryAfter] = useState<number | null>(null)
@@ -57,6 +62,7 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
     err: string | null
     errCode: string | null
     errStatus: number | null
+    errKind: ErrorKind | null
     ttfbMs: number | null
     totalMs: number | null
   } | null>(null)
@@ -133,12 +139,13 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
   }
 
   function handleClear() {
-    undoRef.current = { output, rawEvents: [...rawEvents], err, errCode, errStatus, ttfbMs, totalMs }
+    undoRef.current = { output, rawEvents: [...rawEvents], err, errCode, errStatus, errKind, ttfbMs, totalMs }
     setOutput('')
     setRawEvents([])
     setErr(null)
     setErrCode(null)
     setErrStatus(null)
+    setErrKind(null)
     setTtfbMs(null)
     setTotalMs(null)
     setIsStreaming(false)
@@ -156,6 +163,7 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
       setErr(undoRef.current.err)
       setErrCode(undoRef.current.errCode)
       setErrStatus(undoRef.current.errStatus)
+      setErrKind(undoRef.current.errKind)
       setTtfbMs(undoRef.current.ttfbMs)
       setTotalMs(undoRef.current.totalMs)
     }
@@ -171,12 +179,14 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
       setErr(t('playground.errors.noOrg'))
       setErrCode('org.missing')
       setErrStatus(null)
+      setErrKind(classifyCode('org.missing').kind)
       return
     }
     if (!deployment.trim()) {
       setErr(t('playground.errors.deploymentRequired'))
       setErrCode('api-gateway.MODEL_FIELD_MISSING')
       setErrStatus(null)
+      setErrKind(classifyCode('api-gateway.MODEL_FIELD_MISSING').kind)
       // focus failing field next tick
       window.setTimeout(() => deploymentRef.current?.focus(), 0)
       return
@@ -185,6 +195,7 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
       setErr(t('playground.errors.apiKeyRequired'))
       setErrCode('api-gateway.AUTH_MISSING')
       setErrStatus(null)
+      setErrKind(classifyCode('api-gateway.AUTH_MISSING').kind)
       window.setTimeout(() => apiKeyRef.current?.focus(), 0)
       return
     }
@@ -192,6 +203,7 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
     setErr(null)
     setErrCode(null)
     setErrStatus(null)
+    setErrKind(null)
     resetTransientStates()
     setOutput('')
     setRawEvents([])
@@ -289,6 +301,7 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
         setErr(t('playground.errors.aborted'))
         setErrCode('aborted')
         setErrStatus(null)
+        setErrKind('unknown')
         return
       }
       if (e instanceof GatewayApiError || e instanceof ApiError) {
@@ -296,10 +309,13 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
         // code, never on rendered strings; message renders with formatApiError
         // semantics (code: message for ApiError, bare message for gateway) —
         // this is the error display's ONE code print; StatusPills renders err
-        // as-is and never prefixes errCode.
+        // as-is and never prefixes errCode. The kind rides the return
+        // (errKind) so StatusPills/OutputTerminal branch on it instead of
+        // re-deriving a category from rendered strings or the status.
         const x = explainError(e)
         setErrCode(e.code)
         setErrStatus(e.status)
+        setErrKind(x.kind)
         if (x.kind === 'cold-start') {
           // if retry already attempted and still 503, surface without second retry
           setErr(`${x.message} ${t('playground.retryAfter', { sec: x.retryAfter ?? 5 })}`)
@@ -324,6 +340,7 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
       setErr(msg)
       setErrCode(null)
       setErrStatus(null)
+      setErrKind('unknown')
     } finally {
       setLoading(false)
       setIsStreaming(false)
@@ -391,6 +408,7 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
     err,
     errCode,
     errStatus,
+    errKind,
     coldStart,
     coldStartRemaining,
     retryAfter,

@@ -7,6 +7,7 @@ import { TerminalCard } from '@/components/blueprint/TerminalCard'
 import { AnnouncementPill } from '@/components/blueprint/AnnouncementPill'
 import { ROUTE_PATH } from './shared'
 import type { ModelRoute } from './shared'
+import type { ErrorKind } from '@/lib/error-taxonomy'
 
 export type OutputTerminalProps = {
   deployment: string
@@ -24,8 +25,7 @@ export type OutputTerminalProps = {
   onJumpToBottom: () => void
   coldStart: string | null
   coldStartRemaining: number | null
-  errStatus: number | null
-  errCode: string | null
+  errKind: ErrorKind | null
   retryAfter: number | null
   retryCountdown: number | null
   onRun: () => void
@@ -48,8 +48,7 @@ export function OutputTerminal({
   onJumpToBottom,
   coldStart,
   coldStartRemaining,
-  errStatus,
-  errCode,
+  errKind,
   retryAfter,
   retryCountdown,
   onRun,
@@ -94,9 +93,22 @@ export function OutputTerminal({
               <Button size="sm" variant="ghost" onClick={onAbort} type="button" className="h-7 text-xs focus-visible:ring-enterprise-indigo">{t('playground.abort')}</Button>
             </div>
           )}
-          {(errStatus === 429 || errCode?.includes('TOKEN_RATE_LIMITED') || errCode?.includes('RATE_LIMIT')) && (
+          {/* Both arms branch on the runner's ONE classification (errKind,
+              src/lib/error-taxonomy.ts) — no status/code-substring sniffing.
+              QUOTA_EXCEEDED answers 429 as a balance refusal (frontend-contract
+              §4.2), so it wears the quota label here too, never the token-
+              rate-limit one (2026-11-15 mislabel). */}
+          {errKind === 'rate-limit' && (
             <div className="flex flex-wrap items-center gap-2">
               <AnnouncementPill variant="danger">429 {t('playground.retryAfter', { sec: retryAfter ?? '?' })} — TOKEN_RATE_LIMITED</AnnouncementPill>
+              <Button size="sm" variant="outline" onClick={onRun} type="button" className="h-7 text-xs focus-visible:ring-enterprise-indigo">
+                {retryCountdown !== null && retryCountdown > 0 ? t('playground.retryAfter', { sec: retryCountdown }) : t('playground.retry')}
+              </Button>
+            </div>
+          )}
+          {errKind === 'quota' && (
+            <div className="flex flex-wrap items-center gap-2">
+              <AnnouncementPill variant="danger">429 {t('playground.retryAfter', { sec: retryAfter ?? '?' })} — QUOTA_EXCEEDED</AnnouncementPill>
               <Button size="sm" variant="outline" onClick={onRun} type="button" className="h-7 text-xs focus-visible:ring-enterprise-indigo">
                 {retryCountdown !== null && retryCountdown > 0 ? t('playground.retryAfter', { sec: retryCountdown }) : t('playground.retry')}
               </Button>
