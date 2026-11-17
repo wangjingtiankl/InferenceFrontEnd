@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-11-16
-verified-against: 8d2b3a3186220fa0f81efbffe7765a26738aed5b
+last-verified: 2026-11-18
+verified-against: 86b45d328ad2a93ab1a768fec6fdaee254c151dc
 agent-audience: contract
 paths-scope: backend
 ---
@@ -96,7 +96,7 @@ POST /auth/phone/bind     {phone, code}         → 200 {user}                  
 ## 3. Org & tenant isolation
 
 * No backend "current org". Frontend owns `activeOrgId` in `localStorage` (`ACTIVE_ORG_KEY="togence:active-org"` — the literal lives in the `src/lib/storageKeys.ts` registry; `constants.ts` re-exports it — the console replaced the backend's removed `web/App.tsx` scaffold). `useOrgSwitcher(api)` pattern: list `/orgs`, store choice, pass `?orgId=` on every org-scoped call.
-* `resolveOrg` steals route params named `:id`/`:orgId` → **entity params must be `:modelId/:deploymentId/:versionId/:jobId`**, org travels in query. Your calls **always** `?orgId=${activeOrgId}`. Missing → `400 core.INVALID_ARGUMENT` or wrong org.
+* `resolveOrg` steals route params named `:id`/`:orgId` → **entity params must be `:modelId/:deploymentId/:versionId/:jobId`**, org travels in query. Your calls **always** `?orgId=${activeOrgId}`. **A session comes before every org verdict**: the org-guard passes an unauthenticated request through (the same middleware also fronts webhooks and the API-key gateway) and the route's own `requireUser` answers `401 auth.UNAUTHENTICATED` — an anonymous `?orgId=<some uuid>` never reaches the shape 400 or the membership 403; in the mock that order is enforced twice — `mock/server.ts` gates every non-public route above the router, and `resolveOrg` answers the 401 itself so a handler dispatched without the gate behaves the same. The guard then answers in TWO steps, in this order: SHAPE first (`orgId` is a uuid column — missing or malformed → `400 core.INVALID_ARGUMENT`, before any row is read), MEMBERSHIP second (a legal uuid the session does not hold → `403 org.NOT_A_MEMBER`; an unknown org has no membership row either, so it fails closed to the same 403). The two are DIFFERENT facts and the console separates them by status — a 403 means "your session is not in this org", never "that id is malformed". Client-side the shape rule has ONE owner (`src/lib/org-id.ts`): the org store drops a stale persisted `activeOrgId` on rehydration instead of letting it 400 every org-scoped call.
 * Cross-org access is **invisible**: `GET /models/:modelId?orgId=otherOrg` where row belongs to `myOrg` → `404 model-registry.MODEL_NOT_FOUND` (not `403`). Do not treat `404` as "doesn't exist" vs "no access" — same code for both (single-mechanism isolation, no RLS). Frontend shows "Not found" uniformly.
 * Tenant isolation verified by `test/isolation-proof.test.ts` (explicit `WHERE org_id=$1` in every query).
 
@@ -159,7 +159,7 @@ The diagram and the per-state UI/polling table live once, in the backend copy §
 
 ### 6.2 Training job 10-state (frozen `src/modules/training-lifecycle/service.ts`)
 
-Same rule as §6.1 — the mermaid graph and the CTA/guard table live in the backend copy §6.2 and are not duplicated here. Console-side: `src/lib/states.ts` owns the ten states and their roles, `TRAINING_POLL_MS = 5000` is the poll cadence, and `src/pages/training/useJobActions.ts` implements the cancel / resume affordances (the console's resume-specific handling is only the OOM failure suffix; the resume eligibility gate itself is the backend's, §6.2 backend copy). See §6.3 in the backend copy for the eval-run 4-state machine, which this file does not restate.
+Same rule as §6.1 — the mermaid graph and the CTA/guard table live in the backend copy §6.2 and are not duplicated here. Console-side: `src/lib/states.ts` owns the ten states and their roles, `TRAINING_POLL_MS = 5000` is the poll cadence, and `src/pages/training/useJobActions.ts` implements the cancel / resume affordances. The resume affordance reads the PUBLISHED budget: `job.resume = {count, limit, resumedFrom}`, which `trainingResumeView` derives from the stored bookkeeping against `config.maxAutoResumes` (ADR-0052 §the training face) — the row's own `resumeCount` never crosses the wire, and neither does a continuation's internal `resumedFromJobId` (it ships as the derived `resumedFrom`). The console disables the button at `count < limit` for its OWN copy only; the SERVER admits, and a refusal is a verdict code that each renders as its own sentence through `src/lib/error-taxonomy.ts`: `429 training-lifecycle.QUOTA_EXCEEDED` (retryAfter 60) / `409 …NON_RECOVERABLE_FAILURE` / `409 …RESUME_LIMIT_EXCEEDED` / `404 …CHECKPOINT_NOT_FOUND`. There is deliberately **no client-side OOM detection**: the flag is the runner's (`stored.lastFailureOom`), so error TEXT that mentions OOM is not an OOM (the console used to append an "out of memory" suffix on that guess — it told the wrong fact in three of the four verdicts, ADR-0076). See §6.3 in the backend copy for the eval-run 4-state machine, which this file does not restate.
 
 ## 7. Critical flows — copy these sequences
 
@@ -230,17 +230,18 @@ The request/retry/stream sequence lives once in the backend copy §7.3 (byte-ide
 ```
 POST /datasets {name,format,schema,manifestUri,rowCount} ?orgId= → {dataset}
 POST /training/jobs {baseModelId,baseVersionId,datasetId,method,hyperparameters?} ?orgId= → {job: queued} // no card: the platform derives the machine
-GET /training/jobs/:id?orgId= (poll 5s; provisioning 30-120s via PoolManager, RESUME_POLL_BUDGET 120s on resume)
-// running emits TrainingProgress JSON-lines via NodeAgent; GET job returns progress+status
+GET /training/jobs/:id?orgId= → {job} (poll 5s; provisioning 30-120s via PoolManager, RESUME_POLL_BUDGET 120s on resume)
+// running emits TrainingProgress JSON-lines via NodeAgent; the progress FACE is
+// GET /observability/training/:jobId?orgId= — the detail route answers the job row only
 POST /training/jobs/:id/checkpoint? (frontend doesn't call — framework adapter does via internal ticket)
 // completed → job.outputVersionId set + model_versions row with lineageType:fine_tune
 GET /models/:m/versions/:v?orgId= (derived version)
 POST /training/jobs/:id/cancel {orgId} // queued→cancelled or cancelling→cancelled (30s)
-POST /training/jobs/:id/resume {orgId} // failed→initializing (OOM=non-recoverable)
+POST /training/jobs/:id/resume {orgId} // failed→initializing, admitted against the PUBLISHED budget (job.resume.count/limit); refusals come back as verdicts, in this order: 429 QUOTA_EXCEEDED → 409 NON_RECOVERABLE_FAILURE (the runner's OOM FLAG, never an error-text match) → 409 RESUME_LIMIT_EXCEEDED → 404 CHECKPOINT_NOT_FOUND
 GET /training/limits ?orgId= → {limits:{concurrency:{limit,running}}} // usage-meter read surface — the same ceiling startJob launches with (one platform constant, TRAINING_CONCURRENCY_LIMIT)
 ```
 
-* Concurrency limited by `queue-policy` (`FifoQueuePolicy` default); `QUOTA_EXCEEDED` / `NO_CAPACITY` on submit. The resolved cap is readable via `GET /training/limits` — **one ceiling for every org** (ADR-0036 deleted the per-plan tier map and the entitlement flags, so the shape carries `concurrency` only).
+* Submit admits on the **wallet** only (`admitOnPath` path `'training-submit'` runs the balance leg with `checkGpuCap: false`) → `429 QUOTA_EXCEEDED` + `Retry-After: 60`. The GPU cap is NOT a submit refusal: it runs at LAUNCH (`'training-launch'`, and the resume's `'training-resume'`), and an over-cap job that cannot acquire stays `queued` for the next sweep rather than being refused at the door. The resolved cap is readable via `GET /training/limits` — **one ceiling for every org** (ADR-0036 deleted the per-plan tier map and the entitlement flags, so the shape carries `concurrency` only).
 
 ## 8. Conventions
 

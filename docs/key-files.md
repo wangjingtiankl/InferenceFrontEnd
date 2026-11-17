@@ -2,8 +2,8 @@
 doc-type: reference-index
 status: living — mirrors the codebase; update when files are added/renamed
 paths-scope: frontend
-last-verified: 2026-11-16
-verified-against: 8d2b3a3186220fa0f81efbffe7765a26738aed5b
+last-verified: 2026-11-18
+verified-against: 86b45d328ad2a93ab1a768fec6fdaee254c151dc
 ---
 
 # Key Files & Directories
@@ -29,6 +29,7 @@ Reference index for the frontend repo. Lifted out of `AGENTS.md` to keep the res
 | `src/lib/upload.ts` | Upload pipeline — `uploadBlob(file, orgId, {signal,onProgress})`: Worker sha256 (`hash.worker.ts`→`hash.ts` incremental 64 MiB slices) → single presigned PUT < `MULTIPART_THRESHOLD`, S3 multipart ≥ (batched sign-parts, 4-way part pool, localStorage resume `togence:mpu:{sha256}`); `UploadError` codes `FILE_TOO_LARGE`/`UPLOAD_FAILED` |
 | `src/lib/presign-download.ts` | Retrieval leg (gh #198) — `downloadPresignedBlob(url, filename, {signal,onBytes})`: cross-origin presigned GET with `credentials:'omit'` → chunks → same-origin Blob → `a[download]`, so `originalPath` survives as the real filename (SaasKit cannot sign `response-content-disposition`); bare `fetch` is registered in `.oxlintrc.json`'s override list, `PresignDownloadError` codes `PRESIGN_NETWORK`/`PRESIGN_STATUS` |
 | `src/lib/constants.ts` | `ACTIVE_ORG_KEY`, polling intervals `DEPLOYMENT_POLL_MS`/`TRAINING_POLL_MS`/`EVAL_POLL_MS` (values live here — single source; consumed via `useOrgQuery` `pollWhile`) |
+| `src/lib/org-id.ts` | The org id's WIRE FORMAT in one place — `isOrgId` (uuid shape). The backend's org-guard checks SHAPE before membership, so a non-uuid `orgId` is a `400 core.INVALID_ARGUMENT` on every org-scoped call: `src/stores/org.ts` drops a stale persisted `activeOrgId` on rehydration (pinned by `src/stores/org.test.ts`) and `src/lib/report.ts` omits it from the beacon. `mock/handlers/util.ts` mirrors the same admission on its side of the seam, which is why every org id in `mock/` is a uuid |
 | `src/lib/declaredSpec.ts` | Reads and formats the purchase PROMISE of a deployment row (ADR-0052 #47) — `readDeclaredSpec` (never guesses: a row without a well-formed spec yields null) + `formatDeclaredSpec`; two shapes, decoded by field presence: the token `{speedTps, contextLength, peakConcurrency}` triple and the speech `{speedRtf, peakConcurrency}` pair (ADR-0084). The row no longer publishes the machine, so this is where the console learns what the endpoint promises |
 | `src/lib/deploymentView.ts` | The ONE classification of a deployment row (ADR-0041 / ADR-0052) — `toDeploymentView` returns `reserved` (promise / prepaid / legacy / window) \| `metered` \| `internal`; `billingMode` wins, and a reserved window without a mode is a legacy package. The list, the dashboard glance and the detail page render from this instead of casting the row per surface |
 | `src/lib/reservedMenu.ts` | The RESERVED MENU's snap rule (ADR-0052 §#51) — `reservedMenuArm` (field presence is the discriminant: a speed with `contexts` is the token arm, a speed with bare `speedRtf`/`peakConcurrency` is the speech arm, ADR-0084), `menuSpeeds`/`menuContexts`/`menuConcurrency` (token rungs), `menuSpeechSpeeds`/`menuSpeechConcurrency` (speech rungs, no context axis) and `snapUsageFrom` (the declaration snapped onto its arm's rungs: the smallest rung at or above the wanted value, the same ladder the quote applies). Pure: the console draws its lists from the menu and never offers a rung the quote would refuse |
