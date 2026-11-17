@@ -23,12 +23,18 @@ export function seedIdentity(ctx: SeedCtx): void {
     phone: DEMO.phoneE164, // phone-OTP login lands on the SAME account — all seeds reachable
     createdAt: iso(t0),
   })
-  db.orgs.push({ id: 'org_acme000000000000000000', name: DEMO.orgName, slug: 'acme', createdAt: iso(t0) })
-  db.memberships.push({ orgId: 'org_acme000000000000000000', userId: DEMO.userId, role: 'owner', joinedAt: iso(t0) })
-  // A phantom inviter org with a uuid-shaped id — the referral code IS the
-  // inviter's org id (ADR-0042), and referral-bind validates the code as a
-  // uuid, so a plain `org_*` row could never resolve. Demo flow: open
-  // /?ref=<this id> signed out, sign in, watch the bind toast.
+  // Every org here carries a UUID id: `orgId` is a uuid column on the wire and
+  // the org-guard admits no other shape (src/modules/org-guard/service.ts:131-138,
+  // mirrored in mock/handlers/util.ts) — so an id the console reads back from
+  // `GET /orgs` stays usable on the very next org-scoped call. The values are
+  // synthetic (all-1s) rather than random: the seeds and the suites below them
+  // are meant to be readable and stable.
+  db.orgs.push({ id: '11111111-1111-4111-8111-111111111111', name: DEMO.orgName, slug: 'acme', createdAt: iso(t0) })
+  db.memberships.push({ orgId: '11111111-1111-4111-8111-111111111111', userId: DEMO.userId, role: 'owner', joinedAt: iso(t0) })
+  // A phantom inviter org — the referral code IS the inviter's org id
+  // (ADR-0042), validated as a uuid by referral-bind, like every org id on this
+  // wire. Demo flow: open /?ref=<this id> signed out, sign in, watch the bind
+  // toast.
   db.orgs.push({ id: 'f47ac10b-58cc-4372-a567-0e02b2c3d479', name: 'Inviter Demo Org', slug: 'inviter-demo', createdAt: iso(t0) })
   // Second org member so the /members page has a non-owner row to manage
   // (role change / remove) in mock-mode dev; no session until they sign in.
@@ -39,11 +45,11 @@ export function seedIdentity(ctx: SeedCtx): void {
     password: DEMO.password,
     createdAt: iso(t0 + 864e5),
   })
-  db.memberships.push({ orgId: 'org_acme000000000000000000', userId: 'usr_member000000000000000', role: 'member', joinedAt: iso(t0 + 864e5) })
+  db.memberships.push({ orgId: '11111111-1111-4111-8111-111111111111', userId: 'usr_member000000000000000', role: 'member', joinedAt: iso(t0 + 864e5) })
 
   db.apiKeys.push({
     id: 'key_demo0000000000000000000',
-    orgId: 'org_acme000000000000000000',
+    orgId: '11111111-1111-4111-8111-111111111111',
     name: 'prod-demo',
     prefix: 'sk-demo',
     key: DEMO.apiKey,

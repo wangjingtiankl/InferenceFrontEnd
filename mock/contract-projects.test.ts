@@ -45,7 +45,7 @@ describe('projects CRUD + attribution gate', () => {
     const project = await createProject(db, cookie)
 
     // A project under a second org is invisible to ORG.
-    db.projects.push({ id: 'prj_foreign0000000000', orgId: 'org_other000000000000000', name: 'other', clientLabel: null, status: 'active', createdAt: project.createdAt, updatedAt: project.createdAt })
+    db.projects.push({ id: 'prj_foreign0000000000', orgId: '33333333-3333-4333-8333-333333333333', name: 'other', clientLabel: null, status: 'active', createdAt: project.createdAt, updatedAt: project.createdAt })
     const foreign = await callAsync(db, 'GET', `/projects/prj_foreign0000000000?orgId=${ORG}`, { cookie })
     const missing = await callAsync(db, 'GET', `/projects/prj_missing000000000?orgId=${ORG}`, { cookie })
     expect(foreign.res.statusCode).toBe(404)

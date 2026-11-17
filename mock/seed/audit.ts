@@ -57,7 +57,7 @@ const DAY = 864e5
 
 export function seedAudit(ctx: SeedCtx): void {
   const { db, t, t0, iso } = ctx
-  const ORG = 'org_acme000000000000000000'
+  const ORG = '11111111-1111-4111-8111-111111111111'
   const OWNER = 'usr_test000000000000000000'
   const MEMBER = 'usr_member000000000000000'
   const MODEL = 'mdl_qwentest000000000000000'

@@ -37,6 +37,24 @@ export function newId(prefix: string): string {
   return `01J${prefix.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6).padEnd(6, 'X')}${t}${c}${r}`
 }
 
+/**
+ * An ORG id is minted as a uuid, not in the `01J…` shape the other entities
+ * use: `orgId` is a uuid column on the wire, and the org-guard admits nothing
+ * else (the backend parses `z.string().uuid()` at
+ * src/modules/org-guard/service.ts:87,136; the mock mirrors it in
+ * mock/handlers/util.ts). An org the console just created through
+ * `POST /orgs` has to survive the very next org-scoped call — minting it in
+ * the ULID-ish style would hand the client an id its own next request 400s on.
+ */
+export function newOrgId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  // Engine without randomUUID (the mock runs in node and in the browser): a
+  // v4-shaped fallback, since the shape is what the guard checks.
+  const hex = (n: number) =>
+    Array.from({ length: n }, () => Math.floor(Math.random() * 16).toString(16)).join('')
+  return `${hex(8)}-${hex(4)}-4${hex(3)}-8${hex(3)}-${hex(12)}`
+}
+
 export function isoNow(now: () => number): string {
   return new Date(now()).toISOString()
 }

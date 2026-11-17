@@ -11,8 +11,11 @@ export type OrgRouteSyncState = 'loading' | 'switching' | 'synced'
  * Contract (single mechanism; pages/links never hand-write `?orgId=`):
  * - Deep link / fresh navigation with a member org in the URL wins: the store
  *   switches to it (membership validated against the `GET /orgs` list; the
- *   backend still enforces the real boundary — a claimed org the session does
- *   not belong to answers 403 `org.NOT_A_MEMBER`, fail-closed).
+ *   backend still enforces the real boundary, and it checks SHAPE before
+ *   membership: a non-uuid `?orgId=` is a 400 `core.INVALID_ARGUMENT`, a legal
+ *   one the session does not hold is a 403 `org.NOT_A_MEMBER`, fail-closed —
+ *   the one client-side owner of that shape rule is src/lib/org-id.ts, so a
+ *   stale persisted org id never reaches this URL either).
  * - A param that is absent or not a member org converges to the active org, so
  *   every protected URL carries shareable, truthful org context.
  * - Store-driven org changes (header switcher, createOrg) converge the URL —

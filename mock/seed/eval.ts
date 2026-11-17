@@ -10,7 +10,7 @@ export function seedEval(ctx: SeedCtx): void {
   // ── Eval runs (§6.3): one completed (fine-tune vs base, full report), one failed ──
   const evalCompleted: EvalRunRow = {
     id: 'evr_passdemo00000000000',
-    orgId: 'org_acme000000000000000000',
+    orgId: '11111111-1111-4111-8111-111111111111',
     candidateVersionId: 'ver_llamav2ft0000000000000',
     baseVersionId: 'ver_llamav100000000000000',
     mode: 'paired',
@@ -41,7 +41,7 @@ export function seedEval(ctx: SeedCtx): void {
   // the demo shows both scorer types on the same comparison; newest row.
   const evalJudge: EvalRunRow = {
     id: 'evr_judgedemo00000000000',
-    orgId: 'org_acme000000000000000000',
+    orgId: '11111111-1111-4111-8111-111111111111',
     candidateVersionId: 'ver_llamav2ft0000000000000',
     baseVersionId: 'ver_llamav100000000000000',
     mode: 'paired',
@@ -79,7 +79,7 @@ export function seedEval(ctx: SeedCtx): void {
   // ran, so it carries no charge.
   const evalFailed: EvalRunRow = {
     id: 'evr_faileddemo00000000000',
-    orgId: 'org_acme000000000000000000',
+    orgId: '11111111-1111-4111-8111-111111111111',
     candidateVersionId: 'ver_qwenv10000000000000000',
     baseVersionId: 'ver_llamav100000000000000',
     mode: 'paired',
@@ -107,7 +107,7 @@ export function seedEval(ctx: SeedCtx): void {
   // its report answers with a pass rate and a Wilson interval instead of a winner.
   const evalSingle: EvalRunRow = {
     id: 'evr_singledemo0000000000',
-    orgId: 'org_acme000000000000000000',
+    orgId: '11111111-1111-4111-8111-111111111111',
     candidateVersionId: 'ver_llamav2ft0000000000000',
     baseVersionId: null,
     mode: 'single',

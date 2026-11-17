@@ -34,14 +34,22 @@ async function page(query = ''): Promise<Page> {
 }
 
 describe('mock GET /audit/entries', () => {
-  it('is org-scoped: no ?orgId= → 400, unknown org → 403 (the guard fails closed)', async () => {
+  it('is org-scoped: no ?orgId= → 400, non-uuid orgId → 400 by shape, unknown uuid org → 403 (the guard fails closed)', async () => {
     const noOrg = await callAsync(db, 'GET', '/audit/entries', { cookie })
     expect(noOrg.res.statusCode).toBe(400)
     expect(errorCode(noOrg.res)).toBe('core.INVALID_ARGUMENT')
 
-    // The backend's org-guard looks up one org_members row and finds none for
-    // an unknown orgId — so an unknown org is 403, not 404 (fail closed).
-    const unknown = await callAsync(db, 'GET', '/audit/entries?orgId=org_nope', { cookie })
+    // SHAPE FIRST, then membership (the backend's guard, src/modules/
+    // org-guard/service.ts:131-142): an org id is a uuid column, so `org_nope`
+    // names no org by construction and is refused as a malformed wire value —
+    // it never reaches the membership query.
+    const malformed = await callAsync(db, 'GET', '/audit/entries?orgId=org_nope', { cookie })
+    expect(malformed.res.statusCode).toBe(400)
+    expect(errorCode(malformed.res)).toBe('core.INVALID_ARGUMENT')
+
+    // A UUID that simply names no org the caller belongs to has no membership
+    // row — so an unknown org is 403, not 404 (fail closed).
+    const unknown = await callAsync(db, 'GET', '/audit/entries?orgId=9e10f2a3-4b5c-4d6e-8f70-a1b2c3d4e5f6', { cookie })
     expect(unknown.res.statusCode).toBe(403)
     expect(errorCode(unknown.res)).toBe('org.NOT_A_MEMBER')
   })

@@ -101,7 +101,7 @@ export function seedBilling(ctx: SeedCtx): void {
   db.trades.push(
     {
       outTradeNo: '2026090922001485701414001',
-      orgId: 'org_acme000000000000000000',
+      orgId: '11111111-1111-4111-8111-111111111111',
       userId: 'usr_test000000000000000000',
       status: 'confirmed',
       amountCents: 9900,
@@ -109,7 +109,7 @@ export function seedBilling(ctx: SeedCtx): void {
     },
     {
       outTradeNo: '2026090922001485701414002',
-      orgId: 'org_acme000000000000000000',
+      orgId: '11111111-1111-4111-8111-111111111111',
       userId: 'usr_test000000000000000000',
       status: 'pending',
       amountCents: 9900,
@@ -117,7 +117,7 @@ export function seedBilling(ctx: SeedCtx): void {
     },
     {
       outTradeNo: '2026090922001485701414003',
-      orgId: 'org_acme000000000000000000',
+      orgId: '11111111-1111-4111-8111-111111111111',
       userId: 'usr_test000000000000000000',
       status: 'confirmed',
       amountCents: 9900,
@@ -128,7 +128,7 @@ export function seedBilling(ctx: SeedCtx): void {
   // amountCents/invoiceNumber stay null until the (human) back office issues.
   db.invoices.push({
     id: 'inv_requested000000000000',
-    orgId: 'org_acme000000000000000000',
+    orgId: '11111111-1111-4111-8111-111111111111',
     userId: 'usr_test000000000000000000',
     outTradeNo: '2026090922001485701414003',
     titleType: 'company',

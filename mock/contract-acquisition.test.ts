@@ -51,9 +51,11 @@ describe('acquisition — deposit-gated referral (ADR-0042)', () => {
 
   it('refusals are 200 decisions: self-referral and unknown inviter write nothing', async () => {
     // A self-referral needs the caller's OWN org id as the code, and the code
-    // must be a uuid — the demo org (org_acme…) is not uuid-shaped. So seed a
-    // uuid-shaped org the demo user BELONGS to (the org guard 403s an org it
-    // does not, exactly like the backend) and point its code at itself.
+    // is validated as a uuid (an org id IS a uuid on this wire — the guard's
+    // shape admission, mock/handlers/util.ts). Rather than point the demo org
+    // at itself and mutate its referral row, seed a second org the demo user
+    // BELONGS to (the org guard 403s an org it does not, exactly like the
+    // backend) and let that one refer to itself.
     const SELF = '22222222-2222-2222-2222-222222222222'
     db.orgs.push({ id: SELF, name: 'Self', slug: 'self', createdAt: new Date(db.now()).toISOString() })
     db.memberships.push({ orgId: SELF, userId: 'usr_test000000000000000000', role: 'owner' })
@@ -179,8 +181,16 @@ describe('notifications inbox (hub §8.3)', () => {
     expect(notMine.res.statusCode).toBe(403)
     expect(errorCode(notMine.res)).toBe('org.NOT_A_MEMBER')
 
-    const unknown = await callAsync(db, 'GET', '/notifications/inbox?orgId=org_nope', { cookie })
+    // A uuid that names nothing at all still fails closed at the membership
+    // query — the guard does not tell "unknown org" from "not your org".
+    const unknown = await callAsync(db, 'GET', '/notifications/inbox?orgId=9e10f2a3-4b5c-4d6e-8f70-a1b2c3d4e5f6', { cookie })
     expect(unknown.res.statusCode).toBe(403)
     expect(errorCode(unknown.res)).toBe('org.NOT_A_MEMBER')
+
+    // …while a value that is not even a uuid is refused one step earlier, by
+    // the guard's shape admission (src/modules/org-guard/service.ts:131-138).
+    const malformed = await callAsync(db, 'GET', '/notifications/inbox?orgId=org_nope', { cookie })
+    expect(malformed.res.statusCode).toBe(400)
+    expect(errorCode(malformed.res)).toBe('core.INVALID_ARGUMENT')
   })
 })

@@ -9,7 +9,7 @@ export function seedRegistry(ctx: SeedCtx): void {
   // ── Models & versions ──
   db.models.push({
     id: 'mdl_qwentest000000000000000',
-    orgId: 'org_acme000000000000000000',
+    orgId: '11111111-1111-4111-8111-111111111111',
     name: 'qwen-test',
     description: 'Qwen3.8-0.6B-Instruct demo model (seeded)',
     defaultVersionId: 'ver_qwenv10000000000000000',
@@ -19,13 +19,13 @@ export function seedRegistry(ctx: SeedCtx): void {
   })
   db.versions.push({
     id: 'ver_qwenv10000000000000000',
-    orgId: 'org_acme000000000000000000',
+    orgId: '11111111-1111-4111-8111-111111111111',
     modelId: 'mdl_qwentest000000000000000',
     versionNumber: 1,
     tag: 'instruct',
     lifecycleState: 'available',
     visibility: 'private',
-    manifestUri: 'models/org_acme000000000000000000/mdl_qwentest000000000000000/1/manifest.json',
+    manifestUri: 'models/11111111-1111-4111-8111-111111111111/mdl_qwentest000000000000000/1/manifest.json',
     detectionResult: {
       family: 'qwen',
       architecture: 'Qwen3ForCausalLM',
@@ -48,13 +48,13 @@ export function seedRegistry(ctx: SeedCtx): void {
   // Second version left in `validating` so the versions poll (validating→available) is observable.
   db.versions.push({
     id: 'ver_qwenv20000000000000000',
-    orgId: 'org_acme000000000000000000',
+    orgId: '11111111-1111-4111-8111-111111111111',
     modelId: 'mdl_qwentest000000000000000',
     versionNumber: 2,
     tag: 'instruct-awq',
     lifecycleState: 'validating',
     visibility: 'private',
-    manifestUri: 'models/org_acme000000000000000000/mdl_qwentest000000000000000/2/manifest.json',
+    manifestUri: 'models/11111111-1111-4111-8111-111111111111/mdl_qwentest000000000000000/2/manifest.json',
     detectionResult: null,
     lineageType: 'upload',
     detectedAt: null,
@@ -64,7 +64,7 @@ export function seedRegistry(ctx: SeedCtx): void {
 
   db.models.push({
     id: 'mdl_llamademo0000000000000',
-    orgId: 'org_acme000000000000000000',
+    orgId: '11111111-1111-4111-8111-111111111111',
     name: 'llama-demo',
     description: 'Llama-4-8B-Instruct demo model (seeded)',
     defaultVersionId: 'ver_llamav100000000000000',
@@ -74,13 +74,13 @@ export function seedRegistry(ctx: SeedCtx): void {
   })
   db.versions.push({
     id: 'ver_llamav100000000000000',
-    orgId: 'org_acme000000000000000000',
+    orgId: '11111111-1111-4111-8111-111111111111',
     modelId: 'mdl_llamademo0000000000000',
     versionNumber: 1,
     tag: '8b-instruct',
     lifecycleState: 'available',
     visibility: 'private',
-    manifestUri: 'models/org_acme000000000000000000/mdl_llamademo0000000000000/1/manifest.json',
+    manifestUri: 'models/11111111-1111-4111-8111-111111111111/mdl_llamademo0000000000000/1/manifest.json',
     detectionResult: {
       family: 'llama',
       architecture: 'Llama4ForCausalLM',
@@ -106,7 +106,7 @@ export function seedRegistry(ctx: SeedCtx): void {
   // proves gh #198: a hub base trains with no staging step.
   db.models.push({
     id: 'mdl_hubqwen00000000000000',
-    orgId: 'org_acme000000000000000000',
+    orgId: '11111111-1111-4111-8111-111111111111',
     name: 'qwen3.8-hub',
     description: 'Qwen/Qwen3.8-0.6B-Instruct imported from ModelScope (seeded)',
     defaultVersionId: 'ver_hubv1default00000000',
@@ -117,13 +117,13 @@ export function seedRegistry(ctx: SeedCtx): void {
   db.versions.push(
     {
       id: 'ver_hubv1default00000000',
-      orgId: 'org_acme000000000000000000',
+      orgId: '11111111-1111-4111-8111-111111111111',
       modelId: 'mdl_hubqwen00000000000000',
       versionNumber: 1,
       tag: 'instruct',
       lifecycleState: 'available',
       visibility: 'private',
-      manifestUri: 'models/org_acme000000000000000000/mdl_hubqwen00000000000000/1/manifest.json',
+      manifestUri: 'models/11111111-1111-4111-8111-111111111111/mdl_hubqwen00000000000000/1/manifest.json',
       detectionResult: {
         family: 'qwen',
         architecture: 'Qwen3ForCausalLM',
@@ -146,13 +146,13 @@ export function seedRegistry(ctx: SeedCtx): void {
     },
     {
       id: 'ver_hubv2trainbase000000',
-      orgId: 'org_acme000000000000000000',
+      orgId: '11111111-1111-4111-8111-111111111111',
       modelId: 'mdl_hubqwen00000000000000',
       versionNumber: 2,
       tag: 'instruct-bf16',
       lifecycleState: 'available',
       visibility: 'private',
-      manifestUri: 'models/org_acme000000000000000000/mdl_hubqwen00000000000000/2/manifest.json',
+      manifestUri: 'models/11111111-1111-4111-8111-111111111111/mdl_hubqwen00000000000000/2/manifest.json',
       // The hub import runs the SAME detection pipeline as an upload, so the row
       // carries a parameter count — "unstaged" is about the WEIGHTS' storage
       // (no platform copy), not about detection. A base with no usable parameter
@@ -189,7 +189,7 @@ export function seedRegistry(ctx: SeedCtx): void {
   db.models.push(
     {
       id: 'mdl_speechasr00000000000000',
-      orgId: 'org_acme000000000000000000',
+      orgId: '11111111-1111-4111-8111-111111111111',
       name: 'sensevoice-demo',
       description: 'SenseVoiceSmall speech-recognition demo model (seeded)',
       defaultVersionId: 'ver_speechasrv100000000000',
@@ -199,7 +199,7 @@ export function seedRegistry(ctx: SeedCtx): void {
     },
     {
       id: 'mdl_speechtts00000000000000',
-      orgId: 'org_acme000000000000000000',
+      orgId: '11111111-1111-4111-8111-111111111111',
       name: 'cosyvoice-demo',
       description: 'CosyVoice2 text-to-speech demo model (seeded, not yet measured)',
       defaultVersionId: 'ver_speechttsv100000000000',
@@ -211,13 +211,13 @@ export function seedRegistry(ctx: SeedCtx): void {
   db.versions.push(
     {
       id: 'ver_speechasrv100000000000',
-      orgId: 'org_acme000000000000000000',
+      orgId: '11111111-1111-4111-8111-111111111111',
       modelId: 'mdl_speechasr00000000000000',
       versionNumber: 1,
       tag: 'small',
       lifecycleState: 'available',
       visibility: 'private',
-      manifestUri: 'models/org_acme000000000000000000/mdl_speechasr00000000000000/1/manifest.json',
+      manifestUri: 'models/11111111-1111-4111-8111-111111111111/mdl_speechasr00000000000000/1/manifest.json',
       detectionResult: {
         family: 'sensevoice',
         architecture: 'SenseVoiceSmall',
@@ -234,13 +234,13 @@ export function seedRegistry(ctx: SeedCtx): void {
     },
     {
       id: 'ver_speechttsv100000000000',
-      orgId: 'org_acme000000000000000000',
+      orgId: '11111111-1111-4111-8111-111111111111',
       modelId: 'mdl_speechtts00000000000000',
       versionNumber: 1,
       tag: 'v2',
       lifecycleState: 'available',
       visibility: 'private',
-      manifestUri: 'models/org_acme000000000000000000/mdl_speechtts00000000000000/1/manifest.json',
+      manifestUri: 'models/11111111-1111-4111-8111-111111111111/mdl_speechtts00000000000000/1/manifest.json',
       // Detected as a speech family, but nothing has been measured for it —
       // the empty-menu refusal packet is the platform's honest answer.
       detectionResult: {
@@ -262,7 +262,7 @@ export function seedRegistry(ctx: SeedCtx): void {
   const deployments: DeploymentRow[] = [
     {
       id: 'dep_qwentest0000000000000',
-      orgId: 'org_acme000000000000000000',
+      orgId: '11111111-1111-4111-8111-111111111111',
       modelId: 'mdl_qwentest000000000000000',
       versionId: 'ver_qwenv10000000000000000',
       name: 'qwen-test',
@@ -294,7 +294,7 @@ export function seedRegistry(ctx: SeedCtx): void {
     {
       // scaled_to_zero — inference on it triggers the 503 cold_start flow (§4.3)
       id: 'dep_llamacold000000000000',
-      orgId: 'org_acme000000000000000000',
+      orgId: '11111111-1111-4111-8111-111111111111',
       modelId: 'mdl_llamademo0000000000000',
       versionId: 'ver_llamav100000000000000',
       name: 'llama-cold',
@@ -332,7 +332,7 @@ export function seedRegistry(ctx: SeedCtx): void {
       // stateChangedAt is pinned a day ahead so the tick machine never advances
       // it out of `provisioning` — a persistent row the list and detail both show.
       id: 'dep_warmdemo0000000000000',
-      orgId: 'org_acme000000000000000000',
+      orgId: '11111111-1111-4111-8111-111111111111',
       modelId: 'mdl_qwentest000000000000000',
       versionId: 'ver_qwenv10000000000000000',
       name: 'warming-demo',
@@ -361,7 +361,7 @@ export function seedRegistry(ctx: SeedCtx): void {
       // slice is BELOW the 20-sample floor: interval + sample count, NO P90 and
       // NO ETA (the console shows 「暂不给出就绪时间」).
       id: 'dep_warmmeasured000000',
-      orgId: 'org_acme000000000000000000',
+      orgId: '11111111-1111-4111-8111-111111111111',
       modelId: 'mdl_llamademo0000000000000',
       versionId: 'ver_llamav100000000000000',
       name: 'warming-sparse',
@@ -387,7 +387,7 @@ export function seedRegistry(ctx: SeedCtx): void {
     {
       // failed terminal state — UI shows the "create replacement" CTA path
       id: 'dep_faileddemo00000000000',
-      orgId: 'org_acme000000000000000000',
+      orgId: '11111111-1111-4111-8111-111111111111',
       modelId: 'mdl_llamademo0000000000000',
       versionId: 'ver_llamav100000000000000',
       name: 'failed-demo',
@@ -420,7 +420,7 @@ export function seedRegistry(ctx: SeedCtx): void {
       // ADR-0045 dead-link terminal failure — the hub version's ModelScope repo
       // is gone; the detail page renders the remediation copy, never a retry.
       id: 'dep_deadlink000000000000',
-      orgId: 'org_acme000000000000000000',
+      orgId: '11111111-1111-4111-8111-111111111111',
       modelId: 'mdl_hubqwen00000000000000',
       versionId: 'ver_hubv1default00000000',
       name: 'hub-dead-link',
@@ -456,7 +456,7 @@ export function seedRegistry(ctx: SeedCtx): void {
   db.datasets.push(
     {
       id: 'ds_sftdemo000000000000000',
-      orgId: 'org_acme000000000000000000',
+      orgId: '11111111-1111-4111-8111-111111111111',
       name: 'sft-demo-chat',
       format: 'jsonl',
       schema: { fields: { input: 'text', output: 'text' } },
@@ -467,7 +467,7 @@ export function seedRegistry(ctx: SeedCtx): void {
     },
     {
       id: 'ds_dpopairs00000000000000',
-      orgId: 'org_acme000000000000000000',
+      orgId: '11111111-1111-4111-8111-111111111111',
       name: 'dpo-preference-pairs',
       format: 'jsonl',
       schema: { fields: { prompt: 'text', chosen: 'text', rejected: 'text' } },

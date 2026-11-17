@@ -33,6 +33,7 @@
  *   /observability endpoint and demo sessions produce no real signal.
  */
 import { ACTIVE_ORG_KEY } from '@/lib/constants'
+import { isOrgId } from '@/lib/org-id'
 import type { paths } from '@/types/openapi'
 
 // Same VITE_API_BASE env read as api.ts (this module cannot import it —
@@ -141,11 +142,9 @@ function storedOrgId(): string | undefined {
   try {
     const v = localStorage.getItem(ACTIVE_ORG_KEY)
     // The backend enforces uuid shape — drop a non-uuid value client-side
-    // rather than send a guaranteed-400.
-    return v !== null &&
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
-      ? v
-      : undefined
+    // rather than send a guaranteed-400. One rule with the org store
+    // (src/stores/org.ts), owned by src/lib/org-id.ts.
+    return v !== null && isOrgId(v) ? v : undefined
   } catch {
     return undefined
   }

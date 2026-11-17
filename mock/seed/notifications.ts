@@ -13,7 +13,7 @@ export function seedNotifications(ctx: SeedCtx): void {
   db.notifications.push(
     {
       id: 'ntf_poolreminder0000000',
-      orgId: 'org_acme000000000000000000',
+      orgId: '11111111-1111-4111-8111-111111111111',
       userId: 'usr_test000000000000000000',
       eventType: 'billing.pool_reminder',
       sourceModule: 'contract-settlement',
@@ -36,7 +36,7 @@ export function seedNotifications(ctx: SeedCtx): void {
     },
     {
       id: 'ntf_deploy000000000000000',
-      orgId: 'org_acme000000000000000000',
+      orgId: '11111111-1111-4111-8111-111111111111',
       userId: 'usr_test000000000000000000',
       eventType: 'deployment.ready',
       sourceModule: 'deployment-lifecycle',
@@ -55,7 +55,7 @@ export function seedNotifications(ctx: SeedCtx): void {
     },
     {
       id: 'ntf_billing00000000000000',
-      orgId: 'org_acme000000000000000000',
+      orgId: '11111111-1111-4111-8111-111111111111',
       userId: 'usr_test000000000000000000',
       eventType: 'billing.usage_milestone',
       sourceModule: 'inference-billing',

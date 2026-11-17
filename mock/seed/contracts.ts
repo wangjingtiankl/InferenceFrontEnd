@@ -9,7 +9,7 @@ export function seedContracts(ctx: SeedCtx): void {
   // prepay settled (synthetic 'prepay-confirm' receipt + balance credit), a
   // confirmed terms order awaiting receipts, a draft negotiable, and one
   // OVERDUE terms order (created 40d ago on a 30-day interval → overdue badge).
-  const ORG = 'org_acme000000000000000000'
+  const ORG = '11111111-1111-4111-8111-111111111111'
   db.contractOrders.push(
     {
       id: 'ord_prepaysettled0000000',

@@ -32,13 +32,48 @@ export function bodyObject(ctx: Ctx): Record<string, unknown> {
 // (F:/InferenceAndTrain/src/modules/org-guard/service.ts:49-51,105-108): the
 // orgId resolves, the guard looks up one org_members row, and no row means
 // `403 org.NOT_A_MEMBER` — fail closed, so an UNKNOWN orgId 403s too (it has
-// no membership row either). No session user → the guard passes through and
-// the route's own requireUser answers 401.
+// no membership row either). No session user → the BACKEND's guard passes
+// through (its step ① — the same middleware fronts webhooks and the API-key
+// gateway) and the route's own `requireUser` answers 401; `resolveOrg` runs
+// that 401 itself, so the order survives a handler dispatched outside the
+// mock's server-level gate (see the function).
 //
 // The other half of isolation is unchanged and lives at the resource filter: a
 // row that belongs to ANOTHER org, read inside an org you DO belong to, is
 // still 404 (same as missing — no existence leak).
+// SHAPE COMES FIRST — the guard's own step ③½
+// (F:/InferenceAndTrain/src/modules/org-guard/service.ts:131-138): an org id is
+// a uuid column, so a value that is not a uuid names no org BY CONSTRUCTION,
+// and the boundary refuses it with `400 core.INVALID_ARGUMENT` BEFORE the
+// membership lookup — a malformed orgId 400s even for an org the caller does
+// belong to. The backend parses with `z.string().uuid()`; only the 8-4-4-4-12
+// hex shape is checked here (the version/variant bits are not what the gate is
+// about, and every mock id is v4-shaped anyway).
+const ORG_ID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** The org-guard's shape admission: legal uuid → pass, anything else → 400. */
+function admitOrgIdShape(ctx: Ctx, orgId: string | undefined): boolean {
+  if (orgId !== undefined && ORG_ID_SHAPE.test(orgId)) return true
+  fail(ctx, 400, 'core.INVALID_ARGUMENT', 'orgId must be a uuid', { param: 'orgId' })
+  return false
+}
+
 export function resolveOrg(ctx: Ctx): { ok: true; orgId: string } | { ok: false } {
+  // A SESSION comes first, on the route, not in the guard: the backend's
+  // org-guard passes an unauthenticated request straight through (step ①,
+  // service.ts:107-111 — the guard also fronts webhooks and the API-key
+  // gateway, which have no session to check), and the route's own
+  // `requireUser` answers `401 auth.UNAUTHENTICATED` before the handler ever
+  // calls `getOrgId`. The mock serves that order from `mock/server.ts`, but the
+  // gate sits ABOVE the router — a handler dispatched directly (the test
+  // surface, `mock/testkit.ts`'s `call`/`callAsync`, and anything added later
+  // that mounts a route without the gate) would otherwise read the org's rows
+  // with no session at all. `resolveOrg` owns the 401 for the routes it gates,
+  // so the answer does not depend on who mounted them.
+  if (!ctx.user) {
+    fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
+    return { ok: false }
+  }
   const fromQuery = ctx.query.get('orgId') ?? undefined
   const fromBody = bodyObject(ctx).orgId
   const orgId = typeof fromQuery === 'string' && fromQuery ? fromQuery : typeof fromBody === 'string' ? fromBody : undefined
@@ -46,9 +81,9 @@ export function resolveOrg(ctx: Ctx): { ok: true; orgId: string } | { ok: false 
     fail(ctx, 400, 'core.INVALID_ARGUMENT', 'Missing ?orgId= — every org-scoped route requires it', { param: 'orgId' })
     return { ok: false }
   }
-  const member = ctx.user
-    ? ctx.db.memberships.some((m) => m.orgId === orgId && m.userId === ctx.user!.id)
-    : true
+  if (!admitOrgIdShape(ctx, orgId)) return { ok: false }
+  const userId = ctx.user.id
+  const member = ctx.db.memberships.some((m) => m.orgId === orgId && m.userId === userId)
   if (!member) {
     fail(ctx, 403, 'org.NOT_A_MEMBER', `User is not a member of org ${orgId}`)
     return { ok: false }
@@ -69,6 +104,10 @@ export function resolveOrg(ctx: Ctx): { ok: true; orgId: string } | { ok: false 
  *    404 org.NOT_A_MEMBER — the TARGET user is not in that org. */
 export function requirePathOrgMembership(ctx: Ctx, orgId: string | undefined): boolean {
   if (!ctx.user) return true
+  // Nothing claimed on the path → nothing for the guard to say (the route's own
+  // Zod decides), exactly as the backend's step ③. A CLAIMED but malformed one
+  // is admitted by shape first — 400, before the membership 403.
+  if (orgId !== undefined && !admitOrgIdShape(ctx, orgId)) return false
   const member = ctx.db.memberships.some((m) => m.orgId === orgId && m.userId === ctx.user!.id)
   if (!member) {
     fail(ctx, 403, 'org.NOT_A_MEMBER', `User is not a member of org ${orgId}`)

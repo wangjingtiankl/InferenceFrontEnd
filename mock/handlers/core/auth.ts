@@ -2,7 +2,7 @@
 // OTP, refresh/logout/me + session helpers. Split from handlers/core.ts (#37).
 
 import { fail, ok, json, setSessionCookie, clearSessionCookie, type Ctx, type Route } from '../../router'
-import { newId, isoNow } from '../../db'
+import { newId, newOrgId, isoNow } from '../../db'
 import type { UserRow } from '../../rows'
 import { bodyObject, requireFields, slugify } from '../util'
 
@@ -108,7 +108,7 @@ export const coreAuthRoutes: Route[] = [
       // Personal org so the console is immediately usable after sign-up; register
       // also establishes the session (module-auth sets the cookie on register).
       const orgName = user.phone ? 'Personal workspace' : `${user.name}'s Org`
-      ctx.db.orgs.push({ id: newId('org'), name: orgName, slug: slugify(orgName), createdAt: isoNow(ctx.db.now) })
+      ctx.db.orgs.push({ id: newOrgId(), name: orgName, slug: slugify(orgName), createdAt: isoNow(ctx.db.now) })
       ctx.db.memberships.push({ orgId: ctx.db.orgs[ctx.db.orgs.length - 1]!.id, userId: user.id, role: 'owner' })
       createSession(ctx, user)
       ok(ctx, 201, { user: publicUser(user) })
@@ -181,7 +181,7 @@ export const coreAuthRoutes: Route[] = [
       }
       ctx.db.users.push(user)
       const orgName = 'Personal workspace'
-      ctx.db.orgs.push({ id: newId('org'), name: orgName, slug: slugify(orgName), createdAt: isoNow(ctx.db.now) })
+      ctx.db.orgs.push({ id: newOrgId(), name: orgName, slug: slugify(orgName), createdAt: isoNow(ctx.db.now) })
       ctx.db.memberships.push({ orgId: ctx.db.orgs[ctx.db.orgs.length - 1]!.id, userId: user.id, role: 'owner' })
       createSession(ctx, user)
       ok(ctx, 201, { user: withPhone(user) })

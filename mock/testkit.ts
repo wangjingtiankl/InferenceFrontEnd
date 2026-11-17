@@ -138,7 +138,7 @@ export async function demoCookie(db: Db): Promise<Record<string, string>> {
   return { session: decodeURIComponent(token) }
 }
 
-export const ORG = 'org_acme000000000000000000'
+export const ORG = '11111111-1111-4111-8111-111111111111'
 
 /** Mint a session for any seeded user id and return the cookie — the harness
  *  for a NON-operator session (the demo account is a declared operator, so

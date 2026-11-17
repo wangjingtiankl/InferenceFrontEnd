@@ -10,11 +10,75 @@ const TRAINING_STATES: TrainingJobRow['state'][] = ['queued', 'provisioning', 'i
 const TRAINING_METHODS: TrainingJobRow['method'][] = ['sft', 'dpo', 'lora', 'qlora', 'full_ft', 'ppo']
 
 // ADR-0052 §the training face: the tenant declares the JOB, the platform
-// declares the MACHINE. The row keeps the card (the mock meters the job
-// against it); the wire never names it.
-function jobView(job: TrainingJobRow): Omit<TrainingJobRow, 'gpuType' | 'gpuCount'> {
-  const { gpuType: _gpuType, gpuCount: _gpuCount, ...rest } = job
-  return rest
+// declares the MACHINE. The row keeps the card (the mock meters the job against
+// it); the wire never names it.
+//
+// The mirror of the backend's `trainingJobView` — an EXPLICIT ALLOW-LIST, not a
+// rest-spread deny-list: the row also carries `oom`, `progressStep`,
+// `stateChangedAt` and `spec.framework`/`spec.maxSteps`, and the next internal
+// key added to the row must not ride out by default. The resume bookkeeping
+// (`resumeCount`) leaves as the DERIVED `resume` block — the same pair the
+// resume route admits against — because the tenant spends that budget and the
+// console shows it (frontend-contract: a UI claim needs a wire keeper, ADR-0076).
+const MAX_AUTO_RESUMES = 3 // mirrors the backend's config.maxAutoResumes (frozen §4.5)
+
+export type TrainingJobWireView = {
+  id: string
+  orgId: string
+  baseModelId: string
+  baseVersionId: string
+  datasetId: string
+  method: TrainingJobRow['method']
+  hyperparameters: Record<string, unknown>
+  state: TrainingJobRow['state']
+  spec: Record<string, unknown>
+  resume: { count: number; limit: number; resumedFrom: string | null }
+  outputVersionId: string | null
+  error: string | null
+  projectId: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+/** The tenant's spec — the backend's `trainingSpecView` fields the mock holds a
+ *  fact for. The row's `spec.framework`/`spec.maxSteps` are runner bookkeeping
+ *  and stay inside the row; `outputTarget` has no mock-side source, so nothing
+ *  is invented for it. */
+function specView(job: TrainingJobRow): Record<string, unknown> {
+  const dataset = typeof job.spec?.dataset === 'string' ? job.spec.dataset : undefined
+  return {
+    baseModelVersion: job.baseVersionId,
+    ...(dataset !== undefined ? { dataset } : {}),
+    method: job.method,
+    hyperparameters: job.hyperparameters ?? {},
+  }
+}
+
+function jobView(job: TrainingJobRow): TrainingJobWireView {
+  return {
+    id: job.id,
+    orgId: job.orgId,
+    baseModelId: job.baseModelId,
+    baseVersionId: job.baseVersionId,
+    datasetId: job.datasetId,
+    method: job.method,
+    hyperparameters: job.hyperparameters ?? {},
+    state: job.state,
+    spec: specView(job),
+    resume: {
+      count: job.resumeCount,
+      limit: MAX_AUTO_RESUMES,
+      // The mock has no eviction-continuation path, so no job here is a
+      // continuation; the backend fills this from the stored
+      // `spec.resumedFromJobId` (internal) and publishes it as a derived field.
+      resumedFrom: null,
+    },
+    outputVersionId: job.outputVersionId,
+    error: job.error ?? null,
+    projectId: job.projectId ?? null,
+    createdAt: job.createdAt,
+    updatedAt: job.updatedAt,
+  }
 }
 
 /**
@@ -159,6 +223,12 @@ export const mlopsTrainingRoutes: Route[] = [
       const job = ctx.db.jobs.find((j) => j.id === ctx.params.jobId && j.orgId === org.orgId)
       if (!job) return void notFoundInOrg(ctx, 'training-lifecycle.JOB_NOT_FOUND', 'Job')
       const progress = trainingProgress(job)
+      // The live route answers `{ job }` and nothing else — the progress face is
+      // GET /observability/training/:jobId. `progress`/`status` here are
+      // mock-side surplus for the console's raw JSON viewer (src/lib/resources/
+      // training.ts documents why no rendered field may read them); `jobView`
+      // stays the exact allow-list projection, so nothing internal rides in
+      // through this spread.
       ok(ctx, 200, {
         job: { ...jobView(job), progress, progressPercent: progress.percent },
         progress,
@@ -200,8 +270,27 @@ export const mlopsTrainingRoutes: Route[] = [
         fail(ctx, 409, 'training-lifecycle.NON_RECOVERABLE_FAILURE', 'OOM failure is non-recoverable — reduce batch size and resubmit')
         return
       }
-      if (job.resumeCount >= 3) {
-        fail(ctx, 409, 'training-lifecycle.RESUME_LIMIT_EXCEEDED', 'maxAutoResumes (3) reached')
+      if (job.resumeCount >= MAX_AUTO_RESUMES) {
+        fail(ctx, 409, 'training-lifecycle.RESUME_LIMIT_EXCEEDED', `maxAutoResumes (${MAX_AUTO_RESUMES}) reached`)
+        return
+      }
+      // The resume comes back to a SAVED checkpoint; a job that failed before
+      // its first save has nothing to come back to (404, not a retryable fault).
+      // The mock's saved progress is `progressStep`, its stand-in for a
+      // checkpoint row. The order mirrors the backend's `autoResume` (edge-launch.ts:926-947)
+      // but WITHOUT its first leg: the backend re-admits the spend (`admitOnPath` path
+      // `'training-resume'`) and answers `429 training-lifecycle.QUOTA_EXCEEDED` +
+      // retryAfter when the org's drawable balance no longer covers the job's LOCKED quote
+      // (ADR-0049: the resume re-gates on `quote.priceCents`, so a wallet drained after
+      // submit cannot buy the next cycle) OR its GPU footprint is saturated. The mock
+      // publishes no `quote` on the job at all — the outcome price is the platform's
+      // calculator, not something this file duplicates — so there is no spend to re-admit
+      // and the quota panel cannot be exercised in mock-mode. (SUBMIT is the asymmetric
+      // one, and why the cap is NOT a missing refusal THERE: `'training-submit'` runs the
+      // balance leg only, the cap gates the LAUNCH path, and an over-cap job stays
+      // `queued` for the next sweep — `GET /training/limits` only reports it.)
+      if (job.progressStep <= 0) {
+        fail(ctx, 404, 'training-lifecycle.CHECKPOINT_NOT_FOUND', 'no checkpoint saved for this job')
         return
       }
       job.resumeCount += 1

@@ -148,9 +148,21 @@ describe('org isolation', () => {
   })
 
   it('an UNKNOWN orgId on a path-scoped route is 403 too (fail closed — no membership row)', async () => {
-    const { res } = await callAsync(db, 'GET', '/orgs/org_nosuchorg00000000000/members', { cookie })
+    // uuid-shaped so it clears the guard's SHAPE admission and reaches the
+    // membership query, where it fails closed exactly like the backend.
+    const { res } = await callAsync(db, 'GET', '/orgs/9e10f2a3-4b5c-4d6e-8f70-a1b2c3d4e5f6/members', { cookie })
     expect(res.statusCode).toBe(403)
     expect((res.json() as { error: { code: string } }).error.code).toBe('org.NOT_A_MEMBER')
+  })
+
+  it('a non-uuid orgId on a path-scoped route is 400 before the membership query', async () => {
+    // The org id is a uuid column: `org_nosuchorg…` cannot name an org, and the
+    // guard's shape admission (src/modules/org-guard/service.ts:131-138) says
+    // so with the boundary's own verdict — even though the same caller would
+    // have been told 403 a uuid-shaped unknown id.
+    const { res } = await callAsync(db, 'GET', '/orgs/org_nosuchorg00000000000/members', { cookie })
+    expect(res.statusCode).toBe(400)
+    expect((res.json() as { error: { code: string } }).error.code).toBe('core.INVALID_ARGUMENT')
   })
 
   it('a MEMBER still reads its own org and its own member list', async () => {

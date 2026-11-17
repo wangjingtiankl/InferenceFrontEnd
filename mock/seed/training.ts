@@ -10,7 +10,7 @@ export function seedTraining(ctx: SeedCtx): void {
   const jobs: TrainingJobRow[] = [
     {
       id: 'job_completed000000000000',
-      orgId: 'org_acme000000000000000000',
+      orgId: '11111111-1111-4111-8111-111111111111',
       baseModelId: 'mdl_llamademo0000000000000',
       baseVersionId: 'ver_llamav100000000000000',
       datasetId: 'ds_sftdemo000000000000000',
@@ -30,7 +30,7 @@ export function seedTraining(ctx: SeedCtx): void {
     },
     {
       id: 'job_running00000000000000',
-      orgId: 'org_acme000000000000000000',
+      orgId: '11111111-1111-4111-8111-111111111111',
       baseModelId: 'mdl_qwentest000000000000000',
       baseVersionId: 'ver_qwenv10000000000000000',
       datasetId: 'ds_sftdemo000000000000000',
@@ -50,7 +50,7 @@ export function seedTraining(ctx: SeedCtx): void {
     },
     {
       id: 'job_failed000000000000000',
-      orgId: 'org_acme000000000000000000',
+      orgId: '11111111-1111-4111-8111-111111111111',
       baseModelId: 'mdl_llamademo0000000000000',
       baseVersionId: 'ver_llamav100000000000000',
       datasetId: 'ds_dpopairs00000000000000',
@@ -73,7 +73,7 @@ export function seedTraining(ctx: SeedCtx): void {
       // Pre-ADR-0045 history: the form offers lora/qlora only, but past rows may
       // carry out-of-scope methods — the list renders their labels verbatim.
       id: 'job_fullft00000000000000',
-      orgId: 'org_acme000000000000000000',
+      orgId: '11111111-1111-4111-8111-111111111111',
       baseModelId: 'mdl_qwentest000000000000000',
       baseVersionId: 'ver_qwenv10000000000000000',
       datasetId: 'ds_sftdemo000000000000000',
@@ -97,13 +97,13 @@ export function seedTraining(ctx: SeedCtx): void {
   // Derived fine-tune version produced by the completed job
   db.versions.push({
     id: 'ver_llamav2ft0000000000000',
-    orgId: 'org_acme000000000000000000',
+    orgId: '11111111-1111-4111-8111-111111111111',
     modelId: 'mdl_llamademo0000000000000',
     versionNumber: 2,
     tag: 'lora-ft',
     lifecycleState: 'available',
     visibility: 'private',
-    manifestUri: 'models/org_acme000000000000000000/mdl_llamademo0000000000000/2/manifest.json',
+    manifestUri: 'models/11111111-1111-4111-8111-111111111111/mdl_llamademo0000000000000/2/manifest.json',
     detectionResult: db.versions[1]!.detectionResult,
     // The derived version inherits the BASE's fact — and the base's fact DATE
     // (never the copy time), exactly like the backend's inheritance rule.

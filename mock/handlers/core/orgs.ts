@@ -2,7 +2,7 @@
 // member routes, never ?orgId=. Split from handlers/core.ts (#37).
 
 import { fail, ok, json, type Ctx, type Route } from '../../router'
-import { newId, isoNow } from '../../db'
+import { newId, newOrgId, isoNow } from '../../db'
 import { bodyObject, requireFields, requirePathOrgMembership, slugify } from '../util'
 
 /** orgMemberSchema wire shape (module-org): joinedAt falls back to the org's
@@ -51,7 +51,7 @@ export const coreOrgRoutes: Route[] = [
         fail(ctx, 409, 'org.SLUG_TAKEN', `Slug "${slug}" already in use`)
         return
       }
-      const org = { id: newId('org'), name, slug, createdAt: isoNow(ctx.db.now) }
+      const org = { id: newOrgId(), name, slug, createdAt: isoNow(ctx.db.now) }
       ctx.db.orgs.push(org)
       ctx.db.memberships.push({ orgId: org.id, userId: ctx.user.id, role: 'owner', joinedAt: org.createdAt })
       ok(ctx, 201, { org })
