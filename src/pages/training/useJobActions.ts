@@ -5,8 +5,9 @@
 // list. Error contract the views depend on: failures are scoped per surface —
 // submit failures surface as the submit* fields (the open form), cancel/resume
 // failures as the err/hint fields (the job-action surface), each set and cleared only
-// by its own surface's actions; OOM suffix only on ApiError resume failures,
-// and quota/dead-hub-base hint classifiers (gh #198 retires pin-first).
+// by its own surface's actions; resume failures render the wire VERDICT through
+// the error taxonomy (no blanket OOM suffix), and quota/dead-hub-base hint
+// classifiers (gh #198 retires pin-first).
 import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
@@ -114,11 +115,18 @@ export function useJobActions() {
         toast({ variant: 'success', title: t('training.toast.resumedTitle') })
       },
       onError: (e) => {
-        // ApiError messages get the OOM hint appended — formatApiError keeps the
-        // base shape, the suffix stays local to this site.
-        const msg = e instanceof ApiError
-          ? `${formatApiError(e)} — ${t('training.toast.oomDesc')}`
-          : formatApiError(e, t('training.toast.resumeFailed'))
+        // The wire answers the attempt with a VERDICT, and the verdicts are
+        // different facts with different remedies (409 NON_RECOVERABLE_FAILURE
+        // = OOM, 409 RESUME_LIMIT_EXCEEDED = the published budget is spent,
+        // 404 CHECKPOINT_NOT_FOUND = nothing saved, 429 = the concurrency
+        // ceiling). The taxonomy names each; unmapped codes keep formatApiError's
+        // rendering. The old blanket "not enough resources" suffix on every
+        // ApiError asserted an OOM the wire never claimed (ADR-0076).
+        const msg = explainError(e, {
+          scope: 'training',
+          fallback: formatApiError(e, t('training.toast.resumeFailed')),
+          t,
+        }).message
         setJobFailure({ display: msg, raw: e })
         toast({ variant: 'error', title: t('training.toast.resumeFailed'), description: msg })
       },

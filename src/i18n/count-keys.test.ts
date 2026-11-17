@@ -60,6 +60,22 @@ describe('拿 count 调 t() 的键', () => {
     }
   })
 
+  // 上面那条通用守卫只认得 `count` 这一个变量名。训练详情的额度标题印的是**两个**
+  // 数（`{current, max}`，来自 wire 上的 `job.resume` 派生对），所以它落在通用守卫
+  // 的射程之外 —— 事故形状却一模一样：译文丢了占位符，读者只看得到一句没有数的话。
+  // 数字来自契约（ADR-0076：一句 UI 主张要有一根线上的持有者），占位符就得在。
+  it('印两个数的恢复额度标题：zh 与 en 都必须把 current/max 印出来', () => {
+    for (const locale of ['zh', 'en'] as const) {
+      const doc = JSON.parse(readFileSync(join(SRC, 'locales', `${locale}.json`), 'utf8')) as {
+        trainingDetail?: Record<string, string>
+      }
+      const copy = doc.trainingDetail?.resumeLimit
+      expect(copy, `${locale} 的 trainingDetail.resumeLimit 不见了`).toBeTypeOf('string')
+      expect(copy, `${locale} 的 resumeLimit 丢了 {{current}}`).toContain('{{current}}')
+      expect(copy, `${locale} 的 resumeLimit 丢了 {{max}}`).toContain('{{max}}')
+    }
+  })
+
   it('/calculator 的卡数下拉已退役：那把量词与它的复数变体都不许回来', () => {
     for (const locale of ['zh', 'en'] as const) {
       const doc = JSON.parse(readFileSync(join(SRC, 'locales', `${locale}.json`), 'utf8')) as {

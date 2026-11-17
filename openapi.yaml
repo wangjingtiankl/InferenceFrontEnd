@@ -61,7 +61,7 @@ components:
       in: query
       required: true
       schema: { type: string, format: uuid }
-      description: Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId.
+      description: "Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. The org-guard admits the value by SHAPE before it checks membership: an orgId that is not a uuid — in the query, a route param or a JSON body — names no org and answers 400 core.INVALID_ARGUMENT ('orgId must be a uuid'); a well-formed uuid the caller holds no membership row for answers 403 org.NOT_A_MEMBER (unknown orgs fail CLOSED)."
     ModelIdPath:
       name: modelId
       in: path
@@ -680,7 +680,7 @@ components:
 
     TrainingJob:
       type: object
-      required: [id, orgId, baseModelId, baseVersionId, datasetId, method, state, spec, createdAt, updatedAt]
+      required: [id, orgId, baseModelId, baseVersionId, datasetId, method, state, spec, resume, createdAt, updatedAt]
       properties:
         id: { type: string }
         orgId: { type: string, format: uuid }
@@ -691,6 +691,14 @@ components:
         hyperparameters: { type: object }
         state: { type: string, enum: [queued, provisioning, initializing, running, checkpointing, finalizing, completed, failed, cancelling, cancelled] }
         spec: { type: object, description: "The job's spec — the tenant's declaration of the work. The card requirements are the platform's fulfilment facts (ADR-0052 §the training face) and are not published." }
+        resume:
+          type: object
+          description: "The job's resume budget, as `trainingResumeView` derives it (ADR-0052 §the training face). The stored bookkeeping key stays internal: this is the DERIVED pair the tenant spends against — POST /training/jobs/{jobId}/resume admits on exactly these two numbers and refuses past them with 409 training-lifecycle.RESUME_LIMIT_EXCEEDED."
+          required: [count, limit, resumedFrom]
+          properties:
+            count: { type: integer, description: "Resume attempts this job has already spent (auto and manual share the budget); a row with no bookkeeping reads 0" }
+            limit: { type: integer, description: "The cap the resume is admitted against — config.maxAutoResumes, the frozen §4.5 recovery policy, injected by the route" }
+            resumedFrom: { type: string, nullable: true, description: "The job this one CONTINUED from (the eviction continuation's `resumedFromJobId`, whose budget analytics inherits); null for a job that was never a continuation" }
         quote: { allOf: [{ $ref: "#/components/schemas/TrainingJobQuoteView" }], nullable: true, description: "ADR-0049 locked quote — the price submit locked, chargedOn job_completion settles once at delivery, reserved_window never charges" }
         reservedDeploymentId: { type: string, nullable: true, description: "ADR-0049 Phase 4: the org's prepaid reserved deployment this job trains on inside its paid window" }
         outputVersionId: { type: string, nullable: true }
@@ -802,7 +810,7 @@ components:
       required: [deploymentId, orgId, modelId, versionId, name, state, health, declaredSpec, reservedUntil, endpointUrl, createdAt, updatedAt]
       properties:
         deploymentId: { type: string }
-        orgId: { type: string }
+        orgId: { type: string, format: uuid }
         modelId: { type: string }
         versionId: { type: string }
         name: { type: string }
@@ -830,7 +838,7 @@ components:
       required: [jobId, orgId, baseModelId, baseVersionId, datasetId, method, state, outputVersionId, error, createdAt, updatedAt, progress]
       properties:
         jobId: { type: string }
-        orgId: { type: string }
+        orgId: { type: string, format: uuid }
         baseModelId: { type: string }
         baseVersionId: { type: string }
         datasetId: { type: string }
@@ -1558,12 +1566,13 @@ paths:
       summary: "Create version — ADR-0051: the ONLY legal shape for any caller is a fine_tune (LoRA adapter) version via blobs (+parentVersionId); a weight body (lineageType upload/absent, a manifestUri-only body, or a client-sent isOperator) is refused at the schema with 400 core.INVALID_ARGUMENT"
       description: "Weights enter the platform only as ModelScope public-repo links (POST /api/hub-import/models) and are never copied into our bucket. This route never produced a legal base-weight row, so the old 403 model-registry.OPERATOR_ONLY gate was removed with the shapes it gated (api-contract §8.6)."
       parameters: [{ $ref: "#/components/parameters/ModelIdPath" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [blobs, lineageType, parentVersionId], properties: { orgId: { type: string }, tag: { type: string }, blobs: { type: array, minItems: 1, description: "presigned-PUT'd blob refs (api-contract §7.1) — the LoRA adapter's files", items: { type: object, required: [sha256, size, originalPath], properties: { sha256: { type: string }, size: { type: integer }, originalPath: { type: string } } } }, lineageType: { type: string, enum: [fine_tune], description: "the only legal value — a weight body (upload/absent) is a schema 400 for every session" }, parentVersionId: { type: string, description: "REQUIRED — the base version (same model, same org, available, carries a detectionResult); the adapter inherits its detection and lands available in this call" } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [blobs, lineageType, parentVersionId], properties: { orgId: { type: string, format: uuid }, tag: { type: string }, blobs: { type: array, minItems: 1, description: "presigned-PUT'd blob refs (api-contract §7.1) — the LoRA adapter's files", items: { type: object, required: [sha256, size, originalPath], properties: { sha256: { type: string }, size: { type: integer }, originalPath: { type: string } } } }, lineageType: { type: string, enum: [fine_tune], description: "the only legal value — a weight body (upload/absent) is a schema 400 for every session" }, parentVersionId: { type: string, description: "REQUIRED — the base version (same model, same org, available, carries a detectionResult); the adapter inherits its detection and lands available in this call" } } } } } }
       responses:
         "200": { content: { application/json: { schema: { type: object, properties: { version: { $ref: "#/components/schemas/ModelVersion" } } } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "422": { description: "Adapter upload with an unusable base — model-registry.INVALID_BASE_VERSION (missing/cross-model/not-available/undetected parentVersionId)" }
         "404": { description: "parentVersionId of a foreign org — model-registry.VERSION_NOT_FOUND (org-scoped not-found shape)" }
+        "409": { description: "model-registry.INVALID_STATE_TRANSITION — the inherit-the-parent's-detection write is a CAS on the version's from-state (`validating`/`available`), so a lifecycle transition that lands between the read and the write (a concurrent retire, say) is refused here instead of resurrecting the row" }
 
   /api/models/{modelId}/versions/{versionId}:
     get:
@@ -1575,7 +1584,7 @@ paths:
       tags: [Models]
       summary: Patch version tag/lifecycleState
       parameters: [{ $ref: "#/components/parameters/ModelIdPath" }, { $ref: "#/components/parameters/VersionIdPath" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { orgId: { type: string }, tag: { type: string, nullable: true }, lifecycleState: { type: string, enum: [validating, available, failed, deprecated, deleted] } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { orgId: { type: string, format: uuid }, tag: { type: string, nullable: true }, lifecycleState: { type: string, enum: [validating, available, failed, deprecated, deleted] } } } } } }
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { version: { $ref: "#/components/schemas/ModelVersion" } } } } } } }
     delete:
       tags: [Models]
@@ -2100,7 +2109,7 @@ paths:
       tags: [Deployments]
       summary: "Pause a prepaid reserved endpoint for training (ADR-0049 Phase 4): ready|idle → training_hold, the serving runtime unloads strictly, and the node stays bound — a job submitted with reservedDeploymentId claims the card"
       parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId], properties: { orgId: { type: string } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId], properties: { orgId: { type: string, format: uuid } } } } } }
       responses:
         "200": { content: { application/json: { schema: { type: object, properties: { deployment: { $ref: "#/components/schemas/Deployment" } } } } } }
         "409": { description: "Not a ready/idle reserved endpoint in-window, or a lifecycle flow is in flight — deployment-lifecycle.INVALID_STATE_TRANSITION", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
@@ -2109,7 +2118,7 @@ paths:
       tags: [Deployments]
       summary: "Release the training hold (ADR-0049 Phase 4): refused while a bound job is live or queued; in-window the model re-loads on the same node, an expired window tears the row down to scaled_to_zero"
       parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId], properties: { orgId: { type: string } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId], properties: { orgId: { type: string, format: uuid } } } } } }
       responses:
         "200": { content: { application/json: { schema: { type: object, properties: { deployment: { $ref: "#/components/schemas/Deployment" } } } } } }
         "409": { description: "Not paused for training, or a bound job is still live/queued — deployment-lifecycle.INVALID_STATE_TRANSITION", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
@@ -2124,7 +2133,7 @@ paths:
     post:
       tags: [Datasets]
       summary: Create dataset
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, name, format, manifestUri], properties: { orgId: { type: string }, name: { type: string }, format: { type: string, enum: [jsonl, csv, parquet, hf_dataset] }, schema: { type: object }, rowCount: { type: integer }, manifestUri: { type: string } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, name, format, manifestUri], properties: { orgId: { type: string, format: uuid }, name: { type: string }, format: { type: string, enum: [jsonl, csv, parquet, hf_dataset] }, schema: { type: object }, rowCount: { type: integer }, manifestUri: { type: string } } } } } }
       responses: { "201": { content: { application/json: { schema: { type: object, properties: { dataset: { $ref: "#/components/schemas/Dataset" } } } } } } }
 
   /api/training/jobs:
@@ -2136,7 +2145,7 @@ paths:
     post:
       tags: [Training]
       summary: "Submit training job — ADR-0045 scope: method ∈ {lora, qlora} only; base ≤16B parameters (ADR-0071)"
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, baseModelId, baseVersionId, datasetId, method], properties: { orgId: { type: string }, baseModelId: { type: string }, baseVersionId: { type: string }, datasetId: { type: string }, method: { type: string, enum: [sft, dpo, lora, qlora, full_ft, ppo], description: "server accepts lora|qlora only (ADR-0045) — other enum values answer 400 training-lifecycle.METHOD_OUT_OF_SCOPE" }, hyperparameters: { type: object }, expectedDurationSec: { type: integer, description: "honest wall-clock estimate (ADR-0043), rides the acquire" }, reservedDeploymentId: { type: string, description: "ADR-0049 Phase 4: bind to the org's prepaid reserved deployment — it must already be paused (POST /deployments/{deploymentId}/training-hold); the job consumes the paid window and never settles a quote" } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, baseModelId, baseVersionId, datasetId, method], properties: { orgId: { type: string, format: uuid }, baseModelId: { type: string }, baseVersionId: { type: string }, datasetId: { type: string }, method: { type: string, enum: [sft, dpo, lora, qlora, full_ft, ppo], description: "server accepts lora|qlora only (ADR-0045) — other enum values answer 400 training-lifecycle.METHOD_OUT_OF_SCOPE" }, hyperparameters: { type: object }, expectedDurationSec: { type: integer, description: "honest wall-clock estimate (ADR-0043), rides the acquire" }, reservedDeploymentId: { type: string, description: "ADR-0049 Phase 4: bind to the org's prepaid reserved deployment — it must already be paused (POST /deployments/{deploymentId}/training-hold); the job consumes the paid window and never settles a quote" } } } } } }
       responses:
         "200": { content: { application/json: { schema: { type: object, properties: { job: { $ref: "#/components/schemas/TrainingJob" } } } } } }
         "400": { description: "Out of the ADR-0045 training scope — training-lifecycle.METHOD_OUT_OF_SCOPE (non-LoRA method) or training-lifecycle.BASE_MODEL_OUT_OF_SCOPE (base >16e9 parameters or no detection result)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
@@ -2146,16 +2155,16 @@ paths:
   /api/training/jobs/{jobId}:
     get:
       tags: [Training]
-      summary: Get job + progress
+      summary: Get job (the progress face is GET /observability/training/{jobId})
       parameters: [{ $ref: "#/components/parameters/JobIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
-      responses: { "200": { content: { application/json: { schema: { type: object, properties: { job: { $ref: "#/components/schemas/TrainingJob" }, progress: { type: object }, status: { type: object } } } } } } }
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { job: { $ref: "#/components/schemas/TrainingJob" } } } } } } }
 
   /api/training/jobs/{jobId}/cancel:
     post:
       tags: [Training]
       summary: Cancel (queued→cancelled, running→cancelling→cancelled)
       parameters: [{ $ref: "#/components/parameters/JobIdPath" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId], properties: { orgId: { type: string } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId], properties: { orgId: { type: string, format: uuid } } } } } }
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { job: { $ref: "#/components/schemas/TrainingJob" } } } } } } }
 
   /api/training/jobs/{jobId}/resume:
@@ -2163,8 +2172,13 @@ paths:
       tags: [Training]
       summary: Resume failed job from last checkpoint (failed→initializing, OOM is non-recoverable)
       parameters: [{ $ref: "#/components/parameters/JobIdPath" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId], properties: { orgId: { type: string } } } } } }
-      responses: { "200": { content: { application/json: { schema: { type: object, properties: { job: { $ref: "#/components/schemas/TrainingJob" } } } } } }, "409": { $ref: "#/components/responses/Conflict" } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId], properties: { orgId: { type: string, format: uuid } } } } } }
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { job: { $ref: "#/components/schemas/TrainingJob" } } } } } }
+        "400": { description: "core.INVALID_ARGUMENT — a hyperparameter override the LLaMA-Factory config cannot carry (preflight lint), or an orgId the shape gate refused (see OrgIdQuery)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: "training-lifecycle.JOB_NOT_FOUND — no such job in org scope; training-lifecycle.CHECKPOINT_NOT_FOUND — the job has written no checkpoint to resume from, so the budget is intact and a resume stays legal once one lands", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "training-lifecycle.NON_RECOVERABLE_FAILURE (the last failure was OOM — no resume will help); training-lifecycle.RESUME_LIMIT_EXCEEDED (job.resume.count has reached job.resume.limit — the refusal the console must state instead of offering); training-lifecycle.INVALID_STATE_TRANSITION (the job is not 'failed')", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { description: "training-lifecycle.QUOTA_EXCEEDED — the ADR-0036 resume admission (funded balance + per-org GPU cap) refused before any acquire, with Retry-After: 60; the job stays 'failed' and resumable", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
   /api/training/limits:
     get:
@@ -2177,7 +2191,7 @@ paths:
     post:
       tags: [Training]
       summary: "Quote preview (ADR-0049) — the locked price submit would land: rate(model_tier) x dataset tokens x epochs + floor; nothing lands, consumes, or settles"
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, baseModelId, baseVersionId, datasetId, method], properties: { orgId: { type: string }, baseModelId: { type: string }, baseVersionId: { type: string }, datasetId: { type: string }, method: { type: string, enum: [sft, dpo, lora, qlora, full_ft, ppo], description: "server accepts lora|qlora only (ADR-0045)" }, hyperparameters: { type: object }, reservedDeploymentId: { type: string } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, baseModelId, baseVersionId, datasetId, method], properties: { orgId: { type: string, format: uuid }, baseModelId: { type: string }, baseVersionId: { type: string }, datasetId: { type: string }, method: { type: string, enum: [sft, dpo, lora, qlora, full_ft, ppo], description: "server accepts lora|qlora only (ADR-0045)" }, hyperparameters: { type: object }, reservedDeploymentId: { type: string } } } } } }
       responses:
         "200": { content: { application/json: { schema: { type: object, properties: { quote: { $ref: "#/components/schemas/TrainingJobQuoteView" } } } } } }
         "422": { description: "training-lifecycle.DATASET_INVALID — the dataset blob failed pre-flight (unreadable, unparseable, missing mapped fields, or empty); training-lifecycle.NO_MACHINE — no published card class can host the job (ADR-0052 §the training face); training-lifecycle.QUOTE_UNAVAILABLE — the job cannot be priced", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }

@@ -873,7 +873,6 @@
       "cancelFailed": "Couldn't cancel",
       "resumedTitle": "Job resumed",
       "resumeFailed": "Couldn't resume",
-      "oomDesc": "Not enough resources — this job can't be resumed, start a new one",
       "upstreamUnreachable": "The base model's ModelScope link is no longer reachable — re-import it from a live link before training.",
       "goReimport": "Open model to re-import"
     },
@@ -995,6 +994,9 @@
     "resume": "Resume",
     "oomNonRecoverable": "Not enough resources — this job can't be resumed, please start a new one",
     "resumeLimit": "Resume limit {{current}}/{{max}} reached",
+    "resumeLimitReached": "Resume limit reached — this job has spent its resumes, start a new one",
+    "staleState": "The job's state changed before this action applied — refresh and try again",
+    "noCheckpoint": "No checkpoint to resume from — this job never saved one",
     "retryFromCheckpoint": "Retry from last save",
     "stageTitle": "Stage",
     "stageDesc": "Updates itself while running",

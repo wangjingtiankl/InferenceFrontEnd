@@ -24,15 +24,21 @@ import { useTranslation } from 'react-i18next'
 import { useJobActions } from './training/useJobActions'
 import { JobErrorHint } from './training/JobErrorHint'
 
+/** A map the UI can actually show: an object, not an array, at least one key. */
+function hasEntries(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0
+}
+
 export function TrainingDetail() {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const { id } = useParams<{ id: string }>()
   const orgGuard = useOrgGuard({ titleKey: 'trainingDetail.noOrgTitle', descKey: 'trainingDetail.noOrgDesc', illustration: 'training' })
 
-  // GET /training/jobs/:id → { job, progress, status } — the fetcher returns the
-  // whole multi-part payload; job fields render below and the raw viewer keeps
-  // every sibling.
+  // GET /training/jobs/:id answers `{ job }` (the progress face is
+  // GET /observability/training/:jobId). The fetcher returns the payload whole
+  // so the raw viewer below keeps whatever the mock inlines; nothing rendered
+  // reads a sibling — see src/lib/resources/training.ts.
   const q = useOrgQuery(
     trainingKeys.job(id ?? ''),
     (orgId) => fetchTrainingJob(orgId, id ?? ''),
@@ -45,9 +51,12 @@ export function TrainingDetail() {
     },
   )
 
-  // cancel/resume run through the shared actions module — same mutations, OOM
-  // hint and hint classification as the training list. The cancel confirm
-  // dialog follows JobList's confirmCancelId flow.
+  // cancel/resume run through the shared actions module — same mutations and
+  // hint classification as the training list: a resume failure renders the
+  // wire's VERDICT through the error taxonomy (quota / non-recoverable / limit /
+  // no-checkpoint), never a client-side guess over `job.error`. The resume
+  // button's own gate is the published budget (job.resume), §6.2. The cancel
+  // confirm dialog follows JobList's confirmCancelId flow.
   const { cancel, resume, err, isQuotaError, isUpstreamUnreachable, confirmCancelId, setConfirmCancelId } = useJobActions()
 
   if (orgGuard.state !== 'ready')
@@ -102,13 +111,17 @@ export function TrainingDetail() {
   }
 
   const detail = q.data
+  // ADR-0052 §the training face: the tenant's wire carries the JOB — the base,
+  // the dataset, the method, the hyperparameters, and the DERIVED resume budget
+  // (`TrainingJob.resume`, required in openapi.yaml): the exact pair POST
+  // /training/jobs/{jobId}/resume admits against and refuses past (409
+  // RESUME_LIMIT_EXCEEDED). The job row has never carried `sourceJobId` or
+  // `resumeCount`, and the cap is the backend's config, not a client-side 3 —
+  // a number the wire does not publish is a number the UI does not own
+  // (ADR-0076). `spec` is the contract's loose map, widened only for the one
+  // nested field the frozen spec view really carries.
   const job = detail?.job as
-    | (TrainingJob & {
-        sourceJobId?: string | null
-        resumeCount?: number
-        spec?: Record<string, unknown> & { sourceJobId?: string; resumeCount?: number; maxResumeCount?: number; hyperparameters?: Record<string, unknown> }
-        hyperparameters?: Record<string, unknown>
-      } & Record<string, unknown>)
+    | (TrainingJob & { spec?: { hyperparameters?: Record<string, unknown> } })
     | undefined
 
   if (!job)
@@ -127,76 +140,33 @@ export function TrainingDetail() {
       </BlueprintShell>
     )
 
-  const sourceJobId =
-    (job.sourceJobId as string | null | undefined) ??
-    (job.spec?.sourceJobId as string | undefined) ??
-    (job.spec as Record<string, unknown> | undefined)?.['sourceJobId'] as string | undefined ??
-    null
-  const resumeCount =
-    (job.resumeCount as number | undefined) ??
-    (job.spec?.resumeCount as number | undefined) ??
-    (job.spec as Record<string, unknown> | undefined)?.['resumeCount'] as number | undefined ??
-    null
+  // The budget is the wire's derived pair (`job.resume`, ADR-0052 §the training
+  // face), read once and named for what the console does with it. Destructured
+  // rather than spelled `job.resume.count` inside the `t()` options below:
+  // `src/i18n/count-keys.test.ts` treats any bare `count` token in a translation
+  // call as a count-driven key, and this key's numbers are `current`/`max`.
+  const { count: resumeSpent, limit: resumeCeiling, resumedFrom } = job.resume
   const detailsPayload = detail
 
-  const isOom = Boolean(job.error && /OOM|out of memory/i.test(String(job.error)))
-  const specMax = (job.spec as Record<string, unknown> | undefined)?.['maxResumeCount'] as number | undefined
-  const specMax2 = (job.spec as Record<string, unknown> | undefined)?.['maxResume'] as number | undefined
-  const maxResume = Number(specMax ?? specMax2 ?? 3)
-  const resumeCountNum = Number(resumeCount ?? 0)
-  const canResumeNow = job.state === 'failed' && !isOom && resumeCountNum < maxResume
-  const resumeTitle = isOom
-    ? t('trainingDetail.oomNonRecoverable')
-    : resumeCountNum >= maxResume
-      ? t('trainingDetail.resumeLimit', { current: resumeCountNum, max: maxResume })
-      : canResumeNow
-        ? t('trainingDetail.retryFromCheckpoint')
-        : ''
-  let hyper: Record<string, unknown> | null = null
-  const h1 = (job.spec as Record<string, unknown> | undefined)?.hyperparameters as Record<string, unknown> | undefined
-  const h2 = (job as unknown as Record<string, unknown>).hyperparameters as Record<string, unknown> | undefined
-  if (h1 && typeof h1 === 'object' && !Array.isArray(h1) && Object.keys(h1).length > 0) {
-    hyper = h1
-  } else if (h2 && typeof h2 === 'object' && !Array.isArray(h2) && Object.keys(h2).length > 0) {
-    hyper = h2
-  } else {
-    const specRec = job.spec as Record<string, unknown> | undefined
-    if (specRec && typeof specRec === 'object' && !Array.isArray(specRec)) {
-      const knownNotHyper: Record<string, true> = {
-        baseModelId: true,
-        baseVersionId: true,
-        datasetId: true,
-        method: true,
-        sourceJobId: true,
-        resumeCount: true,
-        maxResumeCount: true,
-        maxResume: true,
-        hyperparameters: true,
-      }
-      const entries = Object.entries(specRec)
-      const filtered = entries.filter(([k]) => !knownNotHyper[k])
-      if (entries.length > 0) {
-        if (filtered.length === entries.length && entries.length > 0) {
-          const hyperLikeKeys = ['learning_rate', 'lr', 'epochs', 'batch_size', 'batchSize', 'weight_decay', 'warmup', 'lora_r', 'lora_alpha', 'dropout', 'max_steps', 'gradient_accumulation']
-          const hasHyperLike = entries.some(([k]) => hyperLikeKeys.includes(k) || k.includes('rate') || k.includes('epoch') || k.includes('batch'))
-          if (hasHyperLike || entries.length <= 6) {
-            hyper = specRec
-          }
-        } else if (filtered.length > 0) {
-          hyper = Object.fromEntries(filtered) as Record<string, unknown>
-          if (Object.keys(hyper).length === 0) hyper = null
-        }
-      }
-      if (hyper === specRec) {
-        const hasKnown = Object.keys(specRec).some((k) => !!knownNotHyper[k])
-        if (hasKnown) {
-          const f = Object.fromEntries(Object.entries(specRec).filter(([k]) => !knownNotHyper[k]))
-          hyper = Object.keys(f).length > 0 ? f : null
-        }
-      }
-    }
-  }
-  if (hyper && (typeof hyper !== 'object' || Array.isArray(hyper) || Object.keys(hyper).length === 0)) hyper = null
+  // The button's gate is the wire pair alone. Whether a failure can be resumed
+  // at all is the backend's verdict, not a guess read out of `job.error`: an
+  // OOM answers the attempt with 409 training-lifecycle.NON_RECOVERABLE_FAILURE
+  // and the error taxonomy turns that code into the "not enough resources"
+  // copy (and 409 RESUME_LIMIT_EXCEEDED / 404 CHECKPOINT_NOT_FOUND into theirs).
+  const canResumeNow = job.state === 'failed' && resumeSpent < resumeCeiling
+  const resumeTitle = canResumeNow
+    ? t('trainingDetail.retryFromCheckpoint')
+    : t('trainingDetail.resumeLimit', { current: resumeSpent, max: resumeCeiling })
+
+  // Hyperparameters ride the frozen spec view (`spec.hyperparameters`) or the
+  // job row's own field — nowhere the contract does not already say.
+  const specHyper = job.spec?.hyperparameters
+  const jobHyper = job.hyperparameters
+  const hyper: Record<string, unknown> | null = hasEntries(specHyper)
+    ? specHyper
+    : hasEntries(jobHyper)
+      ? jobHyper
+      : null
 
   const idStr = String(job.id)
   const outputVersionIdStr = job.outputVersionId ? String(job.outputVersionId) : ''
@@ -208,7 +178,7 @@ export function TrainingDetail() {
     { key: 'baseVersionId', label: t('trainingDetail.label.baseVersionId'), value: <CopyableId id={job.baseVersionId} len={12} /> },
     { key: 'datasetId', label: t('trainingDetail.label.datasetId'), value: <CopyableId id={job.datasetId} len={12} /> },
     { key: 'method', label: t('trainingDetail.label.method'), value: String(job.method) },
-    { key: 'sourceJobId', label: t('trainingDetail.label.sourceJobId'), value: <CopyableId id={sourceJobId ?? ''} len={12} /> },
+    { key: 'sourceJobId', label: t('trainingDetail.label.sourceJobId'), value: <CopyableId id={resumedFrom ?? ''} len={12} /> },
     {
       key: 'outputVersionId',
       label: t('trainingDetail.label.outputVersionId'),
@@ -223,7 +193,7 @@ export function TrainingDetail() {
         <span className="text-enterprise-muted">{t('trainingDetail.nullUntilCompleted')}</span>
       ),
     },
-    { key: 'resumeCount', label: t('trainingDetail.label.resumeCount'), value: <span className="tabular-nums">{resumeCount != null ? `${resumeCountNum}/${maxResume}` : '—'}</span> },
+    { key: 'resumeCount', label: t('trainingDetail.label.resumeCount'), value: <span className="tabular-nums">{resumeSpent}/{resumeCeiling}</span> },
     {
       key: 'timestamps',
       label: t('trainingDetail.label.created___updated'),
@@ -285,7 +255,7 @@ export function TrainingDetail() {
             {job.state === 'failed' && (
               <>
                 <Button type="button" size="sm" loading={resume.isPending} disabled={!canResumeNow} title={resumeTitle} onClick={() => resume.mutate(idStr)}>{t('trainingDetail.resume')}</Button>
-                <Badge variant="outline" className="font-mono text-xs tabular-nums">{resumeCountNum}/{maxResume}</Badge>
+                <Badge variant="outline" className="font-mono text-xs tabular-nums">{resumeSpent}/{resumeCeiling}</Badge>
               </>
             )}
           </span>

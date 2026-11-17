@@ -1,23 +1,22 @@
 // Resource module — training lifecycle (/training). React-free.
 // Post-envelope wire shapes: list → { jobs; total } (total = filtered org
-// count, NOT capped by limit); detail → { job, progress, status }
-// (multi-part payload — the fetcher returns it whole so the page's raw viewer
-// keeps every sibling); cancel/resume → { job }.
+// count, NOT capped by limit); detail → { job } (the progress face is
+// GET /observability/training/:jobId, not this route); cancel/resume → { job }.
 import { apiFetch } from '@/lib/api'
 import type { components } from '@/types/openapi'
-import type { TrainingJob, TrainingState } from '@/types/api'
+import type { TrainingJob } from '@/types/api'
 
 export type TrainingLimits = components['schemas']['TrainingLimits']
 
-/** GET /training/jobs/:id data payload — the job row plus its live siblings
- *  (frontend-contract §7.4 "GET job returns progress+status"). The mock also
- *  inlines progress/progressPercent onto the job row itself; siblings stay
- *  optional because the wire contract doesn't guarantee either. */
-export type TrainingJobDetail = {
-  job: TrainingJob & { progress?: Record<string, unknown> | null; progressPercent?: number | null }
-  progress?: Record<string, unknown> | null
-  status?: { state?: TrainingState; elapsedSeconds?: number } | null
-}
+/** GET /training/jobs/:id data payload — EXACTLY what the live wire answers: the
+ *  job view and nothing else (ADR-0052 §the training face — the progress face is
+ *  `GET /observability/training/:jobId`, so a progress sibling here would be a
+ *  second source for one fact). The mock inlines `progress`/`progressPercent`/
+ *  `status` for the detail page's raw JSON viewer; they are deliberately NOT
+ *  typed, because `src/types/wire-contract.ts` asserts this type against the
+ *  spec with `ExactKeys` — an invented or console-only key fails the build
+ *  rather than reaching the screen as an undefined read (ADR-0076). */
+export type TrainingJobDetail = { job: TrainingJob }
 
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 // `all` is the domain prefix: invalidating it refreshes jobs lists, detail,

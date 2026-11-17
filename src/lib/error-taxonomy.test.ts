@@ -373,6 +373,37 @@ describe('error taxonomy — training family', () => {
     // the namespace guard holds — a foreign namespace keeps the raw rendering
     expect(explainError(api('other.JOB_NOT_FOUND', 404), { scope: 'training', fallback: 'fb', t }).message).toBe('other.JOB_NOT_FOUND: boom')
   })
+
+  it('each resume verdict maps to its own copy — one sentence per fact', () => {
+    // POST /training/jobs/{jobId}/resume answers with a VERDICT, and the four
+    // refusals have four different remedies. The page used to paste one
+    // blanket "not enough resources" suffix on every resume ApiError, which
+    // asserted an OOM the wire never claimed (ADR-0076).
+    const cases: readonly [string, number, string][] = [
+      ['training-lifecycle.NON_RECOVERABLE_FAILURE', 409, 'trainingDetail.oomNonRecoverable'],
+      ['training-lifecycle.RESUME_LIMIT_EXCEEDED', 409, 'trainingDetail.resumeLimitReached'],
+      ['training-lifecycle.INVALID_STATE_TRANSITION', 409, 'trainingDetail.staleState'],
+      ['training-lifecycle.CHECKPOINT_NOT_FOUND', 404, 'trainingDetail.noCheckpoint'],
+    ]
+    const seen = new Set<string>()
+    for (const [code, status, key] of cases) {
+      const x = explainError(api(code, status), { scope: 'training', fallback: 'fb', t })
+      expect(x.message, code).toBe(`«${key}»`)
+      seen.add(x.message)
+    }
+    // Four codes, four sentences — no two verdicts collapse onto the same copy.
+    expect(seen.size).toBe(cases.length)
+    // The 404 is a missing thing; the 409s are refusals, not faults.
+    expect(explainError(api('training-lifecycle.CHECKPOINT_NOT_FOUND', 404)).kind).toBe('not-found')
+  })
+
+  it('an unmapped training code keeps the raw rendering, with no resource wording', () => {
+    // The dead-hub-base leaf has no training copy row (the deployments family
+    // owns it) — resume must not dress it up as an out-of-resources refusal.
+    const x = explainError(api('training-lifecycle.UPSTREAM_MODEL_UNREACHABLE', 422), { scope: 'training', fallback: 'fb', t })
+    expect(x.message).toBe('training-lifecycle.UPSTREAM_MODEL_UNREACHABLE: boom')
+    expect(x.message).not.toContain('oomNonRecoverable')
+  })
 })
 
 describe('error taxonomy — locale keys exist (no new keys)', () => {
@@ -408,6 +439,10 @@ describe('error taxonomy — locale keys exist (no new keys)', () => {
     'deployments.error.modelOutOfScope',
     'deploymentDetail.notFound404',
     'trainingDetail.notFoundTitle',
+    'trainingDetail.oomNonRecoverable',
+    'trainingDetail.resumeLimitReached',
+    'trainingDetail.staleState',
+    'trainingDetail.noCheckpoint',
   ]
 
   it('every mapped key resolves in both locales', () => {

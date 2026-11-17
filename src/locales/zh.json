@@ -873,7 +873,6 @@
       "cancelFailed": "取消失败",
       "resumedTitle": "任务已恢复",
       "resumeFailed": "恢复失败",
-      "oomDesc": "资源不足，任务无法恢复 — 请新建任务吧",
       "upstreamUnreachable": "基础模型的 ModelScope 链接已失效 — 请先从有效链接重新导入，再提交训练。",
       "goReimport": "打开模型去重新导入"
     },
@@ -995,6 +994,9 @@
     "resume": "恢复",
     "oomNonRecoverable": "资源不足，任务无法恢复 — 请新建任务",
     "resumeLimit": "恢复次数已达上限 {{current}}/{{max}}",
+    "resumeLimitReached": "恢复次数已用完 — 该任务的额度已经用尽，请新建任务",
+    "staleState": "任务状态已变化，本次操作未生效 — 请刷新后重试",
+    "noCheckpoint": "没有可恢复的检查点 — 该任务尚未保存过进度",
     "retryFromCheckpoint": "从上次保存处重试",
     "stageTitle": "阶段",
     "stageDesc": "跑的时候自己更新",

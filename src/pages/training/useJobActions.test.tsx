@@ -3,7 +3,9 @@
 // the form values as its mutate payload while cancel/resume take just the job
 // id (the detail-page call shape), failures scoped per surface (submit* for
 // the form, err for the job actions) and set/cleared only by their own
-// surface's actions, OOM suffix only on ApiError resume failures, and
+// surface's actions, resume failures rendering the wire VERDICT the taxonomy
+// maps (the OOM wording only for NON_RECOVERABLE_FAILURE — never a blanket
+// suffix), and
 // quota/base-not-staged classifiers reading raw error code/message — never the
 // rendered display string.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -16,13 +18,20 @@ import { useJobActions, type JobSubmitPayload } from './useJobActions'
 
 const mocks = vi.hoisted(() => ({
   toast: vi.fn(),
-  // Rendered OOM hint is deliberately QUOTA-laden: the classifiers must read
-  // the raw error fields, so a display-string match would false-positive here.
-  oomDesc: 'QUOTA_EXCEEDED (translated hint)',
+  // Distinct marker per verdict copy key: the assertion proves WHICH key the
+  // taxonomy resolved, so the OOM statement can only ever come from the OOM
+  // verdict. The OOM marker is deliberately QUOTA-laden — the classifiers must
+  // read the raw error fields, so a display-string match would false-positive.
+  copy: {
+    'trainingDetail.oomNonRecoverable': 'OOM copy (QUOTA_EXCEEDED-shaped wording)',
+    'trainingDetail.resumeLimitReached': 'resume-limit copy',
+    'trainingDetail.noCheckpoint': 'no-checkpoint copy',
+    'trainingDetail.staleState': 'stale-state copy',
+  } as Record<string, string>,
 }))
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (k: string) => (k === 'training.toast.oomDesc' ? mocks.oomDesc : k) }),
+  useTranslation: () => ({ t: (k: string) => mocks.copy[k] ?? k }),
 }))
 
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ toast: mocks.toast }) }))
@@ -122,7 +131,7 @@ describe('useJobActions', () => {
     expect(result.current.err).toBeNull()
   })
 
-  it('resume ApiError appends the OOM hint and classifies a dead hub base from raw fields', async () => {
+  it('resume renders a dead hub base as its own answer, with no OOM wording', async () => {
     vi.mocked(resumeTrainingJob).mockRejectedValue(new ApiError({ code: 'training-lifecycle.UPSTREAM_MODEL_UNREACHABLE', message: 'link dead', status: 422 }))
     const { result } = setup()
 
@@ -131,11 +140,72 @@ describe('useJobActions', () => {
     })
 
     expect(resumeTrainingJob).toHaveBeenCalledWith('org-1', 'j1')
-    expect(result.current.err).toBe(`training-lifecycle.UPSTREAM_MODEL_UNREACHABLE: link dead — ${mocks.oomDesc}`)
+    // No training copy row for this leaf → formatApiError's rendering. The old
+    // code pasted "not enough resources" onto it: a resource verdict the wire
+    // never sent (the link, not the card, is what failed).
+    expect(result.current.err).toBe('training-lifecycle.UPSTREAM_MODEL_UNREACHABLE: link dead')
     expect(result.current.isUpstreamUnreachable).toBe(true)
-    // The rendered display carries the QUOTA-laden sentinel — classification
-    // must ignore it and stay on the raw code/message fields.
+    // The rendered display carries the QUOTA-laden OOM marker for other
+    // verdicts — classification must ignore it and stay on the raw code/message.
     expect(result.current.isQuotaError).toBe(false)
+  })
+
+  it('resume OOM verdict (409 NON_RECOVERABLE_FAILURE) renders the non-recoverable copy', async () => {
+    vi.mocked(resumeTrainingJob).mockRejectedValue(
+      new ApiError({ code: 'training-lifecycle.NON_RECOVERABLE_FAILURE', message: 'CUDA out of memory', status: 409 }),
+    )
+    const { result } = setup()
+
+    await act(async () => {
+      await result.current.resume.mutateAsync('j1').catch(() => {})
+    })
+
+    expect(result.current.err).toBe(mocks.copy['trainingDetail.oomNonRecoverable'])
+    expect(mocks.toast).toHaveBeenCalledWith(
+      expect.objectContaining({ variant: 'error', title: 'training.toast.resumeFailed', description: mocks.copy['trainingDetail.oomNonRecoverable'] }),
+    )
+  })
+
+  it('resume past the published budget (409 RESUME_LIMIT_EXCEEDED) renders the limit copy', async () => {
+    vi.mocked(resumeTrainingJob).mockRejectedValue(
+      new ApiError({ code: 'training-lifecycle.RESUME_LIMIT_EXCEEDED', message: '3 resumes spent', status: 409 }),
+    )
+    const { result } = setup()
+
+    await act(async () => {
+      await result.current.resume.mutateAsync('j1').catch(() => {})
+    })
+
+    expect(result.current.err).toBe(mocks.copy['trainingDetail.resumeLimitReached'])
+    // …and not the OOM copy — two different facts, two different remedies
+    // (start a new job vs. the budget is what it is).
+    expect(result.current.err).not.toBe(mocks.copy['trainingDetail.oomNonRecoverable'])
+  })
+
+  it('resume with nothing saved (404 CHECKPOINT_NOT_FOUND) renders the checkpoint copy', async () => {
+    vi.mocked(resumeTrainingJob).mockRejectedValue(
+      new ApiError({ code: 'training-lifecycle.CHECKPOINT_NOT_FOUND', message: 'no checkpoint', status: 404 }),
+    )
+    const { result } = setup()
+
+    await act(async () => {
+      await result.current.resume.mutateAsync('j1').catch(() => {})
+    })
+
+    expect(result.current.err).toBe(mocks.copy['trainingDetail.noCheckpoint'])
+  })
+
+  it('resume on a job that moved (409 INVALID_STATE_TRANSITION) renders the stale-state copy', async () => {
+    vi.mocked(resumeTrainingJob).mockRejectedValue(
+      new ApiError({ code: 'training-lifecycle.INVALID_STATE_TRANSITION', message: 'state is running', status: 409 }),
+    )
+    const { result } = setup()
+
+    await act(async () => {
+      await result.current.resume.mutateAsync('j1').catch(() => {})
+    })
+
+    expect(result.current.err).toBe(mocks.copy['trainingDetail.staleState'])
   })
 
   it('resume non-ApiError gets the generic message without the OOM suffix', async () => {
@@ -165,7 +235,7 @@ describe('useJobActions', () => {
       expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error', title: 'training.toast.cancelFailed', description: 'training-lifecycle.CANCEL_REJECTED: already terminal' }))
     })
 
-    it('resume quota failure shows the OOM hint and trips the quota classifier', async () => {
+    it('resume quota failure trips the quota classifier and says nothing about resources', async () => {
       vi.mocked(resumeTrainingJob).mockRejectedValue(new ApiError({ code: 'QUOTA_EXCEEDED', message: 'over cap', status: 403 }))
       const { result } = setup()
 
@@ -173,10 +243,13 @@ describe('useJobActions', () => {
         await result.current.resume.mutateAsync('j2').catch(() => {})
       })
 
-      expect(result.current.err).toBe(`QUOTA_EXCEEDED: over cap — ${mocks.oomDesc}`)
+      expect(result.current.err).toBe('QUOTA_EXCEEDED: over cap')
+      // The concurrency ceiling is not an OOM: the quota panel (JobErrorHint)
+      // is where that fact is stated, and the classifier reads the raw code.
+      expect(result.current.err).not.toContain(mocks.copy['trainingDetail.oomNonRecoverable'])
       expect(result.current.isQuotaError).toBe(true)
       expect(result.current.isUpstreamUnreachable).toBe(false)
-      expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error', title: 'training.toast.resumeFailed', description: `QUOTA_EXCEEDED: over cap — ${mocks.oomDesc}` }))
+      expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error', title: 'training.toast.resumeFailed', description: 'QUOTA_EXCEEDED: over cap' }))
     })
 
     it('a later action success clears the failure state', async () => {

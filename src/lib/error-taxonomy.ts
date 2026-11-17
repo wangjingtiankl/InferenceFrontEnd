@@ -343,6 +343,26 @@ const SCOPE_RULES: Record<ErrorScope, readonly MessageRule[]> = {
     // retry and no remediation beyond going back to the list — the copy says
     // "not found" in words instead of leaking the wire leaf.
     { codes: ['JOB_NOT_FOUND'], copy: { key: 'trainingDetail.notFoundTitle' } },
+    // POST /training/jobs/{jobId}/resume answers with a VERDICT, and the four
+    // are different facts with different remedies (openapi §/training/resume):
+    //   409 NON_RECOVERABLE_FAILURE — the failure was OOM-class; no resume will
+    //         ever fit, the job is over (the copy the disabled-state promise
+    //         used to guess at, now read off the wire);
+    //   409 RESUME_LIMIT_EXCEEDED — the budget the page shows as
+    //         `resume.count`/`resume.limit` is spent;
+    //   409 INVALID_STATE_TRANSITION — the job is not `failed` right now (someone
+    //         else moved it since this view rendered);
+    //   404 CHECKPOINT_NOT_FOUND — there is no saved checkpoint to come back to.
+    // Stamping one blanket "not enough resources" suffix on every resume
+    // failure (the old behavior) told the user the wrong fact in three of four.
+    { codes: ['NON_RECOVERABLE_FAILURE'], copy: { key: 'trainingDetail.oomNonRecoverable' } },
+    { codes: ['RESUME_LIMIT_EXCEEDED'], copy: { key: 'trainingDetail.resumeLimitReached' } },
+    { codes: ['INVALID_STATE_TRANSITION'], copy: { key: 'trainingDetail.staleState' } },
+    { codes: ['CHECKPOINT_NOT_FOUND'], copy: { key: 'trainingDetail.noCheckpoint' } },
+    // QUOTA_EXCEEDED/NO_CAPACITY (429 with a Retry-After) deliberately has no
+    // copy row: `kind` already resolves to 'quota', and the quota panel
+    // (JobErrorHint) is where that fact is stated — the message stays the raw
+    // rendering rather than a second, looser sentence about the same ceiling.
   ],
 }
 
