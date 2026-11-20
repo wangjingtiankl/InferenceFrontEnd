@@ -360,6 +360,39 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     step.unmount()
   })
 
+  it('a cold-start-budget refusal renders its own verdict, not the wait-later one (gh #296)', async () => {
+    // The fourth code (ADR-0088) shares the capacity AXIS with no_capacity, so the
+    // tempting fold is the "no deliverable capacity right now, please try again
+    // later" copy — and that is the wrong remedy. Here the room exists and the
+    // declaration is fine; the platform's own measured window sits over the
+    // committed cold-start budget, so waiting changes nothing. The console renders
+    // the platform's verdict and the platform's detail, and invents no advice.
+    vi.mocked(quoteReservedEndpoint).mockResolvedValue({
+      sellable: false,
+      reasons: [
+        {
+          code: 'cold_start_over_budget',
+          detail: 'the measured ready window is over the committed cold-start budget',
+        },
+      ],
+      alternatives: [],
+    } as never)
+    const hook = await setupWizard()
+
+    const step = mountStep(hook.result.current)
+    const text = step.container.textContent ?? ''
+    expect(text).toContain('deployments.reserved.refusal.cold_start_over_budget')
+    expect(text).toContain('deployments.reserved.refusalHint.cold_start_over_budget')
+    // Neither of the other two verdicts' copy leaks in.
+    expect(text).not.toContain('deployments.reserved.refusalHint.no_capacity')
+    expect(text).not.toContain('deployments.reserved.refusalHint.over_limit')
+    // A capacity-axis refusal offers no counterfactual.
+    expect(text).not.toContain('deployments.reserved.alternativesTitle')
+    // The platform's own sentence still reaches the screen.
+    expect(text).toContain('over the committed cold-start budget')
+    step.unmount()
+  })
+
   it('an out-of-scope model renders the licence/delivery route, not the raw wire leaf (gh #75)', async () => {
     // A 40B+ model is a PRODUCT boundary (ADR-0069); the class above it is
     // served through the licence/delivery line (ADR-0070). The refusal cannot

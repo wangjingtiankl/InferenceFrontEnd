@@ -673,7 +673,7 @@
             }
           },
           "400": {
-            "description": "missing file / unsupported protocol (non-speech deployment) / stream:true"
+            "description": "invalid_content_type (body is not multipart/form-data, gh #295) / invalid_request_body (unparseable multipart) / file_field_missing / unsupported protocol (non-speech deployment) / stream:true"
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"

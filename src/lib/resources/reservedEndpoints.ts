@@ -87,8 +87,16 @@ export type ReservedEcho = ReservedDeclarationInput
  *  declaration is fine and the platform has no deliverable provider behind a
  *  card that fits it (`no_capacity`, gh #273). A deployment that predates the
  *  third code sends it under `over_limit` with the capacity detail, so the
- *  panel reads BOTH shapes. */
-export type ReservedRefusalCode = 'no_measurement' | 'over_limit' | 'no_capacity'
+ *  panel reads BOTH shapes. The FOURTH code (ADR-0088, gh #296) is the same
+ *  capacity axis with a different remedy: the room exists, but the platform's
+ *  own measurements say this configuration cannot come up inside the committed
+ *  cold-start budget, so waiting changes nothing — and, like `no_capacity`, it
+ *  is never advice to shrink a declaration the platform already accepts. */
+export type ReservedRefusalCode =
+  | 'no_measurement'
+  | 'over_limit'
+  | 'no_capacity'
+  | 'cold_start_over_budget'
 
 /** One named reason a declaration is not sellable. */
 export type ReservedRefusal = {

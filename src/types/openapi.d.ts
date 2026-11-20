@@ -4557,7 +4557,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description missing file / unsupported protocol (non-speech deployment) / stream:true */
+                /** @description invalid_content_type (body is not multipart/form-data, gh #295) / invalid_request_body (unparseable multipart) / file_field_missing / unsupported protocol (non-speech deployment) / stream:true */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -7702,6 +7702,7 @@ export interface components {
              * @enum {string|null}
              */
             reservedDuration: "day" | "week" | "month" | "quarter" | null;
+            /** @description The platform gateway base the tenant calls with `model` = this deployment's name (ADR-0003), e.g. https://togence.com/api/v1 (PUBLIC_INFERENCE_ENDPOINT). NULL until the deployment is ready. The provider-derived runtime address is internal and is never published (gh #294). */
             endpointUrl?: string | null;
             /**
              * @description metered = paygo card-hours; internal = platform-owned (system org); prepaid = reserved endpoint (wallet already paid the window)
@@ -7872,13 +7873,13 @@ export interface components {
             startupClass: "hot" | "cold";
             startupEstimate: components["schemas"]["ReservedStartupEstimate"];
         };
-        /** @description A named refusal (ADR-0052 decision 10). The wire vocabulary is three codes; the finer matcher diagnosis stays in `detail`. */
+        /** @description A named refusal (ADR-0052 decision 10). The wire vocabulary is four codes; the finer matcher diagnosis stays in `detail`. */
         ReservedQuoteRefusal: {
             /**
-             * @description no_measurement = nothing measured can serve this declaration (暂不可售, never a fallback to an estimate) / over_limit = the declaration exceeds what the platform can promise / no_capacity = the declaration is fine and the platform has no deliverable provider behind a card that fits it right now (ADR-0077: the only counterfactual is to wait, so it is never rendered as a reason to lower the declaration).
+             * @description no_measurement = nothing measured can serve this declaration (暂不可售, never a fallback to an estimate) / over_limit = the declaration exceeds what the platform can promise / no_capacity = the declaration is fine and the platform has no deliverable provider behind a card that fits it right now (ADR-0077: the only counterfactual is to wait, so it is never rendered as a reason to lower the declaration) / cold_start_over_budget = the declaration is fine and the room exists, but the platform's own measurements say this configuration cannot come up inside the committed cold-start budget, so waiting changes nothing (ADR-0088; the same capacity axis as no_capacity, a different remedy).
              * @enum {string}
              */
-            code: "no_measurement" | "over_limit" | "no_capacity";
+            code: "no_measurement" | "over_limit" | "no_capacity" | "cold_start_over_budget";
             detail: string;
         };
         /** @description A counterfactual the console can offer as ONE CLICK. The alternative is SOLVED before it is offered, so the console never presents a button that leads to another refusal. `params` is a complete re-sendable declaration and carries no precomputed price. A measurement-bound refusal offers `other_version` and — when the same version solves at a shorter context the platform measured — `lower_context` first (ADR-0086); the refusal's axis stays `measurement`. */
@@ -7914,7 +7915,7 @@ export interface components {
             kind: "lower_speed" | "lower_concurrency" | "other_version";
             params: components["schemas"]["ReservedSpeechDeclaration"];
         };
-        /** @description A speech declaration the platform will not sell. The refusal vocabulary is the shared three codes; only the alternatives' params are arm-shaped. */
+        /** @description A speech declaration the platform will not sell. The refusal vocabulary is the shared four codes; only the alternatives' params are arm-shaped. */
         ReservedSpeechQuoteUnsellable: {
             /** @enum {boolean} */
             sellable: false;
@@ -8189,6 +8190,7 @@ export interface components {
             } | components["schemas"]["ReservedSpeechDeclaredSpec"]) | null;
             /** Format: date-time */
             reservedUntil: string | null;
+            /** @description The platform gateway base for this deployment (PUBLIC_INFERENCE_ENDPOINT), NULL until ready. The provider-derived runtime address is internal and is never published (gh #294). */
             endpointUrl: string | null;
             /** Format: date-time */
             createdAt: string;

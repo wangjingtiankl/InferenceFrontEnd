@@ -244,7 +244,10 @@ components:
           nullable: true
           enum: [day, week, month, quarter]
           description: "The bought package term. NULL on metered rows and on legacy rows."
-        endpointUrl: { type: string, nullable: true }
+        endpointUrl:
+          type: string
+          nullable: true
+          description: "The platform gateway base the tenant calls with `model` = this deployment's name (ADR-0003), e.g. https://togence.com/api/v1 (PUBLIC_INFERENCE_ENDPOINT). NULL until the deployment is ready. The provider-derived runtime address is internal and is never published (gh #294)."
         # ADR-0041 billing surface (added 2026-09-29):
         billingMode: { type: string, enum: [metered, internal, prepaid], description: "metered = paygo card-hours; internal = platform-owned (system org); prepaid = reserved endpoint (wallet already paid the window)" }
         keepWarm: { type: boolean, description: "Pinned out of the idle sweep (platform warm set / prepaid reserved endpoints)" }
@@ -439,13 +442,13 @@ components:
       type: object
       required: [code, detail]
       description: >-
-        A named refusal (ADR-0052 decision 10). The wire vocabulary is three
+        A named refusal (ADR-0052 decision 10). The wire vocabulary is four
         codes; the finer matcher diagnosis stays in `detail`.
       properties:
         code:
           type: string
-          enum: [no_measurement, over_limit, no_capacity]
-          description: "no_measurement = nothing measured can serve this declaration (暂不可售, never a fallback to an estimate) / over_limit = the declaration exceeds what the platform can promise / no_capacity = the declaration is fine and the platform has no deliverable provider behind a card that fits it right now (ADR-0077: the only counterfactual is to wait, so it is never rendered as a reason to lower the declaration)."
+          enum: [no_measurement, over_limit, no_capacity, cold_start_over_budget]
+          description: "no_measurement = nothing measured can serve this declaration (暂不可售, never a fallback to an estimate) / over_limit = the declaration exceeds what the platform can promise / no_capacity = the declaration is fine and the platform has no deliverable provider behind a card that fits it right now (ADR-0077: the only counterfactual is to wait, so it is never rendered as a reason to lower the declaration) / cold_start_over_budget = the declaration is fine and the room exists, but the platform's own measurements say this configuration cannot come up inside the committed cold-start budget, so waiting changes nothing (ADR-0088; the same capacity axis as no_capacity, a different remedy)."
         detail: { type: string }
 
     ReservedQuoteAlternative:
@@ -518,7 +521,7 @@ components:
     ReservedSpeechQuoteUnsellable:
       type: object
       required: [sellable, reasons, alternatives]
-      description: "A speech declaration the platform will not sell. The refusal vocabulary is the shared three codes; only the alternatives' params are arm-shaped."
+      description: "A speech declaration the platform will not sell. The refusal vocabulary is the shared four codes; only the alternatives' params are arm-shaped."
       properties:
         sellable: { type: boolean, enum: [false] }
         reasons:
@@ -842,7 +845,10 @@ components:
             - $ref: "#/components/schemas/ReservedSpeechDeclaredSpec"
           description: "The promise this endpoint was bought for. Token arm: speedTps/contextLength/peakConcurrency; speech arm (ADR-0084): speedRtf/peakConcurrency. NULL on a row bought before ADR-0052 — a legacy row is never given an invented promise."
         reservedUntil: { type: string, format: date-time, nullable: true }
-        endpointUrl: { type: string, nullable: true }
+        endpointUrl:
+          type: string
+          nullable: true
+          description: "The platform gateway base for this deployment (PUBLIC_INFERENCE_ENDPOINT), NULL until ready. The provider-derived runtime address is internal and is never published (gh #294)."
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
 
@@ -2373,7 +2379,7 @@ paths:
       security: [bearerAuth: []]
       summary: "OpenAI audio transcriptions (ADR-0083; multipart upload forwarded verbatim to a custom-protocol speech runtime; model names a speech deployment). Bounded at 25 MiB (the OpenAI file limit), independent of the 10 MiB JSON cap. Every response carries x-request-id"
       requestBody: { required: true, content: { multipart/form-data: { schema: { type: object, required: [model, file], properties: { model: { type: string, description: "Speech deployment name, routes to pinned version" }, file: { type: string, format: binary, description: "Audio file (wav/mp3/…); binary never round-trips through JSON" }, language: { type: string }, prompt: { type: string }, response_format: { type: string }, temperature: { type: number } } } } } }
-      responses: { "200": { description: "JSON {text}", content: { application/json: { schema: { type: object, properties: { text: { type: string } } } } } }, "400": { description: "missing file / unsupported protocol (non-speech deployment) / stream:true" }, "401": { $ref: "#/components/responses/Unauthorized" }, "404": { description: deployment not found }, "413": { description: "multipart body exceeds 25 MiB" } }
+      responses: { "200": { description: "JSON {text}", content: { application/json: { schema: { type: object, properties: { text: { type: string } } } } } }, "400": { description: "invalid_content_type (body is not multipart/form-data, gh #295) / invalid_request_body (unparseable multipart) / file_field_missing / unsupported protocol (non-speech deployment) / stream:true" }, "401": { $ref: "#/components/responses/Unauthorized" }, "404": { description: deployment not found }, "413": { description: "multipart body exceeds 25 MiB" } }
   /api/v1/audio/speech:
     post:
       tags: [Gateway]

@@ -45,7 +45,8 @@ const PATTERNS: Record<(typeof LOCALES)[number], RegExp> = {
   en: /\bmeasured\b/i,
 }
 
-/** 例外白名单：键路径 → 理由。只收否定的实测陈述（说「没测过」的话）。 */
+/** 例外白名单：键路径 → 理由。只收否定的实测陈述（说「没测过」的话），
+ *  或说得出测量依据的真话 —— 一句一个理由。 */
 const ALLOWED: Record<(typeof LOCALES)[number], Record<string, string>> = {
   zh: {
     'deployments.error.noMeasurement':
@@ -56,6 +57,8 @@ const ALLOWED: Record<(typeof LOCALES)[number], Record<string, string>> = {
       '真话：区间是 analytics_deploy_facts.cold_start_ms 实测样本的 min–max，不是手写常数；文案同时明说它不是 SLA。',
     'deploymentDetail.coldStart.estimate.interval':
       '真话：同一批实测冷启动样本的 min–max；部署详情只陈述历史观测，不承诺 SLA。',
+    'deployments.reserved.refusalHint.cold_start_over_budget':
+      '真话：这个拒绝的判据就是 analytics_deploy_facts.cold_start_ms 的 30 天实测窗口对上平台的冷启动预算（gh #296，ADR-0088）；数值由 wire 的 detail 原样上屏，文案自己不写数字。',
   },
   en: {
     'landing.pricing.assumptionNote':
@@ -64,6 +67,8 @@ const ALLOWED: Record<(typeof LOCALES)[number], Record<string, string>> = {
       'True statement: the interval is the observed min–max of measured analytics_deploy_facts.cold_start_ms samples, not a hand-written constant; the copy also says it is not an SLA.',
     'deploymentDetail.coldStart.estimate.interval':
       'True statement: the same measured cold-start sample interval; the deployment detail reports history and promises no SLA.',
+    'deployments.reserved.refusalHint.cold_start_over_budget':
+      'True statement: this refusal is decided by the 30-day measured window over analytics_deploy_facts.cold_start_ms against the platform cold-start budget (gh #296, ADR-0088); the numbers reach the screen verbatim through the wire detail, the copy states none.',
   },
 }
 

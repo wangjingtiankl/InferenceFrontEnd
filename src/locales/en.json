@@ -661,12 +661,14 @@
       "refusal": {
         "over_limit": "Beyond the sellable range",
         "no_measurement": "Not sellable yet",
-        "no_capacity": "No deliverable capacity right now"
+        "no_capacity": "No deliverable capacity right now",
+        "cold_start_over_budget": "Outside the cold-start delivery budget"
       },
       "refusalHint": {
         "over_limit": "This declaration is outside the sellable range — lower the speed, context or concurrency and try again.",
         "no_measurement": "The platform has no basis to price this model at this spec yet, so it is not sellable — this is not an estimate.",
-        "no_capacity": "The declaration itself is fine — the platform has no deliverable capacity for it right now. Please try again later."
+        "no_capacity": "The declaration itself is fine — the platform has no deliverable capacity for it right now. Please try again later.",
+        "cold_start_over_budget": "The declaration itself is fine and the room exists — but the platform's measured history says this configuration cannot come up inside the committed cold-start budget, so waiting changes nothing. The budget and the measured window are in the platform note below."
       },
       "alternativesTitle": "Alternatives — click one to re-quote the new declaration",
       "alternative": {

@@ -256,4 +256,17 @@ describe('resources/reservedEndpoints — the refusal verdict (gh #74)', () => {
     // The capacity marker is only read on the code the platform sends it under.
     expect(reservedRefusalVerdict({ code: 'no_measurement', detail: 'no deliverable capacity' })).toBe('no_measurement')
   })
+
+  it('a cold-start-budget refusal keeps its own verdict (gh #296, ADR-0088)', () => {
+    // The fourth code shares the capacity AXIS with no_capacity but not its remedy:
+    // waiting buys back a sold-out card, it never buys back a band whose measured
+    // window sits over the delivery budget. So the panel must not fold it into the
+    // "try again later" shape, and the platform's own detail must ride along.
+    expect(
+      reservedRefusalVerdict({
+        code: 'cold_start_over_budget',
+        detail: 'the measured ready window is over the committed cold-start budget',
+      }),
+    ).toBe('cold_start_over_budget')
+  })
 })
