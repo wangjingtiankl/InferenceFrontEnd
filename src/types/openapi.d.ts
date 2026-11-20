@@ -218,6 +218,31 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
+                /** @description auth.ACCOUNT_LOCKED — maxLoginAttempts consecutive failed phone-login attempts (wrong/expired OTP or an unknown phone). Recovery is self-service: wait until details.unlockAt, then log in with a fresh code. send-code/verify stay open and existing sessions are unaffected; no immediate self-service unlock exists. Retry-After and details.retryAfterSeconds are the same wait in seconds. */
+                423: {
+                    headers: {
+                        /** @description seconds until the lock expires (0 when no future expiry is readable) */
+                        "Retry-After"?: number;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "auth.ACCOUNT_LOCKED";
+                                message: string;
+                                details: {
+                                    retryAfterSeconds: number;
+                                    /**
+                                     * Format: date-time
+                                     * @description lock expiry; absent when the lock row is gone or carries no expiry
+                                     */
+                                    unlockAt?: string;
+                                };
+                            };
+                        };
+                    };
+                };
                 429: components["responses"]["RateLimited"];
             };
         };
@@ -5115,7 +5140,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Grant one org member on this project (gh #204 slice A) — org owner/admin only; idempotent (a repeated grant returns the existing row) */
+        /** Grant one org member on this project (gh #204 slice A) — org owner/admin only; the userId must already belong to this org; idempotent (a repeated grant returns the existing row) */
         post: {
             parameters: {
                 query: {
@@ -5131,7 +5156,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description the granted org member (framework org_members.user_id shape) */
+                        /** @description the granted org member's user id (framework org_members.user_id shape); must already belong to this org */
                         userId: string;
                     };
                 };
@@ -5164,7 +5189,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description projects.PROJECT_NOT_FOUND */
+                /** @description projects.PROJECT_NOT_FOUND — the project does not resolve in this org; projects.MEMBER_NOT_IN_ORG — the body userId is not a member of this org (no row is written) */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -7536,12 +7561,13 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         Error: {
-            /** @example core.INVALID_ARGUMENT */
-            code: string;
-            message: string;
-            /** @example 400 */
-            status: number;
-            details?: Record<string, never> | null;
+            error: {
+                /** @example core.INVALID_ARGUMENT */
+                code: string;
+                message: string;
+                /** @description Optional product detail. Zod failures carry the issue array; the HTTP status line is the status (no `status` field in the body). */
+                details?: unknown;
+            };
         };
         GatewayError: {
             error: {
@@ -7658,7 +7684,7 @@ export interface components {
                 provenance: "measured" | "derived" | "heuristic" | "quote";
             } | null;
             /**
-             * @description ADR-0082 decision 7 — the delivery class of the FIRST load while the row is warming (creating|provisioning|loading|cold_starting); null in every other state. 'hot' = every weight sha the version's pinned hub commit names is an attested replica on the owning provider's copy shelf, so the transfer leg is zero; 'cold' = everything else, including every unknown (partial shelf, unreadable version, upload-source version, non-copy shelf). It is a delivery property, not a machine fact: no card, count, band, TP/PP, VRAM, rate or provider identity is disclosed. The class never changes the 300 s SLA — it promises no transfer, not a shorter init.
+             * @description ADR-0082 decision 7 — the delivery class of the FIRST load while the row is warming (creating|provisioning|loading|cold_starting); null in every other state. 'hot' = every weight sha the version's pinned hub commit names is an attested replica on the owning provider's copy shelf, so the transfer leg is zero; 'cold' = everything else, including every unknown (partial shelf, unreadable version, upload-source version, non-copy shelf). It is a delivery property, not a machine fact: no card, count, band, TP/PP, VRAM, rate or provider identity is disclosed. The class never changes the 300 s SLA — it promises no transfer, not a shorter init. This row answers for the OWNING provider; the reserved quote's `startupClass` answers for every provider that could have seated the arrangement, so a purchase can read `cold` at quote time and `hot` here — the seat was chosen, not the data changed.
              * @enum {string|null}
              */
             startupClass: "hot" | "cold" | null;
@@ -7762,6 +7788,7 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        /** @description The reserved-purchase receipt. This is NOT a contract order (decision 2026-11-20): the money record is the wallet entry `reserved_endpoint` (and `reserved_endpoint_reversal` when a pre-delivery delete refunds it), and this response plus the deployment row/timeline are the purchase record. `paidCents` is the amount actually debited. */
         ReservedEndpointPurchase: {
             deployment: components["schemas"]["Deployment"];
             /** @description The tier price actually debited (CNY cents) */
@@ -7799,7 +7826,7 @@ export interface components {
             /** @description Promised peak simultaneous streams. */
             peakConcurrency: number;
         };
-        /** @description ADR-0082 decision 8 — the version BAND's measured cold-start window on this arrangement's card slice (rolling 30 days, analytics 20-sample floor per band). At/above the floor: p90Ms with provenance 'derived'. Below it: the observed min–max interval with provenance 'measured'. Null when the band has no samples — never the mixed-card figure (a card-only window spanning 0.5B–32B is not an estimate for any one of them). No estimatedReadyAt: a quote has no anchor instant yet. */
+        /** @description ADR-0082 decision 8 — the version BAND's measured cold-start window on this arrangement's card slice (rolling 30 days, analytics 20-sample floor per band). At/above the floor: p90Ms with provenance 'derived'. Below it: the observed min–max interval with provenance 'measured'. Null when the band has no samples — never the mixed-card figure (a card-only window spanning 0.5B–32B is not an estimate for any one of them). No estimatedReadyAt: a quote has no anchor instant yet. The interval is measured history, NOT the 300 s sale gate: the gate reads each provider's measured ready window before seating (P90 at/above the floor; below it, only when even the fastest sample misses; zero samples fail open), so a sellable quote can publish an observed max above 300 s. Never render that max as an allowed wait or an SLA, and never truncate the measured interval to the SLA. */
         ReservedStartupEstimate: {
             samples: number;
             p90Ms: number | null;
@@ -7839,7 +7866,7 @@ export interface components {
             /** @description The promise in one sentence, in the quote's own numbers: per-stream, at the declared peak concurrency, with the declared context fully loaded (ADR-0072). Advisory notes that do not block the purchase. */
             warnings: string[];
             /**
-             * @description ADR-0082 decision 7 — the class the FIRST load will have: 'hot' only when every weight sha the version's pinned hub commit names is an attested replica on EVERY provider that could seat this arrangement (any cold seat could take the first load); 'cold' otherwise, including every unknown. A delivery property, not a machine fact.
+             * @description ADR-0082 decision 7 — the class the FIRST load will have: 'hot' only when every weight sha the version's pinned hub commit names is an attested replica on EVERY provider that could seat this arrangement (any cold seat could take the first load); 'cold' otherwise, including every unknown. A delivery property, not a machine fact. This is the conservative ALL-seat verdict before a seat is chosen, not a prediction of the seat that will win: the deployment row's `startupClass` is the owning provider's verdict, so `cold` here → `hot` on the row is expected and must be labelled as the seat being chosen.
              * @enum {string}
              */
             startupClass: "hot" | "cold";
@@ -7854,7 +7881,7 @@ export interface components {
             code: "no_measurement" | "over_limit" | "no_capacity";
             detail: string;
         };
-        /** @description A counterfactual the console can offer as ONE CLICK. The alternative is SOLVED before it is offered, so the console never presents a button that leads to another refusal. `params` is a complete re-sendable declaration and carries no precomputed price. */
+        /** @description A counterfactual the console can offer as ONE CLICK. The alternative is SOLVED before it is offered, so the console never presents a button that leads to another refusal. `params` is a complete re-sendable declaration and carries no precomputed price. A measurement-bound refusal offers `other_version` and — when the same version solves at a shorter context the platform measured — `lower_context` first (ADR-0086); the refusal's axis stays `measurement`. */
         ReservedQuoteAlternative: {
             /** @enum {string} */
             kind: "lower_speed" | "lower_context" | "lower_concurrency" | "other_version";
@@ -7872,10 +7899,10 @@ export interface components {
             echo: components["schemas"]["ReservedSpeechDeclaration"];
             /** @description The four package tiers, day → week → month → quarter. */
             tiers: components["schemas"]["ReservedQuoteTier"][];
-            /** @description The promise in the arm's own units: N streams at R× real time each — an audio-seconds-per-wall-clock-second rate measured on the card, not a projection. */
+            /** @description The promise in the arm's own units: N streams at R× real time each — an audio-seconds-per-wall-clock-second rate measured on the card, not a projection. The stream count agrees with its noun (a single stream reads "1 stream"), and a rung below 1× carries the ADR-0084 decision 1 label up front: "Slower-than-realtime synthesis: …". */
             warnings: string[];
             /**
-             * @description ADR-0082 decision 7 — the class the FIRST load will have; a delivery property, not a machine fact.
+             * @description ADR-0082 decision 7 — the class the FIRST load will have; a delivery property, not a machine fact. The quote's all-seat verdict may read `cold` while the purchased row reads `hot` — the seat was chosen; label the two accordingly.
              * @enum {string}
              */
             startupClass: "hot" | "cold";

@@ -197,6 +197,10 @@
       "invalidPhone": "请输入正确的手机号",
       "phoneTaken": "该手机号已注册，请直接登录",
       "smsUnavailable": "短信通道暂不可用，请稍后再试",
+      "accountLockedUntil": "登录失败次数过多，账号已临时锁定，请在 {{time}} 后重试。",
+      "accountLockedRetry_one": "登录失败次数过多，请在 {{count}} 秒后重试。",
+      "accountLockedRetry_other": "登录失败次数过多，请在 {{count}} 秒后重试。",
+      "accountLocked": "登录失败次数过多，账号已临时锁定，请稍后重试。",
       "registrationClosed": "注册暂未开放，已有账户可直接登录。"
     }
   },
@@ -2032,7 +2036,7 @@
         "eval": {
           "eyebrow": "评测 · 拿分数说话",
           "unit": "按次",
-          "unitNote": "一次一行账单",
+          "unitNote": "一次一行账单 · 按实际用量结算",
           "desc": "新旧两个版本跑同一批题，跑完收一次钱。",
           "specTitle": "一次评测带的字段",
           "spec": [

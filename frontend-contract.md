@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-11-18
-verified-against: 86b45d328ad2a93ab1a768fec6fdaee254c151dc
+last-verified: 2026-11-20
+verified-against: 32aff0614824bf8fa8911fdb5d48eb1c9ee466dd
 agent-audience: contract
 paths-scope: backend
 ---
@@ -86,6 +86,7 @@ POST /auth/phone/bind     {phone, code}         → 200 {user}                  
 | `auth.INVALID_PHONE` | 400 | invalid-number copy |
 | `auth.INVALID_OTP` / `auth.OTP_EXPIRED` | 401/410 | code-incorrect-or-expired copy (401 = wrong code or replay of a consumed code; 410 = unconsumed but expired) |
 | `auth.OTP_RATE_LIMITED` / `auth.OTP_ATTEMPTS_EXCEEDED` | 429 | rate-limited copy (uses `Retry-After` when the in-memory limiter sent one) |
+| `auth.ACCOUNT_LOCKED` | 423 | lockout copy — five consecutive failed logins for one phone; the wait comes from `Retry-After` or `error.details.unlockAt` / `retryAfterSeconds`. Recovery is self-service: wait, request a fresh code, sign in |
 | `auth.SMS_PROVIDER_ERROR` / `auth.SMS_NOT_CONFIGURED` | 502/501 | SMS-unavailable copy (501 = no `SMS_ALIYUN_*` / `PHONE_AUTH_ENABLED` unset on the backend) |
 | `auth.REGISTRATION_CLOSED` | 403 | "registration closed" copy — the backend's `AUTH_REGISTRATION_OPEN=false` gate; the console states it, it never opens the gate |
 
@@ -104,11 +105,11 @@ POST /auth/phone/bind     {phone, code}         → 200 {user}                  
 
 ### 4.1 Envelope
 
-Control plane + products (SaasKit `err()` envelope — the global `onError` wraps every thrown error this way):
+Control plane + products (`createProductErrorHandler` — installed as the server's global `errorHandler`; it replaces SaasKit core's default `{success:false,error:{…}}` mapping):
 ```json
-{ "success": false, "error": { "code":"model-registry.MODEL_NOT_FOUND", "message":"Model … not found" } }
+{ "error": { "code":"model-registry.MODEL_NOT_FOUND", "message":"Model … not found", "details": { … } } }
 ```
-`error.code` is wire contract (`domain.CODE`, never changes); HTTP status lives only on the status line (no `status` field in the body). Zod validation → `400 core.INVALID_ARGUMENT` with `error.details` (issues array). Control-plane `error` never carries `type` — that field is the discriminator for the gateway shape below.
+`error.code` is wire contract (`domain.CODE`, never changes); HTTP status lives only on the status line (no `status` field in the body, no `success` wrapper). `error.details` is optional: Zod validation → `400 core.INVALID_ARGUMENT` with `error.details` (issues array); an unknown failure → `500 core.INTERNAL_ERROR` with message "Unexpected error". Control-plane `error` never carries `type` — that field is the discriminator for the gateway shape below. `classifyErrorBody` still maps the older `{success:false,error:{…}}` and flat `{code,message,status}` dialects to the same `ApiError`, so a mock or a stale route cannot break the console's error path.
 
 Gateway `POST /v1/*`:
 ```json

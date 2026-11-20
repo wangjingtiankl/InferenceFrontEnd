@@ -190,8 +190,8 @@ function classifyErrorBody(res: Response, text: string, retryAfter: number | nul
         const e = inner as { type?: unknown; code?: unknown; message?: unknown; details?: unknown; request_id?: unknown }
         if (typeof e.request_id === 'string') requestId = e.request_id
         // `error.type` exists only in the OpenAI-shaped gateway envelope; the
-        // SaasKit control-plane envelope {success:false,error:{code,message,details?}}
-        // carries no type and maps to ApiError.
+        // nested control-plane envelope {error:{code,message,details?}} (and its
+        // legacy {success:false,error:{…}} form) carries no type and maps to ApiError.
         if (typeof e.type === 'string' && typeof e.code === 'string') {
           return new GatewayApiError(inner as GatewayError['error'], res.status, retryAfter, { requestId, traceId })
         }

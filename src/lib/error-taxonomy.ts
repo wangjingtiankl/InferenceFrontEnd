@@ -57,7 +57,7 @@ export type ExplainOptions =
 // Read before any formatting/translation touches them. Typed errors carry the
 // fields directly; non-object rejections contribute none (duck-typing keeps
 // pre-classified raw failures usable, mirroring useJobActions' JobFailure).
-type RawFields = { code: string; status: number | null; message: string; retryAfter: number | null }
+type RawFields = { code: string; status: number | null; message: string; retryAfter: number | null; details: unknown }
 
 function rawFields(e: unknown): RawFields {
   if (e instanceof ApiError || e instanceof GatewayApiError) {
@@ -68,14 +68,16 @@ function rawFields(e: unknown): RawFields {
       status: e.status,
       message: e.message,
       retryAfter: typeof e.retryAfter === 'number' ? e.retryAfter : null,
+      details: e instanceof ApiError ? e.details : undefined,
     }
   }
-  const f = e as { code?: unknown; status?: unknown; message?: unknown; retryAfter?: unknown } | null | undefined
+  const f = e as { code?: unknown; status?: unknown; message?: unknown; retryAfter?: unknown; details?: unknown } | null | undefined
   return {
     code: f && typeof f.code === 'string' ? f.code : '',
     status: f && typeof f.status === 'number' ? f.status : null,
     message: f && typeof f.message === 'string' ? f.message : '',
     retryAfter: f && typeof f.retryAfter === 'number' ? f.retryAfter : null,
+    details: f?.details,
   }
 }
 
@@ -249,6 +251,32 @@ function rateLimitedCopy(f: RawFields): Copy {
   return { key: 'auth.errors.rateLimited' }
 }
 
+// gh #291: a locked phone answers 423 auth.ACCOUNT_LOCKED with Retry-After
+// and details.unlockAt / details.retryAfterSeconds carrying the same wait.
+// Prefer the absolute expiry (the window can be up to 24h); fall back to the
+// header seconds, then to copy that states the fact without a time.
+function accountLockedCopy(f: RawFields): Copy {
+  const details =
+    f.details && typeof f.details === 'object' ? (f.details as Record<string, unknown>) : {}
+  const rawUnlockAt = typeof details.unlockAt === 'string' ? new Date(details.unlockAt) : null
+  if (rawUnlockAt && !Number.isNaN(rawUnlockAt.getTime())) {
+    const time = new Intl.DateTimeFormat(undefined, {
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(rawUnlockAt)
+    return { key: 'auth.errors.accountLockedUntil', opts: { time } }
+  }
+  const bodySeconds = typeof details.retryAfterSeconds === 'number' ? details.retryAfterSeconds : null
+  const seconds = f.retryAfter ?? bodySeconds
+  if (typeof seconds === 'number' && seconds > 0) {
+    return { key: 'auth.errors.accountLockedRetry', opts: { count: Math.ceil(seconds) } }
+  }
+  return { key: 'auth.errors.accountLocked' }
+}
+
 // Auth rows: phone-OTP codes first (an
 // INVALID_OTP is a 401, INVALID_PHONE a 400 — the copy must talk about the
 // code/phone, not email+password), then the generic status branches.
@@ -259,6 +287,7 @@ const AUTH_RULES: readonly MessageRule[] = [
   { codes: ['PHONE_TAKEN'], copy: { key: 'auth.errors.phoneTaken', field: 'phone' } },
   { codes: ['INVALID_PHONE'], copy: { key: 'auth.errors.invalidPhone', field: 'phone' } },
   { codes: ['SMS_PROVIDER_ERROR', 'SMS_NOT_CONFIGURED'], copy: { key: 'auth.errors.smsUnavailable' } },
+  { codes: ['ACCOUNT_LOCKED'], copy: accountLockedCopy },
   // 注册闸门关闭（后端 AUTH_REGISTRATION_OPEN=false → 403 auth.REGISTRATION_CLOSED）：
   // 控制台那面若还没切到「注册关闭」，提交时也会撞到这个码 —— 说成人话，别把后端
   // 的英文 message 直接印在表单上。

@@ -15,8 +15,9 @@ export type { DeploymentState, EvalRunState, ModelState, ModelVersionState, Trai
 // Records, or missing ADR-0026/ADR-0027 fields — the hand-written shape is kept
 // with a one-line divergence note.
 
-// Hand-written: generated Error.details is `Record<string,never> | null` but
-// lib/api.ts parseError passes `details: unknown` straight into ApiError.
+// Hand-written: the wire schema is nested (`{ error: { code, message, details? } }`)
+// while this is the flat shape classifyErrorBody hands ApiError after unwrapping —
+// status comes from the HTTP response, details passes through as unknown.
 export type ErrorEnvelope = {
   code: string // domain.CODE e.g. core.INVALID_ARGUMENT, model-registry.MODEL_NOT_FOUND
   message: string

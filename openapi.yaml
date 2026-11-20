@@ -122,12 +122,16 @@ components:
   schemas:
     Error:
       type: object
-      required: [code, message, status]
+      required: [error]
       properties:
-        code: { type: string, example: "core.INVALID_ARGUMENT" }
-        message: { type: string }
-        status: { type: integer, example: 400 }
-        details: { type: object, nullable: true }
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, example: "core.INVALID_ARGUMENT" }
+            message: { type: string }
+            details:
+              description: "Optional product detail. Zod failures carry the issue array; the HTTP status line is the status (no `status` field in the body)."
     GatewayError:
       type: object
       required: [error]
@@ -223,7 +227,7 @@ components:
           type: string
           enum: [hot, cold]
           nullable: true
-          description: "ADR-0082 decision 7 — the delivery class of the FIRST load while the row is warming (creating|provisioning|loading|cold_starting); null in every other state. 'hot' = every weight sha the version's pinned hub commit names is an attested replica on the owning provider's copy shelf, so the transfer leg is zero; 'cold' = everything else, including every unknown (partial shelf, unreadable version, upload-source version, non-copy shelf). It is a delivery property, not a machine fact: no card, count, band, TP/PP, VRAM, rate or provider identity is disclosed. The class never changes the 300 s SLA — it promises no transfer, not a shorter init."
+          description: "ADR-0082 decision 7 — the delivery class of the FIRST load while the row is warming (creating|provisioning|loading|cold_starting); null in every other state. 'hot' = every weight sha the version's pinned hub commit names is an attested replica on the owning provider's copy shelf, so the transfer leg is zero; 'cold' = everything else, including every unknown (partial shelf, unreadable version, upload-source version, non-copy shelf). It is a delivery property, not a machine fact: no card, count, band, TP/PP, VRAM, rate or provider identity is disclosed. The class never changes the 300 s SLA — it promises no transfer, not a shorter init. This row answers for the OWNING provider; the reserved quote's `startupClass` answers for every provider that could have seated the arrangement, so a purchase can read `cold` at quote time and `hot` here — the seat was chosen, not the data changed."
         declaredSpec:
           nullable: true
           oneOf:
@@ -306,6 +310,12 @@ components:
 
     ReservedEndpointPurchase:
       type: object
+      description: >-
+        The reserved-purchase receipt. This is NOT a contract order (decision
+        2026-11-20): the money record is the wallet entry `reserved_endpoint`
+        (and `reserved_endpoint_reversal` when a pre-delivery delete refunds
+        it), and this response plus the deployment row/timeline are the
+        purchase record. `paidCents` is the amount actually debited.
       required: [deployment, paidCents, reservedUntil, duration]
       properties:
         deployment: { $ref: "#/components/schemas/Deployment" }
@@ -367,7 +377,7 @@ components:
       type: object
       nullable: true
       required: [samples, p90Ms, observedMinMs, observedMaxMs, provenance]
-      description: "ADR-0082 decision 8 — the version BAND's measured cold-start window on this arrangement's card slice (rolling 30 days, analytics 20-sample floor per band). At/above the floor: p90Ms with provenance 'derived'. Below it: the observed min–max interval with provenance 'measured'. Null when the band has no samples — never the mixed-card figure (a card-only window spanning 0.5B–32B is not an estimate for any one of them). No estimatedReadyAt: a quote has no anchor instant yet."
+      description: "ADR-0082 decision 8 — the version BAND's measured cold-start window on this arrangement's card slice (rolling 30 days, analytics 20-sample floor per band). At/above the floor: p90Ms with provenance 'derived'. Below it: the observed min–max interval with provenance 'measured'. Null when the band has no samples — never the mixed-card figure (a card-only window spanning 0.5B–32B is not an estimate for any one of them). No estimatedReadyAt: a quote has no anchor instant yet. The interval is measured history, NOT the 300 s sale gate: the gate reads each provider's measured ready window before seating (P90 at/above the floor; below it, only when even the fastest sample misses; zero samples fail open), so a sellable quote can publish an observed max above 300 s. Never render that max as an allowed wait or an SLA, and never truncate the measured interval to the SLA."
       properties:
         samples: { type: integer, minimum: 1 }
         p90Ms: { type: integer, nullable: true }
@@ -422,7 +432,7 @@ components:
         startupClass:
           type: string
           enum: [hot, cold]
-          description: "ADR-0082 decision 7 — the class the FIRST load will have: 'hot' only when every weight sha the version's pinned hub commit names is an attested replica on EVERY provider that could seat this arrangement (any cold seat could take the first load); 'cold' otherwise, including every unknown. A delivery property, not a machine fact."
+          description: "ADR-0082 decision 7 — the class the FIRST load will have: 'hot' only when every weight sha the version's pinned hub commit names is an attested replica on EVERY provider that could seat this arrangement (any cold seat could take the first load); 'cold' otherwise, including every unknown. A delivery property, not a machine fact. This is the conservative ALL-seat verdict before a seat is chosen, not a prediction of the seat that will win: the deployment row's `startupClass` is the owning provider's verdict, so `cold` here → `hot` on the row is expected and must be labelled as the seat being chosen."
         startupEstimate: { $ref: "#/components/schemas/ReservedStartupEstimate" }
 
     ReservedQuoteRefusal:
@@ -446,6 +456,10 @@ components:
         alternative is SOLVED before it is offered, so the console never
         presents a button that leads to another refusal. `params` is a
         complete re-sendable declaration and carries no precomputed price.
+        A measurement-bound refusal offers `other_version` and — when the
+        same version solves at a shorter context the platform measured —
+        `lower_context` first (ADR-0086); the refusal's axis stays
+        `measurement`.
       properties:
         kind:
           type: string
@@ -479,11 +493,11 @@ components:
         warnings:
           type: array
           items: { type: string }
-          description: "The promise in the arm's own units: N streams at R× real time each — an audio-seconds-per-wall-clock-second rate measured on the card, not a projection."
+          description: "The promise in the arm's own units: N streams at R× real time each — an audio-seconds-per-wall-clock-second rate measured on the card, not a projection. The stream count agrees with its noun (a single stream reads \"1 stream\"), and a rung below 1× carries the ADR-0084 decision 1 label up front: \"Slower-than-realtime synthesis: …\"."
         startupClass:
           type: string
           enum: [hot, cold]
-          description: "ADR-0082 decision 7 — the class the FIRST load will have; a delivery property, not a machine fact."
+          description: "ADR-0082 decision 7 — the class the FIRST load will have; a delivery property, not a machine fact. The quote's all-seat verdict may read `cold` while the purchased row reads `hot` — the seat was chosen; label the two accordingly."
         startupEstimate: { $ref: "#/components/schemas/ReservedStartupEstimate" }
 
     ReservedSpeechQuoteAlternative:
@@ -1320,10 +1334,10 @@ components:
   responses:
     BadRequest:
       description: Zod validation failed
-      content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "core.INVALID_ARGUMENT", message: "Invalid input", status: 400 } } } }
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "core.INVALID_ARGUMENT", message: "Invalid input" } } } } }
     Unauthorized:
       description: Missing/invalid session or API key
-      content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "auth.UNAUTHENTICATED", message: "Not authenticated", status: 401 } } } }
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "auth.UNAUTHENTICATED", message: "Not authenticated" } } } } }
     Forbidden:
       description: Org mismatch (returns 404 for isolation - cross-org is invisible)
       content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
@@ -1332,7 +1346,7 @@ components:
       content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
     Conflict:
       description: Illegal state transition
-      content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "deployment-lifecycle.INVALID_STATE_TRANSITION", message: "Invalid transition", status: 409 } } } }
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "deployment-lifecycle.INVALID_STATE_TRANSITION", message: "Invalid transition" } } } } }
     RateLimited:
       description: >
         Admission refused. Either a token/request bucket was exceeded, or (ADR-0047) the identity's
@@ -1392,6 +1406,27 @@ paths:
       responses:
         "200": { description: Set-Cookie session, content: { application/json: { schema: { type: object, properties: { user: { type: object } } } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "423":
+          description: "auth.ACCOUNT_LOCKED — maxLoginAttempts consecutive failed phone-login attempts (wrong/expired OTP or an unknown phone). Recovery is self-service: wait until details.unlockAt, then log in with a fresh code. send-code/verify stay open and existing sessions are unaffected; no immediate self-service unlock exists. Retry-After and details.retryAfterSeconds are the same wait in seconds."
+          headers: { Retry-After: { schema: { type: integer }, description: seconds until the lock expires (0 when no future expiry is readable) } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error:
+                    type: object
+                    required: [code, message, details]
+                    properties:
+                      code: { type: string, enum: [auth.ACCOUNT_LOCKED] }
+                      message: { type: string }
+                      details:
+                        type: object
+                        required: [retryAfterSeconds]
+                        properties:
+                          retryAfterSeconds: { type: integer, minimum: 0 }
+                          unlockAt: { type: string, format: date-time, description: "lock expiry; absent when the lock row is gone or carries no expiry" }
         "429": { $ref: "#/components/responses/RateLimited" }
   /api/auth/phone/verify:
     post:
@@ -1703,7 +1738,7 @@ paths:
       responses:
         "200": { content: { application/json: { schema: { $ref: "#/components/schemas/HubImportResult" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
-        "422": { description: "Repo unusable (too many files, no weight files)", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "hub-import.HUB_TOO_MANY_FILES", status: 422 } } } } }
+        "422": { description: "Repo unusable (too many files, no weight files)", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "hub-import.HUB_TOO_MANY_FILES", message: "Too many files in the repo" } } } } } }
 
   # ── Sizing ──
   /api/sizing/plan:
@@ -2213,7 +2248,7 @@ paths:
         "200": { content: { application/json: { schema: { type: object, required: [quote], properties: { quote: { $ref: "#/components/schemas/EvalQuote" } } } } } }
         "400": { description: "core.INVALID_ARGUMENT — the tier and the payload describe different products (mode mismatch), or the run evaluates fewer examples than the tier's own claim sells", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
-        "422": { description: "eval.QUOTE_UNAVAILABLE — the tier is not offered (no measured throughput under its stamp, live config moved the leg, or its claim needs more examples than eval.maxExamples), an atom's band was never measured, or the version has no detection to band it by. The refusal states no number", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "eval.QUOTE_UNAVAILABLE", message: "resolution tier 'standard' is not offered", status: 422 } } } } }
+        "422": { description: "eval.QUOTE_UNAVAILABLE — the tier is not offered (no measured throughput under its stamp, live config moved the leg, or its claim needs more examples than eval.maxExamples), an atom's band was never measured, or the version has no detection to band it by. The refusal states no number", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "eval.QUOTE_UNAVAILABLE", message: "resolution tier 'standard' is not offered" } } } } } }
   /api/eval/runs:
     post:
       tags: [Eval]
@@ -2255,8 +2290,8 @@ paths:
           content: { "text/markdown": { schema: { type: string } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: "Run not completed - queued/running/failed runs have no stored report", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "eval.EVAL_RUN_NOT_COMPLETED", message: "Only completed runs have an exportable report", status: 409 } } } } }
-        "502": { description: "Completed run's stored report blob is missing or unreadable", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "eval.EVAL_REPORT_UNAVAILABLE", message: "Stored report is unreadable", status: 502 } } } } }
+        "409": { description: "Run not completed - queued/running/failed runs have no stored report", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "eval.EVAL_RUN_NOT_COMPLETED", message: "Only completed runs have an exportable report" } } } } } }
+        "502": { description: "Completed run's stored report blob is missing or unreadable", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "eval.EVAL_REPORT_UNAVAILABLE", message: "Stored report is unreadable" } } } } } }
 
   # ── Pool / Queue / Dispatch (read-only ops) ──
   /api/pool/state:
@@ -2349,6 +2384,15 @@ paths:
 
   # ── Contract Settlement (ADR-0030: contract → order → prepaid balance → drawdown → settlement → 发票) ──
   /api/orders:
+    description: >-
+      The org's negotiated CONTRACT orders (ADR-0030): amount, settlement
+      terms, invoicing details and the draft→confirmed→settled/cancelled
+      lifecycle. A reserved endpoint purchase is NOT an order row (decision
+      2026-11-20): it is a prepaid wallet debit (`reserved_endpoint`), and its
+      receipt is the purchase response (`paidCents`, `reservedUntil`,
+      `duration`), the deployment row/timeline and that balance-ledger entry —
+      plus a project usage line when the purchase carried a `projectId`. An
+      empty list here never means a paid purchase is missing.
     post:
       tags: [ContractSettlement]
       summary: Record a negotiated contract as a draft order
@@ -2369,7 +2413,7 @@ paths:
       parameters: [{ $ref: "#/components/parameters/OrderIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
       responses:
         "200": { content: { application/json: { schema: { type: object, properties: { order: { $ref: "#/components/schemas/ContractOrder" } } } } } }
-        "404": { description: "ORDER_NOT_FOUND — nonexistent or foreign-org", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "contractSettlement.ORDER_NOT_FOUND", status: 404 } } } } }
+        "404": { description: "ORDER_NOT_FOUND — nonexistent or foreign-org", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "contractSettlement.ORDER_NOT_FOUND", message: "Order not found" } } } } } }
   /api/orders/{orderId}/cancel:
     post:
       tags: [ContractSettlement]
@@ -2422,7 +2466,7 @@ paths:
       parameters: [{ $ref: "#/components/parameters/ProjectIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
       responses:
         "200": { content: { application/json: { schema: { type: object, properties: { project: { $ref: "#/components/schemas/Project" } } } } } }
-        "404": { description: "projects.PROJECT_NOT_FOUND — nonexistent or foreign-org", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "projects.PROJECT_NOT_FOUND", status: 404 } } } } }
+        "404": { description: "projects.PROJECT_NOT_FOUND — nonexistent or foreign-org", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "projects.PROJECT_NOT_FOUND", message: "Project not found" } } } } } }
     patch:
       tags: [Projects]
       summary: "Rename / relabel / archive. Archived stops NEW attribution (workload creates + deliveries refuse it, 409); reads stay open"
@@ -2435,13 +2479,13 @@ paths:
   /api/projects/{projectId}/members:
     post:
       tags: [Projects]
-      summary: "Grant one org member on this project (gh #204 slice A) — org owner/admin only; idempotent (a repeated grant returns the existing row)"
+      summary: "Grant one org member on this project (gh #204 slice A) — org owner/admin only; the userId must already belong to this org; idempotent (a repeated grant returns the existing row)"
       parameters: [{ $ref: "#/components/parameters/ProjectIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [userId], properties: { userId: { type: string, description: "the granted org member (framework org_members.user_id shape)" } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [userId], properties: { userId: { type: string, description: "the granted org member's user id (framework org_members.user_id shape); must already belong to this org" } } } } } }
       responses:
         "201": { content: { application/json: { schema: { type: object, properties: { member: { type: object, properties: { id: { type: string }, orgId: { type: string, format: uuid }, projectId: { type: string }, userId: { type: string }, grantedAt: { type: string, format: date-time } } } } } } } }
-        "403": { description: "projects.PROJECT_FORBIDDEN — the caller is an org member without owner/admin (rota management is leadership's), or holds no grant on this project", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "projects.PROJECT_FORBIDDEN", status: 403 } } } } }
-        "404": { description: "projects.PROJECT_NOT_FOUND", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: "projects.PROJECT_FORBIDDEN — the caller is an org member without owner/admin (rota management is leadership's), or holds no grant on this project", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "projects.PROJECT_FORBIDDEN", message: "Not allowed on this project" } } } } } }
+        "404": { description: "projects.PROJECT_NOT_FOUND — the project does not resolve in this org; projects.MEMBER_NOT_IN_ORG — the body userId is not a member of this org (no row is written)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
     get:
       tags: [Projects]
       summary: "The project's grant rota (owner/admin not required — any member with access may read who is on the project)"
@@ -2539,7 +2583,7 @@ paths:
       parameters: [{ $ref: "#/components/parameters/LicenceIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
       responses:
         "200": { content: { application/json: { schema: { type: object, properties: { licence: { $ref: "#/components/schemas/ContractLicence" } } } } } }
-        "404": { description: "LICENCE_NOT_FOUND — nonexistent or foreign-org", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "contractSettlement.LICENCE_NOT_FOUND", status: 404 } } } } }
+        "404": { description: "LICENCE_NOT_FOUND — nonexistent or foreign-org", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "contractSettlement.LICENCE_NOT_FOUND", message: "Licence not found" } } } } } }
 
   # ── Acquisition ──
   # The referral acquisition surface (ADR-0042 decision 3, backlog 30) —
@@ -2662,7 +2706,7 @@ paths:
         "200": { content: { application/json: { schema: { type: object, properties: { invoice: { $ref: "#/components/schemas/InvoiceRequest" } } } } } }
         "400": { description: "TRADE_NOT_CONFIRMED / title validation", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { description: "Obligation not found in org scope (TRADE_NOT_FOUND / ORDER_NOT_FOUND / OBLIGATION_NOT_FOUND)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-        "409": { description: "INVOICE_ALREADY_REQUESTED — one invoice request per obligation", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "invoicing.INVOICE_ALREADY_REQUESTED", status: 409 } } } } }
+        "409": { description: "INVOICE_ALREADY_REQUESTED — one invoice request per obligation", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "invoicing.INVOICE_ALREADY_REQUESTED", message: "Invoice already requested" } } } } } }
     get:
       tags: [Billing]
       summary: "This org's invoice ledger, newest first. amountCents/invoiceNumber/issuedAt stay null until the human invoicing flow issues the invoice"
@@ -2874,7 +2918,7 @@ paths:
                     type: object
                     required: [read]
                     properties: { read: { type: boolean, enum: [true] } }
-        "404": { description: "notifications.NOT_FOUND — nonexistent, or another user's notification (no existence leak)", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "notifications.NOT_FOUND", status: 404 } } } } }
+        "404": { description: "notifications.NOT_FOUND — nonexistent, or another user's notification (no existence leak)", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "notifications.NOT_FOUND", message: "Notification not found" } } } } } }
   # Inbox write surfaces — SaasKit 2.2.0 mounts them natively in the
   # packaged hub (the product's notifications-inbox module is retired).
   # Same session+org scoping, same middleware chain as the hub routes.
@@ -2941,7 +2985,7 @@ paths:
                     type: object
                     required: [archived]
                     properties: { archived: { type: boolean, enum: [true] } }
-        "404": { description: "notifications.NOT_FOUND — nonexistent, or another user's notification (no existence leak)", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "notifications.NOT_FOUND", status: 404 } } } } }
+        "404": { description: "notifications.NOT_FOUND — nonexistent, or another user's notification (no existence leak)", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "notifications.NOT_FOUND", message: "Notification not found" } } } } } }
   /api/notifications/preferences:
     # Hub routes; the gh #133 guard is native in SaasKit 2.2.0 via
     # `protectedEventTypes` (exact-match list — every billed event type is
@@ -2970,7 +3014,7 @@ paths:
                 enabled: { type: boolean }
       responses:
         "200": { content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean, enum: [true] }, data: { type: object, required: [saved], properties: { saved: { type: boolean, enum: [true] } } } } } } } }
-        "400": { description: "Zod validation, or notifications.PREFERENCE_PROTECTED — enabled:false on a protected money-notice event type", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "notifications.PREFERENCE_PROTECTED", status: 400 } } } } }
+        "400": { description: "Zod validation, or notifications.PREFERENCE_PROTECTED — enabled:false on a protected money-notice event type", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "notifications.PREFERENCE_PROTECTED", message: "This notice type cannot be disabled" } } } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
 
   # ── Announcements (product module — platform broadcast board; the public

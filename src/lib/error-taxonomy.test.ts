@@ -34,6 +34,29 @@ describe('error taxonomy — auth family', () => {
     expect(x.debugCode).toBe('auth.OTP_RATE_LIMITED: OTP resend too frequent')
   })
 
+  it('auth.ACCOUNT_LOCKED → lockout copy from details.unlockAt, then Retry-After', () => {
+    const seen: Record<string, unknown>[] = []
+    const spy = (key: string, opts?: Record<string, unknown>) => {
+      seen.push(opts ?? {})
+      return `«${key}»`
+    }
+    const locked = new ApiError({
+      code: 'auth.ACCOUNT_LOCKED',
+      message: 'Account locked',
+      status: 423,
+      details: { retryAfterSeconds: 900, unlockAt: '2030-01-02T03:04:05.000Z' },
+    })
+    const x = explainError(locked, { scope: 'auth', fallback: 'fb', t: spy })
+    expect(x.message).toBe('«auth.errors.accountLockedUntil»')
+    expect(seen[0]?.time).toMatch(/^\d{2}[-/]\d{2},? \d{2}:\d{2}$/)
+    // Retry-After fallback when the body carries no unlockAt
+    const retry = explainError(api('auth.ACCOUNT_LOCKED', 423, 'Account locked', 5.4), { scope: 'auth', fallback: 'fb', t: spy })
+    expect(retry.message).toBe('«auth.errors.accountLockedRetry»')
+    expect(seen[1]).toEqual({ count: 6 })
+    // neither timestamp nor header → copy that states the fact without a time
+    expect(explainError(api('auth.ACCOUNT_LOCKED', 423), { scope: 'auth', fallback: 'fb', t }).message).toBe('«auth.errors.accountLocked»')
+  })
+
   it('auth.INVALID_OTP → validation copy; auth.USER_NOT_FOUND → not-found + phone field', () => {
     const otp = explainError(api('auth.INVALID_OTP', 401), { scope: 'auth', fallback: 'fb', t })
     expect(otp.kind).toBe('validation')
