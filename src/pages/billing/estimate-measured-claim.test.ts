@@ -52,10 +52,18 @@ const ALLOWED: Record<(typeof LOCALES)[number], Record<string, string>> = {
       '否定句：告诉租户该配置「暂无当前实测数据」所以无法续费 —— 正是 gh #68 要的真话。',
     'landing.pricing.assumptionNote':
       '否定句：ADR-0074 规定「按需报价」行必须解释原因是平台还没有对应负载的实测数据。',
+    'deployments.reserved.startup.interval':
+      '真话：区间是 analytics_deploy_facts.cold_start_ms 实测样本的 min–max，不是手写常数；文案同时明说它不是 SLA。',
+    'deploymentDetail.coldStart.estimate.interval':
+      '真话：同一批实测冷启动样本的 min–max；部署详情只陈述历史观测，不承诺 SLA。',
   },
   en: {
     'landing.pricing.assumptionNote':
       'Negated: ADR-0074 requires the Quote-on-demand row to say the platform has not measured that load yet.',
+    'deployments.reserved.startup.interval':
+      'True statement: the interval is the observed min–max of measured analytics_deploy_facts.cold_start_ms samples, not a hand-written constant; the copy also says it is not an SLA.',
+    'deploymentDetail.coldStart.estimate.interval':
+      'True statement: the same measured cold-start sample interval; the deployment detail reports history and promises no SLA.',
   },
 }
 

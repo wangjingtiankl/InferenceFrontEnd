@@ -638,10 +638,10 @@
         "title": "First load",
         "class": {
           "hot": "Every weight this load needs already has a verified replica on the delivery side — the first load does not cross the model hub.",
-          "cold": "The first load has to transfer model weights — the delivery side does not have verified replicas covering every one."
+          "cold": "Worst case across every delivery seat that could take this quote: at least one would have to transfer model weights — no verified replica covers every one. The seat actually chosen may already have them (hot)."
         },
         "percentile": "Of {{samples}} cold starts for this size band in the last 30 days, 90% finished within {{p90}}s",
-        "interval": "{{samples}} cold starts for this size band in the last 30 days took {{min}}–{{max}}s",
+        "interval": "{{samples}} cold starts for this size band in the last 30 days took {{min}}–{{max}}s (measured history, not an SLA; the platform screens delivery seats against a 300s measured-ready budget)",
         "noEta": "Too few samples to draw a conclusion — no ready time is given here",
         "noSamples": "This size band has no cold-start samples yet — the platform gives no estimate"
       },
@@ -736,7 +736,7 @@
         "label": "Warming time",
         "percentile": "Of {{samples}} cold starts for this spec in the last 30 days, 90% finished within {{p90}}s",
         "readyBy": "Expected ready {{time}}",
-        "interval": "{{samples}} cold starts for this spec in the last 30 days took {{min}}–{{max}}s",
+        "interval": "{{samples}} cold starts for this spec in the last 30 days took {{min}}–{{max}}s (measured history, not an SLA)",
         "noEta": "Too few samples to name a ready time"
       }
     },
