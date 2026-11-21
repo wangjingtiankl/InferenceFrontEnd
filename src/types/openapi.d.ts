@@ -3293,6 +3293,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/datasets/{datasetId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one dataset — the read-back a customer needs to inspect the row they just wrote (gh */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. The org-guard admits the value by SHAPE before it checks membership: an orgId that is not a uuid — in the query, a route param or a JSON body — names no org and answers 400 core.INVALID_ARGUMENT ('orgId must be a uuid'); a well-formed uuid the caller holds no membership row for answers 403 org.NOT_A_MEMBER (unknown orgs fail CLOSED). */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    datasetId: components["parameters"]["DatasetIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            dataset?: components["schemas"]["Dataset"];
+                        };
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/training/jobs": {
         parameters: {
             query?: never;
@@ -3754,7 +3797,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description core.INVALID_ARGUMENT — the tier and the payload describe different products (mode mismatch), or the run evaluates fewer examples than the tier's own claim sells */
+                /** @description core.INVALID_ARGUMENT — the tier and the payload describe different products (mode mismatch), or the run evaluates fewer examples than the tier's own claim sells — or eval.DATASET_UNAVAILABLE / eval.EMPTY_DATASET: the dataset bytes failed the door read (unreadable manifestUri / zero parseable examples), named in details.datasetId (gh #297) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -3844,7 +3887,15 @@ export interface paths {
                         };
                     };
                 };
-                400: components["responses"]["BadRequest"];
+                /** @description core.INVALID_ARGUMENT — a boundary-shape refusal (candidate === base, mode 'single' with a baseVersionId or 'paired' without one, judge fields missing) — or eval.DATASET_UNAVAILABLE / eval.EMPTY_DATASET / eval.UNSUPPORTED_DATASET_FORMAT: the dataset row resolved but its bytes are unreadable through manifestUri, parse to zero examples, or are not jsonl; the refusal names the dataset in details.datasetId and lands before any run row exists (gh #297) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description eval.QUOTE_UNAVAILABLE — a resolutionTierId was named that the platform cannot price (never offered, no measured throughput for one of the run's bands, or a version whose size was never detected). Pricing runs before the row and before admission, so nothing is written and no capacity is asked for */
                 422: {
                     headers: {
@@ -8884,6 +8935,7 @@ export interface components {
         VersionIdPath: string;
         DeploymentIdPath: string;
         JobIdPath: string;
+        DatasetIdPath: string;
         OrderIdPath: string;
         BalanceIdPath: string;
         ProjectIdPath: string;

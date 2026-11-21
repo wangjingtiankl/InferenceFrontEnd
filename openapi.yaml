@@ -82,6 +82,11 @@ components:
       in: path
       required: true
       schema: { type: string }
+    DatasetIdPath:
+      name: datasetId
+      in: path
+      required: true
+      schema: { type: string }
     OrderIdPath:
       name: orderId
       in: path
@@ -2177,6 +2182,15 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, name, format, manifestUri], properties: { orgId: { type: string, format: uuid }, name: { type: string }, format: { type: string, enum: [jsonl, csv, parquet, hf_dataset] }, schema: { type: object }, rowCount: { type: integer }, manifestUri: { type: string } } } } } }
       responses: { "201": { content: { application/json: { schema: { type: object, properties: { dataset: { $ref: "#/components/schemas/Dataset" } } } } } } }
 
+  /api/datasets/{datasetId}:
+    get:
+      tags: [Datasets]
+      summary: Get one dataset — the read-back a customer needs to inspect the row they just wrote (gh #297)
+      parameters: [{ $ref: "#/components/parameters/DatasetIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { dataset: { $ref: "#/components/schemas/Dataset" } } } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/training/jobs:
     get:
       tags: [Training]
@@ -2252,7 +2266,7 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { allOf: [ { $ref: "#/components/schemas/CreateEvalRunInput" }, { type: object, required: [resolutionTierId] } ] } } } }
       responses:
         "200": { content: { application/json: { schema: { type: object, required: [quote], properties: { quote: { $ref: "#/components/schemas/EvalQuote" } } } } } }
-        "400": { description: "core.INVALID_ARGUMENT — the tier and the payload describe different products (mode mismatch), or the run evaluates fewer examples than the tier's own claim sells", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "400": { description: "core.INVALID_ARGUMENT — the tier and the payload describe different products (mode mismatch), or the run evaluates fewer examples than the tier's own claim sells — or eval.DATASET_UNAVAILABLE / eval.EMPTY_DATASET: the dataset bytes failed the door read (unreadable manifestUri / zero parseable examples), named in details.datasetId (gh #297)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { description: "eval.QUOTE_UNAVAILABLE — the tier is not offered (no measured throughput under its stamp, live config moved the leg, or its claim needs more examples than eval.maxExamples), an atom's band was never measured, or the version has no detection to band it by. The refusal states no number", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "eval.QUOTE_UNAVAILABLE", message: "resolution tier 'standard' is not offered" } } } } } }
   /api/eval/runs:
@@ -2263,7 +2277,7 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreateEvalRunInput" } } } }
       responses:
         "200": { content: { application/json: { schema: { type: object, properties: { run: { $ref: "#/components/schemas/EvalRun" } } } } } }
-        "400": { $ref: "#/components/responses/BadRequest" }
+        "400": { description: "core.INVALID_ARGUMENT — a boundary-shape refusal (candidate === base, mode 'single' with a baseVersionId or 'paired' without one, judge fields missing) — or eval.DATASET_UNAVAILABLE / eval.EMPTY_DATASET / eval.UNSUPPORTED_DATASET_FORMAT: the dataset row resolved but its bytes are unreadable through manifestUri, parse to zero examples, or are not jsonl; the refusal names the dataset in details.datasetId and lands before any run row exists (gh #297)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "422": { description: "eval.QUOTE_UNAVAILABLE — a resolutionTierId was named that the platform cannot price (never offered, no measured throughput for one of the run's bands, or a version whose size was never detected). Pricing runs before the row and before admission, so nothing is written and no capacity is asked for", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "429": { description: "Admission refused — balance cannot cover the projected cycle or the org GPU cap is reached (ADR-0036 decision 5: no plan grant, no receivables; eval.QUOTA_EXCEEDED). A tiered run is gated on its LOCKED price, not the default cycle projection", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
     get:
