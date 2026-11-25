@@ -2592,7 +2592,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description demo-surface.DEMO_PULL_IN_PROGRESS — another pull of the same repo is already in flight; retry shortly */
+                /** @description demo-surface.DEMO_PULL_IN_PROGRESS — another pull of the same repo is already in flight; retry shortly. demo-surface.NO_CAPACITY — the seat walk found no fitting card class with live capacity (or the seated class evaporated before the acquire); retry shortly, capacity is replenished continuously */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -3889,6 +3889,15 @@ export interface paths {
                 };
                 /** @description core.INVALID_ARGUMENT — a boundary-shape refusal (candidate === base, mode 'single' with a baseVersionId or 'paired' without one, judge fields missing) — or eval.DATASET_UNAVAILABLE / eval.EMPTY_DATASET / eval.UNSUPPORTED_DATASET_FORMAT: the dataset row resolved but its bytes are unreadable through manifestUri, parse to zero examples, or are not jsonl; the refusal names the dataset in details.datasetId and lands before any run row exists (gh #297) */
                 400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description eval.NO_CAPACITY — the seat screen seated nothing (gh #298): a tiered run screens its pinned card, a measured run walks the fitting tenant-offerable classes cheapest-first, and no class passed the live capacity check. The refusal is customer-worded (no card, no provider, no internal verdict) and lands before any run row exists; a leg whose seat evaporates after submit fails the run with the same customer-worded refusal in run.error */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
