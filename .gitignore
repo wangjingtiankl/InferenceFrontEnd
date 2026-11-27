@@ -13,4 +13,5 @@ dist
 iso-gpu/
 .scratch/
 .codegraph/
+.zcode/
 *.tsbuildinfo
