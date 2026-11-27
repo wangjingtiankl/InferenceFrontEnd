@@ -1,5 +1,6 @@
 // useApiKeyField — gateway key lifecycle: sessionStorage init with demo-key
-// fallback, sk-* shape gate on save, saved-pill flip, demo-key restore.
+// fallback, the shape gate on save (gh #78: length only, never the platform's
+// prefix), saved-pill flip, demo-key restore.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { getStoredApiKey, setStoredApiKey } from '@/lib/utils'
@@ -49,6 +50,30 @@ describe('useApiKeyField', () => {
     })
     expect(result.current.saved).toBe(true)
     expect(getStoredApiKey(ORG.id)).toBe('sk-validkeyvalidkey12')
+  })
+
+  it('accepts the prefix the platform actually mints and rejects a pasted public prefix', () => {
+    // gh #78: prod keys start `sk_` (the backend's configured prefix), and the row
+    // shows an 8-char public prefix that is not a usable secret.
+    const { result } = renderHook(() => useApiKeyField(ORG.id))
+
+    act(() => {
+      result.current.setApiKey('sk_AbCdEfGhIjKlMnOpQrStUvWx')
+    })
+    expect(result.current.isValidSk).toBe(true)
+    act(() => {
+      result.current.save()
+    })
+    expect(getStoredApiKey(ORG.id)).toBe('sk_AbCdEfGhIjKlMnOpQrStUvWx')
+
+    act(() => {
+      result.current.setApiKey('sk_AbCd')
+    })
+    expect(result.current.isValidSk).toBe(false)
+    act(() => {
+      result.current.save()
+    })
+    expect(getStoredApiKey(ORG.id)).toBe('sk_AbCdEfGhIjKlMnOpQrStUvWx')
   })
 
   it('restoreDemoKey swaps the demo key into state and storage', () => {

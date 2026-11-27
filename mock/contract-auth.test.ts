@@ -81,14 +81,16 @@ describe('orgs & api keys', () => {
     expect(keys[0]).toHaveProperty('revokedAt')
   })
 
-  it('POST /api-keys answers exactly {key,keyId,keyPrefix} — plaintext sk-… once (ApiKeys.tsx stores data.key)', async () => {
+  it('POST /api-keys answers exactly {key,keyId,keyPrefix} — plaintext sk_… once (ApiKeys.tsx stores data.key)', async () => {
     const { res } = await callAsync(db, 'POST', `/api-keys?orgId=${ORG}`, { cookie, body: { name: 'ci-key' } })
     expect(res.statusCode).toBe(201)
     // apiFetch peels {success,data} → the flat object passes through.
     const data = peelEnvelope<{ key: string; keyId: string; keyPrefix: string }>(res.json())
-    expect(data.key.startsWith('sk-')).toBe(true)
+    // gh #78: the mock mints the backend's own shape — `sk_` prefix, keyPrefix = the
+    // first 8 chars — so a console that hardcodes a prefix fails here, not in prod.
+    expect(data.key.startsWith('sk_')).toBe(true)
+    expect(data.keyPrefix).toBe(data.key.slice(0, 8))
     expect(data.keyId).toBeTruthy()
-    expect(data.keyPrefix).toBeTruthy()
     expect(Object.keys(data).sort()).toEqual(['key', 'keyId', 'keyPrefix'])
   })
 

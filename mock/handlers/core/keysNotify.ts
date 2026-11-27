@@ -46,12 +46,16 @@ export const coreKeyNotifyRoutes: Route[] = [
       const b = bodyObject(ctx)
       if (!requireFields(ctx, b, ['name'])) return
       const random = () => Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)] ?? '0').join('')
-      const plaintext = `sk-${random()}`
+      // Backend parity (@saaskit/module-api-keys): the prefix is configuration and
+      // defaults to `sk_`, and the stored `keyPrefix` is `key.slice(0, 8)`. The mock
+      // used to mint `sk-` with a 7-char prefix, so gh #78's dropped secret — a console
+      // that demanded `sk-` — could never show up in dev.
+      const plaintext = `sk_${random()}`
       const row: ApiKeyRow = {
         id: newId('key'),
         orgId: org,
         name: String(b.name),
-        prefix: plaintext.slice(0, 7),
+        prefix: plaintext.slice(0, 8),
         key: plaintext,
         // gh #106: a create that leaves scopes unspecified (absent, or the
         // legacy empty list) is stamped with the explicit unrestricted marker —

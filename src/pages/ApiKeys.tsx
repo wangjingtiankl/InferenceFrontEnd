@@ -5,7 +5,7 @@ import { useOrg } from '@/stores/org'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
-import { apiKeysKeys, fetchApiKeys, createApiKey } from '@/lib/resources/apiKeys'
+import { apiKeysKeys, fetchApiKeys, createApiKey, createdSecret } from '@/lib/resources/apiKeys'
 import { getStoredApiKey, setStoredApiKey } from '@/lib/utils'
 import { copyText } from '@/lib/unwrap'
 import { useOpenOn } from '@/lib/use-open-on'
@@ -73,8 +73,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
     {
       onSuccess: (data) => {
         // Create response is flat {key, keyId, keyPrefix, …} — plaintext shown once.
-        const rawKey = data?.key as string | undefined
-        const key = typeof rawKey === 'string' && rawKey.startsWith('sk-') ? rawKey : null
+        const key = createdSecret(data)
         if (key) {
           setLastKey(key)
           setSavedAck(false)
@@ -85,7 +84,9 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
           }
           toast({ variant: 'success', title: t('keys.apiKeyCreatedTitle'), description: t('keys.apiKeyCreatedDesc') })
         } else {
-          toast({ variant: 'success', title: t('keys.apiKeyCreatedTitle') })
+          // gh #78: a create that answers without the secret is NOT a usable key —
+          // the row exists but its plaintext is gone, so this must not read as success.
+          toast({ variant: 'error', title: t('keys.secretMissingTitle'), description: t('keys.secretMissingDesc') })
         }
         setErr(null)
         setFormOpen(false)

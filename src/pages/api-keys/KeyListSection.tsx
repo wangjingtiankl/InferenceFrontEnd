@@ -160,7 +160,9 @@ export function KeyListSection({
               try { return formatDateLocale(k.createdAt, locale) } catch { return k.createdAt }
             })()
             const isVisible = !!visible[k.id]
-            const masked = prefix.startsWith('sk-') && prefix.length >= 7 ? `sk-****${prefix.slice(-4)}` : prefix
+            // gh #78: mask off the prefix's own head, not a hardcoded `sk-` — prod keys
+            // start `sk_`, and the old test left those rows showing the prefix unmasked.
+            const masked = prefix.length >= 7 ? `${prefix.slice(0, 3)}****${prefix.slice(-4)}` : prefix
             const display = isVisible ? prefix : masked
             return (
               <NumberedRow

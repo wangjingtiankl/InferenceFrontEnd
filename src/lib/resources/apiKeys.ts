@@ -23,6 +23,24 @@ export function createApiKey(orgId: string, name: string): Promise<CreatedApiKey
   })
 }
 
+/**
+ * The create response's one-time plaintext, or `null` when it did not arrive.
+ *
+ * `key` is the ONLY place the secret exists — the row keeps a hash and a public
+ * `keyPrefix`, so a value lost here is lost for good (gh #78: the console used
+ * to demand an `sk-` prefix, while the platform's own prefix is configuration
+ * (`@saaskit/module-api-keys` defaults it to `sk_`), so every real secret was
+ * silently dropped and the page still toasted success). The dig therefore
+ * asserts nothing about the prefix: it asks whether the response carries a
+ * secret at all — something longer than the prefix the row already shows.
+ */
+export function createdSecret(data: CreatedApiKey | null | undefined): string | null {
+  const key = data?.key
+  if (typeof key !== 'string' || key.length === 0) return null
+  const prefix = typeof data?.keyPrefix === 'string' ? data.keyPrefix : ''
+  return key.length > prefix.length ? key : null
+}
+
 export function revokeApiKey(orgId: string, id: string): Promise<unknown> {
   return apiFetch(`/api-keys/${id}`, { method: 'DELETE', orgId })
 }
