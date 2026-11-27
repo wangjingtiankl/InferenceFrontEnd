@@ -1120,7 +1120,8 @@ components:
         candidateSummary: { $ref: "#/components/schemas/EvalLegSummary", nullable: true }
         baseSummary: { $ref: "#/components/schemas/EvalLegSummary", nullable: true, description: "null for a single-version run — there was no base leg" }
         reportUri: { type: string, nullable: true }
-        error: { type: string, nullable: true }
+        error: { type: string, nullable: true, description: "Customer wording only — machine facts (attempt budgets, run ids, provider details) never ride here" }
+        errorCode: { type: string, nullable: true, description: "The machine-readable refusal class of a failed run, drawn from docs/api-contract.md's error table (e.g. eval.RECOVERY_EXHAUSTED, eval.EVAL_OUTPUT_TRUNCATED, eval.NO_CAPACITY); null on rows written before the column and on non-domain failures" }
         projectId: { type: string, nullable: true, description: "The client project the run is attributable to; null = unattributed" }
         chargedCny: { type: number, nullable: true, description: "What the customer was charged for this run (CNY) — the exact billing-event amount (#61). Frozen at settlement for a completed run; read back from the ledger for a failed one whose legs had already drawn (#62). NULL while the run is queued or running: nothing has been charged for it yet." }
         createdAt: { type: string, format: date-time }
@@ -1282,6 +1283,17 @@ components:
               code: { type: string }
               cause: { type: string }
               at: { type: string, format: date-time }
+
+    DeploymentFailure:
+      type: object
+      required: [deploymentId, failureCode, failureMessage, failedAt, deletedAt, logTailAvailable]
+      properties:
+        deploymentId: { type: string }
+        failureCode: { type: string, nullable: true, description: "analytics_deploy_facts.failure_code; null when the durable fact carries no classified failure" }
+        failureMessage: { type: string, nullable: true, description: "analytics_deploy_facts.failure_message; the full durable sentence, not the metric's fixed-width slice" }
+        failedAt: { type: string, format: date-time, nullable: true }
+        deletedAt: { type: string, format: date-time, nullable: true }
+        logTailAvailable: { type: boolean, enum: [false], description: "Always false: the container log tail is not part of the durable deploy fact (gh #272), so this face does not serve it" }
 
     # The PoolReservation / CreatePoolReservationInput schemas were REMOVED
     # 2026-09-30 with the routes (ADR-0036: Reserved Capacity retired as a
@@ -1725,12 +1737,15 @@ paths:
   /api/artifacts/manifests/{modelId}/{versionId}/files:
     get:
       tags: [Artifacts]
-      summary: Presigned GET URLs for every blob this version's manifest references (tenant-side retrieval)
+      summary: Presigned GET URLs for every custodied blob this version's manifest references (tenant-side retrieval)
       description: >
         Public-audience signatures (a tenant sits outside the VPC) sharing the
         upload presign TTL (`ARTIFACT_STORAGE_UPLOAD_URL_EXPIRES_IN`, default 1 h).
         Unmetered: egress on these MB–GB artifacts rides the all-inclusive package
-        price (ADR-0045 decision 3, gh #198 owner decision 2026-10-12). `originalPath`
+        price (ADR-0045 decision 3, gh #198 owner decision 2026-10-12). Only
+        custodied blobs are signed: a blobRef carrying `hubRevision` is hub-origin,
+        and base weights stay on ModelScope with no platform copy (ADR-0051, gh #307),
+        so a hub base version answers an empty `files` list. `originalPath`
         carries the readable filename because SaasKit 2.4.0 cannot sign a
         response-content-disposition — the fetched object itself is named by its
         sha (docs/SaasKit-gap.md, 2026-10-12).
@@ -1897,8 +1912,8 @@ paths:
   /api/deployments:
     get:
       tags: [Deployments]
-      summary: List deployments (?state= filters; total counts the same filtered set, independent of limit — gh #250, the GET /training/jobs contract)
-      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: state, in: query, schema: { type: string, enum: [creating, provisioning, loading, ready, idle, scaling_down, scaled_to_zero, cold_starting, training_hold, failed] }, description: "Optional state filter; an unknown value is a 400 (the enum parse), not a silent no-filter" }, { name: limit, in: query, schema: { type: integer, default: 20 } }]
+      summary: "List deployments (?state= filters; total counts the same filtered set, independent of limit — gh #250, the GET /training/jobs contract). Viewer-scoped (gh #204): owner/admin see all incl. unattributed rows; a member sees only projects they hold, and ?projectId= applies the same grant gate (403 ungranted, 404 missing/foreign)"
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: state, in: query, schema: { type: string, enum: [creating, provisioning, loading, ready, idle, scaling_down, scaled_to_zero, cold_starting, training_hold, failed] }, description: "Optional state filter; an unknown value is a 400 (the enum parse), not a silent no-filter" }, { name: limit, in: query, schema: { type: integer, default: 20 } }, { name: projectId, in: query, schema: { type: string }, description: "Only rows attributed to this project; a member without the grant is 403 projects.PROJECT_FORBIDDEN, a missing/foreign project is 404 projects.PROJECT_NOT_FOUND" }]
       responses: { "200": { content: { application/json: { schema: { type: object, required: [deployments, total], properties: { deployments: { type: array, items: { $ref: "#/components/schemas/Deployment" } }, total: { type: integer, description: "Count matching ?state= filter (full org-scoped count when absent), not capped by limit" } } } } } } }
     post:
       tags: [Deployments]
@@ -2150,6 +2165,15 @@ paths:
         "200": { content: { application/json: { schema: { $ref: "#/components/schemas/DeploymentTimeline" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/deployments/{deploymentId}/failure:
+    get:
+      tags: [Deployments]
+      summary: "Durable failure reason for a deleted deployment (gh #303) — reads analytics_deploy_facts, which survives the row hard-delete; code/message only, never the container log tail (logTailAvailable is always false)"
+      parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/DeploymentFailure" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/deployments/{deploymentId}/training-hold:
     post:
       tags: [Deployments]
@@ -2194,8 +2218,8 @@ paths:
   /api/training/jobs:
     get:
       tags: [Training]
-      summary: List jobs (filter by state; total counts the same filtered set, independent of limit)
-      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: state, in: query, schema: { type: string, enum: [queued, provisioning, initializing, running, checkpointing, finalizing, completed, failed, cancelling, cancelled] } }, { name: limit, in: query, schema: { type: integer, default: 20 } }]
+      summary: "List jobs (filter by state; total counts the same filtered set, independent of limit). Viewer-scoped (gh #204): owner/admin see all incl. unattributed; a member sees granted projects only, ?projectId= applies the same gate"
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: state, in: query, schema: { type: string, enum: [queued, provisioning, initializing, running, checkpointing, finalizing, completed, failed, cancelling, cancelled] } }, { name: limit, in: query, schema: { type: integer, default: 20 } }, { name: projectId, in: query, schema: { type: string }, description: "Only jobs attributed to this project; 403 projects.PROJECT_FORBIDDEN without a grant, 404 projects.PROJECT_NOT_FOUND when missing/foreign" }]
       responses: { "200": { content: { application/json: { schema: { type: object, required: [jobs, total], properties: { jobs: { type: array, items: { $ref: "#/components/schemas/TrainingJob" } }, total: { type: integer, description: "Count matching ?state= filter, not capped by limit" } } } } } } }
     post:
       tags: [Training]
@@ -2283,8 +2307,8 @@ paths:
         "409": { description: "eval.NO_CAPACITY — the seat screen seated nothing (gh #298): a tiered run screens its pinned card, a measured run walks the fitting tenant-offerable classes cheapest-first, and no class passed the live capacity check. The refusal is customer-worded (no card, no provider, no internal verdict) and lands before any run row exists; a leg whose seat evaporates after submit fails the run with the same customer-worded refusal in run.error", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "eval.NO_CAPACITY", message: "the platform has no deliverable capacity for this run right now — try again shortly" } } } } } }
     get:
       tags: [Eval]
-      summary: List the org's eval runs, newest first (total = full org-scoped count, independent of limit)
-      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: limit, in: query, schema: { type: integer, default: 20, maximum: 100 } }]
+      summary: List the org's eval runs, newest first (viewer-scoped, gh #204: owner/admin all incl. unattributed; a member granted projects only; ?projectId= applies the same grant gate)
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: limit, in: query, schema: { type: integer, default: 20, maximum: 100 } }, { name: projectId, in: query, schema: { type: string }, description: "Only runs attributed to this project; 403 projects.PROJECT_FORBIDDEN without a grant, 404 projects.PROJECT_NOT_FOUND when missing/foreign" }]
       responses: { "200": { content: { application/json: { schema: { type: object, required: [runs, total], properties: { runs: { type: array, items: { $ref: "#/components/schemas/EvalRun" } }, total: { type: integer, description: "Full org-scoped count, not capped by limit" } } } } } } }
   /api/eval/runs/{runId}:
     get:
@@ -2575,7 +2599,7 @@ paths:
   /api/projects/{projectId}/deliveries/{deliveryId}/export:
     get:
       tags: [Projects]
-      summary: "The white-label markdown handover (gh #199 Problem 2): no orgId, no platform-internal identifiers — the document the studio's end client reads. Refs re-resolve at export; a deleted row falls back to the bare id"
+      summary: "The white-label markdown handover (gh #199 Problem 2): no orgId, no platform-internal identifiers — the document the studio's end client reads. Refs re-resolve at export; a deleted row falls back to the bare id. Adapter/version items embed a public GET link per platform-custodied file (TTL `ARTIFACT_STORAGE_DELIVERY_URL_EXPIRES_IN`, default 24 h, gh #304); hub-origin/base weights are never signed and render an explicit scope line"
       parameters: [{ $ref: "#/components/parameters/ProjectIdPath" }, { $ref: "#/components/parameters/DeliveryIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
       responses:
         "200": { description: "text/markdown attachment", content: { text/markdown: { schema: { type: string } } } }

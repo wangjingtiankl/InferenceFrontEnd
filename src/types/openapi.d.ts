@@ -1953,8 +1953,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Presigned GET URLs for every blob this version's manifest references (tenant-side retrieval)
-         * @description Public-audience signatures (a tenant sits outside the VPC) sharing the upload presign TTL (`ARTIFACT_STORAGE_UPLOAD_URL_EXPIRES_IN`, default 1 h). Unmetered: egress on these MB–GB artifacts rides the all-inclusive package price (ADR-0045 decision 3, gh #198 owner decision 2026-10-12). `originalPath` carries the readable filename because SaasKit 2.4.0 cannot sign a response-content-disposition — the fetched object itself is named by its sha (docs/SaasKit-gap.md, 2026-10-12).
+         * Presigned GET URLs for every custodied blob this version's manifest references (tenant-side retrieval)
+         * @description Public-audience signatures (a tenant sits outside the VPC) sharing the upload presign TTL (`ARTIFACT_STORAGE_UPLOAD_URL_EXPIRES_IN`, default 1 h). Unmetered: egress on these MB–GB artifacts rides the all-inclusive package price (ADR-0045 decision 3, gh #198 owner decision 2026-10-12). Only custodied blobs are signed: a blobRef carrying `hubRevision` is hub-origin, and base weights stay on ModelScope with no platform copy (ADR-0051, gh #307), so a hub base version answers an empty `files` list. `originalPath` carries the readable filename because SaasKit 2.4.0 cannot sign a response-content-disposition — the fetched object itself is named by its sha (docs/SaasKit-gap.md, 2026-10-12).
          */
         get: {
             parameters: {
@@ -2446,7 +2446,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List deployments (?state= filters; total counts the same filtered set, independent of limit — gh */
+        /** List deployments (?state= filters; total counts the same filtered set, independent of limit — gh #250, the GET /training/jobs contract). Viewer-scoped (gh #204): owner/admin see all incl. unattributed rows; a member sees only projects they hold, and ?projectId= applies the same grant gate (403 ungranted, 404 missing/foreign) */
         get: {
             parameters: {
                 query: {
@@ -2455,6 +2455,8 @@ export interface paths {
                     /** @description Optional state filter; an unknown value is a 400 (the enum parse), not a silent no-filter */
                     state?: "creating" | "provisioning" | "loading" | "ready" | "idle" | "scaling_down" | "scaled_to_zero" | "cold_starting" | "training_hold" | "failed";
                     limit?: number;
+                    /** @description Only rows attributed to this project; a member without the grant is 403 projects.PROJECT_FORBIDDEN, a missing/foreign project is 404 projects.PROJECT_NOT_FOUND */
+                    projectId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -3113,6 +3115,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/deployments/{deploymentId}/failure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Durable failure reason for a deleted deployment (gh #303) — reads analytics_deploy_facts, which survives the row hard-delete; code/message only, never the container log tail (logTailAvailable is always false) */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. The org-guard admits the value by SHAPE before it checks membership: an orgId that is not a uuid — in the query, a route param or a JSON body — names no org and answers 400 core.INVALID_ARGUMENT ('orgId must be a uuid'); a well-formed uuid the caller holds no membership row for answers 403 org.NOT_A_MEMBER (unknown orgs fail CLOSED). */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    deploymentId: components["parameters"]["DeploymentIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeploymentFailure"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/deployments/{deploymentId}/training-hold": {
         parameters: {
             query?: never;
@@ -3343,7 +3386,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List jobs (filter by state; total counts the same filtered set, independent of limit) */
+        /** List jobs (filter by state; total counts the same filtered set, independent of limit). Viewer-scoped (gh #204): owner/admin see all incl. unattributed; a member sees granted projects only, ?projectId= applies the same gate */
         get: {
             parameters: {
                 query: {
@@ -3351,6 +3394,8 @@ export interface paths {
                     orgId: components["parameters"]["OrgIdQuery"];
                     state?: "queued" | "provisioning" | "initializing" | "running" | "checkpointing" | "finalizing" | "completed" | "failed" | "cancelling" | "cancelled";
                     limit?: number;
+                    /** @description Only jobs attributed to this project; 403 projects.PROJECT_FORBIDDEN without a grant, 404 projects.PROJECT_NOT_FOUND when missing/foreign */
+                    projectId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -3831,13 +3876,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the org's eval runs, newest first (total = full org-scoped count, independent of limit) */
+        /** List the org's eval runs, newest first (viewer-scoped, gh */
         get: {
             parameters: {
                 query: {
                     /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. The org-guard admits the value by SHAPE before it checks membership: an orgId that is not a uuid — in the query, a route param or a JSON body — names no org and answers 400 core.INVALID_ARGUMENT ('orgId must be a uuid'); a well-formed uuid the caller holds no membership row for answers 403 org.NOT_A_MEMBER (unknown orgs fail CLOSED). */
                     orgId: components["parameters"]["OrgIdQuery"];
                     limit?: number;
+                    /** @description Only runs attributed to this project; 403 projects.PROJECT_FORBIDDEN without a grant, 404 projects.PROJECT_NOT_FOUND when missing/foreign */
+                    projectId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -5640,7 +5687,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The white-label markdown handover (gh #199 Problem 2): no orgId, no platform-internal identifiers — the document the studio's end client reads. Refs re-resolve at export; a deleted row falls back to the bare id */
+        /** The white-label markdown handover (gh #199 Problem 2): no orgId, no platform-internal identifiers — the document the studio's end client reads. Refs re-resolve at export; a deleted row falls back to the bare id. Adapter/version items embed a public GET link per platform-custodied file (TTL `ARTIFACT_STORAGE_DELIVERY_URL_EXPIRES_IN`, default 24 h, gh #304); hub-origin/base weights are never signed and render an explicit scope line */
         get: {
             parameters: {
                 query: {
@@ -8600,7 +8647,10 @@ export interface components {
             /** @description null for a single-version run — there was no base leg */
             baseSummary?: components["schemas"]["EvalLegSummary"];
             reportUri?: string | null;
+            /** @description Customer wording only — machine facts (attempt budgets, run ids, provider details) never ride here */
             error?: string | null;
+            /** @description The machine-readable refusal class of a failed run, drawn from docs/api-contract.md's error table (e.g. eval.RECOVERY_EXHAUSTED, eval.EVAL_OUTPUT_TRUNCATED, eval.NO_CAPACITY); null on rows written before the column and on non-domain failures */
+            errorCode?: string | null;
             /** @description The client project the run is attributable to; null = unattributed */
             projectId?: string | null;
             /** @description What the customer was charged for this run (CNY) — the exact billing-event amount (#61). Frozen at settlement for a completed run; read back from the ledger for a failed one whose legs had already drawn (#62). NULL while the run is queued or running: nothing has been charged for it yet. */
@@ -8813,6 +8863,22 @@ export interface components {
                 /** Format: date-time */
                 at: string;
             }[];
+        };
+        DeploymentFailure: {
+            deploymentId: string;
+            /** @description analytics_deploy_facts.failure_code; null when the durable fact carries no classified failure */
+            failureCode: string | null;
+            /** @description analytics_deploy_facts.failure_message; the full durable sentence, not the metric's fixed-width slice */
+            failureMessage: string | null;
+            /** Format: date-time */
+            failedAt: string | null;
+            /** Format: date-time */
+            deletedAt: string | null;
+            /**
+             * @description Always false: the container log tail is not part of the durable deploy fact (gh #272), so this face does not serve it
+             * @enum {boolean}
+             */
+            logTailAvailable: false;
         };
         HubImportResult: {
             model?: components["schemas"]["Model"];
