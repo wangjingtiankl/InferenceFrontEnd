@@ -1130,6 +1130,7 @@
       "export": "导出报告",
       "failedTitle": "评测失败",
       "failedDesc": "该次评测已终止 — 已完成的腿已计费；重新评测会生成新的 run。",
+      "failedDescTerminal": "该次评测已终止；重新评测会生成新的 run。",
       "backToList": "返回评测列表",
       "evaluatingTitle": "评测进行中…",
       "evaluatingDesc": "两条腿（候选/基座）批量推理并打分 — 每 {{ms}}ms 自动刷新，完成后生成报告。",

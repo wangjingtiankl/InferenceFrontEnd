@@ -1130,6 +1130,7 @@
       "export": "Export report",
       "failedTitle": "Evaluation failed",
       "failedDesc": "This run is terminal — completed legs keep their charge; a re-run creates a new run.",
+      "failedDescTerminal": "This run is terminal; a re-run creates a new run.",
       "backToList": "Back to eval runs",
       "evaluatingTitle": "Evaluating…",
       "evaluatingDesc": "Both legs (candidate/base) batch-infer and score — auto-refresh every {{ms}}ms; the report appears when done.",

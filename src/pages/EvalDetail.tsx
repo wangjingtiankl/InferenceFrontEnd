@@ -379,7 +379,11 @@ export function EvalDetail() {
                   <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4">
                     <p className="text-sm font-medium text-enterprise-danger">{t('eval.detail.failedTitle')}</p>
                     <p className="mt-1 break-all font-mono text-xs leading-5 text-enterprise-danger">{run.error ?? t('common.failed')}</p>
-                    <p className="mt-2 text-xs leading-4 text-enterprise-muted">{t('eval.detail.failedDesc')}</p>
+                    {/* the "completed legs keep their charge" claim is only true once a leg
+                        settled — otherwise it contradicts the settled-legs section below it */}
+                    <p className="mt-2 text-xs leading-4 text-enterprise-muted">
+                      {settledLegs && settledLegs.length > 0 ? t('eval.detail.failedDesc') : t('eval.detail.failedDescTerminal')}
+                    </p>
                   </div>
                   <div className="mt-4 flex gap-2">
                     <Button type="button" onClick={() => rerun.mutate(run)} loading={rerun.isPending} className="rounded-full">
