@@ -35,11 +35,15 @@ export function GlanceGrid({
   const { locale } = useLocale()
   const deploymentsList = deployments.data?.deployments ?? []
   const hasDeps = deploymentsList.length > 0
-  // 合约余额条：总额 = credit 分录之和，used = 总额 − 剩余
+  // 额度条：总额 = **付费** credit 分录之和，已消耗 = 总额 − 剩余。赠款是另一本账
+  // （ADR-0037 决策 6：`grantCents` 另行下发、先于付费池抵扣、不进 balanceCents），
+  // 所以 kind:'grant' 的 credit 行不能进这个分母 —— 否则付费池分文未动，条也能顶到
+  // 100%（gh #77）。余额自己是另一个数，单独一行渲染在条之前。
   const balanceTotalCredit = (balanceEntriesQ.data ?? [])
-    .filter((e) => e.direction === 'credit')
+    .filter((e) => e.direction === 'credit' && e.kind !== 'grant')
     .reduce((s, e) => s + e.amountCents, 0)
-  const balanceUsedCents = Math.max(0, balanceTotalCredit - (balanceQ.data?.balance?.balanceCents ?? 0))
+  const balanceCents = balanceQ.data?.balance?.balanceCents ?? 0
+  const balanceUsedCents = Math.max(0, balanceTotalCredit - balanceCents)
 
   // org 一旦有活动数据或任一数据源报错就置顶 —— 即便部署/任务已清空也要渲染，
   // 面板缺席会让限额/余额的入口和重试无处可点。
@@ -123,13 +127,24 @@ export function GlanceGrid({
                 hint={t('dashboard.glance.meters.concurrencyHint', { defaultValue: '单组织同时在跑的训练任务数上限' })}
               />
               {balanceQ.data?.balance && balanceTotalCredit > 0 ? (
-                <UsageMeter
-                  label={t('dashboard.glance.meters.balance', { defaultValue: '合约余额' })}
-                  used={balanceUsedCents}
-                  limit={balanceTotalCredit}
-                  format={(cents) => formatPrice(cents / 100, { locale })}
-                  hint={t('dashboard.glance.meters.balanceHint', { defaultValue: '预付池已消耗 / 累计充值' })}
-                />
+                <>
+                  {/* 剩余先读（gh #77）：这块此前只有消耗进度，屏幕上一个余额都读不到，
+                      而「可用余额」与 /billing 的 `billing.wallet.balanceLabel` 同名同数
+                      —— 一个数在两个页面上不该有两个名字。无 limit ⇒ 无条。 */}
+                  <UsageMeter
+                    label={t('dashboard.glance.meters.balanceAvailable', { defaultValue: '可用余额' })}
+                    used={balanceCents}
+                    limit={null}
+                    format={(cents) => formatPrice(cents / 100, { locale })}
+                  />
+                  <UsageMeter
+                    label={t('dashboard.glance.meters.balanceUsed', { defaultValue: '已消耗额度' })}
+                    used={balanceUsedCents}
+                    limit={balanceTotalCredit}
+                    format={(cents) => formatPrice(cents / 100, { locale })}
+                    hint={t('dashboard.glance.meters.balanceUsedHint', { defaultValue: '已消耗 / 累计充值' })}
+                  />
+                </>
               ) : null}
             </>
           ) : limitsQ.isError ? (

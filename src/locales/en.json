@@ -224,8 +224,9 @@
       "meters": {
         "concurrency": "Training concurrency",
         "concurrencyHint": "Concurrent training jobs one org may run",
-        "balance": "Contract balance",
-        "balanceHint": "Prepaid pool consumed / total credited"
+        "balanceAvailable": "Available balance",
+        "balanceUsed": "Credit used",
+        "balanceUsedHint": "Consumed / total credited"
       }
     },
     "actions": {

@@ -80,7 +80,7 @@ export function Dashboard() {
     { retry: 1, refetchOnWindowFocus: false },
   )
 
-  // 合约余额条 — 仅 committed org 有余额行；总额=信用分录之和（Contracts.tsx 同款两段查询）
+  // 一览的额度条数据源 — 仅 committed org 有余额行；分录用来还原累计充值（Contracts.tsx 同款两段查询）
   const balanceQ = useOrgQuery(
     contractsKeys.balance,
     (orgId) => fetchBalance(orgId),

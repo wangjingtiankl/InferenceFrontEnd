@@ -224,8 +224,9 @@
       "meters": {
         "concurrency": "训练并发",
         "concurrencyHint": "单组织同时在跑的训练任务数上限",
-        "balance": "合约余额",
-        "balanceHint": "预付池已消耗 / 累计充值"
+        "balanceAvailable": "可用余额",
+        "balanceUsed": "已消耗额度",
+        "balanceUsedHint": "已消耗 / 累计充值"
       }
     },
     "actions": {
