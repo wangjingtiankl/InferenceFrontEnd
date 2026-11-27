@@ -127,6 +127,10 @@ export type Deployment = Omit<
 // `state` shares the Deployment.state enum (= DeploymentState).
 export type DeploymentTimeline = components['schemas']['DeploymentTimeline']
 
+// GET /deployments/:deploymentId/failure — durable code/message that survives
+// the deployment row's hard-delete. The container log tail is never included.
+export type DeploymentFailure = components['schemas']['DeploymentFailure']
+
 // GET /billing/inference/lines — per-request / per-occupancy-cycle billing
 // detail (issue 11 item 2, ADR-0027). Tenant-facing reconcile surface: no
 // providerId / source-cost / per-second-rate fields cross the wire, and the

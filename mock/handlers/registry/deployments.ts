@@ -14,7 +14,7 @@
 import { fail, ok, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
 import { isOperator } from '../../operators'
-import type { DeploymentRow } from '../../rows'
+import type { Db, DeploymentFailureFactRow, DeploymentRow } from '../../rows'
 import { setDeploymentState } from '../../machines'
 import { bodyObject, clampLimit, notFoundInOrg, requireActiveProject, requireFields, resolveOrg, toWireDeployment } from '../util'
 import { registryReservedOptionsRoutes } from './reservedOptions'
@@ -36,6 +36,31 @@ const DEPLOYMENT_STATES: DeploymentRow['state'][] = [
   'training_hold',
   'failed',
 ]
+
+function recordDeploymentFailureFact(
+  db: Db,
+  deployment: DeploymentRow,
+  deletedAt: string | null,
+): void {
+  const failedEvent = [...deployment.events]
+    .reverse()
+    .find((event) => event.kind === 'deployments.deployment.failed')
+  const fact: DeploymentFailureFactRow = {
+    deploymentId: deployment.id,
+    orgId: deployment.orgId,
+    failureCode: deployment.failure?.code ?? null,
+    failureMessage: deployment.failure?.cause ?? null,
+    failedAt: deployment.failure
+      ? failedEvent?.at ?? (deployment.state === 'failed' ? deployment.updatedAt : null)
+      : null,
+    deletedAt,
+  }
+  const index = db.deploymentFailureFacts.findIndex(
+    (existing) => existing.deploymentId === deployment.id && existing.orgId === deployment.orgId,
+  )
+  if (index >= 0) db.deploymentFailureFacts[index] = fact
+  else db.deploymentFailureFacts.push(fact)
+}
 
 export const registryDeploymentRoutes: Route[] = [
   // ── GPU ──
@@ -203,6 +228,28 @@ export const registryDeploymentRoutes: Route[] = [
   ...registryReservedRoutes,
   ...registryReservedRenewRoutes,
   {
+    // Durable failure face (gh #303). This reads a separate fact store because
+    // the backend DELETE hard-deletes the deployment row itself.
+    method: 'GET',
+    pattern: '/deployments/:deploymentId/failure',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const fact = ctx.db.deploymentFailureFacts.find(
+        (x) => x.deploymentId === ctx.params.deploymentId && x.orgId === org.orgId,
+      )
+      if (!fact) return void notFoundInOrg(ctx, 'deployment-lifecycle.DEPLOYMENT_NOT_FOUND', 'Deployment')
+      ok(ctx, 200, {
+        deploymentId: fact.deploymentId,
+        failureCode: fact.failureCode,
+        failureMessage: fact.failureMessage,
+        failedAt: fact.failedAt,
+        deletedAt: fact.deletedAt,
+        logTailAvailable: false,
+      })
+    },
+  },
+  {
     method: 'GET',
     pattern: '/deployments/:deploymentId',
     handler: (ctx) => {
@@ -248,6 +295,7 @@ export const registryDeploymentRoutes: Route[] = [
         d.endpointUrl = null
         d.failure = { code: 'deployment-lifecycle.RUNTIME_LOAD_FAILED', cause: 'Marked failed via console action' }
         setDeploymentState(ctx.db, d, 'failed', ctx.db.now())
+        recordDeploymentFailureFact(ctx.db, d, null)
       } else {
         if (typeof b.name === 'string' && b.name) {
           if (ctx.db.deployments.some((x) => x.orgId === org.orgId && x.name === b.name && x.id !== d.id)) {
@@ -271,6 +319,9 @@ export const registryDeploymentRoutes: Route[] = [
       const d = ctx.db.deployments.find((x) => x.id === ctx.params.deploymentId && x.orgId === org.orgId)
       if (!d) return void notFoundInOrg(ctx, 'deployment-lifecycle.DEPLOYMENT_NOT_FOUND', 'Deployment')
       // Contract §6.1: DELETE → failed (releases nodes); replacement must be created new.
+      // Snapshot the durable failure fact before the transition overwrites a
+      // clean row's state; failedAt stays the original failure's timestamp.
+      recordDeploymentFailureFact(ctx.db, d, isoNow(ctx.db.now))
       setDeploymentState(ctx.db, d, 'failed', ctx.db.now())
       d.endpointUrl = null
       // `deployments.deployment.deleted` — emitted after the failed transition

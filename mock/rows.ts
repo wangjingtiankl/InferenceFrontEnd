@@ -214,6 +214,15 @@ export type DeploymentRow = {
   updatedAt: string
 }
 
+export type DeploymentFailureFactRow = {
+  deploymentId: string
+  orgId: string
+  failureCode: string | null
+  failureMessage: string | null
+  failedAt: string | null
+  deletedAt: string | null
+}
+
 export type DatasetRow = {
   id: string
   orgId: string
@@ -608,6 +617,8 @@ export type Db = {
   versions: ModelVersionRow[]
   gpuTypes: GpuTypeRow[]
   deployments: DeploymentRow[]
+  /** Durable failure facts outlive the deployment row after DELETE (gh #303). */
+  deploymentFailureFacts: DeploymentFailureFactRow[]
   /** The reserved quote store (ADR-0052 / #47) — the handles the platform
    *  issued and the tiers they froze. The purchase reads the arrangement
    *  back from here. */

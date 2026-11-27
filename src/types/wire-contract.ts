@@ -31,6 +31,7 @@
 // The spec types below come from src/types/openapi.d.ts, which
 // `pnpm sync:openapi` regenerates from the backend's docs/openapi.yaml.
 import type { paths } from './openapi'
+import type { DeploymentFailure } from '@/types/api'
 import type {
   ModelListPage,
   ModelDetailWire,
@@ -151,6 +152,8 @@ type SpecModelVersionCreate = paths['/api/models/{modelId}/versions']['post']['r
 type SpecDeploymentsList = paths['/api/deployments']['get']['responses'][200]['content']['application/json']
 type SpecDeploymentDetail = paths['/api/deployments/{deploymentId}']['get']['responses'][200]['content']['application/json']
 type SpecDeploymentPatch = paths['/api/deployments/{deploymentId}']['patch']['responses'][200]['content']['application/json']
+type SpecDeploymentFailure =
+  paths['/api/deployments/{deploymentId}/failure']['get']['responses'][200]['content']['application/json']
 type SpecMeteredEligibility = paths['/api/deployments/metered-eligibility']['get']['responses'][200]['content']['application/json']
 
 // reserved — the prepaid endpoint surface (ADR-0041 Track B; the quote path is
@@ -248,6 +251,7 @@ export type ModelVersionCreateContract = Assert<ExactKeys<ModelVersionWire, Spec
 export type DeploymentsListContract = Assert<ExactKeys<DeploymentListPage, SpecDeploymentsList>>
 export type DeploymentDetailContract = Assert<ExactKeys<DeploymentDetailWire, SpecDeploymentDetail>>
 export type DeploymentPatchContract = Assert<ExactKeys<DeploymentDetailWire, SpecDeploymentPatch>>
+export type DeploymentFailureContract = Assert<ExactKeys<DeploymentFailure, SpecDeploymentFailure>>
 export type MeteredEligibilityContract = Assert<ExactKeys<MeteredEligibilityWire, SpecMeteredEligibility>>
 
 // reserved — purchase and renew share the receipt (the handle buys, the CAS

@@ -757,6 +757,15 @@
       "autoScaleHint": "闲时休眠，下次调用唤醒"
     },
     "rawPayloadCollapsed": "诊断 — 完整部署 JSON 以调试",
+    "deletedFailure": {
+      "title": "已删除部署",
+      "desc": "部署记录已删除，但平台保留的失败详情仍可查看。",
+      "noReason": "平台未记录这次部署的失败原因。",
+      "failedAt": "失败时间",
+      "deletedAt": "删除时间",
+      "logTailUnavailable": "平台未保留容器日志尾部。",
+      "loadFailed": "加载保留的失败详情失败。"
+    },
     "timeline": {
       "title": "时间线",
       "desc": "此部署记录的生命周期事件。",

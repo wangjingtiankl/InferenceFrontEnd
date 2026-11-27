@@ -167,6 +167,64 @@ describe('cold-start estimate (gh #278)', () => {
   })
 })
 
+describe('durable deployment failure (gh #303)', () => {
+  it('keeps the code/message after the row is gone and never serves the log tail', async () => {
+    const id = 'dep_faileddemo00000000000'
+    const deleted = await callAsync(db, 'DELETE', `/deployments/${id}?orgId=${ORG}`, { cookie })
+    expect(deleted.res.statusCode).toBe(200)
+
+    // The real DELETE hard-deletes the row; the mock keeps its failed row for
+    // the lifecycle demo, so remove it here to prove the fact has its own store.
+    const index = db.deployments.findIndex((d) => d.id === id)
+    expect(index).toBeGreaterThanOrEqual(0)
+    db.deployments.splice(index, 1)
+
+    const { res } = await callAsync(db, 'GET', `/deployments/${id}/failure?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(200)
+    const fact = peelEnvelope<{
+      deploymentId: string
+      failureCode: string | null
+      failureMessage: string | null
+      failedAt: string | null
+      deletedAt: string | null
+      logTailAvailable: boolean
+    }>(res.json())
+    expect(fact).toMatchObject({
+      deploymentId: id,
+      failureCode: 'deployment-lifecycle.RUNTIME_LOAD_FAILED',
+      failureMessage: 'Model load timed out for deployment dep_faileddemo00000000000',
+      logTailAvailable: false,
+    })
+    expect(fact.failedAt).toEqual(expect.any(String))
+    expect(fact.deletedAt).toEqual(expect.any(String))
+    expect(JSON.stringify(fact)).not.toContain('[nodeagent]')
+  })
+
+  it('returns null failure fields when a clean deployment is deleted', async () => {
+    const id = 'dep_qwentest0000000000000'
+    const deleted = await callAsync(db, 'DELETE', `/deployments/${id}?orgId=${ORG}`, { cookie })
+    expect(deleted.res.statusCode).toBe(200)
+    db.deployments.splice(db.deployments.findIndex((d) => d.id === id), 1)
+
+    const { res } = await callAsync(db, 'GET', `/deployments/${id}/failure?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(200)
+    expect(peelEnvelope(res.json())).toMatchObject({
+      deploymentId: id,
+      failureCode: null,
+      failureMessage: null,
+      failedAt: null,
+      deletedAt: expect.any(String),
+      logTailAvailable: false,
+    })
+  })
+
+  it('answers 404 when no durable fact exists', async () => {
+    const { res } = await callAsync(db, 'GET', `/deployments/dep_nosuch00000000000000/failure?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(404)
+    expect(errorCode(res)).toBe('deployment-lifecycle.DEPLOYMENT_NOT_FOUND')
+  })
+})
+
 describe('deployment timeline', () => {
   it('GET /deployments/:id/timeline peels to {state, events[]} with deployments.deployment.* kinds', async () => {
     const { res } = await callAsync(db, 'GET', `/deployments/dep_qwentest0000000000000/timeline?orgId=${ORG}`, { cookie })

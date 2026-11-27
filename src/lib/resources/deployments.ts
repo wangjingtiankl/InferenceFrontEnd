@@ -3,7 +3,7 @@
 // org-scoped count, NOT capped by limit); detail/mutations → { deployment };
 // DELETE → { deleted: true } (void for callers).
 import { apiFetch } from '@/lib/api'
-import type { Deployment, DeploymentTimeline } from '@/types/api'
+import type { Deployment, DeploymentFailure, DeploymentTimeline } from '@/types/api'
 
 /** Peeled shape of GET /deployments — the list page as served: rows + org total. */
 export type DeploymentListPage = { deployments: Deployment[]; total: number }
@@ -32,6 +32,7 @@ export const deploymentsKeys = {
   palette: (orgId: string | null) => ['deployments', orgId, 'palette'] as const,
   detail: (deploymentId: string) => (orgId: string | null) => ['deployments', orgId, 'detail', deploymentId] as const,
   timeline: (deploymentId: string) => (orgId: string | null) => ['deployments', orgId, 'timeline', deploymentId] as const,
+  failure: (deploymentId: string) => (orgId: string | null) => ['deployments', orgId, 'failure', deploymentId] as const,
   serverlessPanel: (deploymentId: string | null) => (orgId: string | null) =>
     ['deployments', orgId, 'serverless', deploymentId] as const,
   // The tier table of a bought reserved package (ADR-0052) — keyed by the
@@ -73,6 +74,12 @@ export async function fetchDeployment(orgId: string, deploymentId: string): Prom
 // failure?,events[]}}. The data payload IS the timeline — no wrapper key.
 export function fetchDeploymentTimeline(orgId: string, deploymentId: string): Promise<DeploymentTimeline> {
   return apiFetch<DeploymentTimeline>(`/deployments/${deploymentId}/timeline`, { orgId })
+}
+
+// GET /deployments/:id/failure — a bare durable fact, with no wrapper key. Its
+// code/message survive the row's hard-delete; the log tail is never returned.
+export function fetchDeploymentFailure(orgId: string, deploymentId: string): Promise<DeploymentFailure> {
+  return apiFetch<DeploymentFailure>(`/deployments/${deploymentId}/failure`, { orgId })
 }
 
 // PATCH {action:'start'} — explicit bring-up: provisioning→loading→ready.

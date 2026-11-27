@@ -6,13 +6,14 @@ import { useOrgGuard } from '@/components/OrgGuard'
 import { ApiError } from '@/lib/api'
 import { isUpstreamUnreachableCode, explainError } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
-import { fetchDeployment, fetchDeploymentTimeline, deploymentsKeys } from '@/lib/resources/deployments'
+import { fetchDeployment, fetchDeploymentFailure, fetchDeploymentTimeline, deploymentsKeys } from '@/lib/resources/deployments'
 import { fetchReservedPrice, renewReservedDeployment, type ReservedDuration } from '@/lib/resources/reservedEndpoints'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Label, Select } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { ProgressGrid } from './deployment-detail/ProgressGrid'
+import { DeploymentFailureDetail } from './deployment-detail/DeploymentFailureDetail'
 import { TimelineGrid } from './deployment-detail/TimelineGrid'
 import { JsonViewer } from '@/components/JsonViewer'
 import { ChevronLeft } from 'lucide-react'
@@ -67,6 +68,16 @@ export function DeploymentDetail() {
       },
       pollMs: DEPLOYMENT_POLL_MS,
     },
+  )
+
+  // The row may be hard-deleted while its durable analytics fact survives. Only
+  // a detail 404 opens this read face; auth/server failures keep their own error.
+  const detailNotFound =
+    q.isError && q.error instanceof ApiError && q.error.status === 404
+  const failureQ = useOrgQuery(
+    deploymentsKeys.failure(id ?? ''),
+    (orgId) => fetchDeploymentFailure(orgId, id ?? ''),
+    { enabled: !!id && detailNotFound },
   )
 
   // GET /deployments/:id/timeline — event-level bring-up/failure record. Polls on
@@ -147,11 +158,15 @@ export function DeploymentDetail() {
           </Link>
         </div>
         <div className="space-y-3 p-4">
-          <ListError
-            message={`${status ? `${status} ` : ''}${explainError(q.error, { scope: 'deployments', fallback: t('deploymentDetail.loadFailed'), t }).message}`}
-            onRetry={() => q.refetch()}
-          />
           {status === 404 ? (
+            <DeploymentFailureDetail failureQ={failureQ} />
+          ) : (
+            <ListError
+              message={`${status ? `${status} ` : ''}${explainError(q.error, { scope: 'deployments', fallback: t('deploymentDetail.loadFailed'), t }).message}`}
+              onRetry={() => q.refetch()}
+            />
+          )}
+          {status === 404 && failureQ.isError ? (
             <p className="text-xs leading-5 text-enterprise-muted">
               {t('deploymentDetail.notFoundHint')} — {t('deploymentDetail.availableIds')}
             </p>

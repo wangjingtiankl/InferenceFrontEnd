@@ -757,6 +757,15 @@
       "autoScaleHint": "Sleeps when idle, wakes on next call"
     },
     "rawPayloadCollapsed": "Diagnostics — full deployment JSON for debugging",
+    "deletedFailure": {
+      "title": "Deleted deployment",
+      "desc": "The deployment record is gone, but its durable failure details remain.",
+      "noReason": "No failure reason was recorded for this deployment.",
+      "failedAt": "Failed at",
+      "deletedAt": "Deleted at",
+      "logTailUnavailable": "The container log tail is not retained.",
+      "loadFailed": "Failed to load the retained failure details."
+    },
     "timeline": {
       "title": "Timeline",
       "desc": "Lifecycle events recorded for this deployment.",
