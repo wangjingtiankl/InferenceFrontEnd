@@ -20,6 +20,13 @@ export const CONFIRM_TOKEN = {
   revoke: 'REVOKE',
   /** Cancelling a training job burns the compute it already spent. */
   cancel: 'CANCEL',
+  /** Releasing an endpoint is terminal: it stops serving, its capacity is
+   *  recycled, and the only way back is a new purchase (gh #79). */
+  release: 'RELEASE',
+  /** Soft-deleting a model removes it from every list and picker. The backend
+   *  keeps the row, but the platform publishes no restore route, so from the
+   *  console the only way back is to register the model again. */
+  delete: 'DELETE',
 } as const
 
 /**

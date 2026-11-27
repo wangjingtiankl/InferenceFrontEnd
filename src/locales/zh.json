@@ -381,6 +381,12 @@
       "created": "创建时间",
       "updated": "更新时间"
     },
+    "delete": "删除模型",
+    "deleteTitle": "删除这个模型？",
+    "deleteDesc": "「{{name}}」会从模型列表和所有选择器里消失，平台没有恢复入口 — 要再用只能重新注册。已在运行的部署不受影响：它们引用的是版本行，不是模型行。",
+    "deleteFailed": "删除模型失败",
+    "deletedTitle": "模型已删除",
+    "deletedDesc": "「{{name}}」已下架，不再出现在模型列表里。",
     "adapter": {
       "title": "上传适配器",
       "subtitle": "LoRA 适配器文件挂为该模型的新版本，部署到选定的基础版本上",
@@ -749,6 +755,14 @@
     },
     "playground": "演练场",
     "refresh": "刷新",
+    "release": "释放端点",
+    "releaseTitle": "释放这个端点？",
+    "releaseDesc": "「{{name}}」立刻停止服务，占用的容量随即交还平台。这一步不可撤销 — 要再用只能重新购买。",
+    "releaseFailed": "释放端点失败",
+    "releaseRefundPending": "这个端点还没交付，你已付的包期会退回余额。",
+    "releaseRefundServed": "这个端点已经服务过，剩下没走完的包期不退回。",
+    "releasedTitle": "端点已释放",
+    "releasedDesc": "用它的调用会立刻失败。",
     "progress": {
       "title": "进度",
       "desc": "部署状态将自动更新",

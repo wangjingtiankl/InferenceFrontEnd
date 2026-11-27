@@ -37,10 +37,12 @@ import type {
   ModelDetailWire,
   ModelVersionsWire,
   ModelVersionWire,
+  ModelDeletedWire,
 } from '@/lib/resources/models'
 import type {
   DeploymentListPage,
   DeploymentDetailWire,
+  DeploymentDeletedWire,
   MeteredEligibilityWire,
 } from '@/lib/resources/deployments'
 import type {
@@ -145,6 +147,7 @@ type Assert<T extends true> = T
 
 type SpecModelsList = paths['/api/models']['get']['responses'][200]['content']['application/json']
 type SpecModelDetail = paths['/api/models/{modelId}']['get']['responses'][200]['content']['application/json']
+type SpecModelDelete = paths['/api/models/{modelId}']['delete']['responses'][200]['content']['application/json']
 type SpecModelVersions = paths['/api/models/{modelId}/versions']['get']['responses'][200]['content']['application/json']
 type SpecModelVersion = paths['/api/models/{modelId}/versions/{versionId}']['get']['responses'][200]['content']['application/json']
 type SpecModelVersionCreate = paths['/api/models/{modelId}/versions']['post']['responses'][200]['content']['application/json']
@@ -152,6 +155,7 @@ type SpecModelVersionCreate = paths['/api/models/{modelId}/versions']['post']['r
 type SpecDeploymentsList = paths['/api/deployments']['get']['responses'][200]['content']['application/json']
 type SpecDeploymentDetail = paths['/api/deployments/{deploymentId}']['get']['responses'][200]['content']['application/json']
 type SpecDeploymentPatch = paths['/api/deployments/{deploymentId}']['patch']['responses'][200]['content']['application/json']
+type SpecDeploymentDelete = paths['/api/deployments/{deploymentId}']['delete']['responses'][200]['content']['application/json']
 type SpecDeploymentFailure =
   paths['/api/deployments/{deploymentId}/failure']['get']['responses'][200]['content']['application/json']
 type SpecMeteredEligibility = paths['/api/deployments/metered-eligibility']['get']['responses'][200]['content']['application/json']
@@ -246,11 +250,13 @@ export type ModelDetailContract = Assert<ExactKeys<ModelDetailWire, SpecModelDet
 export type ModelVersionsContract = Assert<ExactKeys<ModelVersionsWire, SpecModelVersions>>
 export type ModelVersionContract = Assert<ExactKeys<ModelVersionWire, SpecModelVersion>>
 export type ModelVersionCreateContract = Assert<ExactKeys<ModelVersionWire, SpecModelVersionCreate>>
+export type ModelDeleteContract = Assert<ExactKeys<ModelDeletedWire, SpecModelDelete>>
 
 // deployments
 export type DeploymentsListContract = Assert<ExactKeys<DeploymentListPage, SpecDeploymentsList>>
 export type DeploymentDetailContract = Assert<ExactKeys<DeploymentDetailWire, SpecDeploymentDetail>>
 export type DeploymentPatchContract = Assert<ExactKeys<DeploymentDetailWire, SpecDeploymentPatch>>
+export type DeploymentDeleteContract = Assert<ExactKeys<DeploymentDeletedWire, SpecDeploymentDelete>>
 export type DeploymentFailureContract = Assert<ExactKeys<DeploymentFailure, SpecDeploymentFailure>>
 export type MeteredEligibilityContract = Assert<ExactKeys<MeteredEligibilityWire, SpecMeteredEligibility>>
 

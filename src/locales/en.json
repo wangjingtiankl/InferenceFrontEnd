@@ -381,6 +381,12 @@
       "created": "Created",
       "updated": "Updated"
     },
+    "delete": "Delete model",
+    "deleteTitle": "Delete this model?",
+    "deleteDesc": "\"{{name}}\" leaves the model list and every picker. The platform publishes no restore path — using it again means registering it again. Deployments already running are unaffected: they reference the version rows, not the model row.",
+    "deleteFailed": "Failed to delete the model",
+    "deletedTitle": "Model deleted",
+    "deletedDesc": "\"{{name}}\" is delisted and no longer appears in the model list.",
     "adapter": {
       "title": "Upload adapter",
       "subtitle": "Attach LoRA adapter files as a new version of this model, deployed on a picked base version",
@@ -749,6 +755,14 @@
     },
     "playground": "Playground",
     "refresh": "Refresh",
+    "release": "Release endpoint",
+    "releaseTitle": "Release this endpoint?",
+    "releaseDesc": "“{{name}}” stops serving at once and its capacity goes back to the platform. This cannot be undone — using it again means buying again.",
+    "releaseFailed": "Failed to release the endpoint",
+    "releaseRefundPending": "This endpoint was never delivered, so the window you paid for is reversed to your balance.",
+    "releaseRefundServed": "This endpoint has already served, so the part of the window it did not use is not refunded.",
+    "releasedTitle": "Endpoint released",
+    "releasedDesc": "Calls that use it start failing immediately.",
     "progress": {
       "title": "Progress",
       "desc": "Deployment status updates automatically",

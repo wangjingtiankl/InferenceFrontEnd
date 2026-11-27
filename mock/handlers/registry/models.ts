@@ -4,7 +4,7 @@
 import { fail, ok, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
 import type { ModelRow, ModelVersionRow } from '../../rows'
-import { bodyObject, clampLimit, detectFromName, orgModel, orgVersion, requireFields, resolveOrg } from '../util'
+import { bodyObject, clampLimit, detectFromName, notFoundInOrg, orgModel, orgVersion, requireFields, resolveOrg } from '../util'
 
 export const registryModelRoutes: Route[] = [
   // ── Models ──
@@ -52,9 +52,37 @@ export const registryModelRoutes: Route[] = [
     handler: (ctx) => {
       const org = resolveOrg(ctx)
       if (!org.ok) return
-      const model = orgModel(ctx, org.orgId, ctx.params.modelId!)
-      if (!model) return
+      // gh #79 — parity with the backend: getModel() does NOT filter
+      // lifecycleState, so a soft-deleted model still answers by id (only the
+      // list drops it). orgModel() hides deleted rows — right for the writes
+      // that must not target them, wrong for this read.
+      const model = ctx.db.models.find((m) => m.id === ctx.params.modelId && m.orgId === org.orgId)
+      if (!model) {
+        notFoundInOrg(ctx, 'model-registry.MODEL_NOT_FOUND', 'Model')
+        return
+      }
       ok(ctx, 200, { model })
+    },
+  },
+  {
+    // gh #79 — soft delete. The row flips to `deleted` and drops out of the
+    // list and every picker; nothing is destroyed, and deployments that already
+    // reference a version keep serving (the backend only touches the model row).
+    // Idempotent like the backend: its UPDATE carries no state predicate, so a
+    // second delete of the same row re-answers {deleted:true}.
+    method: 'DELETE',
+    pattern: '/models/:modelId',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const model = ctx.db.models.find((m) => m.id === ctx.params.modelId && m.orgId === org.orgId)
+      if (!model) {
+        notFoundInOrg(ctx, 'model-registry.MODEL_NOT_FOUND', 'Model')
+        return
+      }
+      model.lifecycleState = 'deleted'
+      model.updatedAt = isoNow(ctx.db.now)
+      ok(ctx, 200, { deleted: true })
     },
   },
   // ── Versions ──
@@ -66,7 +94,17 @@ export const registryModelRoutes: Route[] = [
     handler: (ctx) => {
       const org = resolveOrg(ctx)
       if (!org.ok) return
-      if (!orgModel(ctx, org.orgId, ctx.params.modelId!)) return
+      // gh #79 — same parity reason as the detail read above: listVersions()
+      // gates on getModel(), which never filters lifecycleState, so the
+      // versions of a soft-deleted model still answer. The POST below keeps
+      // orgModel(): the console can only create a version under a model it can
+      // still see, and a write that resurrects a deleted row should not look
+      // legal in dev.
+      const known = ctx.db.models.some((m) => m.id === ctx.params.modelId && m.orgId === org.orgId)
+      if (!known) {
+        notFoundInOrg(ctx, 'model-registry.MODEL_NOT_FOUND', 'Model')
+        return
+      }
       const versions = ctx.db.versions
         .filter((v) => v.modelId === ctx.params.modelId && v.orgId === org.orgId && v.lifecycleState !== 'deleted')
         .sort((a, b) => b.versionNumber - a.versionNumber)

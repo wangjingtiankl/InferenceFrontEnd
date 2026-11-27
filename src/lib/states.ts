@@ -79,6 +79,20 @@ export function isDeploymentPollable(state: DeploymentState): boolean {
   return DEPLOYMENT_POLLABLE_STATES.has(state)
 }
 
+/** The rungs that have not delivered the endpoint yet (ADR-0065): deleting a
+ *  reserved endpoint in one of these reverses its bought window, while anything
+ *  past `ready` has served and a served window is not refunded. The release
+ *  copy (gh #79) reads THIS set instead of re-declaring the flow. */
+export const DEPLOYMENT_PRE_DELIVERY_STATES: ReadonlySet<DeploymentState> = new Set<DeploymentState>([
+  'creating',
+  'provisioning',
+  'loading',
+])
+
+export function isDeploymentPreDelivery(state: DeploymentState): boolean {
+  return DEPLOYMENT_PRE_DELIVERY_STATES.has(state)
+}
+
 // ---------------------------------------------------------------------------
 // Training roles (§6.2)
 // ---------------------------------------------------------------------------

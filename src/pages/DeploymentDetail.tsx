@@ -6,9 +6,9 @@ import { useOrgGuard } from '@/components/OrgGuard'
 import { ApiError } from '@/lib/api'
 import { isUpstreamUnreachableCode, explainError } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
-import { fetchDeployment, fetchDeploymentFailure, fetchDeploymentTimeline, deploymentsKeys } from '@/lib/resources/deployments'
+import { fetchDeployment, fetchDeploymentFailure, fetchDeploymentTimeline, deleteDeployment, deploymentsKeys } from '@/lib/resources/deployments'
 import { fetchReservedPrice, renewReservedDeployment, type ReservedDuration } from '@/lib/resources/reservedEndpoints'
-import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { ConfirmDialog, CONFIRM_TOKEN } from '@/components/ui/confirm-dialog'
 import { Label, Select } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
@@ -32,7 +32,7 @@ import { safeHttpUrl } from '@/lib/utils'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import type { Deployment } from '@/types/api'
-import { isDeploymentPollable, PLAYGROUND_ENTRY_STATES } from '@/lib/states'
+import { isDeploymentPollable, isDeploymentPreDelivery, PLAYGROUND_ENTRY_STATES } from '@/lib/states'
 import { DEPLOYMENT_POLL_MS } from '@/lib/constants'
 
 const backLinkCls =
@@ -54,6 +54,9 @@ export function DeploymentDetail() {
   // Track B renewal state — a renew debits the wallet up front (ConfirmDialog).
   const [renewDuration, setRenewDuration] = useState<ReservedDuration>('week')
   const [renewConfirm, setRenewConfirm] = useState(false)
+  // gh #79 — the release dialog. Releasing is terminal, so it sits behind a
+  // typed token rather than a plain confirm.
+  const [releaseConfirm, setReleaseConfirm] = useState(false)
 
   // GET /deployments/:id → { deployment } — the peeler's 'deployment' singleton
   // (id-guarded) returns the row for both the mock and the real backend.
@@ -126,6 +129,27 @@ export function DeploymentDetail() {
         // so — no retry, the endpoint keeps serving until its window ends.
         const msg = explainError(e, { scope: 'deployments', fallback: t('deploymentDetail.reserved.renewFailed'), t }).message
         toast({ variant: 'error', title: t('deploymentDetail.reserved.renewFailed'), description: msg })
+      },
+    },
+  )
+
+  // gh #79 — 释放端点. `DELETE /deployments/:id` existed on the wire from the
+  // start; the console never wired it, so a paid endpoint could only end by
+  // expiry and a wrong purchase could not be corrected.
+  const release = useOrgMutation(
+    (orgId) => deleteDeployment(orgId, id ?? ''),
+    {
+      onSuccess: () => {
+        setReleaseConfirm(false)
+        // One prefix invalidates everything the row feeds: the detail, the
+        // timeline and the list it drops out of.
+        void qc.invalidateQueries({ queryKey: deploymentsKeys.all(activeOrgId) })
+        toast({ variant: 'success', title: t('deploymentDetail.releasedTitle'), description: t('deploymentDetail.releasedDesc') })
+      },
+      onError: (e: unknown) => {
+        setReleaseConfirm(false)
+        const msg = explainError(e, { scope: 'deployments', fallback: t('deploymentDetail.releaseFailed'), t }).message
+        toast({ variant: 'error', title: t('deploymentDetail.releaseFailed'), description: msg })
       },
     },
   )
@@ -414,6 +438,20 @@ export function DeploymentDetail() {
               >
                 {t('deploymentDetail.refresh')}
               </Button>
+              {/* gh #79 — the release path. A `failed` row has nothing left to
+                  release (that is what a release turns the row into), so the
+                  control is not offered there. */}
+              {d.state !== 'failed' ? (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => setReleaseConfirm(true)}
+                  className="min-h-9 px-4 text-xs tabular-nums"
+                >
+                  {t('deploymentDetail.release')}
+                </Button>
+              ) : null}
             </div>
             {view?.kind === 'reserved' && view.prepaid ? (
               <div className="mt-3 flex flex-wrap items-end gap-3 rounded-none border border-enterprise-border bg-enterprise-bg p-3">
@@ -485,6 +523,34 @@ export function DeploymentDetail() {
         variant="default"
         loading={renew.isPending}
         onConfirm={() => renew.mutate(renewDuration)}
+      />
+
+      {/* gh #79 — tier 3: what a release takes away cannot be given back. The
+          money sentence follows ADR-0065 and the row's OWN state — a reserved
+          endpoint deleted before delivery has its window reversed, one that
+          already served does not. The console states the platform's rule; it
+          quotes no amount, because the reversal is the platform's to compute. */}
+      <ConfirmDialog
+        open={releaseConfirm}
+        onOpenChange={(open) => {
+          if (!open) setReleaseConfirm(false)
+        }}
+        title={t('deploymentDetail.releaseTitle')}
+        description={[
+          t('deploymentDetail.releaseDesc', { name: d.name || d.id }),
+          isPrepaid
+            ? t(isDeploymentPreDelivery(d.state) ? 'deploymentDetail.releaseRefundPending' : 'deploymentDetail.releaseRefundServed')
+            : undefined,
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        confirmText={t('deploymentDetail.release')}
+        cancelText={t('common.cancel')}
+        variant="destructive"
+        requirePhrase={CONFIRM_TOKEN.release}
+        loading={release.isPending}
+        onConfirm={() => release.mutate()}
+        onCancel={() => setReleaseConfirm(false)}
       />
     </BlueprintShell>
   )

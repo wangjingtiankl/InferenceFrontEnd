@@ -32,6 +32,38 @@ describe('model registry & gpu', () => {
     expect(cappedPage.total).toBe(page.total)
   })
 
+  it('gh #79 — DELETE /models/:id soft-deletes: the list drops the row, the reads still answer it', async () => {
+    type ListPage = { models: { id: string; lifecycleState: string }[]; total: number }
+    const before = peelEnvelope<ListPage>((await callAsync(db, 'GET', `/models?orgId=${ORG}`, { cookie })).res.json())
+    expect(before.models.length).toBeGreaterThan(1) // so "the list drops it" is observable
+    const id = before.models[0]!.id
+
+    const del = await callAsync(db, 'DELETE', `/models/${id}?orgId=${ORG}`, { cookie })
+    expect(del.res.statusCode).toBe(200)
+    expect(peelEnvelope<{ deleted: boolean }>(del.res.json())).toEqual({ deleted: true })
+
+    const after = peelEnvelope<ListPage>((await callAsync(db, 'GET', `/models?orgId=${ORG}`, { cookie })).res.json())
+    expect(after.models.some((m) => m.id === id)).toBe(false)
+    expect(after.total).toBe(before.total - 1)
+
+    // Parity with the backend, which is the whole point of the soft delete:
+    // getModel() and listVersions() both gate on an UNFILTERED read, so a
+    // deleted model stays addressable by id (only the list filters). The mock
+    // used to 404 it, which made the row look destroyed in dev.
+    const detail = await callAsync(db, 'GET', `/models/${id}?orgId=${ORG}`, { cookie })
+    expect(detail.res.statusCode).toBe(200)
+    expect(peelEnvelope<{ model: { lifecycleState: string } }>(detail.res.json()).model.lifecycleState).toBe('deleted')
+    const versions = await callAsync(db, 'GET', `/models/${id}/versions?orgId=${ORG}`, { cookie })
+    expect(versions.res.statusCode).toBe(200)
+
+    // Idempotent like the backend's predicate-free UPDATE, and org-scoped: an
+    // unknown id is the same 404 shape as a foreign one.
+    expect((await callAsync(db, 'DELETE', `/models/${id}?orgId=${ORG}`, { cookie })).res.statusCode).toBe(200)
+    const missing = await callAsync(db, 'DELETE', `/models/mdl_neverseeded0000000?orgId=${ORG}`, { cookie })
+    expect(missing.res.statusCode).toBe(404)
+    expect(errorCode(missing.res)).toBe('model-registry.MODEL_NOT_FOUND')
+  })
+
   it('datasets/jobs/runs/deployments carry the same {…,total} — total honors filters, not limit', async () => {
     const datasets = await callAsync(db, 'GET', `/datasets?orgId=${ORG}&limit=1`, { cookie })
     const dPage = peelEnvelope<{ datasets: unknown[]; total: number }>(datasets.res.json())

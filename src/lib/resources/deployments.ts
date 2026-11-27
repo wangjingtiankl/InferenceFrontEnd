@@ -17,6 +17,9 @@ export type DeploymentListPage = { deployments: Deployment[]; total: number }
  */
 export type DeploymentDetailWire = { deployment: Deployment }
 export type MeteredEligibilityWire = { meteredCreateAllowed: boolean }
+/** DELETE /deployments/:id — the release verdict (gh #79: the console had no way
+ *  to ask for it). The row answers `failed`; nothing is restored afterwards. */
+export type DeploymentDeletedWire = { deleted: boolean }
 
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const deploymentsKeys = {
@@ -91,4 +94,14 @@ export async function startDeployment(orgId: string, deploymentId: string): Prom
     orgId,
     body: JSON.stringify({ action: 'start' }),
   })).deployment
+}
+
+// DELETE /deployments/:id → { deleted: true } — 释放端点。The endpoint stops
+// serving and its capacity is released; the row itself moves to `failed`.
+// ADR-0065 decides the money: a reserved endpoint deleted BEFORE delivery
+// (creating/provisioning/loading) reverses its bought window, a window whose
+// endpoint already served is not refunded. The console states that rule, it
+// does not compute the refund.
+export async function deleteDeployment(orgId: string, deploymentId: string): Promise<void> {
+  await apiFetch<DeploymentDeletedWire>(`/deployments/${deploymentId}`, { method: 'DELETE', orgId })
 }

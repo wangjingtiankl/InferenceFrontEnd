@@ -18,6 +18,9 @@ export type ModelListPage = { models: Model[]; total: number }
 export type ModelDetailWire = { model: Model }
 export type ModelVersionsWire = { versions: ModelVersion[] }
 export type ModelVersionWire = { version: ModelVersion }
+/** DELETE /models/:id — the soft-delete verdict (gh #79). `deleted: true` and
+ *  nothing else: the row leaves the list, the detail read still answers it. */
+export type ModelDeletedWire = { deleted: boolean }
 
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 // `all` is the domain prefix: invalidating it refreshes every models query for the org.
@@ -38,6 +41,16 @@ export function fetchModels(orgId: string, params?: { limit?: number | string })
 
 export async function fetchModel(orgId: string, modelId: string): Promise<Model> {
   return (await apiFetch<ModelDetailWire>(`/models/${modelId}`, { orgId })).model
+}
+
+// DELETE /models/:id — 下架模型 (backend `deleteModel`: the row's lifecycleState
+// moves to `deleted`). It is a SOFT delete, and there is no restore route in the
+// console, so from the tenant's seat nothing undoes it. Two facts the pages must
+// not overstate: the LIST drops the row (`ne(lifecycleState,'deleted')`), the
+// DETAIL read still answers it, and deployments already running on it are not
+// touched by this write.
+export async function deleteModel(orgId: string, modelId: string): Promise<void> {
+  await apiFetch<ModelDeletedWire>(`/models/${modelId}`, { method: 'DELETE', orgId })
 }
 
 export async function fetchModelVersions(orgId: string, modelId: string): Promise<ModelVersion[]> {

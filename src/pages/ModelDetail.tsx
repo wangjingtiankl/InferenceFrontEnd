@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { formatApiError } from '@/lib/api'
-import { useOrgQuery } from '@/lib/queries'
-import { modelsKeys, fetchModel, fetchModelVersions, fetchModelVersion } from '@/lib/resources/models'
+import { useOrgQuery, useOrgMutation } from '@/lib/queries'
+import { modelsKeys, fetchModel, fetchModelVersions, fetchModelVersion, deleteModel } from '@/lib/resources/models'
 import { Button } from '@/components/ui/button'
 import { ChevronDown, ChevronLeft } from 'lucide-react'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
+import { ConfirmDialog, CONFIRM_TOKEN } from '@/components/ui/confirm-dialog'
+import { useToast } from '@/components/ui/toast'
 import { CopyableId } from '@/components/CopyableId'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
@@ -28,10 +31,16 @@ export function ModelDetail() {
   const { locale } = useLocale()
   const { modelId } = useParams<{ modelId: string }>()
   const { activeOrgId } = useOrg()
+  const qc = useQueryClient()
+  const navigate = useNavigate()
+  const { toast } = useToast()
   const orgGuard = useOrgGuard({ titleKey: 'common.noOrgTitle', descKey: 'modelDetail.noOrg.text', illustration: 'models' })
 
   const [createdVersionId, setCreatedVersionId] = useState<string | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
+  // gh #79 — the delete dialog. Soft-deleting has no restore route in the
+  // platform, so it sits behind a typed token rather than a plain confirm.
+  const [deleteConfirm, setDeleteConfirm] = useState(false)
 
   const modelQ = useOrgQuery(
     modelsKeys.detail(modelId ?? ''),
@@ -54,6 +63,36 @@ export function ModelDetail() {
       enabled: !!modelId && !!createdVersionId,
       pollWhile: (data) => !data || data.lifecycleState === 'validating',
       pollMs: 2000,
+    },
+  )
+
+  // gh #79 — 删除模型. `DELETE /api/models/{modelId}` was on the wire from the
+  // start; the console never wired it, so a wrong or stale registration could
+  // not be taken out of the lists at all. It is a SOFT delete: the row flips
+  // to `deleted`, drops out of the model list and every picker, and nothing
+  // else is touched — a deployment already serving off one of its versions
+  // reads the version row, not the model row, so it keeps running.
+  const removeModel = useOrgMutation(
+    (orgId) => deleteModel(orgId, modelId ?? ''),
+    {
+      onSuccess: () => {
+        setDeleteConfirm(false)
+        // One prefix invalidates everything the row feeds: the list it drops
+        // out of, this detail, and the versions under it.
+        void qc.invalidateQueries({ queryKey: modelsKeys.all(activeOrgId) })
+        toast({
+          variant: 'success',
+          title: t('modelDetail.deletedTitle'),
+          description: t('modelDetail.deletedDesc', { name: modelQ.data?.name ?? modelId ?? '' }),
+        })
+        // The console has no screen for a deleted model — it appears in no
+        // list — so the honest landing page after a delete is the list.
+        navigate('/models')
+      },
+      onError: (e: unknown) => {
+        setDeleteConfirm(false)
+        toast({ variant: 'error', title: t('modelDetail.deleteFailed'), description: formatApiError(e, t('modelDetail.deleteFailed')) })
+      },
     },
   )
 
@@ -209,6 +248,21 @@ export function ModelDetail() {
               {createOpen ? t('modelDetail.adapter.collapse') : t('modelDetail.adapter.expand')}
               <ChevronDown className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${createOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
             </Button>
+            {/* gh #79 — 删除模型. Hidden once the row is already deleted: the
+                delete is idempotent server-side, but offering it again on a row
+                the lists no longer show only invites a second, pointless
+                irreversible click. */}
+            {model?.lifecycleState !== 'deleted' ? (
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                className="shrink-0"
+                onClick={() => setDeleteConfirm(true)}
+              >
+                {t('modelDetail.delete')}
+              </Button>
+            ) : null}
           </div>
         </div>
 
@@ -250,6 +304,26 @@ export function ModelDetail() {
           <JsonViewer data={modelQ.data} title={t('common.rawJson')} variant="reference" collapsedLabel={t('common.rawJson')} />
         </div>
       </div>
+
+      {/* gh #79 — tier 3: the backend keeps the row but publishes no restore
+          route, so from the console a delete is final. The description states
+          what the platform actually does (a list/picker removal, no cascade to
+          live deployments) instead of implying the bytes were destroyed. */}
+      <ConfirmDialog
+        open={deleteConfirm}
+        onOpenChange={(open) => {
+          if (!open) setDeleteConfirm(false)
+        }}
+        title={t('modelDetail.deleteTitle')}
+        description={t('modelDetail.deleteDesc', { name: modelName })}
+        confirmText={t('modelDetail.delete')}
+        cancelText={t('common.cancel')}
+        variant="destructive"
+        requirePhrase={CONFIRM_TOKEN.delete}
+        loading={removeModel.isPending}
+        onConfirm={() => removeModel.mutate()}
+        onCancel={() => setDeleteConfirm(false)}
+      />
     </BlueprintShell>
   )
 }
