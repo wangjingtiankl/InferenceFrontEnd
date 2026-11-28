@@ -175,8 +175,7 @@ export function ModelDetail() {
 
   const model = modelQ.data
   const modelName = model?.name ?? modelId ?? ''
-  // Seeded mock rows carry a "(seeded)" description suffix — never surface it.
-  const modelDesc = (model?.description ?? '').replace(/\s*\(seeded\)\s*$/, '').trim()
+  const modelDesc = (model?.description ?? '').trim()
 
   const metaItems: DetailItem[] = [
     { key: 'id', label: t('modelDetail.fields.id'), value: <CopyableId id={model?.id ?? modelId} len={8} /> },

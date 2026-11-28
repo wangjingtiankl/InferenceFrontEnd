@@ -19,11 +19,13 @@ beforeEach(async () => {
 describe('model registry & gpu', () => {
   it('GET /models wraps {models,total} — total is the org count, not the page size', async () => {
     const { res } = await callAsync(db, 'GET', `/models?orgId=${ORG}`, { cookie })
-    const page = peelEnvelope<{ models: { id: string; orgId: string; name: string; lifecycleState: string }[]; total: number }>(res.json())
+    const page = peelEnvelope<{ models: { id: string; orgId: string; name: string; description?: string | null; lifecycleState: string }[]; total: number }>(res.json())
     expect(page.models.length).toBeGreaterThan(0)
     expect(page.total).toBe(page.models.length)
     expect(page.models[0]!.orgId).toBe(ORG)
     expect(['active', 'deprecated', 'deleted']).toContain(page.models[0]!.lifecycleState)
+    // Issue #86: seeded mock descriptions must already be clean at the data source (no fixture '(seeded)' markers).
+    for (const m of page.models) expect(m.description ?? '').not.toMatch(/\(seeded\b/i)
 
     // limit caps the page; total still reports the full org-scoped count.
     const capped = await callAsync(db, 'GET', `/models?orgId=${ORG}&limit=1`, { cookie })
