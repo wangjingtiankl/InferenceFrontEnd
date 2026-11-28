@@ -10,19 +10,23 @@
 // and unwrapped explicitly in src/lib/resources/* — additive wire changes stay
 // additive.
 // Exported helpers are for contract tests only — resource modules and stores
-// get the envelope strip for free inside apiFetch.
+// get the envelope strip for free inside apiFetch / apiFetchWithMeta.
+
+export type EnvelopeMeta = Record<string, unknown>
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v)
 }
 
-// Generic envelope: peels the standard { success, data } / { data } wire
+// Generic envelope: peels the standard { success, data, meta? } / { data } wire
 // envelope down to the domain payload — and stops exactly at the envelope
-// boundary.
+// boundary, preserving any envelope-level `meta` sibling for callers that need
+// pagination or response metadata (`apiFetchWithMeta`).
 //
 // THE RULE:
 //  - Peel while the current value is a record with a `data` key whose value is
 //    not undefined, not null and not the object itself (max 4 layers deep).
+//  - Capture the first envelope-level `meta` encountered before stopping.
 //  - STOP as soon as a `success`-bearing layer has been consumed: after
 //    peeling a layer whose object had a `success` property, do not peel again.
 //    Everything below `{ success, data }` is DOMAIN payload.
@@ -40,8 +44,9 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 //
 // Deterministic: only peels when the `data` property exists and is neither
 // undefined, null, nor a self-reference.
-export function peelEnvelope<T>(raw: unknown): T {
+export function peelEnvelopeWithMeta<T, M = EnvelopeMeta>(raw: unknown): { data: T; meta?: M } {
   let cur: unknown = raw
+  let meta: unknown = undefined
   for (let i = 0; i < 4; i++) {
     if (!isRecord(cur)) break
     if (!('data' in cur)) break
@@ -49,11 +54,18 @@ export function peelEnvelope<T>(raw: unknown): T {
     if (d === undefined || d === cur) break
     // Do not peel if data is null — treat as missing envelope
     if (d === null) break
+    if (meta === undefined && 'meta' in cur && cur.meta !== undefined) {
+      meta = cur.meta
+    }
     // A `{ success, data }` layer is the LAST layer to peel: everything below
     // it is domain payload, and a domain field named `data` must survive.
     const wasSuccessEnvelope = 'success' in cur
     cur = d
     if (wasSuccessEnvelope) break
   }
-  return cur as T
+  return meta !== undefined ? { data: cur as T, meta: meta as M } : { data: cur as T }
+}
+
+export function peelEnvelope<T>(raw: unknown): T {
+  return peelEnvelopeWithMeta<T>(raw).data
 }

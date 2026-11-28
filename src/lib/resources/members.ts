@@ -5,12 +5,21 @@
 // Post-envelope shapes (ok() envelope = {success, data, meta?}):
 //   GET /orgs/:orgId → { org, memberCount, myRole } = OrgSummary — the data
 //     payload IS the summary type, returned whole.
-//   GET /orgs/:orgId/members?page&pageSize → { members } + envelope-level meta —
-//     apiFetch exposes no meta, so the console asks for pageSize=100 and digs
-//     the members array only.
+//   GET /orgs/:orgId/members?page&pageSize → { members } + envelope-level
+//     meta { page, pageSize, total } — fetchOrgMembers walks every page via
+//     apiFetchWithMeta so organizations with >100 members are never truncated.
 //   POST/PATCH → { member } / DELETE → { removed: true }.
-import { apiFetch } from '@/lib/api'
+import { apiFetch, apiFetchWithMeta } from '@/lib/api'
 import type { OrgMember, OrgMemberRole, OrgSummary } from '@/types/api'
+
+const MEMBERS_PAGE_SIZE = 100
+const MAX_MEMBER_PAGES = 1000
+
+export type OrgMembersPageMeta = {
+  page?: number
+  pageSize?: number
+  total?: number
+}
 
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const membersKeys = {
@@ -24,7 +33,33 @@ export function fetchOrgSummary(orgId: string): Promise<OrgSummary> {
 }
 
 export async function fetchOrgMembers(orgId: string): Promise<OrgMember[]> {
-  return (await apiFetch<{ members: OrgMember[] }>(`/orgs/${orgId}/members?page=1&pageSize=100`)).members
+  const all: OrgMember[] = []
+  const seen = new Set<string>()
+
+  for (let page = 1; page <= MAX_MEMBER_PAGES; page++) {
+    const { data, meta } = await apiFetchWithMeta<{ members?: OrgMember[] }, OrgMembersPageMeta>(
+      `/orgs/${orgId}/members`,
+      { params: { page, pageSize: MEMBERS_PAGE_SIZE } },
+    )
+    const batch = data?.members ?? []
+    for (const member of batch) {
+      if (!seen.has(member.userId)) {
+        seen.add(member.userId)
+        all.push(member)
+      }
+    }
+    if (batch.length === 0) break
+
+    const effectivePageSize =
+      typeof meta?.pageSize === 'number' && meta.pageSize > 0 ? meta.pageSize : MEMBERS_PAGE_SIZE
+    if (typeof meta?.total === 'number' && Number.isFinite(meta.total)) {
+      if (page * effectivePageSize >= meta.total || all.length >= meta.total) break
+    } else if (batch.length < effectivePageSize) {
+      break
+    }
+  }
+
+  return all
 }
 
 export async function addMember(orgId: string, userId: string, role: OrgMemberRole): Promise<OrgMember> {

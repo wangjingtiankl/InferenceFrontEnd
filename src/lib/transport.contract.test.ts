@@ -12,8 +12,8 @@
 // No page mounting — pure transport function tests.
 
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { apiFetch, gatewayFetch, ApiError, GatewayApiError } from '@/lib/api'
-import { peelEnvelope } from '@/lib/transport'
+import { apiFetch, apiFetchWithMeta, gatewayFetch, ApiError, GatewayApiError } from '@/lib/api'
+import { peelEnvelope, peelEnvelopeWithMeta } from '@/lib/transport'
 import { mockFetchJson, mockFetchError } from '@/test/fetch-stub'
 
 describe('transport contract — apiFetch peels the standard envelope only', () => {
@@ -287,5 +287,39 @@ describe('transport contract — parseError envelope discrimination', () => {
     await expect(apiFetch('/api-keys/key-1')).resolves.toEqual({ ok: true })
     await expect(apiFetch('/health')).resolves.toEqual({ ok: true })
     await expect(apiFetch('/ready')).resolves.toEqual({ ok: true })
+  })
+})
+
+describe('transport contract — peelEnvelopeWithMeta & apiFetchWithMeta (#85)', () => {
+  const origFetch = globalThis.fetch
+
+  afterEach(() => {
+    globalThis.fetch = origFetch
+    vi.restoreAllMocks()
+  })
+
+  it('apiFetchWithMeta preserves envelope-level pagination meta alongside peeled data', async () => {
+    const payload = {
+      success: true,
+      data: { members: [{ userId: 'u1' }] },
+      meta: { page: 1, pageSize: 100, total: 235 },
+    }
+    globalThis.fetch = mockFetchJson(payload) as unknown as typeof fetch
+    const res = await apiFetchWithMeta<{ members: { userId: string }[] }, { page: number; pageSize: number; total: number }>(
+      '/orgs/org-1/members',
+    )
+    expect(res).toEqual({
+      data: { members: [{ userId: 'u1' }] },
+      meta: { page: 1, pageSize: 100, total: 235 },
+    })
+  })
+
+  it('peelEnvelopeWithMeta omits meta when absent and keeps domain `data` intact', () => {
+    expect(
+      peelEnvelopeWithMeta<{ id: string; data: { actionUrl: string } }>({
+        success: true,
+        data: { id: 'n1', data: { actionUrl: '/billing' } },
+      }),
+    ).toEqual({ data: { id: 'n1', data: { actionUrl: '/billing' } } })
   })
 })
