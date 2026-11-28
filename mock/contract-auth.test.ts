@@ -6,7 +6,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { peelEnvelope } from '../src/lib/transport'
-import { callAsync, makeDb, demoCookie, DEMO, ORG, FakeRes, dig } from './testkit'
+import { callAsync, makeDb, demoCookie, sessionCookie, DEMO, ORG, FakeRes, dig, errorCode } from './testkit'
 import { createMockMiddleware } from './server'
 import type { Db } from './rows'
 
@@ -168,11 +168,175 @@ describe('org isolation', () => {
   })
 
   it('a MEMBER still reads its own org and its own member list', async () => {
-    const { res } = await callAsync(db, 'GET', `/orgs/${ORG}`, { cookie })
+    const memberCookie = sessionCookie(db, 'usr_member000000000000000')
+    const { res } = await callAsync(db, 'GET', `/orgs/${ORG}`, { cookie: memberCookie })
     expect(res.statusCode).toBe(200)
-    const { res: list } = await callAsync(db, 'GET', `/orgs/${ORG}/members`, { cookie })
+    const { res: list } = await callAsync(db, 'GET', `/orgs/${ORG}/members`, { cookie: memberCookie })
     expect(list.statusCode).toBe(200)
     expect(dig<unknown[]>(list.json(), 'members').length).toBeGreaterThan(0)
+  })
+})
+
+describe('org member mutation authorization (requireOrgAdmin — direct handler)', () => {
+  const MEMBER_ID = 'usr_member000000000000000'
+  const INVITEE_ID = 'usr_invitee00000000000000'
+
+  function seedInvitee() {
+    db.users.push({
+      id: INVITEE_ID,
+      email: 'bob@example.com',
+      name: 'Bob Invitee',
+      password: DEMO.password,
+      createdAt: new Date(db.now()).toISOString(),
+    })
+  }
+
+  it('rejects unauthenticated member mutations with 401 auth.UNAUTHENTICATED and no state change', async () => {
+    seedInvitee()
+    const before = structuredClone(db.memberships)
+
+    const post = await callAsync(db, 'POST', `/orgs/${ORG}/members`, { body: { userId: INVITEE_ID, role: 'member' } })
+    expect(post.res.statusCode).toBe(401)
+    expect(errorCode(post.res)).toBe('auth.UNAUTHENTICATED')
+
+    const patch = await callAsync(db, 'PATCH', `/orgs/${ORG}/members/${MEMBER_ID}`, { body: { role: 'admin' } })
+    expect(patch.res.statusCode).toBe(401)
+    expect(errorCode(patch.res)).toBe('auth.UNAUTHENTICATED')
+
+    const del = await callAsync(db, 'DELETE', `/orgs/${ORG}/members/${MEMBER_ID}`)
+    expect(del.res.statusCode).toBe(401)
+    expect(errorCode(del.res)).toBe('auth.UNAUTHENTICATED')
+
+    expect(db.memberships).toEqual(before)
+  })
+
+  it('rejects non-member callers with 403 org.NOT_A_MEMBER before admin or target checks', async () => {
+    seedInvitee()
+    const outsiderCookie = sessionCookie(db, INVITEE_ID)
+    const before = structuredClone(db.memberships)
+
+    const post = await callAsync(db, 'POST', `/orgs/${ORG}/members`, {
+      cookie: outsiderCookie,
+      body: { userId: 'usr_nonexistent0000000000', role: 'member' },
+    })
+    expect(post.res.statusCode).toBe(403)
+    expect(errorCode(post.res)).toBe('org.NOT_A_MEMBER')
+
+    const patch = await callAsync(db, 'PATCH', `/orgs/${ORG}/members/${MEMBER_ID}`, {
+      cookie: outsiderCookie,
+      body: { role: 'admin' },
+    })
+    expect(patch.res.statusCode).toBe(403)
+    expect(errorCode(patch.res)).toBe('org.NOT_A_MEMBER')
+
+    const del = await callAsync(db, 'DELETE', `/orgs/${ORG}/members/${MEMBER_ID}`, { cookie: outsiderCookie })
+    expect(del.res.statusCode).toBe(403)
+    expect(errorCode(del.res)).toBe('org.NOT_A_MEMBER')
+
+    expect(db.memberships).toEqual(before)
+  })
+
+  it('rejects ordinary members on POST/PATCH/DELETE with 403 org.NOT_OWNER and leaves state untouched', async () => {
+    seedInvitee()
+    const memberCookie = sessionCookie(db, MEMBER_ID)
+    const before = structuredClone(db.memberships)
+
+    // Even with a missing target user, admin check fires before target-404
+    const post = await callAsync(db, 'POST', `/orgs/${ORG}/members`, {
+      cookie: memberCookie,
+      body: { userId: INVITEE_ID, role: 'member' },
+    })
+    expect(post.res.statusCode).toBe(403)
+    expect(errorCode(post.res)).toBe('org.NOT_OWNER')
+
+    const patch = await callAsync(db, 'PATCH', `/orgs/${ORG}/members/${MEMBER_ID}`, {
+      cookie: memberCookie,
+      body: { role: 'admin' },
+    })
+    expect(patch.res.statusCode).toBe(403)
+    expect(errorCode(patch.res)).toBe('org.NOT_OWNER')
+
+    const del = await callAsync(db, 'DELETE', `/orgs/${ORG}/members/${DEMO.userId}`, {
+      cookie: memberCookie,
+    })
+    expect(del.res.statusCode).toBe(403)
+    expect(errorCode(del.res)).toBe('org.NOT_OWNER')
+
+    expect(db.memberships).toEqual(before)
+  })
+
+  it('allows owner and admin mutations and preserves target-404 / duplicate-409 / last-owner-400 ordering', async () => {
+    seedInvitee()
+
+    // Owner: target-404, duplicate-409, last-owner-400
+    const missingUser = await callAsync(db, 'POST', `/orgs/${ORG}/members`, {
+      cookie,
+      body: { userId: 'usr_missing00000000000000', role: 'member' },
+    })
+    expect(missingUser.res.statusCode).toBe(404)
+    expect(errorCode(missingUser.res)).toBe('org.USER_NOT_FOUND')
+
+    const duplicate = await callAsync(db, 'POST', `/orgs/${ORG}/members`, {
+      cookie,
+      body: { userId: MEMBER_ID, role: 'member' },
+    })
+    expect(duplicate.res.statusCode).toBe(409)
+    expect(errorCode(duplicate.res)).toBe('org.ALREADY_MEMBER')
+
+    const patchMissing = await callAsync(db, 'PATCH', `/orgs/${ORG}/members/${INVITEE_ID}`, {
+      cookie,
+      body: { role: 'admin' },
+    })
+    expect(patchMissing.res.statusCode).toBe(404)
+    expect(errorCode(patchMissing.res)).toBe('org.NOT_A_MEMBER')
+
+    const demoteLastOwner = await callAsync(db, 'PATCH', `/orgs/${ORG}/members/${DEMO.userId}`, {
+      cookie,
+      body: { role: 'admin' },
+    })
+    expect(demoteLastOwner.res.statusCode).toBe(400)
+    expect(errorCode(demoteLastOwner.res)).toBe('org.LAST_OWNER')
+
+    const delMissing = await callAsync(db, 'DELETE', `/orgs/${ORG}/members/${INVITEE_ID}`, { cookie })
+    expect(delMissing.res.statusCode).toBe(404)
+    expect(errorCode(delMissing.res)).toBe('org.NOT_A_MEMBER')
+
+    const delLastOwner = await callAsync(db, 'DELETE', `/orgs/${ORG}/members/${DEMO.userId}`, { cookie })
+    expect(delLastOwner.res.statusCode).toBe(400)
+    expect(errorCode(delLastOwner.res)).toBe('org.LAST_OWNER')
+
+    // Owner promotes Alice to admin → Alice can now add, update, and remove members
+    const promote = await callAsync(db, 'PATCH', `/orgs/${ORG}/members/${MEMBER_ID}`, {
+      cookie,
+      body: { role: 'admin' },
+    })
+    expect(promote.res.statusCode).toBe(200)
+    expect(dig<{ role: string }>(promote.res.json(), 'member').role).toBe('admin')
+
+    const adminCookie = sessionCookie(db, MEMBER_ID)
+    const added = await callAsync(db, 'POST', `/orgs/${ORG}/members`, {
+      cookie: adminCookie,
+      body: { userId: INVITEE_ID, role: 'member' },
+    })
+    expect(added.res.statusCode).toBe(201)
+    expect(dig<{ userId: string; role: string }>(added.res.json(), 'member')).toMatchObject({
+      userId: INVITEE_ID,
+      role: 'member',
+    })
+
+    const updated = await callAsync(db, 'PATCH', `/orgs/${ORG}/members/${INVITEE_ID}`, {
+      cookie: adminCookie,
+      body: { role: 'admin' },
+    })
+    expect(updated.res.statusCode).toBe(200)
+    expect(dig<{ role: string }>(updated.res.json(), 'member').role).toBe('admin')
+
+    const removed = await callAsync(db, 'DELETE', `/orgs/${ORG}/members/${INVITEE_ID}`, {
+      cookie: adminCookie,
+    })
+    expect(removed.res.statusCode).toBe(200)
+    expect(peelEnvelope<{ removed: boolean }>(removed.res.json()).removed).toBe(true)
+    expect(db.memberships.some((m) => m.orgId === ORG && m.userId === INVITEE_ID)).toBe(false)
   })
 })
 

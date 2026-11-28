@@ -116,6 +116,22 @@ export function requirePathOrgMembership(ctx: Ctx, orgId: string | undefined): b
   return true
 }
 
+/** Mirrors backend org-guard / module-org admin enforcement on member
+ *  mutations (frontend-contract §13): called immediately after
+ *  `requirePathOrgMembership`; ordinary members get 403 `org.NOT_OWNER`. */
+export function requireOrgAdmin(ctx: Ctx, orgId: string | undefined): boolean {
+  if (!ctx.user) {
+    fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
+    return false
+  }
+  const membership = ctx.db.memberships.find((m) => m.orgId === orgId && m.userId === ctx.user.id)
+  if (!membership || (membership.role !== 'owner' && membership.role !== 'admin')) {
+    fail(ctx, 403, 'org.NOT_OWNER', 'Organization owner or admin role required')
+    return false
+  }
+  return true
+}
+
 const FAMILY_HINTS: [RegExp, string][] = [
   [/qwen/i, 'qwen'],
   [/llama/i, 'llama'],

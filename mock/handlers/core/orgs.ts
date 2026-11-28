@@ -3,7 +3,7 @@
 
 import { fail, ok, json, type Ctx, type Route } from '../../router'
 import { newId, newOrgId, isoNow } from '../../db'
-import { bodyObject, requireFields, requirePathOrgMembership, slugify } from '../util'
+import { bodyObject, requireFields, requireOrgAdmin, requirePathOrgMembership, slugify } from '../util'
 
 /** orgMemberSchema wire shape (module-org): joinedAt falls back to the org's
  * createdAt for seed rows that never recorded one. */
@@ -70,8 +70,8 @@ export const coreOrgRoutes: Route[] = [
   // CALLER ("your session is not in this org"), the 404 about the TARGET user
   // ("that user is not in this org"). The console separates them by status.
   //
-  // The mock does NOT enforce the module's requireOrgAdmin on the mutations
-  // (the backend does) — the console gates its affordances on myRole instead.
+  // Member mutations also enforce requireOrgAdmin (owner/admin only → 403
+  // org.NOT_OWNER for ordinary members) immediately after path membership.
   {
     method: 'GET',
     pattern: '/orgs/:orgId',
@@ -115,6 +115,7 @@ export const coreOrgRoutes: Route[] = [
     handler: (ctx) => {
       if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
       if (!requirePathOrgMembership(ctx, ctx.params.orgId)) return
+      if (!requireOrgAdmin(ctx, ctx.params.orgId)) return
       const org = ctx.db.orgs.find((o) => o.id === ctx.params.orgId)
       if (!org) return void fail(ctx, 404, 'org.NOT_FOUND', `Organization not found: ${ctx.params.orgId}`)
       const b = bodyObject(ctx)
@@ -145,6 +146,7 @@ export const coreOrgRoutes: Route[] = [
     handler: (ctx) => {
       if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
       if (!requirePathOrgMembership(ctx, ctx.params.orgId)) return
+      if (!requireOrgAdmin(ctx, ctx.params.orgId)) return
       const org = ctx.db.orgs.find((o) => o.id === ctx.params.orgId)
       if (!org) return void fail(ctx, 404, 'org.NOT_FOUND', `Organization not found: ${ctx.params.orgId}`)
       const b = bodyObject(ctx)
@@ -171,6 +173,7 @@ export const coreOrgRoutes: Route[] = [
     handler: (ctx) => {
       if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
       if (!requirePathOrgMembership(ctx, ctx.params.orgId)) return
+      if (!requireOrgAdmin(ctx, ctx.params.orgId)) return
       const org = ctx.db.orgs.find((o) => o.id === ctx.params.orgId)
       if (!org) return void fail(ctx, 404, 'org.NOT_FOUND', `Organization not found: ${ctx.params.orgId}`)
       const row = ctx.db.memberships.find((m) => m.orgId === org.id && m.userId === ctx.params.userId)
