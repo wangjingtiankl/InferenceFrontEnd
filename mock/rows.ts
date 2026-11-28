@@ -233,6 +233,7 @@ export type DatasetRow = {
   manifestUri: string
   /** gh #199 client-project attribution — null = unattributed. */
   projectId?: string | null
+  deletedAt?: string | null
   createdAt: string
   updatedAt: string
 }

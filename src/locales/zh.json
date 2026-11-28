@@ -857,7 +857,16 @@
     "noMatchDesc": "没有匹配的 — 换个关键词或清除筛选。",
     "rows": "{{count}} 行",
     "manifest": "manifest",
-    "useInTraining": "用它训练"
+    "useInTraining": "用它训练",
+    "delete": {
+      "action": "删除",
+      "button": "删除数据集 {{name}}",
+      "title": "删除数据集？",
+      "description": "将「{{name}}」从数据集列表及新训练、评测选择中隐藏。已提交的训练与评测作业继续执行，底层存储字节保留；控制台不提供恢复入口。",
+      "success": "数据集已删除",
+      "successDesc": "{{name}} 已从列表和选择器中隐藏",
+      "failed": "删除数据集失败"
+    }
   },
   "training": {
     "title": "训练",

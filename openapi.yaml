@@ -2209,11 +2209,18 @@ paths:
   /api/datasets/{datasetId}:
     get:
       tags: [Datasets]
-      summary: Get one dataset — the read-back a customer needs to inspect the row they just wrote (gh #297)
+      summary: Get one active dataset — the read-back a customer needs to inspect the row they just wrote (gh #297)
       parameters: [{ $ref: "#/components/parameters/DatasetIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
       responses:
         "200": { content: { application/json: { schema: { type: object, properties: { dataset: { $ref: "#/components/schemas/Dataset" } } } } } }
         "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Datasets]
+      summary: Soft-delete a dataset — hides it from lists and new training/eval submissions while existing jobs keep their stored access
+      parameters: [{ $ref: "#/components/parameters/DatasetIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, required: [deleted], properties: { deleted: { type: boolean, enum: [true] } } } } } }
+        "404": { description: "Missing or foreign dataset — training-lifecycle.DATASET_NOT_FOUND", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
   /api/training/jobs:
     get:

@@ -4,7 +4,7 @@ import { useOrg } from '@/stores/org'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
-import { datasetsKeys, fetchDatasets, createDataset } from '@/lib/resources/datasets'
+import { datasetsKeys, fetchDatasets, createDataset, deleteDataset } from '@/lib/resources/datasets'
 import { uploadBlob, UploadError } from '@/lib/upload'
 import { MAX_UPLOAD_BYTES } from '@/lib/constants'
 import { Button } from '@/components/ui/button'
@@ -12,12 +12,13 @@ import { Input, Label, Select } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { ListSkeleton, ListError, EmptyState } from '@/components/ui/list-row'
 import { CopyableId } from '@/components/CopyableId'
-import { AlertCircle, ChevronDown } from 'lucide-react'
+import { AlertCircle, ChevronDown, Trash2 } from 'lucide-react'
 import { useToast } from '@/components/ui/toast'
 import { PageHeader } from '@/components/PageHeader'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { NumberedRow } from '@/components/blueprint/NumberedRow'
+import { ConfirmDialog, CONFIRM_TOKEN } from '@/components/ui/confirm-dialog'
 import { ProjectSelect } from '@/components/ProjectSelect'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import type { Dataset } from '@/types/api'
@@ -52,6 +53,7 @@ export function Datasets() {
   // gh #199 — optional client-project attribution; '' means unattributed and
   // the field is omitted from the create body (never sent as empty string).
   const [projectId, setProjectId] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState<Dataset | null>(null)
 
   const list = useOrgQuery(datasetsKeys.list, (orgId) => fetchDatasets(orgId))
 
@@ -128,6 +130,19 @@ export function Datasets() {
       },
     },
   )
+
+  const removeDataset = useOrgMutation<Dataset, void>((orgId, dataset) => deleteDataset(orgId, String(dataset.id)), {
+    onSuccess: (_data, dataset) => {
+      setDeleteTarget(null)
+      void qc.invalidateQueries({ queryKey: datasetsKeys.all(activeOrgId) })
+      toast({ variant: 'success', title: t('datasets.delete.success'),
+        description: t('datasets.delete.successDesc', { name: String(dataset.name ?? dataset.id) }) })
+    },
+    onError: (e) => {
+      setDeleteTarget(null)
+      toast({ variant: 'error', title: t('datasets.delete.failed'), description: formatApiError(e, t('datasets.delete.failed')) })
+    },
+  })
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -458,6 +473,10 @@ export function Datasets() {
                     <span className="inline-flex items-center rounded-full border border-enterprise-border bg-enterprise-bg px-3 py-1 text-xs text-enterprise-muted group-hover:border-enterprise-dim group-hover:text-enterprise-text" aria-hidden="true">
                       {t('datasets.useInTraining')}
                     </span>
+                    <Button type="button" variant="destructive" size="sm" className="gap-1.5"
+                      aria-label={t('datasets.delete.button', { name: nameStr })} onClick={() => setDeleteTarget(d)}>
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />{t('datasets.delete.action')}
+                    </Button>
                   </span>
                 </NumberedRow>
               )
@@ -465,6 +484,16 @@ export function Datasets() {
           </BlueprintGrid>
         )}
       </div>
+
+      <ConfirmDialog
+        open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title={t('datasets.delete.title')}
+        description={t('datasets.delete.description', { name: deleteTarget ? String(deleteTarget.name ?? deleteTarget.id) : '' })}
+        confirmText={t('datasets.delete.action')} cancelText={t('common.cancel')}
+        variant="destructive" requirePhrase={CONFIRM_TOKEN.delete}
+        loading={removeDataset.isPending} onConfirm={() => deleteTarget && removeDataset.mutate(deleteTarget)}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </BlueprintShell>
   )
 }

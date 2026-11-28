@@ -52,7 +52,7 @@ import type {
   TrainingLimitsWire,
 } from '@/lib/resources/training'
 import type { EvalRunListPage, RunResponse, EvalRunCreateWire } from '@/lib/resources/evals'
-import type { DatasetListPage, DatasetCreateWire } from '@/lib/resources/datasets'
+import type { DatasetListPage, DatasetCreateWire, DatasetDeletedWire } from '@/lib/resources/datasets'
 import type {
   ProjectsListWire,
   ProjectDetailWire,
@@ -184,6 +184,7 @@ type SpecEvalRunCreate = paths['/api/eval/runs']['post']['responses'][200]['cont
 
 type SpecDatasets = paths['/api/datasets']['get']['responses'][200]['content']['application/json']
 type SpecDatasetCreate = paths['/api/datasets']['post']['responses'][201]['content']['application/json']
+type SpecDatasetDelete = paths['/api/datasets/{datasetId}']['delete']['responses'][200]['content']['application/json']
 
 type SpecProjects = paths['/api/projects']['get']['responses'][200]['content']['application/json']
 type SpecProjectDetail = paths['/api/projects/{projectId}']['get']['responses'][200]['content']['application/json']
@@ -284,6 +285,7 @@ export type EvalRunCreateContract = Assert<ExactKeys<EvalRunCreateWire, SpecEval
 // datasets
 export type DatasetsContract = Assert<ExactKeys<DatasetListPage, SpecDatasets>>
 export type DatasetCreateContract = Assert<ExactKeys<DatasetCreateWire, SpecDatasetCreate>>
+export type DatasetDeleteContract = Assert<ExactKeys<DatasetDeletedWire, SpecDatasetDelete>>
 
 // projects — the list answers `total` too; the console reads the rows only.
 export type ProjectsListContract = Assert<SubsetKeys<ProjectsListWire, SpecProjects>>

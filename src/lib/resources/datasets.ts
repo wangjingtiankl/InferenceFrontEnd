@@ -14,6 +14,7 @@ export type DatasetListPage = { datasets: Dataset[]; total: number }
  * undefined read. See src/types/wire-contract.ts.
  */
 export type DatasetCreateWire = { dataset: Dataset }
+export type DatasetDeletedWire = { deleted: boolean }
 
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const datasetsKeys = {
@@ -27,4 +28,8 @@ export function fetchDatasets(orgId: string): Promise<DatasetListPage> {
 
 export async function createDataset(orgId: string, payload: Record<string, unknown>): Promise<Dataset> {
   return (await apiFetch<DatasetCreateWire>('/datasets', { method: 'POST', orgId, body: JSON.stringify({ orgId, ...payload }) })).dataset
+}
+
+export async function deleteDataset(orgId: string, datasetId: string): Promise<void> {
+  await apiFetch<DatasetDeletedWire>(`/datasets/${datasetId}`, { method: 'DELETE', orgId })
 }

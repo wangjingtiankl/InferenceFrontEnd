@@ -3,7 +3,7 @@
 import { fail, ok, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
 import type { DatasetRow } from '../../rows'
-import { bodyObject, requireActiveProject, requireFields, resolveOrg } from '../util'
+import { bodyObject, notFoundInOrg, requireActiveProject, requireFields, resolveOrg } from '../util'
 
 export const mlopsDatasetRoutes: Route[] = [
   // ── Datasets ──
@@ -14,7 +14,7 @@ export const mlopsDatasetRoutes: Route[] = [
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const limit = Math.min(100, Number(ctx.query.get('limit') ?? 20) || 20)
-      const rows = ctx.db.datasets.filter((d) => d.orgId === org.orgId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      const rows = ctx.db.datasets.filter((d) => d.orgId === org.orgId && !d.deletedAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       ok(ctx, 200, { datasets: rows.slice(0, limit), total: rows.length })
     },
   },
@@ -53,6 +53,33 @@ export const mlopsDatasetRoutes: Route[] = [
       }
       ctx.db.datasets.push(dataset)
       ok(ctx, 200, { dataset })
+    },
+  },
+  {
+    method: 'GET',
+    pattern: '/datasets/:datasetId',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const dataset = ctx.db.datasets.find(
+        (d) => d.id === ctx.params.datasetId && d.orgId === org.orgId && !d.deletedAt,
+      )
+      if (!dataset) return void notFoundInOrg(ctx, 'training-lifecycle.DATASET_NOT_FOUND', 'Dataset')
+      ok(ctx, 200, { dataset })
+    },
+  },
+  {
+    method: 'DELETE',
+    pattern: '/datasets/:datasetId',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const dataset = ctx.db.datasets.find((d) => d.id === ctx.params.datasetId && d.orgId === org.orgId)
+      if (!dataset) return void notFoundInOrg(ctx, 'training-lifecycle.DATASET_NOT_FOUND', 'Dataset')
+      const now = isoNow(ctx.db.now)
+      dataset.deletedAt ??= now
+      dataset.updatedAt = now
+      ok(ctx, 200, { deleted: true })
     },
   },
 ]

@@ -145,7 +145,7 @@ export const mlopsTrainingRoutes: Route[] = [
         fail(ctx, 400, 'training-lifecycle.METHOD_OUT_OF_SCOPE', `method ${method} is outside the ADR-0045 training scope — lora|qlora only`)
         return
       }
-      const dataset = ctx.db.datasets.find((d) => d.id === b.datasetId && d.orgId === org.orgId)
+      const dataset = ctx.db.datasets.find((d) => d.id === b.datasetId && d.orgId === org.orgId && !d.deletedAt)
       if (!dataset) return void notFoundInOrg(ctx, 'training-lifecycle.DATASET_NOT_FOUND', 'Dataset')
       const version = ctx.db.versions.find((v) => v.id === b.baseVersionId && v.orgId === org.orgId)
       if (!version) return void notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')

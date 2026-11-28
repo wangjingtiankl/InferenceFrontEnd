@@ -64,6 +64,42 @@ describe('model registry & gpu', () => {
     expect(errorCode(missing.res)).toBe('model-registry.MODEL_NOT_FOUND')
   })
 
+  it('gh #80 — DELETE /datasets/:id is idempotent, org-scoped, and hides all public reads', async () => {
+    type ListPage = { datasets: { id: string; manifestUri: string }[]; total: number }
+    const before = peelEnvelope<ListPage>((await callAsync(db, 'GET', `/datasets?orgId=${ORG}`, { cookie })).res.json())
+    const target = before.datasets[0]!
+    expect(target).toBeDefined()
+
+    const foreignOrg = db.orgs.find((o) => o.id !== ORG)!.id
+    db.datasets.push({ ...db.datasets.find((d) => d.id === target.id)!, id: 'ds_foreign00000000000', orgId: foreignOrg })
+    const foreign = await callAsync(db, 'DELETE', `/datasets/ds_foreign00000000000?orgId=${ORG}`, { cookie })
+    expect(foreign.res.statusCode).toBe(404)
+    expect(errorCode(foreign.res)).toBe('training-lifecycle.DATASET_NOT_FOUND')
+    expect(db.datasets.find((d) => d.id === 'ds_foreign00000000000')?.deletedAt).toBeFalsy()
+
+    const del = await callAsync(db, 'DELETE', `/datasets/${target.id}?orgId=${ORG}`, { cookie })
+    expect(del.res.statusCode).toBe(200)
+    expect(peelEnvelope<{ deleted: boolean }>(del.res.json())).toEqual({ deleted: true })
+    const row = db.datasets.find((d) => d.id === target.id)!
+    const deletedAt = row.deletedAt
+    expect(deletedAt).toBeTruthy()
+    expect(row.manifestUri).toBe(target.manifestUri)
+
+    expect((await callAsync(db, 'DELETE', `/datasets/${target.id}?orgId=${ORG}`, { cookie })).res.statusCode).toBe(200)
+    expect(row.deletedAt).toBe(deletedAt)
+
+    const after = peelEnvelope<ListPage>((await callAsync(db, 'GET', `/datasets?orgId=${ORG}`, { cookie })).res.json())
+    expect(after.datasets.some((d) => d.id === target.id)).toBe(false)
+    expect(after.total).toBe(before.total - 1)
+    const detail = await callAsync(db, 'GET', `/datasets/${target.id}?orgId=${ORG}`, { cookie })
+    expect(detail.res.statusCode).toBe(404)
+    expect(errorCode(detail.res)).toBe('training-lifecycle.DATASET_NOT_FOUND')
+
+    const missing = await callAsync(db, 'DELETE', `/datasets/ds_neverseeded0000000?orgId=${ORG}`, { cookie })
+    expect(missing.res.statusCode).toBe(404)
+    expect(errorCode(missing.res)).toBe('training-lifecycle.DATASET_NOT_FOUND')
+  })
+
   it('datasets/jobs/runs/deployments carry the same {…,total} — total honors filters, not limit', async () => {
     const datasets = await callAsync(db, 'GET', `/datasets?orgId=${ORG}&limit=1`, { cookie })
     const dPage = peelEnvelope<{ datasets: unknown[]; total: number }>(datasets.res.json())

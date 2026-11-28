@@ -152,7 +152,7 @@ export const mlopsEvalRoutes: Route[] = [
         if (!base) return void notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
         baseVersionId = base.id
       }
-      const dataset = ctx.db.datasets.find((d) => d.id === b.datasetId && d.orgId === org.orgId)
+      const dataset = ctx.db.datasets.find((d) => d.id === b.datasetId && d.orgId === org.orgId && !d.deletedAt)
       if (!dataset) return void notFoundInOrg(ctx, 'training-lifecycle.DATASET_NOT_FOUND', 'Dataset')
       if (dataset.format !== 'jsonl') {
         fail(ctx, 400, 'eval.UNSUPPORTED_DATASET_FORMAT', `eval datasets must be jsonl (got ${dataset.format})`)

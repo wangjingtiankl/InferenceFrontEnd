@@ -857,7 +857,16 @@
     "noMatchDesc": "Nothing matches — try another keyword or clear filters.",
     "rows": "{{count}} rows",
     "manifest": "manifest",
-    "useInTraining": "Train on this"
+    "useInTraining": "Train on this",
+    "delete": {
+      "action": "Delete",
+      "button": "Delete dataset {{name}}",
+      "title": "Delete dataset?",
+      "description": "Hide “{{name}}” from dataset lists and new training or eval selections. Submitted training and eval jobs keep running, stored bytes are retained, and the console offers no restore path.",
+      "success": "Dataset deleted",
+      "successDesc": "{{name}} is now hidden from lists and pickers",
+      "failed": "Failed to delete dataset"
+    }
   },
   "training": {
     "title": "Training",
