@@ -208,6 +208,9 @@ export type DeploymentRow = {
   coldStartEstimate?: ColdStartEstimateRow | null
   /** Mirrors deployments.failure_* — absent entirely when the row carries none. */
   failure?: { code?: string; cause?: string; logTail?: string }
+  /** Internal: keeps a seeded demo fixture pinned in its current state so tick()
+   *  does not advance it out of an observable warming state. Never published on the wire. */
+  pinState?: boolean
   events: DeploymentEventRow[]
   stateChangedAt: number
   createdAt: string

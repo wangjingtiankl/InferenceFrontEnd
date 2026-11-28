@@ -34,12 +34,41 @@ describe('deployment state machine (§6.1)', () => {
     expect(dep.endpointUrl).toContain('https://')
   })
 
-  it('DELETE marks the deployment failed (releases nodes, no resume)', async () => {
+  it('DELETE hard-deletes the deployment row while recording its durable failure fact', async () => {
     const { db } = makeDb(T0)
     const cookie = await demoCookie(db)
     const del = await callAsync(db, 'DELETE', `/deployments/dep_qwentest0000000000000?orgId=${ORG}`, { cookie })
     expect(del.res.statusCode).toBe(200)
-    expect(db.deployments.find((d) => d.id === 'dep_qwentest0000000000000')!.state).toBe('failed')
+    expect(db.deployments.find((d) => d.id === 'dep_qwentest0000000000000')).toBeUndefined()
+    const fact = db.deploymentFailureFacts.find((f) => f.deploymentId === 'dep_qwentest0000000000000')
+    expect(fact).toBeDefined()
+    expect(fact!.deletedAt).toEqual(expect.any(String))
+  })
+
+  it('pinned warming fixtures keep valid past stateChangedAt and stay observable across ticks without leaking pinState', async () => {
+    const { db, setNow } = makeDb(T0)
+    const cookie = await demoCookie(db)
+    const warmDerived = db.deployments.find((d) => d.id === 'dep_warmdemo0000000000000')!
+    const warmMeasured = db.deployments.find((d) => d.id === 'dep_warmmeasured000000')!
+
+    expect(warmDerived.stateChangedAt).toBeLessThanOrEqual(T0)
+    expect(warmDerived.stateChangedAt).toBeGreaterThanOrEqual(Date.parse(warmDerived.createdAt))
+    expect(warmMeasured.stateChangedAt).toBeLessThanOrEqual(T0)
+    expect(warmMeasured.stateChangedAt).toBeGreaterThanOrEqual(Date.parse(warmMeasured.createdAt))
+
+    // Advance well past all dwell times — pinned rows remain in their warming states,
+    // while ordinary rows still advance normally.
+    setNow(T0 + 864e5)
+    tick(db, db.now())
+    expect(warmDerived.state).toBe('provisioning')
+    expect(warmMeasured.state).toBe('loading')
+    expect(db.deployments.find((d) => d.id === 'dep_qwentest0000000000000')!.state).toBe('idle')
+
+    const { res } = await callAsync(db, 'GET', `/deployments?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(200)
+    const wireRows = (res.json() as { data: { deployments: Record<string, unknown>[] } }).data.deployments
+    const wireWarm = wireRows.find((d) => d.id === 'dep_warmdemo0000000000000')!
+    expect(wireWarm).not.toHaveProperty('pinState')
   })
 })
 
