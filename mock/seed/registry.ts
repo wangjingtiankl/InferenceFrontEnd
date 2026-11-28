@@ -4,6 +4,56 @@
 import type { DeploymentRow } from '../rows'
 import type { SeedCtx } from './ctx'
 
+type FailedDeploymentFixtureInput = {
+  id: string
+  orgId: string
+  modelId: string
+  versionId: string
+  name: string
+  gpuType: string
+  gpuCount: number
+  createdAtMs: number
+  failedAtMs: number
+  failure: { code: string; cause: string; logTail: string }
+}
+
+/** Build a terminal failed deployment fixture directly (independent of DELETE,
+ *  which hard-deletes rows like the backend). */
+function createFailedDeploymentFixture(
+  iso: (ms: number) => string,
+  input: FailedDeploymentFixtureInput,
+): DeploymentRow {
+  const createdAt = iso(input.createdAtMs)
+  const failedAt = iso(input.failedAtMs)
+  return {
+    id: input.id,
+    orgId: input.orgId,
+    modelId: input.modelId,
+    versionId: input.versionId,
+    name: input.name,
+    state: 'failed',
+    gpuType: input.gpuType,
+    gpuCount: input.gpuCount,
+    runtimeConfig: { runtime: 'vllm' },
+    idleTimeoutSeconds: 300,
+    endpointUrl: null,
+    billingMode: 'metered',
+    keepWarm: false,
+    reservedUntil: null,
+    declaredSpec: null,
+    reservedDuration: null,
+    reservedQuoteHandle: null,
+    failure: input.failure,
+    events: [
+      { kind: 'deployments.deployment.created', cause: `model ${input.modelId} (${input.versionId})`, at: createdAt },
+      { kind: 'deployments.deployment.failed', cause: input.failure.cause, at: failedAt },
+    ],
+    stateChangedAt: input.failedAtMs,
+    createdAt,
+    updatedAt: failedAt,
+  }
+}
+
 export function seedRegistry(ctx: SeedCtx): void {
   const { db, t, t0, iso } = ctx
   // ── Models & versions ──
@@ -329,8 +379,8 @@ export function seedRegistry(ctx: SeedCtx): void {
     {
       // gh #278 bring-up demo — a warming row whose card slice is AT/above the
       // 20-sample floor, so the read publishes the derived P90 (+ live ETA).
-      // stateChangedAt is pinned a day ahead so the tick machine never advances
-      // it out of `provisioning` — a persistent row the list and detail both show.
+      // Pinned explicitly via pinState so tick() keeps it observable in
+      // `provisioning` while stateChangedAt stays a valid past instant.
       id: 'dep_warmdemo0000000000000',
       orgId: '11111111-1111-4111-8111-111111111111',
       modelId: 'mdl_qwentest000000000000000',
@@ -348,12 +398,13 @@ export function seedRegistry(ctx: SeedCtx): void {
       reservedDuration: null,
       reservedQuoteHandle: null,
       coldStartEstimate: { samples: 137, p90Ms: 45000, observedMinMs: 12000, observedMaxMs: 60000, estimatedReadyAt: null, provenance: 'derived' },
+      pinState: true,
       events: [
         { kind: 'deployments.deployment.created', cause: 'model mdl_qwentest000000000000000 (ver_qwenv10000000000000000)', at: iso(t - 60_000) },
       ],
-      stateChangedAt: t + 864e5,
+      stateChangedAt: t - 10_000,
       createdAt: iso(t - 60_000),
-      updatedAt: iso(t),
+      updatedAt: iso(t - 10_000),
     },
     {
       // gh #278 — the measured branch, pinned alongside the derived one so BOTH
@@ -377,78 +428,49 @@ export function seedRegistry(ctx: SeedCtx): void {
       reservedDuration: null,
       reservedQuoteHandle: null,
       coldStartEstimate: { samples: 8, p90Ms: null, observedMinMs: 9000, observedMaxMs: 26000, estimatedReadyAt: null, provenance: 'measured' },
+      pinState: true,
       events: [
         { kind: 'deployments.deployment.created', cause: 'model mdl_llamademo000000000000000 (ver_llamav100000000000000)', at: iso(t - 90_000) },
       ],
-      stateChangedAt: t + 864e5,
+      stateChangedAt: t - 15_000,
       createdAt: iso(t - 90_000),
-      updatedAt: iso(t),
+      updatedAt: iso(t - 15_000),
     },
-    {
-      // failed terminal state — UI shows the "create replacement" CTA path
+    // failed terminal state — UI shows the "create replacement" CTA path
+    createFailedDeploymentFixture(iso, {
       id: 'dep_faileddemo00000000000',
       orgId: '11111111-1111-4111-8111-111111111111',
       modelId: 'mdl_llamademo0000000000000',
       versionId: 'ver_llamav100000000000000',
       name: 'failed-demo',
-      state: 'failed',
       gpuType: 'L20-48G',
       gpuCount: 2,
-      runtimeConfig: { runtime: 'vllm' },
-      idleTimeoutSeconds: 300,
-      endpointUrl: null,
-      billingMode: 'metered',
-      keepWarm: false,
-      reservedUntil: null,
-      declaredSpec: null,
-      reservedDuration: null,
-      reservedQuoteHandle: null,
+      createdAtMs: t - 864e5 - 600_000,
+      failedAtMs: t - 864e5,
       failure: {
         code: 'deployment-lifecycle.RUNTIME_LOAD_FAILED',
         cause: 'Model load timed out for deployment dep_faileddemo00000000000',
         logTail: '[nodeagent] pulling layers…\n[nodeagent] load model weights: 0%\n[nodeagent] deadline exceeded waiting for runtime ready',
       },
-      events: [
-        { kind: 'deployments.deployment.created', cause: 'model mdl_llamademo0000000000000 (ver_llamav100000000000000)', at: iso(t - 864e5 - 600_000) },
-        { kind: 'deployments.deployment.failed', cause: 'Model load timed out for deployment dep_faileddemo00000000000', at: iso(t - 864e5) },
-      ],
-      stateChangedAt: t - 864e5,
-      createdAt: iso(t - 864e5 - 600_000),
-      updatedAt: iso(t - 864e5),
-    },
-    {
-      // ADR-0045 dead-link terminal failure — the hub version's ModelScope repo
-      // is gone; the detail page renders the remediation copy, never a retry.
+    }),
+    // ADR-0045 dead-link terminal failure — the hub version's ModelScope repo
+    // is gone; the detail page renders the remediation copy, never a retry.
+    createFailedDeploymentFixture(iso, {
       id: 'dep_deadlink000000000000',
       orgId: '11111111-1111-4111-8111-111111111111',
       modelId: 'mdl_hubqwen00000000000000',
       versionId: 'ver_hubv1default00000000',
       name: 'hub-dead-link',
-      state: 'failed',
       gpuType: 'A100-40G',
       gpuCount: 1,
-      runtimeConfig: { runtime: 'vllm' },
-      idleTimeoutSeconds: 300,
-      endpointUrl: null,
-      billingMode: 'metered',
-      keepWarm: false,
-      reservedUntil: null,
-      declaredSpec: null,
-      reservedDuration: null,
-      reservedQuoteHandle: null,
+      createdAtMs: t - 3 * 3600_000,
+      failedAtMs: t - 2 * 3600_000,
       failure: {
         code: 'deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE',
         cause: 'ModelScope repo Qwen/Qwen3.8-0.6B-Instruct@master is no longer reachable (HTTP 404)',
         logTail: '[nodeagent] resolving hub repo…\n[nodeagent] upstream 404 — repo deleted or renamed',
       },
-      events: [
-        { kind: 'deployments.deployment.created', cause: 'model mdl_hubqwen00000000000000 (ver_hubv1default00000000)', at: iso(t - 3 * 3600_000) },
-        { kind: 'deployments.deployment.failed', cause: 'ModelScope repo Qwen/Qwen3.8-0.6B-Instruct@master is no longer reachable (HTTP 404)', at: iso(t - 2 * 3600_000) },
-      ],
-      stateChangedAt: t - 2 * 3600_000,
-      createdAt: iso(t - 3 * 3600_000),
-      updatedAt: iso(t - 2 * 3600_000),
-    },
+    }),
   ]
   db.deployments.push(...deployments)
 
