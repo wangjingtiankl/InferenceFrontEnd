@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// Doc guard — freshness of `verified-against` stamps + relative-link integrity + doc-truth.
-// Errors (exit 1): verified-against not 40-hex / not a HEAD ancestor; a doc's BODY changed
-//   after its stamp (the stamp is a lie — re-verify and bump it); markdown-link target missing;
-//   legacy strike markup (~~) in a truth surface — rewrite to current truth, keep history in git/ADRs.
-// Warnings (exit 0 unless DOC_STRICT=1): stamp > DOC_STALE_COMMITS behind HEAD (point-in-time records exempt); repo path not found.
-// Info (never fails): `docs/…` paths (convention: backend repo) or files declaring `paths-scope: backend`;
-//   a path the doc declares retired (`paths-retired:`).
-// Exempt from the ~~ ban: `status:`-frontmatter point-in-time records (docs/archive/ is never scanned).
-// Bare filenames and suffix paths resolve via a unique-match index over the repo (badge.tsx → src/components/ui/badge.tsx).
+
+
+
+
+
+
+
+
+
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,8 +20,8 @@ const STALE_COMMITS = Number(process.env.DOC_STALE_COMMITS || 5);
 const STRICT = process.env.DOC_STRICT === '1';
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '.tmp', 'coverage']);
 
-// Only inline paths with doc/code extensions; `:Symbol` suffix allowed (`src/lib/nav.ts:NAV_ITEMS`).
-// Tokens with spaces/colons in the path itself (e.g. `F:/InferenceAndTrain/...`) never match → skipped.
+
+
 const PATHLIKE = /`([A-Za-z0-9@._/-]+\.(?:md|markdown|yaml|yml|json|mjs|cjs|ts|tsx|css))(?::[A-Za-z0-9_-]+)?`/g;
 const MD_LINK = /\[[^\]]*\]\(([^)\s]+)\)/g;
 const STRIKE = /~~/g;
@@ -40,7 +40,7 @@ const report = (level, file, msg) => {
 const git = (args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
 
 function buildFileIndex() {
-  const index = new Map(); // basename → [absolute paths]
+  const index = new Map();
   const walk = (dir) => {
     for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
       if (ent.isDirectory()) {
@@ -87,7 +87,7 @@ function resolveToken(token, file) {
     ? [path.resolve(path.dirname(file), rel)]
     : [path.resolve(ROOT, rel), path.resolve(path.dirname(file), rel)];
   for (const c of direct) if (fs.existsSync(c)) return { ok: true };
-  // Fuzzy: unique basename or suffix match inside the repo (`ui/input.tsx` → src/components/ui/input.tsx).
+
   const matches = (FILE_INDEX.get(path.basename(rel)) || []).filter((p) => p.replaceAll('\\', '/').endsWith(rel));
   if (matches.length === 1) return { ok: true };
   if (matches.length > 1) return { ok: false, reason: `ambiguous (${matches.length} candidates)` };
@@ -96,10 +96,10 @@ function resolveToken(token, file) {
 
 function checkPaths(file, text, fm) {
   const backendScoped = fm['paths-scope'] === 'backend';
-  // A doc may NAME a path that no longer exists — a retired module, a file a
-  // rewrite deleted. It declares them here, so "not found" is a fact the doc
-  // already states rather than a pointer that rots. Matched by basename, so
-  // `src/lib/reservedPackages.ts` and `reservedPackages.ts` both land.
+
+
+
+
   const retired = new Set(
     String(fm['paths-retired'] ?? '')
       .split(',')
@@ -126,22 +126,18 @@ function checkPaths(file, text, fm) {
 }
 
 function checkTruth(file, text, fm) {
-  if (fm['status']) return; // status:* files are point-in-time records — exempt from the rewrite rule
+  if (fm['status']) return;
   const hits = (text.match(STRIKE) || []).length;
   if (hits) report('err', file, `${hits} strike-markup delimiter(s) (~~) — truth surfaces state only what is true today; rewrite, keep history in git/ADRs`);
 }
 
-/** A doc's body — frontmatter stripped, line endings normalized. The stamp
- *  lives in the frontmatter, so comparing BODIES is what separates "the doc was
- *  edited" from "the stamp was bumped". The normalization matters: git stores
- *  LF while a working tree can hold CRLF (core.autocrlf), and git calls those
- *  the same file — so a raw comparison would read every doc as edited. */
+
 function body(text) {
   const m = /^---\r?\n[\s\S]*?\r?\n---\r?\n?/.exec(text);
   return (m ? text.slice(m[0].length) : text).replace(/\r\n/g, '\n').trim();
 }
 
-/** A doc's `verified-against` value. */
+
 function stampOf(text) {
   const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
   if (!m) return null;
@@ -165,21 +161,21 @@ function checkFreshness(file, fm) {
   }
   let behind;
   try {
-    git(['merge-base', '--is-ancestor', sha, 'HEAD']); // non-zero exit throws → not an ancestor
+    git(['merge-base', '--is-ancestor', sha, 'HEAD']);
     behind = Number(git(['rev-list', '--count', `${sha}..HEAD`]));
   } catch {
     report('err', file, `verified-against ${sha.slice(0, 8)} is not an ancestor of HEAD`);
     return;
   }
-  // A doc's body may only change in a commit that RE-VERIFIED it: the stamp in
-  // that commit must name the tree the edit was made against (its parent).
-  // This is the mechanical form of the repo's own rule ("bump both on
-  // substantive edits") — without it a doc can be rewritten and its stamp keeps
-  // pointing at a tree it no longer describes.
-  //
-  // The stamp can never be the commit that contains the body it verifies (the
-  // sha changes when you amend), so the comparison is against the PARENT —
-  // which is exactly "HEAD at edit time".
+
+
+
+
+
+
+
+
+
   const rel = path.relative(ROOT, file).replaceAll('\\', '/');
   const history = git(['log', '--format=%H', '--', rel]).split('\n').filter(Boolean);
   for (const c of history) {
@@ -191,19 +187,19 @@ function checkFreshness(file, fm) {
       atParent = git(['show', `${c}^:${rel}`]);
       parentSha = git(['rev-parse', `${c}^`]);
     } catch {
-      continue; // the doc was added here — there is no earlier body to compare
+      continue;
     }
-    if (body(atC) === body(atParent)) continue; // this commit did not touch the body
-    // The doc is honest if EITHER:
-    //   (a) the stamp names the tree the edit was made against (C's parent) —
-    //       the convention, "verified-against = HEAD at edit time"; or
-    //   (b) the stamp names a tree that INCLUDES the edit — the doc was
-    //       re-verified afterwards (a stamp-only commit).
-    // What it must NOT be: a tree older than the edit, with nobody looking
-    // at the doc since — that is the stamp lying.
+    if (body(atC) === body(atParent)) continue;
+
+
+
+
+
+
+
     const stampIsNewer = (() => {
       try {
-        git(['merge-base', '--is-ancestor', c, sha]); // C is an ancestor of the stamp
+        git(['merge-base', '--is-ancestor', c, sha]);
         return true;
       } catch {
         return false;
@@ -216,10 +212,10 @@ function checkFreshness(file, fm) {
         `the body changed in ${c.slice(0, 8)} and the stamp (${sha.slice(0, 8)}) is older than that edit — re-verify the doc and bump the stamp to the tree it was written against (${parentSha.slice(0, 8)})`,
       );
     }
-    break; // only the newest body change matters
+    break;
   }
-  // The same rule for an edit still in the working tree: its stamp must name
-  // HEAD, the tree it was written against.
+
+
   const headSha = git(['rev-parse', 'HEAD']);
   try {
     const atHead = git(['show', `HEAD:${rel}`]);
@@ -232,13 +228,13 @@ function checkFreshness(file, fm) {
       );
     }
   } catch {
-    // the doc is not in HEAD yet — nothing to compare
+
   }
   if (behind > STALE_COMMITS) {
-    // A point-in-time record describes the tree it was written against, not HEAD:
-    // telling it to "re-verify and bump the stamp" asks for a stamp that would be
-    // a lie (the record would then claim to describe the current code). Same
-    // exemption the strike ban already gives `status:` files.
+
+
+
+
     if (typeof fm['status'] === 'string' && fm['status'].includes('point-in-time')) return;
     const days = fm['last-verified'] ? Math.floor((Date.now() - new Date(fm['last-verified'])) / 86400000) : '?';
     report(STRICT ? 'err' : 'warn', file, `verified-against ${sha.slice(0, 8)} is ${behind} commits behind HEAD (>${STALE_COMMITS}; last-verified ${days}d ago) — re-verify and bump the stamp`);

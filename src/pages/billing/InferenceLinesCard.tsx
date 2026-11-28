@@ -16,9 +16,6 @@ import { ChevronDown } from 'lucide-react'
 import type { InferenceBillingLine } from '@/types/api'
 import { useInferenceLines } from './useInferenceLines'
 
-// Per-billed-unit inference lines (GET /billing/inference/lines). Page 1 rides
-// useOrgQuery per committed filter set; "load more" continues the SAME keyset
-// walk by echoing cursor + snapshotTime back — never a fresh walk mid-page.
 export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; rangeTo: string }) {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { locale } = useLocale()
@@ -92,8 +89,6 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
           return (
             <span className="flex flex-col">
               {l.costCny === null ? (
-                // No per-unit charge: the unit sits inside the purchased
-                // window (ADR-0060) — the platform never billed it.
                 <span className="text-enterprise-muted" title={t('billing.lines.windowCovered')}>
                   —
                 </span>
@@ -119,9 +114,6 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
   return (
     <BlueprintGrid>
       <BlueprintGridCell className="p-0 border border-enterprise-border bg-enterprise-surface">
-        {/* Reconcile surface — low task frequency, so the whole card sits
-            behind a summary row, collapsed by default. Still mounted: the
-            queries run unchanged. */}
         <details className="group">
           <summary className="flex min-h-10 cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-3 hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-enterprise-indigo">
             <span className="text-sm font-semibold text-enterprise-text">{t('billing.lines.title')}</span>

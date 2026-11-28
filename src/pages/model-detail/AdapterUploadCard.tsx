@@ -52,7 +52,6 @@ export function AdapterUploadCard({
   const [uploadPct, setUploadPct] = useState<number | null>(null)
   const uploadAbortRef = useRef<AbortController | null>(null)
 
-  // Upload progress / validation status stays visible even when the form is collapsed.
   const hasUploadActivity = busy || progress !== null || uploadPct !== null || msg !== null || err !== null || createdVersionId !== null
 
   async function handleUploadAdapter() {
@@ -83,9 +82,6 @@ export function AdapterUploadCard({
       }
       setUploadPct(null)
 
-      // ADR-0045 adapter path: fine_tune + parentVersionId — the backend copies
-      // the parent's detectionResult and lands the version `available` under
-      // this model row (adapter manifests cannot run detection).
       const created = await createAdapterVersion(activeOrgId, modelId, {
         blobs,
         parentVersionId,

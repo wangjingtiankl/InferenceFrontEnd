@@ -1,22 +1,8 @@
-// Client projects (gh #199 slice 1) — /projects CRUD, usage rollup over the
-// balance-ledger debits, delivery manifests + white-label export. Wire parity
-// with src/modules/projects: foreign-org is the same 404 as missing (no
-// existence leak); archived refuses NEW attribution/packaging (409) but stays
-// readable; usage sums debits by meterKey (storage is org-level, never here).
-//
-// The workload handlers (datasets/training/eval/deployments) stamp `projectId`
-// at create via `requireActiveProject` in ../util — ONE shared attribution gate
-// mirroring the gate the backend enforces per module.
 import { fail, ok, type Ctx, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
 import type { ContractBalanceEntryRow, ProjectRow } from '../../rows'
 import { bodyObject, ensurePooledBalance, notFoundInOrg, requireFields, resolveOrg } from '../util'
 
-/** Materialize this project's settlement-ledger debits once per source row
- *  (idempotency key = `proj-usage:<meter>:<refId>`) so the usage rollup reads
- *  the same durable-ledger shape the backend's sumProjectSpend sums.
- *  Only terminal workloads mint — a still-running job keeps accruing and a
- *  minted entry must never under-freeze it. */
 function mintProjectDebits(ctx: Ctx, orgId: string, projectId: string): void {
   const push = (meterKey: string, refId: string, amountCents: number): void => {
     const amount = Math.max(0, Math.round(amountCents))
@@ -37,14 +23,12 @@ function mintProjectDebits(ctx: Ctx, orgId: string, projectId: string): void {
     }
     ctx.db.contractBalanceEntries.push(entry)
   }
-  // Inference — billed lines attributed via their deployment's projectId.
   const projectDeployments = new Set(ctx.db.deployments.filter((d) => d.orgId === orgId && d.projectId === projectId).map((d) => d.id))
   for (const line of ctx.db.billingLines) {
     if (line.orgId === orgId && projectDeployments.has(line.deploymentId)) {
       push('inference_gpu_seconds', line.id, line.costCny * 100)
     }
   }
-  // Training — terminal jobs only; elapsed × cards × the card's per-second rate.
   for (const job of ctx.db.jobs) {
     if (job.orgId !== orgId || job.projectId !== projectId) continue
     if (job.state !== 'completed' && job.state !== 'failed' && job.state !== 'cancelled') continue
@@ -52,24 +36,14 @@ function mintProjectDebits(ctx: Ctx, orgId: string, projectId: string): void {
     const seconds = Math.max(0, Math.round((new Date(job.updatedAt).getTime() - new Date(job.createdAt).getTime()) / 1000))
     push('training_gpu_seconds', job.id, seconds * job.gpuCount * (gpu?.pricePerSecondCny ?? 0) * 100)
   }
-  // Eval — completed runs bill the legs that ran (same basis as /billing/eval/charges).
   for (const run of ctx.db.evalRuns) {
     if (run.orgId !== orgId || run.projectId !== projectId || run.state !== 'completed' || !run.candidateSummary) continue
     push('eval_gpu_seconds', run.id, (run.candidateSummary.costCny + (run.baseSummary?.costCny ?? 0)) * 100)
   }
 }
 
-/** The four meters the project rollup sums — lines must foot to it. */
 const SPEND_METERS = new Set(['inference_gpu_seconds', 'training_gpu_seconds', 'eval_gpu_seconds', 'reserved_endpoint'])
 
-/** The project's charge lines — mint the ledger lazily (same as /usage),
- *  then read every project debit back out. `refId` recovers from the mock's
- *  own key shapes (`proj-usage:{meter}:{ref}` minted here,
- *  `reserved-purchase:{dep}` written by the reserved purchase,
- *  `reserved-endpoint-renew:{dep}:{base}` written by its renewal, and any
- *  caller-keyed debit keeps its tail field). Labels resolve to the
- *  deployment name where the ref is a deployment — the real backend does
- *  the same via its injected refs; jobs/runs stay bare ids. */
 function spendLines(
   ctx: Ctx,
   orgId: string,
@@ -105,8 +79,6 @@ function spendLines(
     .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
 }
 
-/** Resolve an item ref to a human label for the export; deleted rows fall
- *  back to the bare id (same re-resolve-at-export semantics as the backend). */
 function refLabel(ctx: Ctx, orgId: string, kind: string, refId: string): string {
   if (kind === 'endpoint') {
     const d = ctx.db.deployments.find((x) => x.id === refId && x.orgId === orgId)
@@ -205,12 +177,6 @@ export const mlopsProjectRoutes: Route[] = [
     },
   },
   {
-    // Usage rollup — the settlement-ledger view. Mirror of sumProjectSpend:
-    // reads DEBIT entries by meterKey×projectId (storage never lands here).
-    // The mock materializes the same ledger the real settlement writes —
-    // lazy-mints the metered debits (inference lines / completed training /
-    // completed eval) with deterministic idempotency keys, while the prepaid
-    // reserved draw is written at purchase in registry/deployments.
     method: 'GET',
     pattern: '/projects/:projectId/usage',
     handler: (ctx) => {
@@ -233,11 +199,6 @@ export const mlopsProjectRoutes: Route[] = [
     },
   },
   {
-    // gh #199 slice B1 — row-level charge lines behind the rollup. The mock's
-    // minted keys carry the ref (`proj-usage:{meter}:{refId}`,
-    // `reserved-purchase:{dep}`), so refId resolves MORE often than the real
-    // backend's hashed `reserved-endpoint:{digest}` purchase key — a cosmetic
-    // divergence noted in mock/README; footing/labels/categories are exact.
     method: 'GET',
     pattern: '/projects/:projectId/usage/lines',
     handler: (ctx) => {
@@ -249,8 +210,6 @@ export const mlopsProjectRoutes: Route[] = [
     },
   },
   {
-    // The white-label reconciliation markdown — same construction rule as the
-    // delivery export (no orgId; what the studio hands its client).
     method: 'GET',
     pattern: '/projects/:projectId/statement',
     handler: (ctx) => {
@@ -320,7 +279,6 @@ export const mlopsProjectRoutes: Route[] = [
         fail(ctx, 400, 'core.INVALID_ARGUMENT', 'title and at least one item are required')
         return
       }
-      // Resolve every ref; an entity stamped to a DIFFERENT project refuses.
       const items: { kind: 'endpoint' | 'report' | 'version' | 'adapter'; refId: string }[] = []
       for (const raw of rawItems) {
         const it = raw as { kind?: unknown; refId?: unknown }
@@ -347,7 +305,7 @@ export const mlopsProjectRoutes: Route[] = [
             fail(ctx, 400, 'projects.DELIVERY_ITEM_INVALID', `Version '${refId}' is not a fine_tune adapter`)
             return
           }
-          attributed = undefined // versions carry no project attribution themselves
+          attributed = undefined
         }
         if (!found) {
           fail(ctx, 400, 'projects.DELIVERY_ITEM_INVALID', `${kind} ref '${refId}' does not resolve in this org`)
@@ -388,8 +346,6 @@ export const mlopsProjectRoutes: Route[] = [
   },
   
   {
-    // White-label markdown handover — no orgId, no platform internals; the
-    // doc the studio's end client reads.
     method: 'GET',
     pattern: '/projects/:projectId/deliveries/:deliveryId/export',
     handler: (ctx) => {

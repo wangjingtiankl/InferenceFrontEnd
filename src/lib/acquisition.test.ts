@@ -1,7 +1,3 @@
-// Deposit-gated referral policy (ADR-0042) — the parts with real branches:
-// attribution bounds, the invite-code capture, the once-per-org latch, and
-// the reason → notice mapping (a refusal must never render as an error, and
-// an unknown reason must stay silent).
 import { describe, it, expect, beforeEach } from 'vitest'
 import {
   attributionSlug,
@@ -93,9 +89,6 @@ describe('referral code capture', () => {
 })
 
 describe('once-per-org bind latch', () => {
-  // The in-flight set is module state that survives across tests in this
-  // file — each case uses its own org ids so a previous case's attempt
-  // never leaks into the next assertion.
   it('admits one attempt per org per page load, keyed per org', () => {
     expect(beginReferralBind('latch_a')).toBe(true)
     expect(beginReferralBind('latch_a')).toBe(false)

@@ -53,12 +53,10 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
   } = form
   const { submit, submitErr, submitIsQuotaError, submitIsUpstreamUnreachable } = actions
 
-  // 分步手风琴 — 同部署向导：1 基础模型+版本 → 2 数据集 → 3 方法与算力+提交
   const step1Done = !!baseModelId && !!baseVersionId
   const step2Done = !!datasetId
   const [step, setStep] = useState<number>(() => (!step1Done ? 1 : !step2Done ? 2 : 3))
 
-  // 上游已提交值变化 → 下游失效；当前步若变得不可达，退回最深可达处（done 行仍可点回）
   const retreatStep = (m: string, v: string, d: string) => {
     const reach2 = !!(m && v) || !!d
     const reach3 = !!d || submit.isSuccess
@@ -69,7 +67,6 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
     setBaseVersionId('')
     retreatStep(id, '', datasetId)
   }
-  // 版本芯片选定即提交本步 → 自动进数据集步；高级里的手动输入不抢跳，只做失效回退
   const handleVersionPick = (id: string) => {
     setBaseVersionId(id)
     if (id) setStep(2)
@@ -89,7 +86,6 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
     retreatStep(baseModelId, baseVersionId, v)
   }
 
-  // 折叠摘要行 — mono 可截断；第 3 步只写方法（机器由平台选，不在租户面上）
   const selectedModel = baseModelId
     ? modelOptions.find((m) => String((m as unknown as Record<string, unknown>).id ?? '') === baseModelId)
     : undefined
@@ -104,8 +100,6 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
 
   const canSubmit = !!baseModelId && !!baseVersionId && !!datasetId && !submit.isPending
 
-  // submit — the form values ride the mutate call as the payload; the actions
-  // module never holds form state.
   const handleSubmit = () => submit.mutate({ baseModelId, baseVersionId, datasetId, method, projectId })
 
   const handleCardKeyDown = (e: React.KeyboardEvent) => {
@@ -115,7 +109,6 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
     }
   }
 
-  // submit — progressive disclosure: 3 个 StepShell 手风琴步
   return (
     <BlueprintGrid cols={1} className="gap-px bg-enterprise-border border-0">
       <BlueprintGridCell className="bg-enterprise-surface p-4">
@@ -126,7 +119,6 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
           </div>
 
           <div className="space-y-3">
-            {/* 第 1 步：基础模型 + 就绪版本芯片 — 只换模型不跳步，选定版本才提交本步 */}
             <StepShell
               n={1}
               title={t('training.form.baseModel')}
@@ -209,7 +201,6 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
               </div>
             </StepShell>
 
-            {/* 第 2 步：数据集 — 搜索 + 卡片网格留在步体内，选中即进下一步 */}
             <StepShell
               n={2}
               title={t('training.form.dataset')}
@@ -306,7 +297,6 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
               </div>
             </StepShell>
 
-            {/* 第 3 步：方法 + 提交 — done = 提交成功 */}
             <StepShell
               n={3}
               title={t('training.form.methodAndSubmit')}
@@ -343,10 +333,8 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                   <span className="block text-xs leading-none text-enterprise-subtle">{t('training.form.selectMethod')}</span>
                 </div>
 
-                {/* gh #199 — optional client-project attribution on the submit */}
                 <ProjectSelect id="job-project" value={projectId} onChange={setProjectId} />
 
-                {/* 提交 — 步内通栏；机器由平台按作业选定，租户不选 */}
                 <div className="space-y-1.5 border-t border-enterprise-border pt-4">
                   <Button
                     onClick={handleSubmit}
@@ -367,7 +355,6 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
             </StepShell>
           </div>
 
-          {/* Advanced disclosure — 跨步手动回退 + 自定义显卡 + 服务端筛选；放在手风琴外，编辑手动 ID 不会因跳步被卸载 */}
           <JobFormAdvanced
             form={form}
             stateCounts={stateCounts}

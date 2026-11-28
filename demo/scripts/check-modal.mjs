@@ -1,9 +1,9 @@
-// Smoke-test the landing page's demo video modal against a live dev server.
-//   node scripts/check-modal.mjs
-// Spawns its own dev server on :5174 (VITE_MOCK=true), verifies:
-//   - clicking "观看演示" opens the dialog with the zh video
-//   - focus lands inside, Esc closes, focus returns to the trigger
-//   - locale=en picks demo.en.mp4 (label 观看演示 -> Watch demo)
+
+
+
+
+
+
 
 import { spawn } from 'node:child_process'
 import path from 'node:path'
@@ -53,7 +53,7 @@ try {
 
   const browser = await chromium.launch({ headless: true })
 
-  // ── zh ──
+
   const ctxZh = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   await ctxZh.addInitScript(() => localStorage.setItem('locale', 'zh'))
   const page = await ctxZh.newPage()
@@ -73,14 +73,14 @@ try {
   const focusRestored = await page.evaluate(() => document.activeElement?.textContent?.includes('观看演示') ?? false)
   check('zh: focus returns to trigger', focusRestored)
 
-  // backdrop click closes
+
   await trigger.click()
   await dialog.waitFor({ timeout: 5000 })
   await page.mouse.click(30, 450)
   await sleep(200)
   check('zh: backdrop click closes', (await page.getByRole('dialog').count()) === 0)
 
-  // tab trap: open, focus should cycle inside
+
   await trigger.click()
   await dialog.waitFor({ timeout: 5000 })
   for (let i = 0; i < 6; i++) await page.keyboard.press('Tab')
@@ -88,7 +88,7 @@ try {
   check('zh: Tab stays trapped in dialog', trapped)
   await page.keyboard.press('Escape')
 
-  // video attrs
+
   await trigger.click()
   await dialog.waitFor({ timeout: 5000 })
   const attrs = await page.locator('[role="dialog"] video').evaluate((el) => ({
@@ -101,7 +101,7 @@ try {
   await page.keyboard.press('Escape')
   await ctxZh.close()
 
-  // ── en ──
+
   const ctxEn = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-US' })
   await ctxEn.addInitScript(() => localStorage.setItem('locale', 'en'))
   const pageEn = await ctxEn.newPage()

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Sync openapi.yaml backend -> root -> public/, then regen src/types/openapi.d.ts.
-// Usage: node scripts/sync-openapi.mjs [--check]
-// root openapi.yaml = verbatim full backend contract (source of truth for types).
-// public/openapi.{yaml,json} = FILTERED public spec: /api/v1/* + /health + /ready,
-//   bearerAuth only, components pruned to what kept paths transitively $ref.
-// --check sha8-compares all artifacts (public pair: regen filtered in-memory; types regen -> temp); exit 1 on drift.
-// Backend checkout: ../InferenceAndTrain by default, or set BACKEND_ROOT=<path>.
+
+
+
+
+
+
+
 import { copyFileSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { resolve, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -16,7 +16,7 @@ import { parse, stringify } from 'yaml'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const root = resolve(__dirname, '..')
-// The backend checkout: ../InferenceAndTrain by default, overridable with BACKEND_ROOT.
+
 const backendRoot = process.env.BACKEND_ROOT ? resolve(process.env.BACKEND_ROOT) : resolve(root, '../InferenceAndTrain')
 const src = resolve(backendRoot, 'docs/openapi.yaml')
 const dst = resolve(root, 'openapi.yaml')
@@ -38,7 +38,7 @@ const PUBLIC_INFO = {
     'Public inference API. Authenticate with `Authorization: Bearer sk-*`; issue keys in the Togence console (API Keys page).',
 }
 
-// collect '#/components/<sec>/<name>' refs found anywhere under node into out (Set of 'sec/name')
+
 const collectRefs = (node, out) => {
   if (!node || typeof node !== 'object') return
   if (typeof node.$ref === 'string') {
@@ -48,7 +48,7 @@ const collectRefs = (node, out) => {
   for (const v of Object.values(node)) collectRefs(v, out)
 }
 
-// full contract -> filtered public spec (key order follows source; paths keep source order)
+
 const filterPublic = (doc) => {
   const paths = {}
   const usedTags = new Set()
@@ -64,7 +64,7 @@ const filterPublic = (doc) => {
     }
     paths[p] = kept
   }
-  // transitive component reachability from kept paths
+
   const needed = new Set()
   collectRefs(paths, needed)
   const stack = [...needed]
@@ -79,12 +79,12 @@ const filterPublic = (doc) => {
   }
   const components = {}
   for (const [sec, entries] of Object.entries(doc.components ?? {})) {
-    if (sec === 'securitySchemes') continue // replaced below by bearerAuth-only
+    if (sec === 'securitySchemes') continue
     const kept = {}
     for (const [name, def] of Object.entries(entries)) if (needed.has(`${sec}/${name}`)) kept[name] = def
     if (Object.keys(kept).length) components[sec] = kept
   }
-  // source declares schemes top-level; the public spec emits them spec-correct under components
+
   const schemes = doc.components?.securitySchemes ?? doc.securitySchemes ?? {}
   if (schemes.bearerAuth) components.securitySchemes = { bearerAuth: schemes.bearerAuth }
   const tags = (doc.tags ?? []).filter((t) => usedTags.has(t?.name))
@@ -99,7 +99,7 @@ const filterPublic = (doc) => {
   }
 }
 
-// regen types from root openapi.yaml into `out`; true on success
+
 const genTypes = (out) => {
   const r = process.platform === 'win32'
     ? spawnSync(`npx openapi-typescript openapi.yaml -o "${out}"`, { shell: true, cwd: root, stdio: ['ignore', 'inherit', 'inherit'] })

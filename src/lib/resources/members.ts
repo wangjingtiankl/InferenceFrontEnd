@@ -1,18 +1,6 @@
-// Resource module — org members (framework @saaskit/module-org routes). React-free.
-// Unlike every product module, these routes carry orgId in the PATH (/orgs/:orgId/…)
-// — resolveOrg is mounted as a path-pattern middleware on /orgs/* and steals :id/:orgId
-// params, so apiFetch's `orgId` query option is NOT used here; fetchers interpolate.
-// Post-envelope shapes (ok() envelope = {success, data, meta?}):
-//   GET /orgs/:orgId → { org, memberCount, myRole } = OrgSummary — the data
-//     payload IS the summary type, returned whole.
-//   GET /orgs/:orgId/members?page&pageSize → { members } + envelope-level meta —
-//     apiFetch exposes no meta, so the console asks for pageSize=100 and digs
-//     the members array only.
-//   POST/PATCH → { member } / DELETE → { removed: true }.
 import { apiFetch } from '@/lib/api'
 import type { OrgMember, OrgMemberRole, OrgSummary } from '@/types/api'
 
-// Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const membersKeys = {
   all: (orgId: string | null) => ['members', orgId] as const,
   summary: (orgId: string | null) => ['members', orgId, 'summary'] as const,

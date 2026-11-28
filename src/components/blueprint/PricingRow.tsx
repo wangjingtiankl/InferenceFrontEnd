@@ -9,10 +9,6 @@ export type PricingRowProps = {
   className?: string
 }
 
-/**
- * PricingRow — pricing tier / dense enterprise row.
- * Enterprise Black: bg-enterprise-surface, border-enterprise-border, ring-enterprise-indigo, mono tabular-nums.
- */
 export function PricingRow({ title, description, price, period, badge, className }: PricingRowProps) {
   const baseClasses = cn(
     'group flex w-full items-center justify-between gap-4 bg-enterprise-surface px-4 py-3 text-left shadow-none',

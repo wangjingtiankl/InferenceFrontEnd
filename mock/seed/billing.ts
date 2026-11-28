@@ -1,12 +1,8 @@
-// Billing seeds — 7-day usage rollups, per-unit inference lines (ADR-0027),
-// trades + invoice ledger. Split from seed.ts (#37).
-
 import type { DeploymentRow, InferenceBillingLineRow } from '../rows'
 import type { SeedCtx } from './ctx'
 
 export function seedBilling(ctx: SeedCtx): void {
   const { db, t, iso } = ctx
-  // ── Billing usage: 7 days of hourly inference rollups (deterministic) ──
   const hours = 7 * 24
   for (let i = hours; i >= 0; i--) {
     const start = t - i * 3600_000
@@ -20,11 +16,6 @@ export function seedBilling(ctx: SeedCtx): void {
     })
   }
 
-  // ── Inference billing lines: per-unit detail behind /billing/inference/lines ──
-  // One row per billed unit (ADR-0027), pushed in chronological order so the
-  // zero-padded ids sort like the real ULID keyset. qwen-test carries the dense
-  // feed; llama-cold's stops where it scaled to zero; failed-demo only billed
-  // while it lived (~1–2 days ago).
   let lineSeq = 0
   const pushLine = (row: Omit<InferenceBillingLineRow, 'id'>) => {
     lineSeq += 1
@@ -33,8 +24,8 @@ export function seedBilling(ctx: SeedCtx): void {
   const rateFor = (gpuType: string) => db.gpuTypes.find((g) => g.id === gpuType)?.pricePerSecondCny ?? 0.0061
   const pushRequestLine = (dep: DeploymentRow, at: number, seedN: number) => {
     const rate = rateFor(dep.gpuType)
-    const forward = 4 + (seedN % 9) // 4–12s raw forward pass
-    const billed = Math.max(10, Math.ceil(forward)) * dep.gpuCount // 10s floor, ×gpuCount
+    const forward = 4 + (seedN % 9)
+    const billed = Math.max(10, Math.ceil(forward)) * dep.gpuCount
     pushLine({
       orgId: dep.orgId,
       kind: 'request',
@@ -87,17 +78,9 @@ export function seedBilling(ctx: SeedCtx): void {
     if (h > 36 && h % 24 === 0) pushCycleLine(coldDep, at + 60_000, 0, 300)
     if (h <= 48 && h > 24 && h % 4 === 0) pushRequestLine(failDep, at, h * 5)
   }
-  // One line retired fully by an ops grant — exercises the per-line grant
-  // attribution cell (org_credit_grant_entries mirror, integer CNY cents).
   const firstLine = db.billingLines[0]!
   firstLine.grantSources = [{ reason: 'ops', cents: Math.round(firstLine.costCny * 100) }]
 
-  // ── Billing trades + invoice ledger (invoicing module demo) ──
-  // Three trades so every POST /billing/invoice-requests error path is demoable:
-  // …4001 confirmed (request succeeds), …4002 pending (400 TRADE_NOT_CONFIRMED),
-  // …4003 confirmed but already invoiced (409 — seeded 'requested' ledger row).
-  // Any other out_trade_no answers 404 TRADE_NOT_FOUND (same code as a foreign-org
-  // trade — no existence leak, mirrors invoicing.requestInvoice).
   db.trades.push(
     {
       outTradeNo: '2026090922001485701414001',
@@ -124,8 +107,6 @@ export function seedBilling(ctx: SeedCtx): void {
       createdAt: iso(t - 5 * 864e5),
     },
   )
-  // One seeded 'requested' row so the Billing 发票 table renders out of the box;
-  // amountCents/invoiceNumber stay null until the (human) back office issues.
   db.invoices.push({
     id: 'inv_requested000000000000',
     orgId: '11111111-1111-4111-8111-111111111111',

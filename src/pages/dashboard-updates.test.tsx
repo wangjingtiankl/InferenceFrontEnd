@@ -1,6 +1,3 @@
-// Dashboard "最新动态" 区块 — 平台公告板在登录态下的三分支：列表渲染
-// （kind 徽章 + CTA 白名单）、空列表整区隐藏、错误走本页 errorChip + retry
-// 惯例。资源 fetcher 全部在网络缝 stub，断言打向 key 与可见文案。
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { ReactElement } from 'react'
@@ -39,7 +36,6 @@ vi.mock('@/lib/resources/announcements', async (importOriginal) => {
   }
 })
 
-// 其余资源全部空态 —— 本测试只关心公告区块，其他卡片的空/加载分支无关紧要。
 vi.mock('@/lib/resources/deployments', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/resources/deployments')>()
   return { ...actual, fetchDeployments: vi.fn(async () => ({ deployments: [] })) }
@@ -72,8 +68,6 @@ vi.mock('@/lib/resources/contracts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/resources/contracts')>()
   return {
     ...actual,
-    // The no-row answer keeps its grant field: {balance:null} is a wire state,
-    // and the stub mirrors the surviving fetcher's shape.
     fetchBalance: vi.fn(async () => ({ balance: null, grantCents: 0 })),
     fetchBalanceEntries: vi.fn(async () => ({ entries: [] })),
   }
@@ -145,7 +139,6 @@ describe('Dashboard 最新动态区块', () => {
     state.announcements = [
       entry(),
       entry({ id: 'ann_maint', kind: 'announcement', pinned: false, titleEn: 'Maintenance window', actionUrl: null }),
-      // 外链动作一律降级为纯文本 —— CTA 白名单只放 console 相对路径。
       entry({ id: 'ann_evil', kind: 'announcement', pinned: false, titleEn: 'External-link notice', actionUrl: 'https://evil.example/x' }),
     ]
 
@@ -159,11 +152,9 @@ describe('Dashboard 最新动态区块', () => {
     expect(shown).toContain('count=3')
     expect(shown).toContain('announcements.kind.activity')
     expect(shown).toContain('announcements.kind.announcement')
-    // locale store 默认 en → titleEn 优先渲染（zh 回退由资源层测试覆盖）。
     expect(shown).toContain('GPU flash sale')
     expect(shown).toContain('Maintenance window')
 
-    // 只有合法内部路径的公告渲染 CTA 链接。
     const links = [...region!.querySelectorAll('a')]
     expect(links).toHaveLength(1)
     expect(links[0]!.getAttribute('href')).toBe('/billing?topup=100')
@@ -178,7 +169,6 @@ describe('Dashboard 最新动态区块', () => {
 
     expect(container.querySelector('section[role="region"]')).toBeNull()
     expect(text()).not.toContain('dashboard.updates.title')
-    // 其余区块照常渲染 —— 公告缺席不影响工作流卡。
     expect(text()).toContain('dashboard.title')
   })
 
@@ -186,8 +176,6 @@ describe('Dashboard 最新动态区块', () => {
     state.announcementsError = true
 
     const { container, text } = mount()
-    // 页面 query 带 retry:1 —— retryDelay:()=>0 让重试立即发生，但仍需
-    // 几轮宏任务让 fail → schedule → fail → isError 链落定。
     await settle()
     await settle()
 

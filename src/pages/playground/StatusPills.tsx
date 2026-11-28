@@ -34,8 +34,6 @@ export function StatusPills({
         <div
           className="flex flex-wrap items-center gap-2 rounded-none border border-enterprise-indigo/20 bg-enterprise-indigo/10 px-3 py-2"
         >
-          {/* 纯信息卡 — 唤醒期中止在控制行的「停止」、重试在回答面板的 pills 里，
-              这里再放一对按钮会在手机上叠出三份同效控件 */}
           <AnnouncementPill variant="warning" aria-label={t('playground.coldStartWarming')}>
             {t('playground.coldStartWarming')}
             {' — '}
@@ -53,11 +51,6 @@ export function StatusPills({
         <div
           className="rounded-none border border-enterprise-danger/20 bg-enterprise-danger/10 p-3 text-sm leading-5 text-enterprise-danger whitespace-pre-wrap break-all"
         >
-          {/* err carries the path's ONE code print (formatApiError semantics:
-              `code: message` for ApiError, bare for gateway) — never prefix
-              errCode here again. The arms below branch on the runner's ONE
-              classification (errKind, src/lib/error-taxonomy.ts) — no rendered-
-              string or status re-derivation here. */}
           {err}
           {errKind === 'rate-limit' && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -79,9 +72,6 @@ export function StatusPills({
           )}
           {errKind === 'quota' && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              {/* api-gateway.QUOTA_EXCEEDED answers 429 as a balance refusal
-                  (frontend-contract §4.2: top up or settle) — it wears the quota
-                  label, never the token-rate-limit one (2026-11-15 mislabel). */}
               <AnnouncementPill variant="danger">
                 429 {t('playground.retryAfter', { sec: retryAfter ?? '?' })} — QUOTA_EXCEEDED
               </AnnouncementPill>

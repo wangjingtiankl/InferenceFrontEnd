@@ -46,16 +46,11 @@ function stepAnchor(step: TimelineStep | null): { x: number; y: number } {
   return { x: r.x + r.w / 2, y: r.y + r.h / 2 }
 }
 
-/**
- * The recorded console footage with a gentle per-step push-in: scale rises
- * ~3-10% toward the step's focus region over 0.5s, settles, and returns to 1
- * over the last 0.4s of the step. Zooming about any interior anchor keeps the
- * frame covered, so no edge clamping is needed.
- */
+
 const Footage: React.FC<{ videoSrc: string; timeline: TimelineStep[]; lang: 'zh' | 'en' }> = ({ videoSrc, timeline, lang }) => {
   const frame = useCurrentFrame()
   const { fps } = useVideoConfig()
-  // Footage-local frame -> wall-clock ms of the recording (head is trimmed).
+
   const tMs = (frame / fps) * 1000 + TRIM_MS
 
   const idx = activeStepIndex(timeline, tMs)

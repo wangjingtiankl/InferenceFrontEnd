@@ -1,14 +1,3 @@
-// Upload pipeline — content-addressed blob upload orchestration. React-free.
-//   1. sha256 computed in a Web Worker (hash.worker.ts → hash.ts, incremental
-//      64 MiB slices — GB-scale files never materialize whole in memory).
-//   2. < MULTIPART_THRESHOLD → init-upload → one presigned XHR PUT → complete.
-//      ≥ → multipart init → batched sign-parts (≤8, URLs are short-lived — never
-//      presign everything upfront) → pooled part PUTs (Blob.slice, zero copy;
-//      ETag comes back in the PUT response header, passed through verbatim) →
-//      complete. Resume state persists to localStorage `togence:mpu:{sha256}` as
-//      parts land; on restart the server's list-parts is authoritative.
-//   Control-plane calls go through resources/artifacts (apiFetch); presigned PUTs
-//   are raw XHR — that's the design (upload progress + abort + ETag header).
 import { ApiError } from '@/lib/api'
 import { MAX_UPLOAD_BYTES, MULTIPART_THRESHOLD, UPLOAD_PART_CONCURRENCY, UPLOAD_PART_SIZE } from '@/lib/constants'
 import { hashBlobSha256 } from '@/lib/hash'
@@ -42,8 +31,6 @@ export class UploadError extends Error {
 
 export type UploadResult = { sha256: string; blobKey: string }
 
-// Resume entry persisted under localStorage `togence:mpu:{sha256}` — lets an
-// interrupted multipart upload skip parts the server already holds.
 type ResumeEntry = {
   uploadId: string
   key: string
@@ -51,9 +38,9 @@ type ResumeEntry = {
   etagByPart: Record<number, string>
 }
 
-const SINGLE_PUT_RETRIES = 2 // total attempts ≤ 3
+const SINGLE_PUT_RETRIES = 2
 const PART_RETRIES = 3
-const SIGN_BATCH_SIZE = 8 // presigned part URLs expire — sign in batches as we go
+const SIGN_BATCH_SIZE = 8
 
 function abortError(): DOMException {
   return new DOMException('Aborted', 'AbortError')
@@ -85,10 +72,7 @@ export async function uploadBlob(
   return multipartUpload(file, orgId, sha256, signal, onProgress)
 }
 
-// ── Hashing ──
 
-// Worker path keeps hashing off the UI thread; the pure loop (hash.ts) is the
-// fallback where Worker is unavailable (e.g. test environments).
 function hashFile(file: File, signal: AbortSignal | undefined, onPct: (pct: number) => void): Promise<string> {
   if (typeof Worker === 'undefined') {
     return hashBlobSha256(file, { signal, onProgress: onPct })
@@ -125,7 +109,6 @@ function hashFile(file: File, signal: AbortSignal | undefined, onPct: (pct: numb
   })
 }
 
-// ── Presigned PUT (single + per-part) ──
 
 function xhrPut(
   url: string,
@@ -156,17 +139,12 @@ function xhrPut(
       reject(abortError())
     }
     xhr.open('PUT', url)
-    // The init response's requiredHeaders are bound into the URL's signature
-    // (write-once overwrite:deny) — they must be echoed verbatim or the
-    // store rejects the PUT with a signature mismatch.
     for (const [name, value] of Object.entries(headers ?? {})) xhr.setRequestHeader(name, value)
     signal?.addEventListener('abort', onAbort)
     xhr.send(body)
   })
 }
 
-// Retries only network errors (no status) and 5xx — a 4xx is a definitive refusal,
-// never retried. AbortError always propagates immediately.
 async function putWithRetry(
   url: string,
   body: Blob,
@@ -188,7 +166,6 @@ async function putWithRetry(
   }
 }
 
-// ── Single PUT ──
 
 async function singlePutUpload(
   file: File,
@@ -200,8 +177,6 @@ async function singlePutUpload(
   const init = await initBlobUpload(orgId, sha256)
   throwIfAborted(signal)
   if (init.exists === true) {
-    // Dedup: the blob is already in the store — the backend refuses to sign
-    // a PUT for a live key (write-once), so skip the PUT and just complete.
     await completeBlobUpload(orgId, { sha256, size: file.size, originalPath: file.name })
     return { sha256, blobKey: init.blobKey }
   }
@@ -217,10 +192,6 @@ async function singlePutUpload(
     )
   } catch (e) {
     if (isAbort(e)) throw e
-    // The PUT is deny-conditional (write-once): a key that raced into
-    // existence fails at the store with a 4xx. Re-init — exists:true means
-    // the other uploader won; complete against the stored object. A fresh
-    // URL for a still-absent key failing again is a real failure.
     const re = await initBlobUpload(orgId, sha256)
     if (re.exists !== true) throw e
     await completeBlobUpload(orgId, { sha256, size: file.size, originalPath: file.name })
@@ -231,7 +202,6 @@ async function singlePutUpload(
   return { sha256, blobKey: init.blobKey }
 }
 
-// ── Multipart ──
 
 function readResume(storageKey: string): ResumeEntry | null {
   try {
@@ -259,7 +229,6 @@ function writeResume(storageKey: string, entry: ResumeEntry): void {
   try {
     localStorage.setItem(storageKey, JSON.stringify(entry))
   } catch {
-    // ignore quota — resume is best-effort
   }
 }
 
@@ -267,7 +236,6 @@ function clearResume(storageKey: string): void {
   try {
     localStorage.removeItem(storageKey)
   } catch {
-    // ignore
   }
 }
 
@@ -282,8 +250,6 @@ async function multipartUpload(
   const etagByPart: Record<number, string> = {}
   let session: { uploadId: string; key: string; partSize: number } | null = null
 
-  // Resume: a stored entry means a previous attempt got past init. list-parts is
-  // the authority — 404 means the server-side upload expired → discard, re-init.
   const saved = readResume(storageKey)
   if (saved) {
     try {
@@ -301,8 +267,6 @@ async function multipartUpload(
   if (!session) {
     const init = await initMultipartUpload(orgId, { blobKey: sha256, sizeBytes: file.size, partSize: UPLOAD_PART_SIZE })
     if (init.exists === true) {
-      // Dedup — same write-once gate as single-shot: skip the whole
-      // multipart flow and complete against the stored object.
       await completeBlobUpload(orgId, { sha256, size: file.size, originalPath: file.name })
       return { sha256, blobKey: init.key }
     }
@@ -316,8 +280,6 @@ async function multipartUpload(
   const pending: number[] = []
   for (let n = 1; n <= totalParts; n++) if (etagByPart[n] === undefined) pending.push(n)
 
-  // Uploading phase = bytes done / file.size; resumed parts count up front,
-  // in-flight parts stream through `loaded` (reset on retry/failure).
   let resumedBytes = 0
   for (const k of Object.keys(etagByPart)) resumedBytes += partLength(Number(k))
   const loaded = new Map<number, number>()
@@ -335,8 +297,6 @@ async function multipartUpload(
       const batch = pending.splice(0, SIGN_BATCH_SIZE)
       const signed = await signMultipartParts(orgId, { uploadId, key, partNumbers: batch })
       const urlByPart = new Map(signed.map((s) => [s.partNumber, s.url]))
-      // Fan out part PUTs over a small worker pool; first failure drains the
-      // pool and propagates (in-flight XHRs still resolve/reject on their own).
       let firstErr: unknown
       let idx = 0
       const workers = Array.from({ length: Math.min(UPLOAD_PART_CONCURRENCY, batch.length) }, async () => {
@@ -381,10 +341,6 @@ async function multipartUpload(
     try {
       await completeMultipartUpload(orgId, { uploadId, key, sha256, size: file.size, originalPath: file.name, parts })
     } catch (e) {
-      // The assemble is overwrite:deny (write-once): 409 means another
-      // upload of this sha completed first — the stored object already
-      // passed its hash verification. Register + meter via the single-shot
-      // complete against the existing object.
       if (!(e instanceof ApiError && e.status === 409)) throw e
       await completeBlobUpload(orgId, { sha256, size: file.size, originalPath: file.name })
     }
@@ -392,7 +348,6 @@ async function multipartUpload(
     return { sha256, blobKey: key }
   } catch (e) {
     if (isAbort(e)) {
-      // User-cancelled: tear down the server-side upload and drop resume state.
       clearResume(storageKey)
       void abortMultipartUpload(orgId, { uploadId, key }).catch(() => {})
     }

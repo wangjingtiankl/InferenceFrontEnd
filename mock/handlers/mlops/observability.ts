@@ -1,16 +1,10 @@
-// Observability — usage summary, deployment/job status, capabilities.
-// Split from handlers/mlops.ts (#37).
 
 import { ok, type Route } from '../../router'
 import { notFoundInOrg, resolveOrg } from '../util'
 import { inferenceChargedCny, inferenceRequestCount, meteredUsage, storageCostCny, trainingChargedCny, trainingJobCount, windowFrom } from './meters'
 
 export const mlopsObservabilityRoutes: Route[] = [
-  // ── Observability ──
   {
-    // Real wire shape: {usage: {inference, training, storage: UsageBreakdown},
-    // advancedAccess: {granted}} — per-domain aggregate + feature gate, no record
-    // list. The envelope peel keeps both keys; observability reads them verbatim.
     method: 'GET',
     pattern: '/observability/usage',
     handler: (ctx) => {
@@ -19,8 +13,6 @@ export const mlopsObservabilityRoutes: Route[] = [
       const { start, end } = windowFrom(ctx)
       ok(ctx, 200, {
         usage: {
-          // ADR-0060: every domain is MONEY (CNY) plus the customer's own
-          // count. The card-seconds stay on the meters.
           inference: meteredUsage(inferenceChargedCny(ctx, org.orgId, start, end), start, end, 'cny', inferenceRequestCount(ctx, org.orgId, start, end)),
           training: meteredUsage(trainingChargedCny(ctx, org.orgId, start, end), start, end, 'cny', trainingJobCount(ctx, org.orgId, start, end)),
           storage: meteredUsage(storageCostCny(ctx, start, end), start, end, 'cny', null),
@@ -75,7 +67,6 @@ export const mlopsObservabilityRoutes: Route[] = [
           baseVersionId: job.baseVersionId,
           datasetId: job.datasetId,
           method: job.method,
-          // ADR-0052 §the training face: the progress read names no card.
           state: job.state,
           outputVersionId: job.outputVersionId,
           error: job.error ?? null,

@@ -1,8 +1,3 @@
-// SSE frame parser tests — drive sseParseStream chunk-by-chunk plus one
-// readSSE pass over a fake-reader Response (same pattern as
-// useInferenceRunner.test.tsx's sseResponse). Asserts WHATWG frame semantics:
-// all three line endings, first-colon field split, comment/retry skip,
-// multi-line data join, blank-line dispatch, flush at stream end.
 import { describe, it, expect } from 'vitest'
 import { sseParseStream, readSSE } from '@/lib/api'
 import type { SSEEvent } from '@/lib/api'
@@ -59,9 +54,7 @@ describe('sseParseStream', () => {
 
   it('holds a trailing CR until the next chunk disambiguates CRLF', () => {
     const parse = sseParseStream()
-    // '\r' at chunk end could be a lone CR or half of CRLF — nothing emitted yet
     expect(parse('data: a\r')).toEqual([])
-    // the '\n' completes CRLF → empty line dispatches the frame
     expect(parse('\n\ndata: b\n\n')).toEqual([
       { event: 'message', data: 'a' },
       { event: 'message', data: 'b' },
@@ -81,9 +74,7 @@ describe('sseParseStream', () => {
 
   it('a field line with no colon parses as field name + empty value', () => {
     const parse = sseParseStream()
-    // bare "data" → empty payload → frame is dataless, nothing emitted
     expect(parse('data\nevent: e\n\n')).toEqual([])
-    // bare "event" → empty event name → falls back to 'message' at dispatch
     expect(parse('event\ndata: x\n\n')).toEqual([{ event: 'message', data: 'x' }])
   })
 

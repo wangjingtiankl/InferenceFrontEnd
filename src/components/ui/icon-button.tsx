@@ -8,11 +8,6 @@ const sizeClasses: Record<Size, string> = {
   icon: 'h-10 w-10 rounded-full',
 }
 
-/**
- * Icon-only button — requires an accessible name.
- * Enforces `aria-label` or `aria-labelledby` at the type level so a caller
- * cannot render an unlabeled icon button without a TypeScript error.
- */
 type AccessibleName =
   | { 'aria-label': string; 'aria-labelledby'?: never }
   | { 'aria-label'?: never; 'aria-labelledby': string }

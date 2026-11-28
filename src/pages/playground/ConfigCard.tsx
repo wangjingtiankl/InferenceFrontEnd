@@ -102,23 +102,14 @@ export function ConfigCard({
       return false
     }
   })
-  // mobile-only disclosure — fields collapse by default under md so the answer
-  // terminal stays in the first viewport; md+ always shows the full form.
   const [mobileControlsOpen, setMobileControlsOpen] = useState(false)
 
-  // a failed deployments fetch must be visible on mobile — auto-open the
-  // collapsed controls once instead of hiding the only Retry behind them.
-  // Adjusting the state during render (React's "reset when a source changes"
-  // idiom) opens it in the same commit, once per failure — the user can
-  // still close it while the error is on screen.
   useOpenOn(!!deploymentsError, () => setMobileControlsOpen(true))
 
-  // persist advanced disclosure
   useEffect(() => {
     try {
       window.localStorage.setItem(SK.playgroundAdvanced, String(advancedOpen))
     } catch {
-      // ignore quota
     }
   }, [advancedOpen])
 
@@ -141,8 +132,6 @@ export function ConfigCard({
   const deploymentMissing = isModelMissing && !trimmedDeployment
   const apiKeyMissing = isAuthMissing && !apiKey.trim()
 
-  // run gating — no usable/selected deployment means the request can only fail;
-  // disabled + inline hint beats a clickable button that errors after the fact.
   const deploymentBlockReason =
     deploymentsLoaded && allDeployments.length === 0
       ? t('playground.noDeploymentsYet')

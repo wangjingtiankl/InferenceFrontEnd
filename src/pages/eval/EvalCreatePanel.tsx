@@ -85,7 +85,6 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                 <p className="mt-1 text-xs leading-4 text-enterprise-muted">{t('eval.submit.desc', { s: EVAL_POLL_MS / 1000 })}</p>
               </div>
 
-              {/* 步骤手风琴 — 与部署页同一套 StepShell：当前步展开、完成步折叠摘要、未到步锁定占位 */}
               <StepShell
                 n={1}
                 title={t('eval.submit.candidate')}
@@ -264,7 +263,6 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                     </div>
                   )}
                   <span className="block text-xs leading-none text-enterprise-muted">{t('eval.submit.datasetHint', { max: EVAL_MAX_EXAMPLES })}</span>
-                  {/* 样本上限 — 可选，留空取后端默认；从打分区挪入数据集步（仍是 #eval-limit） */}
                   <div className="space-y-1.5 md:w-[150px]">
                     <Label htmlFor="eval-limit">{t('eval.submit.limit')}</Label>
                     <Input
@@ -360,7 +358,6 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                   ) : null}
                 </div>
 
-                {/* judge scorer — an org version grades each output PASS/FAIL (§7.6) */}
                 {scorerType === 'judge' ? (
                   <div className="mt-3 space-y-3">
                     <div className="grid gap-3 md:grid-cols-[280px_1fr]">
@@ -420,12 +417,10 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                   </div>
                 ) : null}
 
-                {/* gh #199 — optional client-project attribution on the submit */}
                 <div className="mt-4">
                   <ProjectSelect id="eval-project" value={projectId} onChange={setProjectId} />
                 </div>
 
-                {/* submit */}
                 <div className="mt-4 space-y-1.5 border-t border-enterprise-border pt-4">
                   <Button
                     onClick={() => submit.mutate()}

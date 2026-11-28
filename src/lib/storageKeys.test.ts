@@ -1,6 +1,3 @@
-// storageKeys — pins the persisted-key contract: namespace, tenant/prefs
-// retention split, and the versioned migrations (v0 → v1 namespace adoption
-// carrying durable prefs; v1 → v2 dropping the retired grant latches).
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   SK,
@@ -37,7 +34,6 @@ describe('migrateLegacyStorage (v0 → v1)', () => {
     localStorage.setItem('acquisition:entry:source', 'x')
     localStorage.setItem('upload:mpu:deadbeef', '{}')
     localStorage.setItem('acquisition:grant:org-9', 'stamp')
-    // the retired grant latch dies on the same pass (v1→v2 runs too)
     localStorage.setItem('togence:grant:o1', 'stamp')
     sessionStorage.setItem('inference_api_key:org-9', 'sk-aaaa')
     sessionStorage.setItem('landing_announcement_closed', 'true')
@@ -47,7 +43,6 @@ describe('migrateLegacyStorage (v0 → v1)', () => {
     expect(localStorage.getItem(SK.activeOrg)).toBe('org-9')
     expect(localStorage.getItem(SK.theme)).toBe('dark')
     expect(localStorage.getItem(SK.locale)).toBe('en')
-    // dropped generation
     for (const k of [
       'activeOrgId',
       'theme',
@@ -91,7 +86,7 @@ describe('migrateLegacyStorage (v0 → v1)', () => {
 
   it('v1 → v2 drops the retired grant latches without re-running the v0 carry', () => {
     localStorage.setItem(SK.storeVersion, '1')
-    localStorage.setItem('activeOrgId', 'org-stale') // v0 leftover — must NOT be carried now
+    localStorage.setItem('activeOrgId', 'org-stale')
     localStorage.setItem('togence:grant:o1', 'stamp')
 
     migrateLegacyStorage()

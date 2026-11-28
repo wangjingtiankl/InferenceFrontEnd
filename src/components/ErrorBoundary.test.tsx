@@ -1,8 +1,3 @@
-// RouteErrorBoundary — per-route crash containment. A throwing page renders the
-// translated ErrorFallback card while Layout-style chrome outside the boundary
-// survives; a pathname change remounts the keyed boundary (recovery); the Retry
-// button resets the boundary in place. react-i18next is mocked to echo keys, so
-// assertions target 'common.errorTitle' rather than a concrete locale string.
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { ReactElement } from 'react'
@@ -14,11 +9,8 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (k: string) => k }),
 }))
 
-// React 19 act() needs this opt-in in jsdom (vite.config has no setupFiles).
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-// Module-level throw flag — flipped between renders to simulate a page that
-// fails once then recovers, exercising Retry without any navigation.
 let shouldThrow = false
 
 function Flaky() {
@@ -26,23 +18,18 @@ function Flaky() {
   return <p data-testid="page">flaky page</p>
 }
 
-// Always throws on /bad, renders everywhere else — one broken route inside an
-// otherwise healthy console.
 function RouteBomb() {
   const { pathname } = useLocation()
   if (pathname === '/bad') throw new Error('route boom')
   return <p data-testid="page">page:{pathname}</p>
 }
 
-// Captures navigate() so specs can trigger a real router navigation inside act().
 let goto: (to: string) => void = () => {}
 function NavProbe() {
   goto = useNavigate()
   return null
 }
 
-// Mounted roots keep reconciling against their routers — track and unmount
-// every mount between tests (same discipline as OrgRouteGate.test.tsx).
 const mounted: Array<() => void> = []
 
 function mountUi(entry: string, ui: ReactElement) {
@@ -61,8 +48,6 @@ function mountUi(entry: string, ui: ReactElement) {
   return { container, unmount }
 }
 
-// Stands in for Layout chrome: the shell wraps the routed boundary, so a page
-// crash must leave it in the DOM.
 const shell = (page: ReactElement) => (
   <div data-testid="shell">
     <NavProbe />
@@ -77,8 +62,6 @@ function findButton(container: HTMLElement, text: string) {
 }
 
 beforeEach(() => {
-  // The boundary's componentDidCatch plus React's own caught-error logging are
-  // expected noise — silenced so the run stays readable.
   vi.spyOn(console, 'error').mockImplementation(() => {})
   shouldThrow = false
 })

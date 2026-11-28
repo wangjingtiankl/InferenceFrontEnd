@@ -3,30 +3,22 @@ services:
     build:
       context: .
       args:
-        VITE_API_BASE: "" # same-origin via nginx proxy to backend
-        # Baked build id — console footer + client-event reports carry it.
-        # Set to $(git rev-parse --short HEAD) when cutting an RC image.
+        VITE_API_BASE: ""
+
+
         SOURCE_COMMIT: ${SOURCE_COMMIT:-dev}
     ports:
       - "4173:80"
     environment:
       BACKEND_UPSTREAM: ${BACKEND_UPSTREAM:-backend:3000}
-      # Space-separated extra connect-src origins (cross-origin API base, S3/storage
-      # endpoint) — set when the deployment isn't fully same-origin.
+
+
       CSP_CONNECT_SRC: ${CSP_CONNECT_SRC:-}
     restart: unless-stopped
     healthcheck:
-      # 127.0.0.1 not localhost — container localhost is ::1, nginx binds IPv4 only
+
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/ready"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 10s
-
-  # backend is external — not defined in this compose. Point BACKEND_UPSTREAM at it:
-  #   host pnpm dev :3000  → BACKEND_UPSTREAM=host.docker.internal:3000 docker compose up
-  #     (Linux needs extra_hosts: ["host.docker.internal:host-gateway"]; Win/Mac built in)
-  #   another compose svc  → keep default backend:3000 on a shared network
-  # Healthcheck hits /ready through the proxy, so status honestly tracks backend
-  # reachability. If you do add a backend service, restore:
-  #   depends_on: { backend: { condition: service_healthy } }

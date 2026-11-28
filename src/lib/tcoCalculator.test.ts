@@ -1,14 +1,3 @@
-// 算账公开面的计算层守卫（docs/landing-calculator.md §2/§3，2026-10-21 公开面切流后；
-// 2026-10-24 自建侧机器形态退役后重写）。
-//
-// 公开面只发布「声明的负载 → 发布价」：价格来自平台自己生成的费率卡
-// （`@/lib/publicRateCard`），自建侧是**读者自己那套每月要花多少钱**（一个数）。
-// 倍数句的有条件性、六个成本明细都在这里钉死 —— 任何一口径改动都会在这里变红，
-// 而不是等到某天有人截图说页面上印了一句 0.9 倍。
-//
-// ⚠ 自建侧**不再有机器形态**（2026-10-24 裁定）：没有卡型、没有卡数、没有每卡月租、
-// 没有挂牌点值。读者填自己的数，我们不替他取数 —— 于是公开面不出现任何机器词汇，
-// 破线判定也只绑读者填的那个数。
 import { describe, expect, it } from 'vitest'
 import { PUBLIC_TIER_ORDER, publicPriceCents, publicTierPrices, type PublicWorkload } from './publicRateCard'
 import {
@@ -20,14 +9,7 @@ import {
   type CalculatorInput,
 } from './tcoCalculator'
 
-/**
- * 示例账的负载 —— 落地页钩子与 /calculator 用的是同一个（13B · 8K · 8 并发）。
- *
- * 选这一档是因为它在发布价目表里**有价**：平台背得动这一档负载（ADR-0074），盒子里
- * 与计算器里才有平台这一侧的钱可对照。
- */
 const WORKLOAD: PublicWorkload = { modelSizeB: 13, contextTokens: 8192, peakConcurrency: 8 }
-/** 示例账的自建侧：读者自己那套每月 3,000（落地页钩子里的那个数）。 */
 const base: CalculatorInput = {
   stack: 'cloud-self',
   workload: WORKLOAD,
@@ -40,15 +22,14 @@ describe('estimateSelfHostCost — 六项明细可复算，不重复计入', () 
     const est = estimateSelfHostCost(3_000)
     const byKey = Object.fromEntries(est.lines.map((l) => [l.key, l]))
     expect(byKey.machine?.cny).toBe(3_000)
-    expect(byKey.labor?.cny).toBe(6_250) // 0.25 × ¥25,000
-    expect(byKey.driver?.cny).toBe(2_400) // 2 人日 × ¥1,200
-    expect(byKey.incident?.cny).toBe(1_800) // 1.5 人日 × ¥1,200
-    expect(byKey.coldStart?.cny).toBe(208) // 50 h/月 × (3,000/720)
-    expect(byKey.idle?.cny).toBe(2_100) // 70% × 设备月成本
-    // 闲置浪费是设备月成本的拆解，不重复计入
+    expect(byKey.labor?.cny).toBe(6_250)
+    expect(byKey.driver?.cny).toBe(2_400)
+    expect(byKey.incident?.cny).toBe(1_800)
+    expect(byKey.coldStart?.cny).toBe(208)
+    expect(byKey.idle?.cny).toBe(2_100)
     expect(byKey.idle?.derived).toBe(true)
     expect(est.cashTotalCny).toBe(3_000 + 6_250 + 2_400 + 1_800 + 208)
-    expect(est.cashTotalCny).toBe(13_658) // 闲置未重复计入（2,100 不在合计里）
+    expect(est.cashTotalCny).toBe(13_658)
     expect(est.opsCny).toBe(10_450)
     expect(est.opsSharePct).toBe(77)
   })
@@ -59,7 +40,6 @@ describe('estimateSelfHostCost — 六项明细可复算，不重复计入', () 
     expect(dear.machineMonthlyCny).toBe(10_000)
     expect(cheap.machineMonthlyCny).toBe(1_000)
     expect(dear.lines.find((l) => l.key === 'labor')?.cny).toBe(cheap.lines.find((l) => l.key === 'labor')?.cny)
-    // 运维占比随设备成本单调下降：它摊在越来越大的那笔钱上
     expect(cheap.opsSharePct).toBeGreaterThan(dear.opsSharePct as number)
   })
 
@@ -73,7 +53,6 @@ describe('estimateSelfHostCost — 六项明细可复算，不重复计入', () 
     expect(byKey.machine?.cny).toBeNull()
     expect(byKey.idle?.cny).toBeNull()
     expect(byKey.coldStart?.cny).toBeNull()
-    // 运维三项与填不填无关 —— 它们是读者自己那侧固定的人力投入
     expect(byKey.labor?.cny).toBe(6_250)
     expect(byKey.driver?.cny).toBe(2_400)
     expect(byKey.incident?.cny).toBe(1_800)
@@ -83,7 +62,7 @@ describe('estimateSelfHostCost — 六项明细可复算，不重复计入', () 
     expect(MACHINE_HOURS_PER_MONTH).toBe(720)
     const est = estimateSelfHostCost(1_000)
     const coldStart = est.lines.find((l) => l.key === 'coldStart')
-    expect(coldStart?.cny).toBe(69) // round(1,000/720 × 50 h)
+    expect(coldStart?.cny).toBe(69)
     expect(est.cashTotalCny).toBe(1_000 + 6_250 + 2_400 + 1_800 + 69)
   })
 })
@@ -97,7 +76,6 @@ describe('estimateMigration — heuristic legs by current stack', () => {
       expect(est.maxDays).toBeCloseTo(est.legs.reduce((s, l) => s + l.maxDays, 0), 6)
       expect(est.maxDays).toBeGreaterThanOrEqual(est.minDays)
     }
-    // 已经在公共 API 上 → 迁移最轻
     expect(estimateMigration('public-api').maxDays).toBeLessThan(estimateMigration('own-server').maxDays)
   })
 })
@@ -108,7 +86,7 @@ describe('monthlyComparison — the one derived surface behind /calculator and t
     expect(packageCents).toBe(publicPriceCents(WORKLOAD, 'month'))
     expect(tierCents).toBe(publicPriceCents(WORKLOAD, 'month'))
     expect(machineMonthlyCny).toBe(3_000)
-    expect(selfHost.cashTotalCny).toBe(13_658) // 3,000 + 人 6,250 + 驱动 2,400 + 故障 1,800 + 冷启 208
+    expect(selfHost.cashTotalCny).toBe(13_658)
     expect(selfHost.opsSharePct).toBe(77)
     expect(ratio).toBeCloseTo(13_658 / 4_867.21, 3)
     expect(tierPrices.map((p) => p.tier)).toEqual([...PUBLIC_TIER_ORDER])
@@ -118,16 +96,16 @@ describe('monthlyComparison — the one derived surface behind /calculator and t
     const day = monthlyComparison({ ...base, tier: 'day' })
     expect(day.tierCents).toBe(publicPriceCents(WORKLOAD, 'day'))
     expect(day.tierCents).not.toBe(day.packageCents)
-    expect(day.ratio).toBeCloseTo(13_658 / 4_867.21, 3) // 分母没跟着选中的档走
+    expect(day.ratio).toBeCloseTo(13_658 / 4_867.21, 3)
     expect(day.tierPrices.map((p) => p.tier)).toEqual([...PUBLIC_TIER_ORDER])
   })
 
   it('读者改月成本 ⇒ 自建现金、倍数与运维占比一起动', () => {
     const edited = monthlyComparison({ ...base, selfHost: { machineMonthlyCny: 6_000 } })
     expect(edited.machineMonthlyCny).toBe(6_000)
-    expect(edited.selfHost.cashTotalCny).toBe(6_000 + 10_450 + 417) // round(6000/720 × 50)
+    expect(edited.selfHost.cashTotalCny).toBe(6_000 + 10_450 + 417)
     expect(edited.ratio).toBeCloseTo((6_000 + 10_450 + 417) / 4_867.21, 6)
-    expect(edited.selfHost.opsSharePct).toBeLessThan(77) // 固定人力摊在更大的设备成本上
+    expect(edited.selfHost.opsSharePct).toBeLessThan(77)
   })
 
   it('还没填 ⇒ 没有自建现金，就没有倍数（页面退回「—」，不是 ¥0）', () => {
@@ -157,12 +135,7 @@ describe('monthlyComparison — the one derived surface behind /calculator and t
   })
 })
 
-// 守卫（docs/landing-calculator.md §2.1/§3）：倍数句只在自建现金 ≥ 同一负载的包月发布价
-// 时发出。这张表把「哪些格子有那句、那句话是几倍」钉死 —— 发布价或任何一条自建口径改动
-// 都会在这里变红，而不是等到某天有人截图说页面上印了一句 0.9 倍。
 describe('守卫：逐格破线判定（读者填的月成本 → 倍数）', () => {
-  // 复核表：每个数都是读者自己填的月成本（不是我们的档位 —— 档位 2026-10-24 起不进公开面）。
-  // 分母是示例负载（13B · 8K · 8）的包月发布价 4,867.21。
   const REVIEWED: Record<string, number | null> = {
     '1600': 2.499,
     '3000': 2.806,
@@ -189,11 +162,6 @@ describe('守卫：逐格破线判定（读者填的月成本 → 倍数）', ()
   })
 
   it('倍数句现在恒在：读者的固定人力一项就高过任何一档发布价（撤下分支今天够不着）', () => {
-    // 平台这一侧的包月发布价（最高一档 9,734.41）低于读者自建现金里固定的人力
-    // （6,250 + 2,400 + 1,800 = 10,450），所以读者的自建现金永远高过我们的价 ——
-    // 倍数句恒在，"自建现金低于发布价就撤下"那条分支今天没有可复算的格子。
-    // 规则本身不变（读者的设备成本一变就可能破线），这里把今天的事实钉住：
-    // 设备成本填到 0 时那句仍在，六项明细与两个合计也仍在屏上。
     const { ratio, selfHost, packageCents } = monthlyComparison({
       ...base,
       selfHost: { machineMonthlyCny: 0 },
@@ -218,8 +186,6 @@ describe('守卫：逐格破线判定（读者填的月成本 → 倍数）', ()
   })
 
   it('月成本填到 0 时那句仍在：固定人力一项已经高于这个负载的发布价', () => {
-    // 这是规则的真实形状，不是 bug：自建现金里固定的运维 ¥10,450 已经高于这个负载的
-    // 包月发布价，所以发句判定在这个格子上与设备成本无关。守卫把它钉住，免得日后当成 bug 去「修」。
     expect(monthlyComparison({ ...base, selfHost: { machineMonthlyCny: 0 } }).ratio).toBeCloseTo(10_450 / 4_867.21, 6)
     expect(
       monthlyComparison({ ...base, selfHost: { machineMonthlyCny: 0 } }).ratio,
@@ -231,7 +197,6 @@ describe('守卫：自建侧只有读者填的一个数，发布价来自费率�
   it('假设块里没有机器形态的常量（卡型 / 卡数 / 每卡月租一律不许回来）', () => {
     const machineish = Object.keys(CALC_ASSUMPTIONS).filter((k) => /card|rent|gpu|band|bandTier/i.test(k))
     expect(machineish, `假设块里又出现了机器形态：${machineish.join('、')}`).toEqual([])
-    // 剩下的口径都是「读者自己那侧」的行业口径，与机器形态无关
     expect(Object.keys(CALC_ASSUMPTIONS).sort()).toEqual([
       'coldStartMinutes',
       'coldStartsPerDay',

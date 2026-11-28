@@ -1,5 +1,3 @@
-// 一览 — 左=部署实时状态，右=本月用量+计量条（参照 Vercel overview 的
-// Usage+Projects 双栏）。从 Dashboard.tsx 拆出（#37）。
 
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -35,18 +33,12 @@ export function GlanceGrid({
   const { locale } = useLocale()
   const deploymentsList = deployments.data?.deployments ?? []
   const hasDeps = deploymentsList.length > 0
-  // 额度条：总额 = **付费** credit 分录之和，已消耗 = 总额 − 剩余。赠款是另一本账
-  // （ADR-0037 决策 6：`grantCents` 另行下发、先于付费池抵扣、不进 balanceCents），
-  // 所以 kind:'grant' 的 credit 行不能进这个分母 —— 否则付费池分文未动，条也能顶到
-  // 100%（gh #77）。余额自己是另一个数，单独一行渲染在条之前。
   const balanceTotalCredit = (balanceEntriesQ.data ?? [])
     .filter((e) => e.direction === 'credit' && e.kind !== 'grant')
     .reduce((s, e) => s + e.amountCents, 0)
   const balanceCents = balanceQ.data?.balance?.balanceCents ?? 0
   const balanceUsedCents = Math.max(0, balanceTotalCredit - balanceCents)
 
-  // org 一旦有活动数据或任一数据源报错就置顶 —— 即便部署/任务已清空也要渲染，
-  // 面板缺席会让限额/余额的入口和重试无处可点。
   const visible =
     hasDeps || hasJobs || limitsQ.data || limitsQ.isError || deployments.isError
   if (!visible) return null
@@ -73,9 +65,6 @@ export function GlanceGrid({
               const view = toDeploymentView(d)
               const h = humanStateLabel(d.state, { t, domain: 'deployment' })
               const rel = formatRelativeTimeLocale(d.createdAt, locale)
-              // ADR-0052: the glance shows the PROMISE, never the machine. A
-              // package bought before the promise contract has none — it is
-              // labelled 历史包 instead of getting an invented promise.
               return (
                 <li key={d.id}>
                   <Link
@@ -128,9 +117,6 @@ export function GlanceGrid({
               />
               {balanceQ.data?.balance && balanceTotalCredit > 0 ? (
                 <>
-                  {/* 剩余先读（gh #77）：这块此前只有消耗进度，屏幕上一个余额都读不到，
-                      而「可用余额」与 /billing 的 `billing.wallet.balanceLabel` 同名同数
-                      —— 一个数在两个页面上不该有两个名字。无 limit ⇒ 无条。 */}
                   <UsageMeter
                     label={t('dashboard.glance.meters.balanceAvailable', { defaultValue: '可用余额' })}
                     used={balanceCents}
@@ -148,7 +134,6 @@ export function GlanceGrid({
               ) : null}
             </>
           ) : limitsQ.isError ? (
-            // 计量条失败不能只静默缺席 —— 与本页其他错误行同款 errorChip + retry
             errorChip(t, limitsQ.error, () => void limitsQ.refetch())
           ) : null}
         </div>

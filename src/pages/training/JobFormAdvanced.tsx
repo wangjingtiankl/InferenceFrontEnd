@@ -53,7 +53,6 @@ export function JobFormAdvanced({
 
             {advancedOpen ? (
               <div id="training-advanced" className="mt-3 space-y-4 rounded-none border border-enterprise-border bg-enterprise-bg p-3">
-                {/* manual ULID inputs fallback */}
                 <div className="space-y-2">
                   <p className="text-xs font-medium text-enterprise-text">{t('training.form.manualFallback')}</p>
                   <div className="grid gap-3 md:grid-cols-3">
@@ -94,7 +93,6 @@ export function JobFormAdvanced({
                   </div>
                 </div>
 
-                {/* state filter fallback — original Select */}
                 <div className="space-y-1.5 border-t border-enterprise-border pt-3">
                   <Label htmlFor="training-state-select-advanced">{t('training.form.serverStateFilter')}</Label>
                   <Select

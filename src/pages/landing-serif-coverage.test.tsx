@@ -1,11 +1,3 @@
-// 落地页衬线标题的字形覆盖守卫（`src/index.css` 的「公开页首屏大标题例外」）。
-// zh 下 `.landing-shell h1` 被指回衬线栈，而 `Noto Serif SC` 只有 326 字的子集
-// （完整字体 15MB/weight，装不起）。子集缺字时浏览器逐字回退，标题会变成衬线与黑体
-// 混排 —— 编译、lint、快照全都不报错，只有人眼能看见。所以例外只放开 hero h1：
-// 全页标题的 133 个汉字里有 47 个不在子集内，h1 的那几个在。
-// 这里把「h1 字形 ⊆ 子集」钉成机器断言：改 hero 标题文案即会红。
-// 覆盖集合直接从 woff2 的 cmap 读（node 自带 brotli，无新依赖），不维护第二份字符清单。
-// 选择器与 CSS 那条规则手工同步 —— 放开更多标题时，改这一处即可看到还剩哪些字缺。
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { ReactElement } from 'react'
@@ -24,7 +16,6 @@ vi.mock('@/lib/resources/announcements', async (importOriginal) => {
   return { ...actual, fetchPublicAnnouncements: vi.fn(async () => []) }
 })
 
-// 视觉层效果组件不进 jsdom —— canvas/WebGL 没有实现，stub 为 null。
 vi.mock('@/components/StreamAmbience', () => ({ StreamAmbience: () => null }))
 vi.mock('@/components/DemoVideoModal', () => ({ DemoVideoModal: () => null }))
 vi.mock('@/components/ContactModal', () => ({ ContactModal: () => null }))
@@ -46,7 +37,6 @@ if (typeof window !== 'undefined' && !window.matchMedia) {
 
 const SUBSET = 'public/fonts/noto-serif-sc-subset.woff2'
 
-// WOFF2 表目录里 cmap 未被 transform，字节在解压流里原样出现，所以能直接解析 format 4/12/13。
 function subsetCodepoints(file: string): Set<number> {
   const buf = readFileSync(file)
   if (buf.toString('latin1', 0, 4) !== 'wOF2') throw new Error(`${file}: not woff2`)
@@ -80,8 +70,6 @@ function subsetCodepoints(file: string): Set<number> {
     let tag: string
     if (idx === 63) { tag = buf.toString('latin1', p, p + 4); p += 4 } else tag = KNOWN[idx] ?? `?${idx}`
     const orig = read128()
-    // transformLength 只在「该表真的被转置过」时出现：glyf/loca 的 null 变换是版本 3，
-    // 其余表是版本 0（cmap 因此恒为原样字节，可直接解析）。
     const version = (flags >> 6) & 3
     const transformed = tag === 'glyf' || tag === 'loca' ? version === 0 : version === 3
     dir.push({ tag: tag.trim(), len: transformed ? read128() : orig })
@@ -102,7 +90,6 @@ function subsetCodepoints(file: string): Set<number> {
       const segX2 = u16(sub + 6)
       const endO = sub + 14
       const startO = endO + segX2 + 2
-      // endCode[] + reservedPad(2) + startCode[] + idDelta[] 之后才是 idRangeOffset[]
       const rangeO = startO + segX2 * 2
       for (let s = 0; s < segX2 / 2; s++) {
         const end = u16(endO + s * 2)
@@ -166,8 +153,6 @@ describe('落地页衬线标题的字形覆盖', () => {
 
   it('zh 首屏大标题用到的汉字全在子集内（缺字即衬线/黑体逐字混排）', async () => {
     const container = await mountZh()
-    // 与 src/index.css 的例外规则同一套选择器；h1 里的拉丁（curl / API）走 Source Serif 4，
-    // 不受子集字数限制，故只核汉字。
     const heads = [...container.querySelectorAll('.landing-shell h1:not(.font-mono)')]
     const cps = subsetCodepoints(SUBSET)
     const missing = new Set<string>()
@@ -180,8 +165,6 @@ describe('落地页衬线标题的字形覆盖', () => {
         if (!cps.has(cp)) missing.add(ch)
       }
     }
-    // 落地页只有一个 h1，且 i18n 未初始化时 t() 会返回 key 路径（纯 ASCII）——
-    // 两条一起挡住「什么都没取到也算绿」。
     expect(heads).toHaveLength(1)
     expect(seen.size).toBeGreaterThan(4)
     expect([...missing], `衬线子集缺字：${[...missing].join('')}`).toEqual([])

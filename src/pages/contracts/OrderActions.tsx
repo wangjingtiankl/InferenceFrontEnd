@@ -1,6 +1,3 @@
-// Contracts row actions — extracted from Contracts.tsx (file-length ceiling).
-// Draft PREPAY → self-serve cashier (gh #199); confirmed/settled → invoice
-// application; actionable states → cancel. TERMS drafts get the operator hint.
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import type { ContractOrder } from '@/lib/resources/contracts'

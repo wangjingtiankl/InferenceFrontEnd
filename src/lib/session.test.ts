@@ -1,7 +1,3 @@
-// teardownSession — the single owner of tenant-bound client-state cleanup.
-// Asserts every residue class from the B3 audit is wiped: org store, active
-// org pointer, stored gateway keys (sessionStorage + localStorage), multipart
-// resume entries, and the TanStack cache.
 import { beforeEach, describe, expect, it } from 'vitest'
 import { teardownSession } from './session'
 import { qc } from './queryClient'

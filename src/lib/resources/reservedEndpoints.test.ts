@@ -1,12 +1,3 @@
-// reservedEndpoints resource — the wire contract of the reserved path
-// (ADR-0052). These are the assertions that keep the boundary honest:
-//
-//  · the quote asks for FOUR usage numbers and names no machine field;
-//  · the quote answers 200 in both cases — a refusal is a body, not an error;
-//  · the purchase body carries the OPAQUE HANDLE and nothing else about the
-//    machine; the handle IS the idempotency key, so no client key is sent;
-//  · a replay of the same handle sends a byte-identical body, so the server
-//    can answer 200 with the original deployment and skip the second debit.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   quoteReservedEndpoint,
@@ -82,7 +73,6 @@ describe('resources/reservedEndpoints — the reserved wire contract (ADR-0052)'
       contextLength: 16_384,
       peakConcurrency: 16,
     })
-    // No machine fact, no served-arithmetic choice, no client key.
     expect(body).not.toHaveProperty('gpuType')
     expect(body).not.toHaveProperty('gpuCount')
     expect(body).not.toHaveProperty('quantization')
@@ -90,8 +80,6 @@ describe('resources/reservedEndpoints — the reserved wire contract (ADR-0052)'
     expect(body).not.toHaveProperty('idempotencyKey')
     expect(quote.sellable).toBe(true)
     if (!quote.sellable) throw new Error('unreachable')
-    // ADR-0082 decisions 7/8 — the quote answers the first load's class and
-    // the version band's measured window; neither names a machine.
     expect(quote.startupClass).toBe('cold')
     expect(quote.startupEstimate?.observedMaxMs).toBe(342_050)
   })
@@ -112,7 +100,6 @@ describe('resources/reservedEndpoints — the reserved wire contract (ADR-0052)'
     expect(quote.sellable).toBe(false)
     if (quote.sellable) throw new Error('unreachable')
     expect(quote.reasons[0]!.code).toBe('over_limit')
-    // The counterfactual is a COMPLETE re-sendable declaration, not a patch.
     expect(quote.alternatives[0]!.params).toEqual({
       modelId: 'm1',
       versionId: 'v1',
@@ -153,8 +140,6 @@ describe('resources/reservedEndpoints — the reserved wire contract (ADR-0052)'
     const first = String((f.mock.calls[0]![1] as RequestInit).body)
     const second = String((f.mock.calls[1]![1] as RequestInit).body)
     expect(second).toBe(first)
-    // The handle is the only replay token: no per-call key that would make
-    // the two purchases look like two different orders.
     expect(JSON.parse(second)).not.toHaveProperty('idempotencyKey')
   })
 
@@ -183,9 +168,6 @@ describe('resources/reservedEndpoints — the reserved wire contract (ADR-0052)'
 })
 
 describe('resources/reservedEndpoints — the quote startup wait (ADR-0082 / gh #76)', () => {
-  // The quote ships TWO estimate shapes and no anchor instant. The console
-  // must not blur them: a P90 is a P90, an interval is an interval, and the
-  // below-floor branch never gets a ready time it was not given.
   it('resolves a P90 as a percentile with no ready time', () => {
     expect(
       resolveReservedStartupWait({
@@ -228,10 +210,6 @@ describe('resources/reservedEndpoints — the quote startup wait (ADR-0082 / gh 
 })
 
 describe('resources/reservedEndpoints — the refusal verdict (gh #74)', () => {
-  // The wire has ONE over-limit code for two refusals: a declaration that is
-  // too big, and a declaration the platform has no room behind. The panel's
-  // copy follows the capacity refusal's detail — never the code alone — so a
-  // sold-out band is not answered with "lower your declaration".
   it('a capacity refusal reads as no_capacity, not over_limit', () => {
     expect(
       reservedRefusalVerdict({
@@ -253,15 +231,10 @@ describe('resources/reservedEndpoints — the refusal verdict (gh #74)', () => {
 
   it('a no_measurement refusal is never mistaken for capacity', () => {
     expect(reservedRefusalVerdict({ code: 'no_measurement', detail: 'nothing has been measured' })).toBe('no_measurement')
-    // The capacity marker is only read on the code the platform sends it under.
     expect(reservedRefusalVerdict({ code: 'no_measurement', detail: 'no deliverable capacity' })).toBe('no_measurement')
   })
 
   it('a cold-start-budget refusal keeps its own verdict (gh #296, ADR-0088)', () => {
-    // The fourth code shares the capacity AXIS with no_capacity but not its remedy:
-    // waiting buys back a sold-out card, it never buys back a band whose measured
-    // window sits over the delivery budget. So the panel must not fold it into the
-    // "try again later" shape, and the platform's own detail must ride along.
     expect(
       reservedRefusalVerdict({
         code: 'cold_start_over_budget',

@@ -1,4 +1,3 @@
-// Datasets — list/create. Split from handlers/mlops.ts (#37).
 
 import { fail, ok, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
@@ -6,7 +5,6 @@ import type { DatasetRow } from '../../rows'
 import { bodyObject, notFoundInOrg, requireActiveProject, requireFields, resolveOrg } from '../util'
 
 export const mlopsDatasetRoutes: Route[] = [
-  // ── Datasets ──
   {
     method: 'GET',
     pattern: '/datasets',
@@ -31,7 +29,6 @@ export const mlopsDatasetRoutes: Route[] = [
         fail(ctx, 400, 'core.INVALID_ARGUMENT', `format must be jsonl|csv|parquet|hf_dataset (got ${format})`)
         return
       }
-      // gh #199 — optional client-project attribution (404 foreign / 409 archived).
       let projectId: string | null = null
       if (b.projectId !== undefined) {
         const project = requireActiveProject(ctx, org.orgId, b.projectId)

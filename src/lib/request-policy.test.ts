@@ -1,13 +1,3 @@
-// requestWithPolicy error normalization — one wire-error table (api.ts's
-// classifyErrorBody) surfaced through the caller-layer policy: unrecognized and
-// malformed JSON keep their raw body as the message (finding: the body was
-// consumed by res.json() before the text fallback), SaasKit {error:{code}}
-// envelopes classify as ApiError and gateway {error:{type,code}} as
-// GatewayApiError on BOTH the real gatewayFetch transport and the
-// returned-response path, and a typed 503 in either dialect takes the
-// cold-start hold → single retry. Plain-object Response doubles serve the true
-// body from text() — real Response bodies are single-use (see
-// report.test.ts's mockErrorFetch idiom).
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, GatewayApiError, gatewayFetch } from '@/lib/api'
 import { requestWithPolicy } from '@/lib/request-policy'
@@ -15,10 +5,6 @@ import type { RequestPolicyOptions } from '@/lib/request-policy'
 import type * as ReportModule from '@/lib/report'
 import { stubResponse } from '@/test/fetch-stub'
 
-// reportError's 5xx beacon posts through the same mocked fetch the transport
-// uses and would consume queued responses — the report subsystem is covered by
-// report.test.ts; here it is stubbed so the fetch mock sees exactly the
-// transport calls.
 vi.mock('@/lib/report', async (importOriginal) => {
   const actual = await importOriginal<typeof ReportModule>()
   return { ...actual, reportError: vi.fn() }
@@ -33,7 +19,6 @@ function policyOpts() {
   } satisfies RequestPolicyOptions
 }
 
-// review's example dialects — same code/message, only the envelope differs
 const SAASKIT_400 = '{"error":{"code":"api-gateway.MODEL_FIELD_MISSING","message":"missing model"}}'
 const GATEWAY_400 =
   '{"error":{"type":"invalid_request_error","code":"api-gateway.MODEL_FIELD_MISSING","message":"missing model","param":"model"}}'
@@ -131,8 +116,8 @@ describe('requestWithPolicy error normalization', () => {
     await vi.advanceTimersByTimeAsync(1000)
     const err = await p
 
-    expect(fetchMock).toHaveBeenCalledTimes(2) // exactly one retry
-    expect(opts.onColdStartHold).toHaveBeenCalledTimes(1) // second 503 surfaces typed, no second hold
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(opts.onColdStartHold).toHaveBeenCalledTimes(1)
     expect(opts.onColdStartEnd).toHaveBeenCalled()
     expect(err).toBeInstanceOf(ApiError)
     expect((err as ApiError).status).toBe(503)

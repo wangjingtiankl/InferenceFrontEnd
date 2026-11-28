@@ -1,6 +1,3 @@
-// Tiny method+pattern router and HTTP glue for the mock API middleware.
-// Runs inside Vite's dev/preview server (Node connect), before the proxy.
-
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Db, UserRow } from './rows'
 
@@ -15,8 +12,6 @@ export type Ctx = {
   cookies: Record<string, string>
   db: Db
   user: UserRow | null
-  /** Gateway-issued request id (/v1/* only) — echoed into error.request_id
-   *  and the x-request-id header, mirroring the backend's requestIdMiddleware. */
   requestId?: string
 }
 
@@ -96,20 +91,16 @@ export function json(ctx: Ctx, status: number, payload: unknown, headers?: Recor
 }
 
 export function fail(ctx: Ctx, status: number, code: string, message: string, details?: unknown, headers?: Record<string, string>): void {
-  // SaasKit global envelope (@saaskit/shared err): {success:false, error:{code,message,details?}}
   const error: { code: string; message: string; details?: unknown } = { code, message }
   if (details !== undefined) error.details = details
   json(ctx, status, { success: false, error }, headers)
 }
 
-// SaasKit global envelope (@saaskit/shared ok): {success:true, data}
 export function ok(ctx: Ctx, status: number, data: unknown, headers?: Record<string, string>): void {
   json(ctx, status, { success: true, data }, headers)
 }
 
 export function gatewayError(ctx: Ctx, status: number, type: string, code: string, message: string, retryAfter?: number | null, param?: string): void {
-  // Backend wire.ts omits undefined keys — only fields with a value cross the
-  // wire, and the gateway-issued request id rides along for client reports.
   const error: Record<string, unknown> = { type, message, code }
   if (param !== undefined) error.param = param
   if (retryAfter != null) error.retry_after = retryAfter
@@ -130,8 +121,6 @@ export function clearSessionCookie(ctx: Ctx): void {
   ctx.res.setHeader('Set-Cookie', 'session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0')
 }
 
-// SSE writer — chunked text/event-stream with periodic flush; aborts silently
-// once the client disconnects (res.closed / writableEnded).
 export class SseWriter {
   private readonly res: ServerResponse
   private closed = false

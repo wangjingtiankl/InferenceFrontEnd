@@ -1,9 +1,3 @@
-// Minimal dropdown menu primitive — enterprise hairline panel.
-// Scope: trigger + anchored panel + items. No portal, no nested submenus,
-// no virtualized lists — one anchor per menu is all current callers need.
-// Close on outside pointer-down / Esc (same pattern as the create-org
-// popover in Layout.tsx). Keyboard: Esc closes; items are plain focusable
-// controls so Tab order works natively.
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
@@ -115,7 +109,6 @@ export function DropdownMenuItem({
   )
 }
 
-/** Non-interactive row — labels, embedded controls (theme/language pills). */
 export function DropdownMenuRow({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn('flex items-center gap-2 px-3 py-1.5', className)}>{children}</div>
 }

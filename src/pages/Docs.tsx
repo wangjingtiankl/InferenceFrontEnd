@@ -1,12 +1,3 @@
-/**
- * /docs — 公开开发者文档页（zh + /en/docs 变体）：教外部开发者端到端调用
- * 平台 API —— quickstart（建密钥 → 选模型 → 首发请求）、curl/Python/Node
- * 示例、核心概念（认证与模型寻址 / 流式响应 / 错误与重试 / 异步任务）、
- * 端点参考。端点参考运行时取 /openapi.json（同源静态资产，CSP
- * connect-src 'self' 覆盖），字段瘦弱 —— 全部防御式渲染，缺席字段不渲染；
- * 文件缺席时显示失败态并回退到原始规范下载。公开路由（PUBLIC_PATHS），
- * 不进 ROUTE_MANIFEST，不带控制台 Layout。
- */
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -22,7 +13,6 @@ import { cn } from '@/lib/utils'
 import { SPEC_KEY, fetchSpec, deref, schemaTypeLabel, fieldRows, collectOperations, groupByTag, GROUP_LABEL_KEYS, METHOD_VARIANT } from './docs/spec'
 import type { OpenApiDoc, OpenApiParameter, OpenApiResponse, OperationEntry, FieldRow } from './docs/spec'
 
-// ─── 代码片段（字面量，不走 i18n）────────────────────────────────────────────
 const CURL_SNIPPET = `curl https://togence.com/api/v1/chat/completions \\
   -H "Authorization: Bearer sk-..." \\
   -H "Content-Type: application/json" \\
@@ -91,7 +81,6 @@ Retry-After: 5
 const ASYNC_SNIPPET = `POST /api/v1/video/generations                    → 202 {"id":"job_…","status":"queued"}
 GET  /api/v1/video/generations/job_…?model=…    → {"status":"completed","result_url":"https://…"}`
 
-// ─── 小组件 ─────────────────────────────────────────────────────────────────
 const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
 
 function CodeBlock({ title, code }: { title: string; code: string }) {
@@ -282,7 +271,6 @@ function EndpointReference() {
   )
 }
 
-// ─── 页 ────────────────────────────────────────────────────────────────────
 export function Docs() {
   const { t } = useTranslation()
 
@@ -305,7 +293,6 @@ export function Docs() {
       </header>
 
       <main className="mx-auto max-w-5xl px-6 py-12">
-        {/* 1. 头块 — 标题 + 简介 + 动作（建密钥 / 原始规范下载） */}
         <h1 className="text-2xl font-bold tracking-tight">{t('docs.title')}</h1>
         <p className="mt-3 max-w-[70ch] text-sm leading-7 text-enterprise-muted">{t('docs.intro')}</p>
         <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -338,7 +325,6 @@ export function Docs() {
           </a>
         </div>
 
-        {/* 2. Quickstart — 建密钥 → 选模型 → 首发请求 */}
         <section className="mt-14" aria-labelledby="docs-quickstart">
           <h2 id="docs-quickstart" className="text-base font-semibold text-enterprise-text">{t('docs.quickstart.title')}</h2>
           <ol className="mt-5 flex flex-col gap-5">
@@ -362,7 +348,6 @@ export function Docs() {
           </div>
         </section>
 
-        {/* 3. 代码示例 — curl / Python(openai SDK) / Node(fetch+SSE) */}
         <section className="mt-14" aria-labelledby="docs-examples">
           <h2 id="docs-examples" className="text-base font-semibold text-enterprise-text">{t('docs.examples.title')}</h2>
           <div className="mt-5 flex flex-col gap-4">
@@ -372,7 +357,6 @@ export function Docs() {
           </div>
         </section>
 
-        {/* 4. 概念 — 认证与模型寻址 / 流式响应 / 错误与重试 / 异步任务 */}
         <section className="mt-14" aria-labelledby="docs-concepts">
           <h2 id="docs-concepts" className="text-base font-semibold text-enterprise-text">{t('docs.concepts.title')}</h2>
           <div className="mt-5 flex flex-col gap-8">
@@ -407,7 +391,6 @@ export function Docs() {
           </div>
         </section>
 
-        {/* 5. 端点参考 — 运行时渲染 /openapi.json，按 tag 分组 */}
         <section className="mt-14" aria-labelledby="docs-reference">
           <h2 id="docs-reference" className="text-base font-semibold text-enterprise-text">{t('docs.reference.title')}</h2>
           <p className="mt-2 text-sm leading-7 text-enterprise-muted">{t('docs.reference.intro')}</p>
@@ -415,10 +398,6 @@ export function Docs() {
         </section>
       </main>
 
-      {/* 6. 页脚 — 原始规范下载。两处「回控制台」可点元素（页眉 pill 与这里）一并删掉：
-          /docs 是公开页，登录之前可读，指向受保护路由 /dashboard 的入口对匿名读者
-          是死链（撞 AuthGate 回 /login）。已登录读者从导航栏进控制台，未登录读者读文档
-          不需要控制台 —— 两个键 `docs.nav.console` / `docs.footer.backConsole` 随之删除。 */}
       <footer className="border-t border-enterprise-dim bg-enterprise-raised">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-1 px-6 py-4 font-mono text-xs text-enterprise-subtle">
           <span>{t('docs.footer.rawSpec')}</span>

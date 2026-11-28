@@ -1,6 +1,3 @@
-// gh #303 — a deployment row can be hard-deleted while its durable failure
-// fact survives. The detail route must fall back to GET /deployments/:id/failure
-// on 404, so the console can still explain why that deployment failed.
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import type { ReactElement } from 'react'

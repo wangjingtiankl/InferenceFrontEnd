@@ -1,12 +1,8 @@
-// Training seeds — jobs in each state + the completed job's derived fine-tune
-// version. Split from seed.ts (#37).
-
 import type { TrainingJobRow } from '../rows'
 import type { SeedCtx } from './ctx'
 
 export function seedTraining(ctx: SeedCtx): void {
   const { db, t, iso } = ctx
-  // ── Training jobs ──
   const jobs: TrainingJobRow[] = [
     {
       id: 'job_completed000000000000',
@@ -44,7 +40,7 @@ export function seedTraining(ctx: SeedCtx): void {
       resumeCount: 0,
       oom: false,
       progressStep: 0,
-      stateChangedAt: t - 4_000, // flows queued→…→running shortly after boot; completes in ~1min
+      stateChangedAt: t - 4_000,
       createdAt: iso(t - 60_000),
       updatedAt: iso(t - 4_000),
     },
@@ -63,15 +59,13 @@ export function seedTraining(ctx: SeedCtx): void {
       outputVersionId: null,
       error: 'torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.00 GiB',
       resumeCount: 0,
-      oom: true, // OOM → non-recoverable, resume must 409 (§6.2)
+      oom: true,
       progressStep: 180,
       stateChangedAt: t - 2 * 864e5,
       createdAt: iso(t - 2 * 864e5 - 600_000),
       updatedAt: iso(t - 2 * 864e5),
     },
     {
-      // Pre-ADR-0045 history: the form offers lora/qlora only, but past rows may
-      // carry out-of-scope methods — the list renders their labels verbatim.
       id: 'job_fullft00000000000000',
       orgId: '11111111-1111-4111-8111-111111111111',
       baseModelId: 'mdl_qwentest000000000000000',
@@ -94,7 +88,6 @@ export function seedTraining(ctx: SeedCtx): void {
   ]
   db.jobs.push(...jobs)
 
-  // Derived fine-tune version produced by the completed job
   db.versions.push({
     id: 'ver_llamav2ft0000000000000',
     orgId: '11111111-1111-4111-8111-111111111111',
@@ -105,8 +98,6 @@ export function seedTraining(ctx: SeedCtx): void {
     visibility: 'private',
     manifestUri: 'models/11111111-1111-4111-8111-111111111111/mdl_llamademo0000000000000/2/manifest.json',
     detectionResult: db.versions[1]!.detectionResult,
-    // The derived version inherits the BASE's fact — and the base's fact DATE
-    // (never the copy time), exactly like the backend's inheritance rule.
     detectedAt: db.versions[1]!.detectedAt ?? null,
     lineageType: 'fine_tune',
     parentModelId: 'mdl_llamademo0000000000000',

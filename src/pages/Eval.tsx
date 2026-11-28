@@ -55,7 +55,6 @@ export function Eval() {
   return (
     <BlueprintShell>
       <div className="space-y-0">
-        {/* header — title + live indicator */}
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
           <PageHeader
             titleKey="eval.title"
@@ -91,10 +90,8 @@ export function Eval() {
           />
         </div>
 
-        {/* submit — candidate vs base over one dataset（默认折叠，列表为主区） */}
         <EvalCreatePanel ec={ec} />
 
-        {/* list states */}
         {runsQ.isLoading ? (
           <ListSkeleton count={3} />
         ) : runsQ.isError ? (
@@ -114,32 +111,23 @@ export function Eval() {
             {runs.map((r, idx) => {
               const num = String(idx + 1).padStart(2, '0')
               const h = humanStateLabel(r.state, { t, domain: 'eval' })
-              // The ONE fee slot (#61) is `r.chargedCny` — what the run was
-              // charged, wherever it came from: a completed run's settled price
-              // or a failure's accrued leg debits. Never the measured cost,
-              // never a rate. Null while the run is queued or running.
               const showsOutcome = !!(r.candidateSummary || r.error)
               return (
                 <NumberedRow key={r.id} num={num} title={r.baseVersionId ? t('eval.list.runTitle', { candidate: shortId(r.candidateVersionId), base: shortId(r.baseVersionId) }) : t('eval.list.runTitleSingle', { candidate: shortId(r.candidateVersionId) })} description={`${r.scorer.type} · ${t('eval.examplesCount', { count: formatCount(r.examplesCount, locale) })}`} href={`/eval/${r.id}`}>
                   <span className="flex flex-wrap items-center gap-1.5">
                     <Badge variant={stateBadge(r.state)} className="font-mono text-xs tabular-nums" title={r.state}>{h.label}</Badge>
-                    {/* a run that failed after its legs had already drawn was partly
-                        charged — the money left the wallet, so the row says so (#62) */}
                     {isPartiallyChargedEvalRun(r) ? (
                       <Badge variant="warning" className="whitespace-nowrap px-1.5 py-0 text-xs">{t('eval.list.partiallyCharged')}</Badge>
                     ) : null}
                     {r.candidateSummary && r.baseSummary ? (
                       <>
                         <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('eval.list.avgScores', { candidate: r.candidateSummary.avgScore.toFixed(2), base: r.baseSummary.avgScore.toFixed(2) })}</span>
-                        {/* winner derived the same way the backend comparison does — same wire avgScore values */}
                         {(() => {
                           const w = r.candidateSummary!.avgScore > r.baseSummary!.avgScore ? 'candidate' : r.candidateSummary!.avgScore < r.baseSummary!.avgScore ? 'base' : 'tie'
                           return <Badge variant={w === 'candidate' ? 'success' : w === 'base' ? 'warning' : 'secondary'} className="px-1.5 py-0 font-mono text-xs tabular-nums">{t(`eval.report.winner.${w}`)}</Badge>
                         })()}
                       </>
                     ) : r.mode === 'single' && r.candidateSummary ? (
-                      /* a 'single' run has no base leg, so there is no winner to derive —
-                         the row carries the pass rate */
                       <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('eval.report.passRate')}: {(r.candidateSummary.passRate * 100).toFixed(1)}%</span>
                     ) : r.error ? (
                       <span className="break-all text-enterprise-danger">{r.error}</span>

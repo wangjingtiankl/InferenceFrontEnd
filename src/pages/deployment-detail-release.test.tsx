@@ -1,13 +1,3 @@
-// gh #79 — the console sold endpoints it could not let go of. `DELETE
-// /deployments/:id` has been on the wire (and in the mock) the whole time, while
-// the detail page offered only 续费, so a wrong purchase could not be corrected
-// and a paid endpoint could only end by expiry.
-//
-// What the page owes: the control exists, it is TIER 3 (a typed RELEASE — an
-// undo the platform cannot perform would be a lie), and the money sentence
-// follows ADR-0065 on the row's own state: a window deleted before delivery
-// reverses, one whose endpoint served does not, and a metered row is told
-// nothing about windows it never bought.
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { ReactElement } from 'react'
@@ -25,13 +15,11 @@ const state = vi.hoisted(() => ({
 }))
 
 vi.mock('react-i18next', async () => {
-  // Keys are marked («key») so an assertion names the copy the console picked.
   const actual = await vi.importActual<Record<string, unknown>>('react-i18next')
   return { ...actual, useTranslation: () => ({ t: (k: string) => `«${k}»` }) }
 })
 
 vi.mock('@/lib/resources/deployments', async (importOriginal) => {
-  // The key factory stays real — the page builds its query keys with it.
   const actual = await importOriginal<typeof import('@/lib/resources/deployments')>()
   return {
     ...actual,
@@ -120,7 +108,6 @@ function dialog(): HTMLElement {
   return el as HTMLElement
 }
 
-/** React tracks the input value itself — type through the native setter. */
 async function typePhrase(value: string) {
   const input = dialog().querySelector<HTMLInputElement>('#confirm-phrase')
   expect(input).not.toBeNull()

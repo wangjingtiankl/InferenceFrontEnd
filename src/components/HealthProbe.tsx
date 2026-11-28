@@ -3,10 +3,6 @@ import { apiFetch } from '@/lib/api'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 
-// GET /ready health probe. /ready is a core probe at ROOT (outside the /api
-// namespace) — buildUrl skips the prefix for /health + /ready, so this
-// call-site stays literally '/ready'. The key is a plain non-org tuple
-// (platform-level resource, no ?orgId=).
 const HEALTH_KEY = ['health-probe'] as const
 
 export function HealthProbe() {

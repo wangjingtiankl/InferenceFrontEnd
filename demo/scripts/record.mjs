@@ -1,25 +1,25 @@
-// Scripted product-demo recording for the Togence console.
-//
-//   node scripts/record.mjs
-//
-// 1. frees :5173 if a previous run of THIS repo left a vite there (idempotent re-runs)
-// 2. spawns `pnpm dev` (VITE_MOCK=true, strict port 5173), polls /ready
-// 3. records Playwright chromium: viewport 1280x720 at deviceScaleFactor 2 ->
-//    2560x1440 webm (text stays crisp when Remotion zooms), saved to demo/out/
-// 4. walks the story: login -> models -> detection -> sizing -> deploy -> ready
-//    -> playground SSE, timestamping each step against t0 = context creation
-// 5. writes demo/out/timeline.json (steps array, spec shape:
-//    [{ id, title:{zh,en}, startMs, endMs, focusSelector?, focusRect? }]) and
-//    demo/out/meta.json (recording environment + raw video path)
-//
-// Login note: the console's only sign-in surface is phone OTP (the
-// email/password forms were removed on 2026-10-22), and the seeded demo
-// account does answer it — but the recording does not type a code. It shows
-// /login, then authenticates test@example.com via the mock's still-live
-// POST /auth/login route from inside the page, and continues in the console.
-//
-// The script idles 1s after context creation before navigating, so video time
-// maps 1:1 to (Date.now() - t0): footage frame f == t0 + f/fps seconds.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 import { spawn, execSync } from 'node:child_process'
 import { mkdir, readdir, rename, unlink, writeFile } from 'node:fs/promises'
@@ -33,10 +33,10 @@ const OUT_DIR = path.join(DEMO_DIR, 'out')
 const BASE_URL = 'http://localhost:5173'
 const PORT = 5173
 
-// Record at the OUTPUT resolution, 1:1. Playwright video frames carry CSS-pixel
-// resolution only (deviceScaleFactor does not supersample them; a videoSize
-// larger than the viewport pads instead of scales), so 1920x1080 is the sharpest
-// source a 1080p master can get.
+
+
+
+
 const VIEWPORT = { width: 1920, height: 1080 }
 
 const CREDENTIALS = { email: 'test@example.com', password: 'Test1234!' }
@@ -62,18 +62,18 @@ function killTree(pid) {
   try {
     spawn('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' })
   } catch {
-    /* best effort */
+
   }
 }
 
-// Re-runs must not collide with a dev server left behind by a crashed run —
-// kill :5173 listeners only when their command line belongs to this repo.
+
+
 function freePort() {
   let out = ''
   try {
     out = execSync(`netstat -ano -p tcp | findstr ":${PORT}"`, { windowsHide: true, encoding: 'utf8' })
   } catch {
-    return // findstr exits 1 when nothing matches -> port free
+    return
   }
   const pids = new Set()
   for (const line of out.split('\n')) {
@@ -111,7 +111,7 @@ async function waitForReady(proc, timeoutMs = 90_000) {
       const res = await fetch(`${BASE_URL}/ready`)
       if (res.ok) return
     } catch {
-      /* not up yet */
+
     }
     await sleep(500)
   }
@@ -120,7 +120,7 @@ async function waitForReady(proc, timeoutMs = 90_000) {
 
 async function main() {
   await mkdir(OUT_DIR, { recursive: true })
-  // idempotent re-runs: drop aborted-run videos (only recording.webm + json survive a full run)
+
   for (const f of await readdir(OUT_DIR)) {
     if (/^page@.*\.webm$/.test(f) || f === 'recording.webm') await unlink(path.join(OUT_DIR, f)).catch(() => {})
   }
@@ -133,7 +133,7 @@ async function main() {
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
   })
-  dev.stdout.on('data', () => {}) // drained; /ready is the source of truth
+  dev.stdout.on('data', () => {})
   let exited = false
   dev.on('exit', () => {
     exited = true
@@ -156,18 +156,18 @@ async function main() {
       viewport: VIEWPORT,
       locale: 'zh-CN',
       timezoneId: 'Asia/Shanghai',
-      // Dark console: the Playground's dark terminal pre is unreadable with the
-      // light theme's ink-on-terminal contrast, and dark matches the landing
-      // page's blueprint aesthetic in the final cut.
+
+
+
       colorScheme: 'dark',
       recordVideo: { dir: OUT_DIR, size: { ...VIEWPORT } },
     })
-    // Pin UI language deterministically (src/i18n/config.ts LOCALE_KEY)
+
     await context.addInitScript(() => localStorage.setItem('locale', 'zh'))
-    // Playwright's screencast only emits frames on repaint, so quiet stretches
-    // compress the video timeline (observed 72.5s wall -> 63s media). A 4px dot
-    // animating between two near-invisible opacities keeps the compositor
-    // producing frames, which keeps video time == wall time for subtitle sync.
+
+
+
+
     await context.addInitScript(() => {
       const style = document.createElement('style')
       style.textContent =
@@ -186,9 +186,9 @@ async function main() {
 
     const page = await context.newPage()
     t0 = Date.now()
-    await sleep(1000) // spec: video starts at context creation; idle 1s so t0 alignment is trivial
+    await sleep(1000)
 
-    /** Record one story step: timestamps + optional focus rect (normalized to viewport). */
+
     const steps = []
     async function step(id, fn, focusSelector = null) {
       const startMs = elapsed(t0)
@@ -197,10 +197,10 @@ async function main() {
       if (focusSelector) {
         try {
           const loc = page.locator(focusSelector).first()
-          // Short timeout: live pages re-render constantly (poll pulses), and the
-          // default 30s stability wait once stalled a step by exactly 30s.
+
+
           await loc.scrollIntoViewIfNeeded({ timeout: 3000 })
-          await sleep(350) // let smooth scroll / layout settle so the box matches what's on screen
+          await sleep(350)
           const box = await loc.boundingBox()
           if (box && box.width > 0 && box.height > 0) {
             focusRect = {
@@ -211,7 +211,7 @@ async function main() {
             }
           }
         } catch {
-          /* focus is best-effort */
+
         }
       }
       const endMs = elapsed(t0)
@@ -222,13 +222,13 @@ async function main() {
       log(`${id} [${startMs} → ${endMs}]${focusRect ? ` focus ${JSON.stringify(focusRect)}` : ''}`)
     }
 
-    // ── 1. login ────────────────────────────────────────────────────────────
+
     await step('login', async () => {
       await page.goto(`${BASE_URL}/login`)
       await page.waitForSelector('#phone', { timeout: 30_000 })
-      await sleep(1200) // let the viewer read the login surface
-      // Seed demo session via the mock's live email login route (no longer a
-      // console UI surface), then continue.
+      await sleep(1200)
+
+
       const ok = await page.evaluate(async (creds) => {
         const res = await fetch('/auth/login', {
           method: 'POST',
@@ -242,17 +242,17 @@ async function main() {
       await sleep(500)
       await page.goto(`${BASE_URL}/dashboard`)
       await page.waitForSelector('a[href="/models"]', { timeout: 30_000 })
-      await sleep(2600) // dashboard KPI count-ups finish
+      await sleep(2600)
     }, 'a[href="/models"]')
 
-    // ── 2. models ───────────────────────────────────────────────────────────
+
     await step('models', async () => {
       await page.click('a[href="/models"]')
       await page.waitForSelector('td:has-text("qwen-test")', { timeout: 30_000 })
       await sleep(2000)
     }, 'td:has-text("qwen-test")')
 
-    // ── 3. detection (open qwen-test, expand v1 detection details) ─────────
+
     await step('detection', async () => {
       const row = page.locator('tr', { hasText: 'qwen-test' }).first()
       await row.locator('a', { hasText: '打开' }).click()
@@ -262,7 +262,7 @@ async function main() {
       await sleep(2400)
     }, 'tr:has-text("instruct")')
 
-    // ── 4. sizing (deploy link -> wizard step 3 -> plan preview) ───────────
+
     await step('sizing', async () => {
       const v1row = page.locator('tr', { hasText: 'instruct' }).first()
       await v1row.locator('a', { hasText: '部署' }).click()
@@ -274,26 +274,26 @@ async function main() {
       await sleep(800)
       await page.click('#sizing-preview-btn')
       await page.locator('text=已预估').first().waitFor({ timeout: 30_000 })
-      await sleep(2400) // plan card: GPU type x count, tp/pp, price
+      await sleep(2400)
       await page.click('text=继续到部署')
       await page.waitForSelector('#dep-name:not([disabled])', { timeout: 30_000 })
     }, '#deploy-step-3')
 
-    // ── 5. deploy (name it, submit, row appears in creating state) ─────────
+
     await step('deploy', async () => {
       const nameInput = page.locator('#dep-name')
       await nameInput.click()
       await nameInput.pressSequentially(DEPLOYMENT_NAME, { delay: 50 })
       await sleep(500)
       await page.locator('#deploy-step-4').getByRole('button', { name: '部署', exact: true }).click()
-      // list rows are div[role=button] (src/components/ui/list-row.tsx) — not anchors
+
       await page.waitForSelector(`[role="button"]:has-text("${DEPLOYMENT_NAME}")`, { timeout: 30_000 })
       await sleep(1800)
     }, `[role="button"]:has-text("${DEPLOYMENT_NAME}")`)
 
-    // ── 6. ready (mock state machine: creating 2s -> provisioning 3s -> loading 3s) ──
+
     await step('ready', async () => {
-      // Poll the mock API from Node (session cookie by hand — Secure cookie, like curl).
+
       const login = await fetch(`${BASE_URL}/auth/login`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -303,7 +303,7 @@ async function main() {
       if (!login.ok || !cookie) throw new Error('node-side mock login for readiness polling failed')
       const orgsRes = await fetch(`${BASE_URL}/orgs`, { headers: { cookie } })
       const orgsJson = await orgsRes.json()
-      // mock wire: {success:true, data:{orgs:[...]}}
+
       const orgId = orgsJson.data?.orgs?.[0]?.id ?? orgsJson.data?.[0]?.id
       if (!orgId) throw new Error(`could not resolve org id for readiness polling: ${JSON.stringify(orgsJson).slice(0, 200)}`)
       const deadline = Date.now() + 120_000
@@ -322,11 +322,11 @@ async function main() {
         if (dep && ['failed', 'cancelled'].includes(dep.state)) throw new Error(`deployment went terminal-failed: ${dep.state}`)
       }
       if (!ready) throw new Error('deployment not ready after 120s')
-      // UI polls every 3s — hold long enough for the badge flip to be on screen.
+
       await sleep(4000)
     }, `a[href*="/deployments/"]:has-text("${DEPLOYMENT_NAME}")`)
 
-    // ── 7. playground (pick deployment, type prompt, stream SSE) ───────────
+
     await step('playground', async () => {
       await page.click('a[href="/playground"]')
       await page.waitForSelector('#deployment', { timeout: 30_000 })
@@ -344,12 +344,12 @@ async function main() {
       await prompt.pressSequentially('用一句话介绍你自己', { delay: 60 })
       await sleep(500)
       await page.getByRole('button', { name: '运行 — 流式' }).click()
-      // Stream finished marker: the TTFB/total badge renders "总计 Xms"
+
       await page.waitForSelector('text=总计', { timeout: 90_000 })
-      await sleep(2600) // show the finished answer + timing badges
+      await sleep(2600)
     }, 'pre[aria-label]')
 
-    await sleep(800) // tail padding before the outro card
+    await sleep(800)
     const wallDurationMs = elapsed(t0)
 
     const video = await page.video()

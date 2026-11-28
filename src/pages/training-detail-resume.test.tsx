@@ -1,22 +1,3 @@
-// TrainingDetail — the resume budget is the WIRE'S number (ADR-0052 §the
-// training face: `trainingResumeView` derives `TrainingJob.resume = {count,
-// limit, resumedFrom}`; openapi marks the block required), and the OOM verdict
-// is the server's answer to the attempt, not something the page guesses out of
-// `job.error`.
-//
-// The page used to read `job.sourceJobId`/`job.resumeCount`/`spec.maxResume*`
-// — keys that never existed on the job wire (the real stored keys are
-// `resumedFromJobId`/`resumeCount`, and ADR-0052 keeps them inside the
-// platform) — with a hardcoded cap of 3 and a blanket "not enough resources"
-// hint. Those were UI claims with no keeper (ADR-0076). Here they are pinned to
-// the contract: the numbers come from `resume`, the disabled state follows the
-// published budget, and the resource sentence only appears when the backend
-// actually answers 409 NON_RECOVERABLE_FAILURE.
-//
-// Rendered through the console's own providers with the training fetchers
-// stubbed at the resource seam and i18n marking keys («key»), so an assertion
-// names the copy the console picked. Same convention as
-// src/pages/deployment-detail-renew.test.tsx.
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { ReactElement } from 'react'
@@ -40,7 +21,6 @@ vi.mock('react-i18next', async () => {
 })
 
 vi.mock('@/lib/resources/training', async (importOriginal) => {
-  // The key factories stay real — the page builds its query keys with them.
   const actual = await importOriginal<typeof import('@/lib/resources/training')>()
   return {
     ...actual,
@@ -60,7 +40,6 @@ if (typeof window !== 'undefined' && !window.matchMedia) {
   })) as unknown as typeof window.matchMedia
 }
 
-/** A failed LoRA job whose resume budget the caller picks. */
 function failedJob(resume: { count: number; limit: number; resumedFrom: string | null }, extra: Record<string, unknown> = {}): void {
   state.job = {
     id: 'job-7',
@@ -70,7 +49,6 @@ function failedJob(resume: { count: number; limit: number; resumedFrom: string |
     datasetId: 'ds-1',
     method: 'lora',
     state: 'failed',
-    // The published spec view: the five frozen fields, nothing else.
     spec: {
       baseModelVersion: 'ver-1',
       dataset: 'ds-1',
@@ -147,7 +125,6 @@ describe('TrainingDetail — the resume budget comes off the wire', () => {
     const btn = resumeButton(container)
     expect(btn?.disabled).toBe(true)
     expect(btn?.getAttribute('title')).toBe('«trainingDetail.resumeLimit»')
-    // The button must not promise the thing the backend will refuse.
     expect(btn?.getAttribute('title')).not.toContain('retryFromCheckpoint')
     await act(async () => {
       root.unmount()
@@ -155,10 +132,6 @@ describe('TrainingDetail — the resume budget comes off the wire', () => {
   })
 
   it('does not read an OOM verdict out of job.error — the attempt stays open', async () => {
-    // The failure wording LOOKS terminal to a regex, and the page used to
-    // disable the button on it. Recoverability is the backend's call: it
-    // answers the attempt with 409 NON_RECOVERABLE_FAILURE, so the only
-    // client-side gate is the published budget.
     failedJob({ count: 0, limit: 3, resumedFrom: null }, { error: 'Non-recoverable failure: CUDA out of memory' })
     const { root, container } = await renderDetail()
 
@@ -174,9 +147,6 @@ describe('TrainingDetail — the resume budget comes off the wire', () => {
     failedJob({ count: 0, limit: 3, resumedFrom: 'job-parent-0001' })
     const { root, container } = await renderDetail()
 
-    // CopyableId truncates on screen and keeps the full id in the title — the
-    // row's subject is the job this one CONTINUED from, published as
-    // `resume.resumedFrom` (the stored `resumedFromJobId` never crosses the wire).
     expect(container.querySelector('[title="job-parent-0001"]')).not.toBeNull()
     await act(async () => {
       root.unmount()
@@ -211,7 +181,6 @@ describe('TrainingDetail — the resume budget comes off the wire', () => {
       })
       await flush()
       expect(container.textContent).toContain(copy)
-      // Only the OOM verdict may say anything about resources.
       if (!code.endsWith('NON_RECOVERABLE_FAILURE')) {
         expect(container.textContent).not.toContain('«trainingDetail.oomNonRecoverable»')
       }

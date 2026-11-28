@@ -1,15 +1,3 @@
-// 注册关闭（VITE_REGISTRATION_CLOSED）时控制台的面貌 —— 2026-10-25 的线上事故。
-//
-// 事故形态（dogfood issue #71）：prod 的后端用 AUTH_REGISTRATION_OPEN=false 关掉了
-// /auth/phone/register（403 auth.REGISTRATION_CLOSED），控制台却还在渲染可用的注册
-// 表单，落地页顶栏与页脚也还挂着「注册」入口 —— 客户填完表、拿到验证码，最后一步被拒。
-// 权威侧是后端那枚开关；控制台这边只有一个构建期开关，两件事别搞混。
-//
-// 这套守卫钉的是**三件事同时成立**：
-//   ① /register 不渲染表单，只渲染「注册暂未开放」提示，并给一条去登录的路；
-//   ② /login 仍然渲染表单 —— 注册关的是注册，不是登录（登录仍开放）；
-//   ③ 落地页不再有 /register 的可点出口 —— 首屏主 CTA 换成关闭态。
-// 少一条，客户就会撞上一次「填完了才被拒」。
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { ReactElement } from 'react'
@@ -25,13 +13,11 @@ import { Register } from './Register'
 import { Login } from './Login'
 import { Landing } from './Landing'
 
-// 注册关闭 —— 控制台这一侧的开关（构建期烘焙的值在这里被固定为 true）。
 vi.mock('@/lib/constants', async (importOriginal) => {
   const actual = await importOriginal<typeof ConstantsModule>()
   return { ...actual, REGISTRATION_CLOSED: true }
 })
 
-// 公告接口不进 jsdom — 置空即走静态兜底文案，本套只关心出口与表单。
 vi.mock('@/lib/resources/announcements', async (importOriginal) => {
   const actual = await importOriginal<typeof AnnouncementsModule>()
   return { ...actual, fetchPublicAnnouncements: vi.fn(async () => []) }
@@ -115,7 +101,6 @@ describe('注册关闭时控制台不再承诺一条走不通的路', () => {
 
     expect(page.inputs().length, '登录表单必须还在').toBeGreaterThan(0)
     expect(page.text()).toContain('发送验证码')
-    // 「还没有账户？创建账户」这个出口在注册关闭时是死路，撤掉并说明原因。
     expect(page.text()).not.toContain('创建账户')
     expect(page.text()).toContain('注册暂未开放')
     expect(page.hrefs()).not.toContain('/register')

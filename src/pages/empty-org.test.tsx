@@ -1,8 +1,3 @@
-// Empty-org smoke — a brand-new org has zero deployments, jobs, and usage.
-// Pages must render their designed empty states, not a crash boundary or a
-// blank screen. Resource fetchers are mocked to empty payloads the way
-// useDeployWizard.test.tsx does (vi.mock + importOriginal spread); i18n
-// echoes keys so assertions target i18n keys, not locale strings.
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { ReactElement } from 'react'
@@ -15,8 +10,6 @@ import { Deployments } from './Deployments'
 import { useOrg } from '@/stores/org'
 import { ORG_PICKER_EVENT, useOrgGuard, type OrgGuardFlavor, type OrgGuardResult } from '@/components/OrgGuard'
 
-// Partial mock — stores/locale pulls the real initReactI18next, so the i18n
-// instance still initializes; only the hook is stubbed to echo keys.
 vi.mock('react-i18next', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-i18next')>()
   return { ...actual, useTranslation: () => ({ t: (k: string) => k }) }
@@ -64,8 +57,6 @@ vi.mock('@/lib/resources/models', async (importOriginal) => {
   return { ...actual, fetchModels: vi.fn(async () => ({ models: [], total: 0 })), fetchModelVersions: vi.fn(async () => []) }
 })
 
-// Mounted roots stay subscribed to the org store — track and unmount every
-// mount between tests (same discipline as OrgRouteGate.test.tsx).
 const mounted: Array<() => void> = []
 
 function mountPage(entry: string, ui: ReactElement) {
@@ -88,8 +79,6 @@ function mountPage(entry: string, ui: ReactElement) {
   return { container, unmount }
 }
 
-// flush() covers microtasks; one macrotask round inside act lets TanStack's
-// deferred observer notifications commit the post-resolution render.
 async function settle() {
   await flush()
   await act(async () => {
@@ -101,7 +90,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
   resetOrg()
-  seedOrg() // an org exists — it just has no data
+  seedOrg()
 })
 
 afterEach(() => {
@@ -120,7 +109,6 @@ describe('Observability — org with zero data', () => {
     expect(text).toContain('observability.noUsageInRange')
     expect(text).toContain('observability.enterDeploymentAndFetch')
     expect(text).toContain('observability.enterJobAndFetch')
-    // The route error boundary fallback must not be what rendered.
     expect(text).not.toContain('common.errorTitle')
   })
 })
@@ -133,13 +121,11 @@ describe('Deployments — org with zero data', () => {
     const text = container.textContent ?? ''
     expect(text).toContain('deployments.title')
     expect(text).toContain('deployments.noDeployments')
-    // Empty list auto-expands the wizard — step-1 card is in the DOM.
     expect(container.querySelector('#deploy-step-1')).not.toBeNull()
     expect(text).not.toContain('common.errorTitle')
   })
 })
 
-// —— Unified no-org states, exercised through OrgGuard's own interface. ——
 const GUARD_FLAVOR: OrgGuardFlavor = {
   titleKey: 'training.noOrgTitle',
   descKey: 'training.noOrgDesc',
@@ -166,7 +152,6 @@ describe('OrgGuard — unified no-org states', () => {
     expect(text).toContain('training.noOrgTitle')
     expect(text).toContain('training.noOrgDesc')
     expect(text).toContain('common.selectOrg')
-    // The select-org button hands off through the one ritual — event first.
     act(() => {
       container.querySelector('button')?.click()
     })

@@ -22,17 +22,11 @@ import { OutputTerminal } from '@/pages/playground/OutputTerminal'
 import { KeysTab } from '@/pages/playground/KeysTab'
 import type { ModelRoute } from '@/pages/playground/shared'
 
-// check-tokens only exempts setOutput(JSON.stringify(...)) in this file —
-// keep the pretty-printer page-local and hand it to the runner.
 function writeJsonOutput(j: unknown, setOutput: (v: string) => void): void {
   setOutput(JSON.stringify(j, null, 2))
 }
 
 export function Playground() {
-  // Org switch = tenant-context reset: remount wipes key/deployment/output/
-  // timers/abort state atomically instead of hand-clearing each field —
-  // a stale key can never linger in the input or get persisted into the
-  // new org's slot by run().
   const activeOrgId = useOrg((s) => s.activeOrgId)
   return <PlaygroundInner key={activeOrgId ?? ''} />
 }
@@ -40,8 +34,6 @@ export function Playground() {
 function PlaygroundInner() {
   const { t } = useTranslation()
   const { activeOrgId } = useOrg()
-  // Playground fetches org-scoped deployments/keys — without an org the picker
-  // would just be empty. The guard gives the standard no-org branch instead.
   const orgGuard = useOrgGuard({ titleKey: 'common.noOrgTitle', descKey: 'common.noOrgDesc' })
   const initialDep = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('deployment') ?? '') : ''
   const [deployment, setDeployment] = useState(initialDep)
@@ -60,8 +52,6 @@ function PlaygroundInner() {
     setSearchParams(next, { replace: true })
   }
   const tabRefs = useRef<Partial<Record<(typeof VALID_TABS)[number], HTMLButtonElement | null>>>({})
-  // APG tabs, automatic activation: Arrow keys move focus AND select the tab,
-  // Home/End jump to first/last. Focus is moved imperatively after selection.
   const onTablistKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const i = VALID_TABS.indexOf(activeTab)
     const next =
@@ -81,8 +71,6 @@ function PlaygroundInner() {
   }
   const deploymentRef = useRef<HTMLSelectElement>(null)
   const keyField = useApiKeyField(activeOrgId)
-  // run()/clear() reset auto-follow synchronously; the follow hook exists only
-  // after this render commits, so its reset arrives via this ref indirection.
   const resetFollowRef = useRef<() => void>(() => {})
   const runner = useInferenceRunner({
     deploymentRef,
@@ -109,18 +97,11 @@ function PlaygroundInner() {
   const isDeploymentInvalid = deployment.trim().length > 0 && streamableDeployments.length > 0 && !streamableNames.has(deployment.trim())
   const canClear = runner.output.length > 0 || runner.rawEvents.length > 0 || runner.err !== null || runner.coldStart !== null
 
-  // ONE code classifier (src/lib/error-taxonomy.ts) — no prefix/substring
-  // double-checks; exact/prefix on code regardless of the domain prefix.
   const errHint = runner.errCode ? classifyCode(runner.errCode) : null
   const isModelMissing = errHint?.action === 'focus-model-field'
   const isAuthMissing = errHint?.action === 'focus-api-key'
   const isOrgMissing = errHint?.action === 'select-org'
 
-  // ONE live region on the page: phase transitions only. The streaming <pre>,
-  // per-tick countdowns and char counters stay silent — announcing every token
-  // would be a screen-reader storm. Priority: error > key-saved > cold-start
-  // hold > streaming > connecting > done-summary > idle — err first because
-  // the 2s saved-notice window must never mask a failed run.
   const phaseAnnouncement = runner.err
     ? runner.retryAfter !== null
       ? `${runner.err} ${t('playground.retryAfter', { sec: runner.retryAfter })}`
@@ -148,9 +129,6 @@ function PlaygroundInner() {
   }
   const onRun = () => void runner.run(runParams)
 
-  // No org context → the standard no-org branch (the guard owns the inset),
-  // exactly like the other console pages. Every hook above already ran, so
-  // the hook count stays stable across the ready/blocked transition.
   if (orgGuard.state !== 'ready') {
     return (
       <BlueprintShell>
@@ -216,8 +194,6 @@ function PlaygroundInner() {
         </button>
       </div>
 
-      {/* both panels stay mounted so every tab's aria-controls resolves;
-          contents mount lazily — KeysTab's fetches stay enabled-gated */}
       <div
         role="tabpanel"
         id="pg-panel-keys"

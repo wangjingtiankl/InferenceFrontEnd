@@ -16,8 +16,6 @@ function yuanToCents(raw: string): number | null {
   return Math.round(n * 100)
 }
 
-// State pills: semantic color on the TEXT inside an outline badge — keeps the
-// stateBadge() meaning but drops the saturated fill (audit: 描边变体优先).
 
 export function CreateOrderPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation()

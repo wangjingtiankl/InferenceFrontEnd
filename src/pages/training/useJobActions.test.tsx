@@ -1,13 +1,3 @@
-// useJobActions — submit/cancel/resume mutations behind one interface.
-// Asserts the error contract the form and detail views depend on: submit takes
-// the form values as its mutate payload while cancel/resume take just the job
-// id (the detail-page call shape), failures scoped per surface (submit* for
-// the form, err for the job actions) and set/cleared only by their own
-// surface's actions, resume failures rendering the wire VERDICT the taxonomy
-// maps (the OOM wording only for NON_RECOVERABLE_FAILURE — never a blanket
-// suffix), and
-// quota/base-not-staged classifiers reading raw error code/message — never the
-// rendered display string.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { ApiError } from '@/lib/api'
@@ -18,10 +8,6 @@ import { useJobActions, type JobSubmitPayload } from './useJobActions'
 
 const mocks = vi.hoisted(() => ({
   toast: vi.fn(),
-  // Distinct marker per verdict copy key: the assertion proves WHICH key the
-  // taxonomy resolved, so the OOM statement can only ever come from the OOM
-  // verdict. The OOM marker is deliberately QUOTA-laden — the classifiers must
-  // read the raw error fields, so a display-string match would false-positive.
   copy: {
     'trainingDetail.oomNonRecoverable': 'OOM copy (QUOTA_EXCEEDED-shaped wording)',
     'trainingDetail.resumeLimitReached': 'resume-limit copy',
@@ -46,8 +32,6 @@ vi.mock('@/lib/resources/training', async (importOriginal) => {
   }
 })
 
-// ADR-0052 §the training face: the tenant submits the JOB — no card, no
-// card count. The platform derives the machine.
 const PAYLOAD: JobSubmitPayload = { baseModelId: 'm1', baseVersionId: 'v1', datasetId: 'd1', method: 'lora' }
 
 function setup() {
@@ -74,7 +58,6 @@ describe('useJobActions', () => {
 
     const sent = vi.mocked(createTrainingJob).mock.calls[0]?.[1] as Record<string, unknown>
     expect(sent).toMatchObject({ baseModelId: 'm1', baseVersionId: 'v1', datasetId: 'd1', method: 'lora' })
-    // The machine is the platform's — the request names no card.
     expect(sent).not.toHaveProperty('gpuType')
     expect(sent).not.toHaveProperty('gpuCount')
     expect(inv).toHaveBeenCalledWith({ queryKey: trainingKeys.all('org-1') })
@@ -122,8 +105,6 @@ describe('useJobActions', () => {
       await result.current.cancel.mutateAsync('j2')
     })
 
-    // Review round 1: cancelling another job must not wipe the open form's
-    // submission error and recovery hint — only a successful submit retry may.
     expect(cancelTrainingJob).toHaveBeenCalledWith('org-1', 'j2')
     expect(result.current.submitErr).toBe('QUOTA_EXCEEDED: over cap')
     expect(result.current.submitIsQuotaError).toBe(true)
@@ -140,13 +121,8 @@ describe('useJobActions', () => {
     })
 
     expect(resumeTrainingJob).toHaveBeenCalledWith('org-1', 'j1')
-    // No training copy row for this leaf → formatApiError's rendering. The old
-    // code pasted "not enough resources" onto it: a resource verdict the wire
-    // never sent (the link, not the card, is what failed).
     expect(result.current.err).toBe('training-lifecycle.UPSTREAM_MODEL_UNREACHABLE: link dead')
     expect(result.current.isUpstreamUnreachable).toBe(true)
-    // The rendered display carries the QUOTA-laden OOM marker for other
-    // verdicts — classification must ignore it and stay on the raw code/message.
     expect(result.current.isQuotaError).toBe(false)
   })
 
@@ -177,8 +153,6 @@ describe('useJobActions', () => {
     })
 
     expect(result.current.err).toBe(mocks.copy['trainingDetail.resumeLimitReached'])
-    // …and not the OOM copy — two different facts, two different remedies
-    // (start a new job vs. the budget is what it is).
     expect(result.current.err).not.toBe(mocks.copy['trainingDetail.oomNonRecoverable'])
   })
 
@@ -244,8 +218,6 @@ describe('useJobActions', () => {
       })
 
       expect(result.current.err).toBe('QUOTA_EXCEEDED: over cap')
-      // The concurrency ceiling is not an OOM: the quota panel (JobErrorHint)
-      // is where that fact is stated, and the classifier reads the raw code.
       expect(result.current.err).not.toContain(mocks.copy['trainingDetail.oomNonRecoverable'])
       expect(result.current.isQuotaError).toBe(true)
       expect(result.current.isUpstreamUnreachable).toBe(false)

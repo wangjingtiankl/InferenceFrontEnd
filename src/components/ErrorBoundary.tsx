@@ -7,13 +7,9 @@ import { reportError } from '@/lib/report'
 
 type State = { hasError: boolean; error: unknown }
 
-// Fallback lives in a function component so it can useTranslation — class
-// components can't call hooks. onRetry flips the boundary back to children.
 function ErrorFallback({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const { t } = useTranslation()
   const msg = error instanceof Error ? error.message : String(error)
-  // ApiError/GatewayApiError carry the gateway's request id — surfacing it
-  // lets a dogfood report join straight to analytics_inference_requests.
   const requestId =
     typeof error === 'object' && error !== null && 'requestId' in error
       ? String((error as { requestId?: unknown }).requestId ?? '')
@@ -48,8 +44,6 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   }
   componentDidCatch(error: unknown, info: unknown) {
     console.error('ErrorBoundary', error, info)
-    // Dogfood beacon: a render crash the route boundary catches is exactly
-    // the failure class the CP can't see — report it (fire-and-forget).
     const componentStack =
       typeof info === 'object' && info !== null && 'componentStack' in info
         ? String((info as { componentStack?: unknown }).componentStack ?? '')
@@ -69,10 +63,6 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   }
 }
 
-// Per-route boundary: keying the class on pathname remounts it on navigation,
-// resetting hasError so one crashed route can't wedge the whole console.
-// Same-path ?search navigations keep the boundary (and its state) — the Retry
-// button covers that case.
 export function RouteErrorBoundary({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation()
   return <ErrorBoundary key={pathname}>{children}</ErrorBoundary>

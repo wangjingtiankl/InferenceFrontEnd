@@ -1,5 +1,3 @@
-// System probes + auth (SaasKit @saaskit/module-auth): register/login, phone
-// OTP, refresh/logout/me + session helpers. Split from handlers/core.ts (#37).
 
 import { fail, ok, json, setSessionCookie, clearSessionCookie, type Ctx, type Route } from '../../router'
 import { newId, newOrgId, isoNow } from '../../db'
@@ -18,20 +16,14 @@ function createSession(ctx: Ctx, user: UserRow): void {
   setSessionCookie(ctx, token, SESSION_TTL_MS / 1000)
 }
 
-/** normalizePhone-lite (module-auth): E.164 passes; 11-digit mainland
- *  numbers get +86 prepended; anything else passes for the format check. */
 export function normalizeMockPhone(raw: string): string {
   return raw.startsWith('+') ? raw : raw.length === 11 && raw.startsWith('1') ? `+86${raw}` : raw
 }
 
-/** Consume a stored OTP (mirrors verifyPhoneCode: expiry → 410,
- *  mismatch increments attempts → 401, match consumes → true). */
 export function consumePhoneOtp(ctx: Ctx, rawPhone: string, code: string): boolean {
   const phone = rawPhone.startsWith('+') ? rawPhone : rawPhone.length === 11 && rawPhone.startsWith('1') ? `+86${rawPhone}` : rawPhone
   const otp = ctx.db.phoneOtps.get(phone)
   if (!otp || otp.consumed) {
-    // missing = consumed (or never sent) → replay surfaces as INVALID_OTP,
-    // mirroring verifyPhoneCode's consumed-code branch
     fail(ctx, 401, 'auth.INVALID_OTP', 'Invalid OTP code')
     return false
   }
@@ -49,19 +41,15 @@ export function consumePhoneOtp(ctx: Ctx, rawPhone: string, code: string): boole
     fail(ctx, 401, 'auth.INVALID_OTP', 'Invalid OTP code')
     return false
   }
-  // Keep the row: the resend interval keys off sentAt, and a replayed code
-  // after consumption must answer 401 (module-auth's consumed-code branch).
   otp.consumed = true
   return true
 }
 
-/** Phone-aware user shape (module-auth returns phone/phoneVerified). */
 export function withPhone(u: UserRow): Record<string, unknown> {
   return { ...publicUser(u), phone: u.phone ?? null, phoneVerified: true }
 }
 
 export const coreAuthRoutes: Route[] = [
-  // ── System — bare objects, no envelope (matches @saaskit/core) ──
   {
     method: 'GET',
     pattern: '/ready',
@@ -79,7 +67,6 @@ export const coreAuthRoutes: Route[] = [
     },
   },
 
-  // ── Auth ──
   {
     method: 'POST',
     pattern: '/auth/register',
@@ -105,8 +92,6 @@ export const coreAuthRoutes: Route[] = [
         createdAt: isoNow(ctx.db.now),
       }
       ctx.db.users.push(user)
-      // Personal org so the console is immediately usable after sign-up; register
-      // also establishes the session (module-auth sets the cookie on register).
       const orgName = user.phone ? 'Personal workspace' : `${user.name}'s Org`
       ctx.db.orgs.push({ id: newOrgId(), name: orgName, slug: slugify(orgName), createdAt: isoNow(ctx.db.now) })
       ctx.db.memberships.push({ orgId: ctx.db.orgs[ctx.db.orgs.length - 1]!.id, userId: user.id, role: 'owner' })
@@ -130,10 +115,6 @@ export const coreAuthRoutes: Route[] = [
       ok(ctx, 200, { user: publicUser(user) })
     },
   },
-  // ── Phone OTP auth (module-auth /auth/phone/*) — mirrors the real wire:
-  // codes are consumed on verify, resend interval 60s, unknown phone
-  // login → 404 auth.USER_NOT_FOUND. Mock has no SMS channel, so send-code
-  // returns the code as `devCode` for dev/testability.
   {
     method: 'POST',
     pattern: '/auth/phone/send-code',
@@ -206,8 +187,6 @@ export const coreAuthRoutes: Route[] = [
     },
   },
   {
-    // Reactive session renewal: apiFetch replays a 401'd guarded request once
-    // after this rotates the cookie (frontend-contract §2.1 semantics).
     method: 'POST',
     pattern: '/auth/refresh',
     public: true,

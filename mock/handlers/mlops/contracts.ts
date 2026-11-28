@@ -1,15 +1,9 @@
-// Contract settlement (ADR-0030) — orders, balances, entries + the wire
-// helpers that compute the `overdue` read-surface flag. Split (#37).
 
 import { fail, ok, type Ctx, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
 import type { ContractBalanceRow, ContractOrderRow } from '../../rows'
 import { bodyObject, notFoundInOrg, requireFields, resolveOrg } from '../util'
 
-// ── Contract-settlement wire helpers ──
-// `overdue` is a computed read-surface flag (never stored): a confirmed TERMS
-// order past its settlement interval. The real service keys it off the
-// settlement ledger; the mock approximates from createdAt + periodDays.
 function isOrderOverdue(ctx: Ctx, o: ContractOrderRow): boolean {
   return (
     o.state === 'confirmed' &&
@@ -22,18 +16,12 @@ function wireOrder(ctx: Ctx, o: ContractOrderRow): ContractOrderRow & { overdue:
   return { ...o, overdue: isOrderOverdue(ctx, o) }
 }
 
-/** Balance `overdue` mirrors isOrgTermsOverdue — any confirmed terms order past interval. */
 function wireBalance(ctx: Ctx, b: ContractBalanceRow): ContractBalanceRow & { overdue: boolean } {
   const overdue = ctx.db.contractOrders.some((o) => o.orgId === b.orgId && isOrderOverdue(ctx, o))
   return { ...b, overdue }
 }
 
 export const mlopsContractRoutes: Route[] = [
-  // ── Contract settlement (ADR-0030) ──
-  // Wire parity with src/modules/contract-settlement: orders draft→confirmed→
-  // settled/cancelled; confirm/receipt are operator-only /admin routes (never
-  // edge-proxied, not part of the tenant contract — RC blocker 2026-09-27), so
-  // the mock serves no tenant path for them; `overdue` is computed, never stored.
   {
     method: 'POST',
     pattern: '/orders',
@@ -111,9 +99,6 @@ export const mlopsContractRoutes: Route[] = [
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const balance = ctx.db.contractBalances.find((b) => b.orgId === org.orgId) ?? null
-      // grantCents rides beside the paid balance as its OWN figure (ADR-0037
-      // decision 6) — the console never blends the two, and the wire carries no
-      // grant expiry date.
       const grantCents = ctx.db.creditGrants
         .filter((g) => g.orgId === org.orgId)
         .reduce((sum, g) => sum + g.amountCents, 0)

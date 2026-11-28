@@ -1,5 +1,3 @@
-// 步骤卡件族 — CapabilityCard（六步工作流卡壳）/ UsageMeter（配额计量条）/
-// TuningIncrementCard（调优增量滚动卡）。从 Dashboard.tsx 拆出（#37）。
 
 import * as React from 'react'
 import { Link } from 'react-router-dom'
@@ -8,7 +6,6 @@ import { Badge } from '@/components/ui/badge'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { useCountUp } from '@/lib/use-count-up'
 
-// 六步工作流 CTA 同一层级 —— 并列步骤统一 secondary 描边风格，不再混用实心/幽灵/虚线
 export const stepCtaClass =
   'inline-flex min-h-9 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-sm font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
 
@@ -37,9 +34,7 @@ export function CapabilityCard({
         </span>
         <h3 className="text-section text-enterprise-text">{title}</h3>
       </div>
-      {/* desc 归一化为两行槽位 —— 各卡描述行数不同不再带歪徽章/统计行落点 */}
       <p className="mt-1 min-h-10 text-xs leading-5 text-enterprise-muted">{desc}</p>
-      {/* 固定行槽：标题/描述/状态区/按钮四行对齐 — 状态区占位避免卡片间参差 */}
       <div className="mt-4 flex-1 space-y-3">
         {status ? (
           <div className="flex min-h-[28px] flex-wrap items-center gap-2">{status}</div>
@@ -68,8 +63,6 @@ export type TuningMetrics = {
   hasLoss: boolean
 }
 
-// UsageMeter — label + mini bar + `used / limit` quota row. Neutral fill until
-// it matters: >=0.8 → warning, >=1 → danger. `limit: null` → numbers only.
 export function UsageMeter({
   label,
   used,
@@ -113,9 +106,6 @@ export function UsageMeter({
   )
 }
 
-// 调优增量卡 — 数字滚动 hook 必须住在自己的组件里：Dashboard 主体在 activeOrgId
-// 早退 return 之后不能再挂 hook（rules of hooks）。before 保持静态，只有 after 与
-// delta 滚动；两者同一条 easeOutCubic 曲线，动画任意时刻互相自洽。
 export function TuningIncrementCard({ jobId, metrics }: { jobId?: unknown; metrics: TuningMetrics | null }) {
   const { t } = useTranslation()
   const afterPct = useCountUp(metrics?.hasAcc ? Math.round((metrics.after ?? 0) * 100) : 0)

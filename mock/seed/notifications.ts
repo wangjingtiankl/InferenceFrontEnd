@@ -1,15 +1,7 @@
-// Notifications seeds — inbox rows exercising linked + copy-only rendering.
-// Split from seed.ts (#37).
-
 import type { SeedCtx } from './ctx'
 
 export function seedNotifications(ctx: SeedCtx): void {
   const { db, t, iso } = ctx
-  // ── Notifications (framework surface; the console's
-  //    /notifications inbox reads notifications) ──
-  // One row carries an ACTION (`data.actionUrl`, the backend pool reminder's
-  // shape: console-relative, pre-filled top-up); the others carry none, so
-  // mock mode exercises both the linked and the copy-only rendering.
   db.notifications.push(
     {
       id: 'ntf_poolreminder0000000',

@@ -12,7 +12,6 @@ export function resolveInitialLocale(): Locale {
       if (saved && (SUPPORTED_LOCALES as readonly string[]).includes(saved)) return saved as Locale
     }
   } catch {
-    // ignore storage errors (e.g. SSR, private mode)
   }
   if (typeof navigator !== 'undefined') {
     const rawLangs: string[] =

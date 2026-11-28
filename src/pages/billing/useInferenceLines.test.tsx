@@ -1,13 +1,3 @@
-// The billing inference lines' keyset walk — the ONE place the walk used to
-// carry its own copy of the logic WITHOUT the identity guard the audit trail
-// and the notification inbox have. A filter change during an in-flight "load
-// more" mixed the old rows into the new table and overwrote the new cursor
-// with the old one.
-//
-// This suite pins the guard: a page that arrives after the walk moved on is
-// dropped — not merged. The walk's identity and its guarded transitions live
-// in @/lib/keyset-walk now; this suite pins them at the call site that
-// regressed.
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -23,8 +13,6 @@ import { useInferenceLines } from './useInferenceLines'
 import type { InferenceBillingLine } from '@/types/api'
 
 vi.mock('react-i18next', async () => {
-  // Only the hook is stubbed (the real module stays real — the locale store
-  // calls initReactI18next); the copy is echoed as keys.
   const actual = await vi.importActual<Record<string, unknown>>('react-i18next')
   return {
     ...actual,
@@ -34,22 +22,12 @@ vi.mock('react-i18next', async () => {
 
 const state = vi.hoisted(() => ({
   lines: [] as unknown[],
-  /** Page size the walk is served in — smaller than the page's own limit so a
-   *  two-page walk fits in a handful of fixtures. */
   pageSize: 2,
-  /** Every read the walk made, in order — the cursor it asked for. */
   calls: [] as Array<{ cursor?: string; kind?: string; snapshotTime?: string }>,
-  /** Holds the next CURSOR-bearing read open, so a test can move the walk on
-   *  while its page is still in flight. */
   gate: null as null | Promise<void>,
 }))
 
 vi.mock('@/lib/resources/billing', async (importOriginal) => {
-  // The key factory and usageWindow stay real — the hook builds its query key
-  // with them and derives its window from them; only the network call is
-  // stubbed. It mirrors the backend's keyset walk: the cursor is the last id
-  // of the previous page, and the snapshotTime is echoed back so the walk
-  // keeps one consistent upper bound.
   const actual = await importOriginal<typeof import('@/lib/resources/billing')>()
   return {
     ...actual,
@@ -65,8 +43,6 @@ vi.mock('@/lib/resources/billing', async (importOriginal) => {
         const nextCursor =
           start + state.pageSize < filtered.length ? (page[page.length - 1]?.id ?? null) : null
         state.calls.push({ cursor: params?.cursor, kind: params?.kind, snapshotTime: params?.snapshotTime })
-        // A held gate keeps a cursor-bearing read open, so a test can move the
-        // walk on while the page is still in flight.
         if (params?.cursor && state.gate) await state.gate
         return {
           lines: page,
@@ -99,8 +75,6 @@ function line(overrides: Partial<InferenceBillingLine> = {}): InferenceBillingLi
   }
 }
 
-/** The cycle lines come FIRST, so the stale page carries one of them and the
- *  assertion "every row is a request line" can actually fail. */
 const FIXTURES = [
   line({ id: 'ln_c1', kind: 'occupancy_cycle', requestId: null }),
   line({ id: 'ln_c2', kind: 'occupancy_cycle', requestId: null }),
@@ -136,9 +110,6 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  // Unmount FIRST: a still-mounted hook keeps its org-scoped query alive, and
-  // the next test's seedOrg() would re-enable it — a leftover walk writing
-  // into the next test's shared state.
   for (const unmount of mounted.splice(0)) unmount()
   resetOrg()
 })
@@ -169,8 +140,6 @@ describe('the inference lines walk', () => {
     })
     await settle()
 
-    // The walk asked with the cursor AND echoed the snapshot back — that pair
-    // is what keeps the walk on one consistent upper bound.
     const walked = state.calls.find((c) => c.cursor)
     expect(walked?.cursor).toBe('ln_c2')
     expect(walked?.snapshotTime).toBe('2026-10-25T00:00:00.000Z')
@@ -181,7 +150,6 @@ describe('the inference lines walk', () => {
     await settle()
     expect(result.current.lines.map((l) => l.id)).toEqual(['ln_c1', 'ln_c2'])
 
-    // Hold the walk's request open, then change the kind filter underneath it.
     const gate = Promise.withResolvers<void>()
     state.gate = gate.promise
     let pending: Promise<void> | undefined
@@ -195,13 +163,9 @@ describe('the inference lines walk', () => {
     })
     await settle()
 
-    // The new walk's page 1 — the request lines, and their own cursor.
     expect(result.current.lines.map((l) => l.id)).toEqual(['ln_r1', 'ln_r2'])
     expect(result.current.nextCursor).toBe('ln_r2')
 
-    // Now the stale page lands. It belongs to the OLD (kind=all) walk, so it
-    // must be dropped: an occupancy cycle is not part of this table, and the
-    // current walk's cursor must not advance on a page it never asked for.
     await act(async () => {
       gate.resolve()
       await pending

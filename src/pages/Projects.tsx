@@ -25,8 +25,6 @@ import { PageHeader } from '@/components/PageHeader'
 import { ListError, ListSkeleton, ListEmpty } from '@/components/ui/list-row'
 import { ChevronDown } from 'lucide-react'
 
-// State pills: semantic color on the TEXT inside an outline badge — same
-// pattern as Contracts (描边变体优先).
 const STATE_PILL_TEXT: Record<BadgeVariant, string> = {
   default: 'text-enterprise-indigo',
   secondary: '',
@@ -41,11 +39,6 @@ function statePillTextClass(state: string, domain?: Parameters<typeof stateBadge
   return STATE_PILL_TEXT[stateBadge(state, domain)]
 }
 
-/**
- * 交付工作台（/projects）— gh #199 slice 1 的甲方维度：一个工作室 org 内按
- * 甲方项目归账。项目是归属标签而非租户 —— 甲方永不登录；workload 创建表单
- * 的 projectId 选择器把消耗盖到项目下，详情页给出 usage 汇总与白标交付清单。
- */
 export function Projects() {
   const { t } = useTranslation()
   const tr: TranslateFn = t
@@ -62,8 +55,6 @@ export function Projects() {
 
   const list = useOrgQuery(projectsKeys.list, (orgId) => fetchProjects(orgId))
 
-  // 空列表自动展开创建面板（canonical 列表为主区）
-  // 空列表自动展开：按 React 的「来源变化时调整状态」写法在渲染期调整，同一次提交即展开（用户仍可手动收起）。
   const listEmpty = list.isSuccess && (list.data ?? []).length === 0
   useOpenOn(listEmpty, () => setFormOpen(true))
 
@@ -210,7 +201,6 @@ export function Projects() {
           />
         </div>
 
-        {/* create project — collapsible panel；空列表时自动展开 */}
         {formOpen ? (
           <div id="projects-create-panel" className="border-b border-enterprise-border bg-enterprise-surface p-4">
             <div className="space-y-3">
@@ -252,7 +242,6 @@ export function Projects() {
           </div>
         ) : null}
 
-        {/* list */}
         {list.isLoading ? (
           <div className="p-4">
             <ListSkeleton count={3} />

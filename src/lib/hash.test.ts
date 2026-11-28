@@ -1,5 +1,3 @@
-// Hash equivalence — the incremental chunked loop (hash.ts, driven by the worker
-// in production) must produce exactly the WebCrypto one-shot digest it replaced.
 import { describe, expect, it } from 'vitest'
 import { HASH_CHUNK_BYTES, hashBlobSha256 } from './hash'
 

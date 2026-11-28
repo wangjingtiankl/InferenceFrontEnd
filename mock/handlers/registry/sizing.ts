@@ -1,9 +1,3 @@
-// Serverless (ADR-0041) — estimates and the serverless deploy.
-// Split from handlers/registry.ts (#37).
-//
-// The metered sizing routes are GONE: the console's deploy path is
-// reserved-only, so it never sizes a machine and never asks for a monthly
-// card-hour quote.
 
 import { fail, ok, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
@@ -12,12 +6,6 @@ import type { DeploymentRow } from '../../rows'
 import { bodyObject, detectFromName, planFromDetection, requireFields, resolveOrg, serverlessEstimate } from '../util'
 
 export const registrySizingRoutes: Route[] = [
-  // ── Serverless (ADR-0041) ──
-  // The four-field user view (gpu-sizing serverlessEstimateSchema): errors
-  // never cross the wire raw — the backend maps SaasKitErrors into a
-  // {status, warnings} estimate (mapServerlessError), so the sold-out demo
-  // trigger below answers 200 too. 1.3× redundancy over the internal token cost
-  // unit; ~800/paramB tokens/s single-stream (parameterCount is in billions).
   {
     method: 'POST',
     pattern: '/sizing/serverless-estimate',
@@ -34,21 +22,11 @@ export const registrySizingRoutes: Route[] = [
     },
   },
   {
-    // POST /deployments/serverless — capacity-checked create. Sold out /
-    // undeployable / unknown version all answer 200 with deploymentId:'pending'
-    // and a mapped status ('queuing'|'needs_attention'|'undeployable'), exactly
-    // like the backend's mapServerlessError fallback; a model named *soldout*
-    // forces that branch so the wizard's pending state is demoable. Success
-    // creates a real row (billingMode 'metered') so the wizard can poll it.
     method: 'POST',
     pattern: '/deployments/serverless',
     handler: (ctx) => {
       const org = resolveOrg(ctx)
       if (!org.ok) return
-      // ADR-0041: the serverless CREATE is operator-roster-gated
-      // (`requireMeteredOperator` → 403 deployment-lifecycle.OPERATOR_ONLY) —
-      // like the metered create. The FREE ESTIMATE above is not: it publishes
-      // no row and no machine.
       if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
       if (!isOperator(ctx.user.id)) {
         fail(ctx, 403, 'deployment-lifecycle.OPERATOR_ONLY', 'Metered endpoint creation is operator-only')
@@ -59,7 +37,6 @@ export const registrySizingRoutes: Route[] = [
       const model = ctx.db.models.find((m) => m.id === b.modelId && m.orgId === org.orgId && m.lifecycleState !== 'deleted')
       const version = ctx.db.versions.find((v) => v.id === b.versionId && v.orgId === org.orgId && v.lifecycleState !== 'deleted')
       if (!model || !version || version.modelId !== model.id) {
-        // mapped no-row response (backend catches the SaasKitError → 200 pending)
         ok(ctx, 200, {
           deploymentId: 'pending',
           estimatedTps: 1,
@@ -101,8 +78,6 @@ export const registrySizingRoutes: Route[] = [
         billingMode: 'metered',
         keepWarm: false,
         reservedUntil: null,
-        // ADR-0052 (#47) — a serverless row promises nothing: no declared
-        // spec, no package term.
         declaredSpec: null,
         reservedDuration: null,
         reservedQuoteHandle: null,

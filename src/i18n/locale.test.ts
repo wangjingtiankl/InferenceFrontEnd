@@ -43,9 +43,6 @@ describe('i18n locales', () => {
   })
 
   it('the two HTML entries mirror landing.hero.subtitle verbatim', () => {
-    // docs/landing-copy.md §4：head 是副标题的第二份拷贝。搜索摘要与分享卡读的是它，改副标题
-    // 时漏了这两份，外面看到的还是旧口径 —— 页面本身看不出问题，只有真去读搜索结果才发现。
-    // 按 §4 的「逐字等于」钉住，不做前缀相似之类的软匹配。
     const entries: Array<[string, { landing: { hero: { subtitle: string } } }]> = [
       ['../../index.html', zh],
       ['../../en/index.html', en],
@@ -61,10 +58,6 @@ describe('i18n locales', () => {
   })
 
   it('the two HTML entries mirror the hero title (tab title, og:title, og:image:alt, OG card)', () => {
-    // gh #73：hero 标题改写成「模型你选，…」后，head 的三份拷贝（标签页标题、og:image:alt，
-    // 以及 og:image 源文件 OG 卡的 h1）漏改 —— 页签与分享卡仍在说旧口径（「模型你带来」），
-    // 与同页 hero 相反。head 是 hero 标题的第二份拷贝，与副标题同一条纪律：逐字钉住。
-    // 空格不计（en 的 og:title 在逗号后带一个空格，zh 不带；hero h1 本身也是两行）。
     const squeeze = (s: string) => s.replace(/\s+/g, '')
     const entries: Array<
       [string, string, { landing: { hero: { title1: string; title2: string } } }]
@@ -82,7 +75,6 @@ describe('i18n locales', () => {
       expect(squeeze(title), `${file}: 标签页标题与 hero 标题已漂移`).toBe(`Togence—${hero}`)
       expect(squeeze(ogAlt).startsWith(`Togence—${hero}`), `${file}: og:image:alt 与 hero 标题已漂移`).toBe(true)
       expect(ogAlt, `${file}: og:image:alt 丢了终端条`).toContain('curl https://togence.com/api/v1/chat/completions')
-      // OG 卡源文件（→ public/og-card{,-en}.png）是分享图本体，alt 描述的就是它
       const card = readFileSync(join(import.meta.dirname, cardFile), 'utf8')
       const h1 = card.match(/<h1>([\s\S]*?)<\/h1>/)?.[1] ?? ''
       expect(squeeze(h1.replace(/<[^>]+>/g, '')), `${cardFile}: OG 卡标题与 hero 标题已漂移`).toBe(hero)
@@ -91,11 +83,6 @@ describe('i18n locales', () => {
 })
 
 describe('operator locale — the console-only book (ADR-0041 ledger copy)', () => {
-  // The operator card-hour ledger's copy (the five band rungs + the card-hour
-  // unit) is OUR capability table. The public entry chunk ships the whole
-  // public book to every anonymous visitor, so a key that stays in that book
-  // is a key the reader can read — the ledger's copy therefore lives in its
-  // own file, imported only by the console's Billing route chunk.
 
   it('zh and en operator books have identical key sets', () => {
     expect(Object.keys(flatten(operatorEn)).sort()).toEqual(Object.keys(flatten(operatorZh)).sort())
@@ -110,25 +97,17 @@ describe('operator locale — the console-only book (ADR-0041 ledger copy)', () 
   })
 
   it('the operator book covers exactly the published band rungs (one owner)', () => {
-    // The copy and the ledger are two views of one list: a rung with no copy
-    // would render a raw key on the operator's billing page.
     expect(Object.keys(operatorZh.desc).sort()).toEqual(Object.keys(GPU_BANDS).sort())
     expect(Object.keys(operatorEn.desc).sort()).toEqual(Object.keys(GPU_BANDS).sort())
   })
 })
 
 describe('public locale — no capability table ships to the reader', () => {
-  // The public books are the whole bundle of the public entry (`index.html` +
-  // `en/index.html` share one chunk). Machine form AND our band ladder must
-  // not be in them: 2026-10-24 ruled that publishing the VRAM buckets
-  // published our capability table.
   const CAPABILITY: Record<'zh' | 'en', RegExp> = {
     zh: /显存|卡片小时|卡时|卡型|卡数|每卡|租卡|选卡/,
     en: /VRAM|card[ -]hour/i,
   }
 
-  /** Every string the book carries — the values AND the key names (the
-   *  ladder's rungs are key names: `desc.24G`). */
   const strings = (book: Record<string, unknown>): string[] => {
     const flat = flatten(book)
     const out: string[] = []
@@ -159,7 +138,6 @@ describe('resolveInitialLocale', () => {
   const originalLocalStorage = globalThis.localStorage
 
   beforeEach(() => {
-    // reset localStorage mock to empty; define on globalThis for consistency with resolveInitialLocale's window.localStorage check
     Object.defineProperty(globalThis, 'localStorage', {
       value: {
         getItem: vi.fn().mockReturnValue(null),
@@ -168,7 +146,6 @@ describe('resolveInitialLocale', () => {
       writable: true,
       configurable: true,
     })
-    // also mirror to window for jsdom
     try {
       Object.defineProperty(window, 'localStorage', {
         value: (globalThis as unknown as { localStorage: unknown }).localStorage,
@@ -243,7 +220,6 @@ describe('resolveInitialLocale', () => {
       configurable: true,
     })
     Object.defineProperty(globalThis, 'navigator', { value: { language: 'en-US' }, writable: true, configurable: true })
-    // should not throw; en from navigator must be returned, not fallback zh
     const locale = resolveInitialLocale()
     expect(locale).toBe('en')
   })

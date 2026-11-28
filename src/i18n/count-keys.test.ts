@@ -1,11 +1,3 @@
-// 拿 count 去调 t() 的键，必须真的把那个数印到屏幕上（2026-10-21 /calculator
-// 「你自己的卡数」事故）：那个下拉曾把 1 / 2 / 4 三个选项全印成「卡」—— 复数键
-// （_one / _other）的译文里没有 {{count}}，i18next 只吐量词，数字在渲染前就丢了；
-// 读者在三个一模一样的选项里挑自己有几张卡。
-// 这份测试钉住整类事故：凡是拿 count 调 t() 的键，zh 与 en 都必须解析得到，
-// 且 count=1 与 count=2 渲染出**不同的字**（渲染成同一串字 = 数字丢了）。
-// 2026-10-24：那个下拉随自建侧的机器形态一起退役了（读者只填一个数），但事故的
-// 形状没有退役 —— 下面那条断言守着退役，通用守卫继续管住仓里剩下的每一个 count 键。
 import { describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -13,7 +5,6 @@ import i18n from './index'
 
 const SRC = join(import.meta.dirname, '..')
 
-/** src/ 下的产品代码（测试文件本身不算）。 */
 function sourceFiles(dir: string): string[] {
   const out: string[] = []
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -24,10 +15,8 @@ function sourceFiles(dir: string): string[] {
   return out
 }
 
-/** 静态键的 count 调用 —— 键名里的 count 是插值变量，数字必须出现在渲染结果里。 */
 const COUNT_CALL = /\btr?\(\s*(['"])([A-Za-z0-9_.]+)\1\s*,\s*\{[^}]*\bcount\b[^}]*\}/g
 
-/** 拿 count 调 t() 的全部静态键（动态键不在这份守卫的射程内）。 */
 function countKeys(): string[] {
   const keys = new Set<string>()
   for (const file of sourceFiles(SRC)) {
@@ -60,10 +49,6 @@ describe('拿 count 调 t() 的键', () => {
     }
   })
 
-  // 上面那条通用守卫只认得 `count` 这一个变量名。训练详情的额度标题印的是**两个**
-  // 数（`{current, max}`，来自 wire 上的 `job.resume` 派生对），所以它落在通用守卫
-  // 的射程之外 —— 事故形状却一模一样：译文丢了占位符，读者只看得到一句没有数的话。
-  // 数字来自契约（ADR-0076：一句 UI 主张要有一根线上的持有者），占位符就得在。
   it('印两个数的恢复额度标题：zh 与 en 都必须把 current/max 印出来', () => {
     for (const locale of ['zh', 'en'] as const) {
       const doc = JSON.parse(readFileSync(join(SRC, 'locales', `${locale}.json`), 'utf8')) as {

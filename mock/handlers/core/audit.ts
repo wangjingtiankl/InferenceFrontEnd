@@ -1,24 +1,3 @@
-// The org's audit trail (GET /audit/entries) — the framework's ledger over
-// audit_entries. The semantics mirror the mounted module's service exactly:
-//
-//  · `action` is an exact match, or the 'family.*' prefix form → LIKE '<prefix>%';
-//  · `actorId` / `resourceType` / `resourceId` are exact matches;
-//  · `after` / `before` are instants (createdAt >= / <=);
-//  · the cursor is a keyset on the ULID id (desc: id < cursor, asc: id > cursor);
-//  · `total` counts WITH the cursor condition applied — it shrinks page by
-//    page, so the console shows it for the first page only;
-//  · `nextCursor` is the last row of the page, or null on the last page.
-//
-// The ledger is READ-ONLY here: the real backend writes a row per mutating
-// request through its mutation-audit middleware; the mock's rows are seeded.
-//
-// The route is MEMBER-VISIBLE: the backend mounts it behind the org-guard
-// membership gate — its own spec says so ("Member-visible (the org-guard
-// membership gate)"). A session claiming an org it does not belong to — or an
-// unknown orgId — is `403 org.NOT_A_MEMBER` (the shared resolveOrg answers it,
-// fail-closed like the backend's guard). Inside an org you DO belong to, the
-// ledger is that org's own rows: never another org's, never empty for a
-// visible org.
 import { fail, ok, type Route } from '../../router'
 import type { AuditEntryRow } from '../../rows'
 import { resolveOrg } from '../util'
@@ -74,7 +53,6 @@ type Filters = {
   order: 'asc' | 'desc'
 }
 
-/** The service's WHERE clause, in the service's order (id sort). */
 function matches(
   row: AuditEntryRow,
   orgId: string,
@@ -83,7 +61,6 @@ function matches(
   if (row.orgId !== orgId) return false
   if (f.actorId !== undefined && row.actorId !== f.actorId) return false
   if (f.action !== undefined) {
-    // 'family.*' → LIKE '<family>%'; anything else is an exact match.
     const hit = f.action.endsWith('.*')
       ? row.action.startsWith(f.action.slice(0, -1))
       : row.action === f.action
@@ -91,9 +68,6 @@ function matches(
   }
   if (f.resourceType !== undefined && row.resourceType !== f.resourceType) return false
   if (f.resourceId !== undefined && row.resourceId !== f.resourceId) return false
-  // `after` / `before` are INSTANTS, not strings: the wire's `format:
-  // date-time` permits an offset (`+08:00`) or a bare day, so compare the
-  // parsed instants rather than the lexicographic order of the two texts.
   if (f.after !== undefined && Date.parse(row.createdAt) < Date.parse(f.after)) return false
   if (f.before !== undefined && Date.parse(row.createdAt) > Date.parse(f.before)) return false
   if (f.cursor !== undefined) {

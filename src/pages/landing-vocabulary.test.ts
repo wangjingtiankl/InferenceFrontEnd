@@ -1,21 +1,3 @@
-// 「同一概念一个词」守卫 —— 公开面的 house vocabulary（docs/landing-copy.md §1 规则 9 的另一半）。
-//
-// 事故形态：一个概念在公开面上出现两种说法，读者得自己认出它们是同一件事 ——
-// 「时长」叫 term 又叫 window、「我们的价」叫 published price 又叫 what that workload costs、
-// 「接口」叫 API 又叫 endpoint。编译器不报错、lint 不报错、快照也不报错，
-// 代价全落在读者身上：他在两句话之间做一次翻译。
-//
-// 与 `landing-pitch-copy.test.ts` 的分工（两份不重叠）：
-//   · 那份管**已退役**的推销措辞（端点 / 一价包期 / 上下架 / 卡时费率…）——不许回来。
-//   · 这份管**在用的词**的同义写法：规范说法定了，同义词一律不许再来。
-// 判据仍是 §1 规则 9 的那条线：**同一件事只留一个说法**；读者自己那侧的行业口径不在这张表里。
-//
-// ⚠ 闸的边界要说清：它只管这张表圈定的同义词，不是同义词探测器 —— 换个没列进来的说法它看不见。
-// 发现同义词时：**改回规范说法**（改文案），不要往表里加白名单 —— 白名单是键级的例外，不是词的开路条。
-//
-// 例外（键级）：读者**自己那侧**的说法与本概念无关，必须留着 ——
-// `landing.compare.self.ops` 的冷启动是自建机房的启动等待，`calculator.sh.coldStart` 与
-// `calculator.footnote` 的冷启动是自建侧的基准项。我们侧的「第一次唤醒」不许写成冷启动。
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -26,7 +8,6 @@ type Locale = (typeof LOCALES)[number]
 const load = (locale: Locale) =>
   JSON.parse(readFileSync(join(import.meta.dirname, '../locales', `${locale}.json`), 'utf8')) as Record<string, unknown>
 
-/** 摊平成 `landing.pricing.tierPicker` 这样的键路径：概念预算按 key 记，不按整本 JSON 记。 */
 function flatten(node: unknown, prefix = ''): Array<[string, string]> {
   if (typeof node === 'string') return prefix ? [[prefix, node]] : []
   if (Array.isArray(node)) return node.flatMap((item, i) => flatten(item, `${prefix}.${i}`))
@@ -35,18 +16,10 @@ function flatten(node: unknown, prefix = ''): Array<[string, string]> {
   return []
 }
 
-/**
- * 一个概念 = 一个规范说法 + 一组同义写法（禁）+ 键级例外。
- * 例外里的键必须真的含那个词 —— 断言会验这一点：例外过期了就该删掉，不该让它一直挂着。
- */
 type Concept = {
-  /** 概念的中文说明（给人读） */
   concept: string
-  /** 规范说法：zh / en。用来对着读，不做断言（断言同义写法就够了，钉死文案是另一种东西）。 */
   canonical: { zh: string; en: string }
-  /** 同义写法：出现即红。 */
   banned: { zh: RegExp; en: RegExp }
-  /** 键级例外：这个键在说另一件事（读者自己那侧 / 画面本身）。 */
   except?: string[]
 }
 
@@ -84,7 +57,6 @@ export const CONCEPTS: Concept[] = [
   },
 ]
 
-/** 扫一份文档里某概念的同义写法；文档由调用方给（探针要往里注入样例词）。 */
 export const scan = (doc: Record<string, unknown>, locale: Locale, concept: Concept): string[] => {
   const pattern = concept.banned[locale]
   const except = new Set(concept.except ?? [])

@@ -1,11 +1,3 @@
-// gh #79 — the console could register a model but never take one away. `DELETE
-// /api/models/{modelId}` was on the wire the whole time, so a wrong or stale
-// registration stayed in every list and picker with no way out.
-//
-// What the page owes: the control exists, it is TIER 3 (a typed DELETE — the
-// backend keeps the row but publishes no restore route, so an undo would be a
-// lie), and the copy states what the write actually does: the row leaves the
-// lists, live deployments are untouched.
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { ReactElement } from 'react'
@@ -23,8 +15,6 @@ const state = vi.hoisted(() => ({
 }))
 
 vi.mock('react-i18next', async () => {
-  // Keys are echoed with their interpolation options so an assertion names the
-  // copy the console picked AND the name it put into it.
   const actual = await vi.importActual<Record<string, unknown>>('react-i18next')
   return {
     ...actual,
@@ -35,7 +25,6 @@ vi.mock('react-i18next', async () => {
   }
 })
 
-// The serverless estimate panel fetches on its own — out of scope here.
 vi.mock('@/components/ServerlessEstimatePanel', () => ({ ServerlessEstimatePanel: () => null }))
 
 const VERSIONS: ModelVersion[] = [
@@ -103,7 +92,6 @@ function dialog(): HTMLElement {
   return el as HTMLElement
 }
 
-/** React tracks the input value itself — type through the native setter. */
 async function typePhrase(value: string) {
   const input = dialog().querySelector<HTMLInputElement>('#confirm-phrase')
   expect(input).not.toBeNull()
@@ -172,8 +160,6 @@ describe('ModelDetail — deleting a model (gh #79)', () => {
     })
     await flush()
 
-    // A deleted model appears in no list and answers no picker — the detail
-    // page it was on is not somewhere the operator goes next.
     expect(container.querySelector('[data-testid="models-list"]')).not.toBeNull()
   })
 
@@ -183,7 +169,6 @@ describe('ModelDetail — deleting a model (gh #79)', () => {
 
     const desc = box.querySelector('#confirm-desc')?.textContent ?? ''
     expect(desc).toContain('«modelDetail.deleteDesc(name=llama-demo)»')
-    // Tier 3 names its token, and the gate is the token itself.
     expect(box.textContent).toContain('DELETE')
   })
 

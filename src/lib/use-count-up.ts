@@ -1,12 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { prefersReducedMotion } from '@/lib/motion'
 
-/**
- * 数字滚动 — 目标首次到达或变化时，从当前显示值缓动到目标（easeOutCubic）。
- * 返回取整后的显示值；reduced-motion 直接返回目标值。
- * 只在数据到达/变化后运行 DURATION_MS 毫秒的 rAF，稳态零开销；
- * 调用方把返回值喂进 formatCount/fmtCny 后再进 t() 插值。
- */
 const DURATION_MS = 700
 
 export function useCountUp(target: number): number {
@@ -15,8 +9,6 @@ export function useCountUp(target: number): number {
   const fromRef = useRef(0)
 
   useEffect(() => {
-    // Reduced motion never tweens: the target IS the display value, so there
-    // is nothing to schedule and nothing to set.
     if (reduced) return
     const from = fromRef.current
     if (from === target) return

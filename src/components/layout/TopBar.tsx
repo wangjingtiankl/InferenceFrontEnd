@@ -19,7 +19,6 @@ import { fetchInbox, notificationsKeys } from '@/lib/resources/notifications'
 import { cn } from '@/lib/utils'
 import { Bell, ChevronDown, LogOut } from 'lucide-react'
 
-// 顶栏铃铛的轻量轮询 — 与 HealthProbe 的 30s 壳层节奏一致（constants.ts 不在本任务改动范围）。
 const NOTIFICATIONS_POLL_MS = 30_000
 
 export function TopBar() {
@@ -50,9 +49,6 @@ export function TopBar() {
     }
   }, [showCreate])
 
-  // 页面内 CTA（OrgGuard 空态）经 OrgGuard.openOrgPicker() 广播此事件请求打开组织入口：
-  // membership 为空时 select 只有 disabled placeholder —— 直接展开创建组织表单；
-  // 有可选组织时聚焦/展开 header org select 的兜底动作收在 OrgGuard.openOrgPicker() 内。
   useEffect(() => {
     function onOpenOrgPicker() {
       if (orgs.length === 0) {
@@ -64,9 +60,6 @@ export function TopBar() {
     return () => window.removeEventListener(ORG_PICKER_EVENT, onOpenOrgPicker)
   }, [orgs.length])
 
-  // 顶栏铃铛的未读角标 — 用 status:'unread' 与 /notifications 的「未读」筛选同 key 同参数，
-  // 缓存合一；角标数字读服务端 unreadTotal（read_at IS NULL 的组织级未读总数，
-  // 不受 status/cursor 影响），不再用第一页的窗口估计；useOrgQuery 在无组织时不取数。
   const inboxQ = useOrgQuery(
     notificationsKeys.inbox('unread'),
     (orgId) => fetchInbox(orgId, { status: 'unread', limit: 50 }),
@@ -74,8 +67,6 @@ export function TopBar() {
   )
   const unreadCount = inboxQ.data?.unreadTotal ?? 0
 
-  // 手机注册用户的 email 是合成的 `${phone}@phone.local`(mock 与 module-auth 同一约定)—
-  // 不当身份展示;优先显示姓名,否则把合成域名剥掉还原手机号。
   const userLabel =
     user?.name ||
     (user?.email?.endsWith('@phone.local') ? user.email.slice(0, -'@phone.local'.length) : user?.email)
@@ -89,8 +80,6 @@ export function TopBar() {
             aria-label={t('layout.backToHome')}
             title={t('layout.backToHomeTitle')}
           >
-            {/* 窄屏用 1:1 mark（LogoMark 的既定用途），wordmark 151px 会把顶栏挤出视口；
-                lg 叠 caption 时总高 ≤46px —— 55px 顶栏内保持标准 inset，不再顶到上边缘 */}
             <LogoMark className="block h-8 w-8 text-enterprise-text sm:hidden" />
             <span className="hidden min-w-0 sm:block">
               <Logo className="block h-8 w-auto text-enterprise-text" />
@@ -110,10 +99,7 @@ export function TopBar() {
               value={activeOrgId ?? ''}
               onChange={(e) => switchOrg(e.target.value)}
               className={cn(
-                // 唯一允许被压缩的顶栏控件：极窄屏下 select 缩到 basis 之下，其余保持 shrink-0。
-                // [font-size:1rem] — 原生 select <16px 聚焦会触发 iOS 页面缩放（同 ui/input 的下限约定）
                 'h-10 w-[104px] min-w-0 shrink truncate border border-enterprise-border bg-enterprise-surface pl-2 pr-7 font-mono text-sm [font-size:1rem] text-enterprise-text hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:w-auto sm:min-w-[150px] xl:min-w-[160px] 2xl:min-w-[170px]',
-                // 无 membership 时 select 只剩 disabled placeholder —— 窄屏隐藏它给创建入口腾出视口内位置
                 orgs.length === 0 && 'hidden sm:flex',
               )}
               aria-label={t('layout.selectOrg')}
@@ -128,7 +114,6 @@ export function TopBar() {
                 </option>
               ))}
             </select>
-            {/* membership 为空时移动端也露出创建入口 —— 否则手机端新用户无途径建组织 */}
             <div data-create-popover className={cn('relative shrink-0', orgs.length === 0 ? 'flex' : 'hidden sm:flex')}>
               <Button
                 type="button"
@@ -200,8 +185,6 @@ export function TopBar() {
                 </form>
               )}
             </div>
-            {/* 通知铃铛 — /notifications 页的常驻入口；NavLink 命中时自带 aria-current="page"。
-                shrink-0 + 圆形定宽，与 ＋/select 同一 40px 控件行，窄屏压缩仍由 org select 承担。 */}
             <NavLink
               to="/notifications"
               end
@@ -226,11 +209,8 @@ export function TopBar() {
                 </span>
               ) : null}
             </NavLink>
-            {/* 偏好开关上顶栏（同 landing 顶栏模式）：分段控件放菜单里太占块，
-                compact 图标循环 + hidden sm 窄屏交给「更多」抽屉 */}
             <LanguageSwitch compact className="hidden shrink-0 sm:inline-flex" />
             <ThemeToggle compact className="hidden shrink-0 sm:inline-flex" />
-            {/* 用户菜单 — 只留身份与退出 */}
             <DropdownMenu>
               <DropdownMenuTrigger
                 aria-label={t('layout.userMenu.label')}

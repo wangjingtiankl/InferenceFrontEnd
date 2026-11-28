@@ -1,9 +1,3 @@
-// Resource module — observability (/observability). React-free.
-// Post-envelope shapes (all from the generated OpenAPI contract):
-// /usage → {usage: {inference, training, storage: UsageBreakdown}, advancedAccess:
-// {granted}} — the data payload IS ObservabilityUsage, returned whole.
-// /deployments/:id → {deployment: {…}} — dug to ObservabilityDeploymentStatus.
-// /training/:id → {job: {…}} — the {job} wrapper is the declared response type.
 import { apiFetch } from '@/lib/api'
 import type { components } from '@/types/openapi'
 
@@ -20,17 +14,9 @@ export type ObservabilityUsage = {
   advancedAccess: { granted: boolean }
 }
 
-/**
- * The wire WRAPPERS — the post-envelope layer each answer is wrapped in.
- * Declared here (not inline at the call site) so the wire contract can be
- * checked against the backend's openapi.yaml: a renamed wrapper key breaks
- * the build instead of reaching the screen as an undefined read. See
- * src/types/wire-contract.ts.
- */
 export type ObservabilityDeploymentWire = { deployment: ObservabilityDeploymentStatus }
 export type ObservabilityTrainingWire = { job: ObservabilityTrainingProgress }
 
-// Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const observabilityKeys = {
   all: (orgId: string | null) => ['observability', orgId] as const,
   usage: (from: string, to: string) => (orgId: string | null) => ['observability', orgId, 'usage', from, to] as const,

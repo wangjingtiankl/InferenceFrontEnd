@@ -4,14 +4,8 @@ import { useOrgQuery } from '@/lib/queries'
 import { toDateInput } from '@/lib/utils'
 import { usageWindow, fetchStorageUsage, billingKeys } from '@/lib/resources/billing'
 
-// Billing's committed date range: from/to are the form inputs, range is the
-// committed pair the usage query keys on (commit happens in
-// handleFetch/handlePreset, never live on keystroke).
 export function useUsageRange() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
-  // The default window is the window this hook mounted with: a render-time
-  // clock read would drift mid-session and re-derive two Date objects on every
-  // render for a value only the first render consumes.
   const [defaultRange] = useState(() => ({
     from: toDateInput(new Date(Date.now() - 7 * 864e5).toISOString()),
     to: toDateInput(new Date().toISOString()),

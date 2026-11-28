@@ -3,16 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <title>Togence share card (EN) 1200×630</title>
-<!--
-  en og:image 源文件 — 用无头浏览器以 1200×630 视口截图本页导出 public/og-card-en.png：
-    agent-browser set viewport 1200 630
-    agent-browser open file:///F:/InferenceFrontEnd/public/brand/og-card-en.html
-    agent-browser screenshot ../../og-card-en.png
-  版式与 og-card.html（zh 卡）逐像素同构，仅 hero 文案换英文已发布口径
-  （src/locales/en.json landing.hero title1/title2，与 en/index.html og:title 一致）。
-  字体走 public/fonts 自托管子集（相对路径），Geist latin 子集覆盖全部字形。
-  品牌资产同 preview.html 先例：hex 直写，不走 src token 体系。
--->
+
 <style>
   @font-face { font-family: 'Geist'; font-style: normal; font-weight: 100 900; font-display: block; src: url('../fonts/geist-latin.woff2') format('woff2'); }
   @font-face { font-family: 'Public Sans'; font-style: normal; font-weight: 400 700; font-display: block; src: url('../fonts/public-sans-latin.woff2') format('woff2'); }
@@ -28,7 +19,7 @@
     position: relative;
   }
 
-  /* 制图坐标纸 — landing-paper 同参数：44px 铅线网格 + 纵向对称渐隐 */
+
   .paper {
     position: absolute; inset: 0; pointer-events: none;
     background-image:
@@ -39,7 +30,7 @@
     mask-image: linear-gradient(to bottom, transparent, black 10%, black 78%, transparent);
   }
 
-  /* 图纸角标 — landing-corner 同款 L 形，尺寸按卡片比例放大 */
+
   .corner { position: absolute; width: 22px; height: 22px; border-color: rgba(79,70,229,0.85); }
   .corner--tl { top: 24px; left: 24px; border-top: 1px solid; border-left: 1px solid; }
   .corner--tr { top: 24px; right: 24px; border-top: 1px solid; border-right: 1px solid; }
@@ -62,7 +53,7 @@
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }
 
-  /* 实证元素 — hero 卡同款发丝终端条：真命令 + 真状态行 */
+
   .terminal {
     margin-top: 52px; align-self: flex-start;
     display: flex; align-items: center; gap: 20px;
@@ -75,7 +66,7 @@
   .terminal .status { display: flex; align-items: center; gap: 10px; font-size: 17px; color: #a1a1aa; white-space: nowrap; }
   .terminal .dot { width: 8px; height: 8px; border-radius: 9999px; background: #22c55e; }
 
-  /* 图纸标题栏 — 页脚 TITLE/BUILD/SHEET 同款发丝分格 */
+
   .titleblock {
     margin-top: auto; margin-left: -72px; margin-right: -72px;
     display: grid; grid-template-columns: 1.4fr 1fr 0.7fr;
@@ -89,7 +80,7 @@
 </head>
 <body>
   <div class="paper" aria-hidden="true"></div>
-  <!-- 底部两角让位给标题栏（会被其不透明底盖住，只留顶角一对） -->
+
   <span class="corner corner--tl" aria-hidden="true"></span>
   <span class="corner corner--tr" aria-hidden="true"></span>
   <div class="frame">

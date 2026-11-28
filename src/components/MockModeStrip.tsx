@@ -1,13 +1,3 @@
-// The MOCK MODE strip — a developer affordance, not product copy.
-//
-// With VITE_MOCK=true the in-process mock is mounted BEFORE the dev proxy
-// (mock/server.ts), so /api/* never reaches a real backend. The only sign of
-// that used to be one line in the dev-server log, and the consequence ("why
-// doesn't my backend change show up?") is expensive to diagnose. This says it
-// where the developer is looking.
-//
-// It renders NOTHING unless the mock is actually serving — a build without
-// VITE_MOCK, and a test run, both get a clean chrome.
 import { useTranslation } from 'react-i18next'
 import { MOCK_MODE } from '@/lib/mockMode'
 

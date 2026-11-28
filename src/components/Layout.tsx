@@ -20,7 +20,6 @@ const nav = NAV_ITEMS
 const dashboardNav = nav.find((n) => n.to === '/dashboard')!
 const byTo: Record<string, (typeof nav)[number]> = Object.fromEntries(nav.map((n) => [n.to, n]))
 
-// enterprise sharp nav — 0 radius, hairline border-enterprise-border, indigo focus
 const pillLinkBase =
   'inline-flex h-10 items-center border border-transparent px-3 text-sm font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
 const pillRailBase =
@@ -31,7 +30,6 @@ export function Layout() {
   const tr = t as unknown as (k: string, o?: Record<string, unknown>) => string
   const { refresh } = useOrg()
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false)
-  // 侧栏分组折叠 — localStorage 持久化，默认全部展开
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => {
     try {
       return JSON.parse(localStorage.getItem(SK.navCollapsed) ?? '{}')
@@ -45,7 +43,6 @@ export function Layout() {
       try {
         localStorage.setItem(SK.navCollapsed, JSON.stringify(next))
       } catch {
-        // 隐私模式等写失败 — 折叠仅存活于本会话，可接受
       }
       return next
     })
@@ -55,14 +52,12 @@ export function Layout() {
     void refresh()
   }, [refresh])
 
-  // 路由级标签页标题 — 多部署/多训练并行时浏览器历史才可辨。
   useEffect(() => {
     const seg = '/' + (location.pathname.split('/')[1] ?? '')
     const item = byTo[seg]
     document.title = item ? `${t(item.labelKey)} · Togence Console` : 'Togence Console'
   }, [location.pathname, t])
 
-  // 移动端「更多」导航 — Escape / 外部点击关闭，与 dropdown-menu 同一机制
   useEffect(() => {
     if (!mobileMoreOpen) return
     function onDown(e: MouseEvent) {
@@ -80,17 +75,12 @@ export function Layout() {
     }
   }, [mobileMoreOpen])
 
-  // 底部栏放不下的入口收进“更多” — 集合由 nav.ts manifest 派生，nav.test.ts 断言全覆盖。
   const mobilePrimary = MOBILE_PRIMARY
   const mobileOverflow = MOBILE_OVERFLOW
-  // 当前页收进“更多”时底栏仍要给归属指示 — 与 NavLink 默认前缀段匹配规则一致。
   const mobileOverflowActive = mobileOverflow.some(
     (n) => location.pathname === n.to || location.pathname.startsWith(`${n.to}/`),
   )
 
-  // 置顶公告横幅 —— 只有 pinned 条目配得上 Layout 级打断（公告板的普通内容住
-  // Dashboard 区块/Landing 顶条）。关闭态存公告 id（localStorage）：新置顶公告
-  // 仍会冒出来，关过的不会再来烦。共享 announcementsKeys.public 缓存。
   const announcementsQ = useQuery({
     queryKey: announcementsKeys.public,
     queryFn: fetchPublicAnnouncements,
@@ -113,7 +103,6 @@ export function Layout() {
     try {
       localStorage.setItem(SK.announcementBannerDismissed, pinnedAnnouncement.id)
     } catch {
-      // storage unavailable — the banner simply returns next session
     }
   }
 
@@ -126,18 +115,10 @@ export function Layout() {
         {t('layout.skipToContent')}
       </a>
 
-      {/* header — enterprise 55px hairline border-enterprise-border like Landing */}
       <TopBar />
 
-      {/* MOCK 提示条 — the in-process mock answers /api/* BEFORE the dev proxy
-          (mock/server.ts), so with it on nothing reaches a real backend. The
-          sign used to be one line in the dev log; this says it where the
-          developer is looking. Dev-only: the flag is off in a test run and in
-          a build without VITE_MOCK. */}
       <MockModeStrip />
 
-      {/* 置顶公告横幅 — pinned 条目的唯一打断面；同款 hairline/raised/mono 词汇，
-          行动链接只收 console 相对路径（announcementActionPath 已过滤）。 */}
       {bannerVisible && pinnedAnnouncement ? (
         <div
           role="region"
@@ -170,13 +151,10 @@ export function Layout() {
       ) : null}
 
 
-      {/* outer enterprise shell — border-enterprise-border max-w-[1280px], gap-px bg-enterprise-border */}
       <div className="mx-auto flex w-full max-w-[1280px] gap-px bg-enterprise-border border-x border-b border-enterprise-border max-lg:border-x-0 max-lg:border-b-0 2xl:max-w-[1650px]">
-        {/* rail — enterprise sharp */}
         <aside className="hidden w-[220px] shrink-0 border-r border-enterprise-border bg-enterprise-bg lg:block" aria-label={t('layout.sidebar')}>
           <nav className="sticky top-[55px] max-h-[calc(100vh-55px)] overflow-y-auto p-3" aria-label={t('layout.desktopNav')}>
             <div className="space-y-4">
-              {/* 总览 Dashboard solo with separation */}
               <div className="space-y-1 border-b border-enterprise-border-subtle pb-2 mb-2">
                 <NavLink
                   to={dashboardNav.to}
@@ -246,7 +224,6 @@ export function Layout() {
           </nav>
         </aside>
 
-        {/* main — enterprise bg-enterprise-bg；flex-col + mt-auto footer 让短内容页也有页脚锚定，避免大片空黑 */}
         <main
           id="main"
           tabIndex={-1}
@@ -255,7 +232,6 @@ export function Layout() {
         >
           <div className="flex-1">
             <div key={location.pathname} className="motion-route">
-              {/* Org context gate — validates/reconciles ?orgId= before pages fetch */}
               <OrgRouteGate>
                 <Outlet />
               </OrgRouteGate>
@@ -268,13 +244,10 @@ export function Layout() {
         </main>
       </div>
 
-      {/* bottom bar — enterprise */}
       <nav
         aria-label={t('layout.mobileNav')}
         className="fixed bottom-0 left-0 right-0 z-40 border-t border-enterprise-border bg-enterprise-bg lg:hidden"
       >
-        {/* 抽屉遮罩 — DOM 序在内容条之前，压暗页面但垫在底栏/抽屉之下；点击冒泡到
-            document 的 outside-down 处理器关闭抽屉（同 dropdown-menu 机制） */}
         {mobileMoreOpen ? <div aria-hidden="true" className="fixed inset-0 z-0 bg-black/40" /> : null}
         <div className="relative flex min-h-10 items-center gap-1 px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
           <div className="flex min-h-10 flex-1 items-center gap-1 overflow-x-auto pr-8 scrollbar-none [-ms-overflow-style:none] [scrollbar-width:none]">
@@ -287,7 +260,7 @@ export function Layout() {
                   cn(
                     pillLinkBase + ' whitespace-nowrap px-3 py-1.5',
                     isActive
-                      ? // relative z-10 — 滚到右端淡出遮罩下的 active 项仍压在 scrim 之上，保持清晰可读
+                      ?
                         'relative z-10 border-enterprise-indigo bg-enterprise-indigo text-white'
                       : 'border-enterprise-border bg-enterprise-bg text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text',
                   )
@@ -300,8 +273,6 @@ export function Layout() {
 
           {mobileOverflow.length > 0 && (
             <div data-mobile-more className="relative flex shrink-0 items-center">
-              {/* 滚动边缘淡出：贴在「更多」按钮左缘（right-full 跟随其本地化宽度），
-                  只盖滚动区尾部 pr-8 留白，不再压住任何导航项 */}
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute right-full top-0 h-full w-8 bg-gradient-to-l from-enterprise-bg to-transparent"
@@ -359,7 +330,6 @@ export function Layout() {
                       </div>
                     )
                   })}
-                  {/* 主题/语言在手机上进“更多”菜单 — 头部放不下，但移动端不能没有切换入口。 */}
                   <div className="h-px bg-enterprise-border" aria-hidden="true" />
                   <div className="flex items-center justify-between gap-2 px-2 py-1.5">
                     <span className="shrink-0 text-xs tracking-wide text-enterprise-muted">{t('common.theme.label')}</span>

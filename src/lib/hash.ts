@@ -1,8 +1,3 @@
-// Incremental SHA-256 over a Blob in fixed-size slices — memory stays O(chunkSize)
-// regardless of file size (the previous one-shot crypto.subtle.digest needed the
-// whole file buffered, which crashed on multi-GB weights). Shared by the hashing
-// Web Worker (hash.worker.ts) and the no-Worker fallback in upload.ts; pure and
-// directly testable.
 import { createSHA256 } from 'hash-wasm'
 
 export const HASH_CHUNK_BYTES = 64 * 1024 * 1024

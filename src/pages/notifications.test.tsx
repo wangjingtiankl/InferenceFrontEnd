@@ -1,7 +1,3 @@
-// Notifications inbox — the console surface that makes a delivered notice
-// readable (and its `data.actionUrl` clickable). Rendered through the console's
-// own providers, with the resource fetchers stubbed at the network seam and
-// i18n echoing keys, so assertions target keys and the notice's own copy.
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { ReactElement } from 'react'
@@ -15,9 +11,6 @@ import { useLocale } from '@/stores/locale'
 import type { InboxStatus, Notification } from '@/lib/resources/notifications'
 
 vi.mock('react-i18next', async () => {
-  // The real module stays real (the locale store calls initReactI18next); only
-  // the hook is stubbed, to echo keys with their interpolated params — so an
-  // assertion can name the string shown AND the figure it was handed.
   const actual = await vi.importActual<Record<string, unknown>>('react-i18next')
   return {
     ...actual,
@@ -33,13 +26,8 @@ const state = vi.hoisted(() => ({
   readCalls: [] as Array<[string, string]>,
   readAllCalls: [] as string[],
   archiveCalls: [] as Array<[string, string]>,
-  // Page size the paginated scenarios get served in — smaller than the page's
-  // own INBOX_PAGE_SIZE so a two-page walk fits in a handful of fixtures.
   pageSize: 50,
-  /** Every inbox read the page made, in order — the cursor it asked for. */
   calls: [] as Array<{ cursor?: string; status?: string }>,
-  /** Holds the next CURSOR-bearing read open, so a test can move the walk on
-   *  while its page is still in flight. */
   gate: null as null | Promise<void>,
 }))
 
@@ -48,18 +36,12 @@ const unreadTotalOf = () =>
     .length
 
 vi.mock('@/lib/resources/notifications', async (importOriginal) => {
-  // The key factory and `notificationActionPath` stay real — the page builds
-  // its query key with them and derives the action through them; only the
-  // network calls are stubbed. fetchInbox mirrors the hub's keyset walk:
-  // cursor = last id of the previous page, nextCursor null when the walk ends.
   const actual = await importOriginal<typeof import('@/lib/resources/notifications')>()
   return {
     ...actual,
     fetchInbox: vi.fn(
       async (_orgId: string, params?: { status?: InboxStatus; cursor?: string }) => {
         const all = state.items as Notification[]
-        // The hub splits the inbox by status: unread = never read and never
-        // archived, read = read and not archived, archived = archived.
         const status = params?.status ?? 'all'
         const items = all.filter((i) => {
           if (status === 'unread') return i.readAt === null && i.archivedAt === null
@@ -71,21 +53,16 @@ vi.mock('@/lib/resources/notifications', async (importOriginal) => {
         const page = items.slice(start, start + state.pageSize)
         const nextCursor = start + state.pageSize < items.length ? (page[page.length - 1]?.id ?? null) : null
         state.calls.push({ cursor: params?.cursor, status })
-        // A held gate keeps a cursor-bearing read open, so a test can move the
-        // walk on while the page is still in flight.
         if (params?.cursor && state.gate) await state.gate
         return {
           inbox: page,
           nextCursor,
-          // Mirrors the hub: the org-wide unread count (read_at IS NULL AND
-          // archived_at IS NULL), not a page statistic.
           unreadTotal: unreadTotalOf(),
         }
       },
     ),
     markNotificationRead: vi.fn(async (orgId: string, notificationId: string) => {
       state.readCalls.push([orgId, notificationId])
-      // Mirrors the backend: the POST flips read_at, the next list read shows it.
       const found = state.items.find((i) => (i as Notification).id === notificationId) as Notification | undefined
       if (found) found.readAt = '2026-09-25T12:00:00.000Z'
       return { read: true }
@@ -134,7 +111,6 @@ function notice(overrides: Partial<Notification> = {}): Notification {
   }
 }
 
-/** Captures the router's current location so a link click can be asserted. */
 let location: { pathname: string; search: string } | null = null
 function LocationProbe() {
   const loc = useLocation()
@@ -172,8 +148,6 @@ function mount() {
   }
 }
 
-// flush() drains microtasks; one macrotask round inside act lets TanStack's
-// deferred observer notifications commit the post-resolution render.
 async function settle() {
   await flush()
   await act(async () => {
@@ -227,28 +201,21 @@ describe('Notifications inbox', () => {
 
     const shown = text()
     expect(shown).toContain('notifications.title')
-    // List render: both notices, title and body of each.
     expect(container.querySelectorAll('li')).toHaveLength(2)
     expect(shown).toContain('Top up ¥19.00 to cover the next billing cycle')
     expect(shown).toContain('Your drawable pool is ¥5.00')
     expect(shown).toContain('Deployment ready')
     expect(shown).toContain('qwen-test is ready on A100-80G×1.')
-    // Read state is visible per item, and the count is what the header says.
     expect(shown).toContain('notifications.unread')
     expect(shown).toContain('notifications.read')
     expect(shown).toContain('notifications.unreadCount(count=1)')
-    // Relative time, rendered through the console's own formatter.
     const relative = formatRelativeTimeLocale(unread.createdAt, useLocale.getState().locale)
     expect(shown).toContain(relative.label)
-    // Not the route error boundary.
     expect(shown).not.toContain('common.errorTitle')
 
-    // Only the item that HAS an action renders a link — the copy-only notice
-    // renders with none (no dead button).
     const links = [...container.querySelectorAll('a')]
     expect(links).toHaveLength(1)
     expect(links[0]!.getAttribute('href')).toBe('/billing?topup=19.00')
-    // Only the unread item offers the read action.
     expect([...container.querySelectorAll('button')].filter((b) => (b.textContent ?? '').includes('notifications.markRead'))).toHaveLength(1)
   })
 
@@ -276,9 +243,7 @@ describe('Notifications inbox', () => {
     })
     await settle()
 
-    // The POST went to the org-scoped read route with THIS notice's id…
     expect(state.readCalls).toEqual([['org-1', 'ntf_poolreminder']])
-    // …and the inbox reflects the new state: read, no mark button, nothing unread.
     expect(text()).toContain('notifications.unreadCount(count=0)')
     expect(text()).toContain('notifications.read')
     expect(buttonByText(container, 'notifications.markRead')).toBeNull()
@@ -297,9 +262,6 @@ describe('Notifications inbox', () => {
     })
     await settle()
 
-    // The click lands on the console's top-up page with the pre-fill intact —
-    // the reminder's whole point (`useWallet` reads `?topup=` and pre-fills the
-    // amount; see billing/useWallet.test.tsx, the '?topup deep link' describe).
     expect(location).toEqual({ pathname: '/billing', search: '?topup=19.00' })
   })
 
@@ -317,11 +279,9 @@ describe('Notifications inbox', () => {
     })
     await settle()
 
-    // One POST to the bulk route — NOT three calls to the per-item route.
     expect(state.readAllCalls).toEqual(['org-1'])
     expect(state.readCalls).toEqual([])
     expect(text()).toContain('notifications.unreadCount(count=0)')
-    // Nothing unread left → the bulk affordance hides itself.
     expect(buttonByText(container, 'notifications.markAllRead')).toBeNull()
   })
 
@@ -339,8 +299,6 @@ describe('Notifications inbox', () => {
     await settle()
 
     expect(state.archiveCalls).toEqual([['org-1', 'ntf_poolreminder']])
-    // Archived rows are neither unread nor markable — the badge and both write
-    // buttons drop away, and the status chip reads 'archived'.
     expect(text()).toContain('notifications.unreadCount(count=0)')
     expect(text()).toContain('notifications.filters.archived')
     expect(buttonByText(container, 'notifications.markRead')).toBeNull()
@@ -373,7 +331,6 @@ describe('Notifications inbox', () => {
     await settle()
     expect(container.querySelectorAll('li')).toHaveLength(5)
     expect(text()).toContain('Notice 5')
-    // Walk exhausted — the affordance is gone.
     expect(buttonByText(container, 'notifications.loadMore')).toBeNull()
   })
 
@@ -390,7 +347,6 @@ describe('Notifications inbox', () => {
     await settle()
     expect(container.querySelectorAll('li')).toHaveLength(2)
 
-    // Hold the walk's request open, then change the status filter underneath it.
     const gate = Promise.withResolvers<void>()
     state.gate = gate.promise
     await act(async () => {
@@ -403,13 +359,9 @@ describe('Notifications inbox', () => {
     })
     await settle()
 
-    // The new walk's page 1 — the unread notices.
     expect(container.querySelectorAll('li')).toHaveLength(2)
     expect(text()).toContain('Pending one')
 
-    // Now the stale page lands. It belongs to the OLD (status=all) walk, so it
-    // must be dropped: the read notices are not part of this inbox, and the
-    // current walk's cursor must not advance on a page it never asked for.
     await act(async () => {
       gate.resolve()
     })

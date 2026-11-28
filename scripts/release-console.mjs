@@ -1,40 +1,40 @@
-// 发布控制台到 prod 机 —— #70 之后补上的那条切流路径。
-//
-// 事故形态（2026-10-25）：prod 跑的是 16 天前的控制台构建，落地页还在卖已退役的能力，
-// 而外面没有任何地方能看出「线上是哪一次构建」。那次是手工切的：上传 dist、叠一层镜像、
-// 打回滚 tag、换 tag、重启 caddy。手工切流没有第二次，闸门（pnpm verify）也不会
-// 因为「要上线了」而跑一次 —— 于是漂移复发。
-//
-// 这个脚本把那次手工流程固化成一条命令：闸门 → 构建 → 查身份 → 上传 → 叠镜像 →
-// 打回滚 tag → 换 tag → 重启 caddy → 线上核验。**默认只打印命令（dry run）**，加
-// `--apply` 才真的动 prod。
-//
-// 叠镜像的那层必须**先清空 /console**（`RUN rm -rf /console/*` 再 `COPY`）：底图是
-// 上一次的 latest，COPY 不删旧文件，于是每一版都把上一版的 chunk 留在镜像里 ——
-// 2026-10-26 实测：四版之后 /console/assets 591 个文件（当前构建只有 131 个），
-// 镜像从 134MB 涨到 203MB，镜像里的旧 chunk 还会让「bundle 里有没有混进 mock
-// 演示 key」的 grep 误报（后端仓 gh #252）。
-//
-// 它只重建 caddy 容器（`docker compose up -d --no-deps caddy` —— 不带起依赖，
-// 后端容器不被顺手重建）；不改后端的镜像与配置、不改远端 .env、不改 Caddyfile
-// —— 换 console 产物不该顺手改别的。
-//
-// 用法：
-//   node scripts/release-console.mjs                          # dry run：把每条命令打出来
-//   node scripts/release-console.mjs --apply                   # 真切
-//   node scripts/release-console.mjs --apply --host root@1.2.3.4 --url https://togence.com
-//   node scripts/release-console.mjs --apply --flag VITE_REGISTRATION_CLOSED=false
-//
-// 回滚（脚本在切换失败时也会把这行打出来）：
-//   ssh <host> 'docker tag prod-caddy:rollback-<ts> prod-caddy:latest && cd <prod-dir> && docker compose up -d --no-deps caddy'
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 const ROOT = join(import.meta.dirname, '..')
 
-// prod 控制台的构建开关就是这份清单 —— 想改线上控制台的样子，改这里并提交，
-// 别在命令行上临时敲（敲完就没人记得了，漂移就是这么来的）。
+
+
 const PROD_BUILD_FLAGS = {
   VITE_MOCK: 'false',
   VITE_AUTH_CLOSED: 'false',
@@ -85,8 +85,8 @@ function sh(cmd, args, { env, shell } = {}) {
     return { status: 0, stdout: '', stderr: '' }
   }
   console.log(`[run] ${line}`)
-  // Windows 上 `pnpm` 是 .cmd —— 不带 shell 直接 spawn 会 ENOENT（Node 的 .cmd 保护）。
-  // ssh / scp / curl 是真的 .exe，永远不带 shell（远端命令里的引号必须原样过去）。
+
+
   const useShell = shell ?? false
   const r = spawnSync(cmd, args, {
     cwd: ROOT,
@@ -122,7 +122,7 @@ const rollback = `ssh ${opts.host} 'docker tag ${rollbackTag} prod-caddy:latest 
 
 console.log(`[release-console] ${APPLY ? '真切' : 'dry run'}：commit=${sha} host=${opts.host} url=${opts.url}`)
 
-// 1. 工作树干净 + 要发的就是 HEAD —— 发一份「不是 HEAD 的构建」是最难查的一类事故。
+
 const dirty = git(['status', '--porcelain'])
 if (dirty) {
   console.error('[release-console] 工作树不干净，先提交或 stash：')
@@ -134,21 +134,21 @@ if (opts.commit && opts.commit !== head) {
   process.exit(1)
 }
 
-// 2. 闸门。verify 不在闸门里（它是 pre-push 的），所以发布前必须自己再跑一次。
+
 const PNPM_SHELL = process.platform === 'win32'
 if (opts.verify) {
   console.log('[release-console] 跑闸门 pnpm verify …')
   must('pnpm', ['verify'], { shell: PNPM_SHELL })
 }
 
-// 3. 构建（带 prod 的开关）。
+
 const buildEnv = { ...PROD_BUILD_FLAGS, ...opts.flags, SOURCE_COMMIT: sha }
 if (opts.build) {
   console.log(`[release-console] 构建（${Object.entries(buildEnv).map(([k, v]) => `${k}=${v}`).join(' ')}）…`)
   must('pnpm', ['build'], { env: buildEnv, shell: PNPM_SHELL })
 }
 
-// 5. 上传 → 6. 叠镜像 → 7. 打回滚 tag → 8. 换 tag 并重启 caddy。
+
 function cut() {
   must('ssh', [opts.host, `mkdir -p ${remoteDir}`])
   must('scp', ['-r', 'dist', `${opts.host}:${remoteDir}/`])
@@ -163,8 +163,8 @@ function cut() {
   ])
 }
 
-// 4. 查身份：这次构建的 version.json 必须自称是 sha，且不能带 mock 的演示 key。
-//    dry run 不查 —— 构建还没跑，本地 dist 是上一次的。
+
+
 if (!APPLY) {
   cut()
   console.log(`[dry-run] 核验：dist/version.json 自称 ${sha}、bundle 无 sk-demo-；线上 curl ${opts.url}/version.json 与 ${opts.url}/ready`)
@@ -196,12 +196,12 @@ if (leak.length) {
   process.exit(1)
 }
 
-// 5. 上传 → 6. 叠镜像 → 7. 打回滚 tag → 8. 换 tag 并重启 caddy。
-//    真切走**同一条** cut()（dry run 打印的就是它）—— 切换只有一份实现。上一版这里
-//    抄了一份，抄漏了 `--no-deps`：真切时会把依赖一起拉起来，后端容器可能顺手重建。
+
+
+
 cut()
 
-// 9. 线上核验：版本号必须自称是这次构建，探活必须绿。
+
 const check = (url) => {
   const r = sh('curl', ['-fsS', url])
   return r.stdout.trim()

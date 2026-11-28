@@ -14,17 +14,11 @@ describe('pure view helpers', () => {
   })
 })
 
-// 2026-11-15 review: five call sites called navigator.clipboard.writeText directly,
-// which throws/rejects in a non-secure context (navigator.clipboard is undefined).
-// copyText is the single clipboard entry point — it owns the textarea fallback and
-// must always RESOLVE (boolean), never reject.
 describe('copyText — the single clipboard entry point', () => {
   it('resolves false without throwing when navigator.clipboard is missing (non-secure context)', async () => {
     const prev = navigator.clipboard
     Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
     try {
-      // jsdom has no document.execCommand either, so the fallback fails and the
-      // contract under test is: the call resolves falsey instead of rejecting.
       await expect(copyText('togence')).resolves.toBe(false)
     } finally {
       Object.defineProperty(navigator, 'clipboard', { value: prev, configurable: true })

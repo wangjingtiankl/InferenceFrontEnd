@@ -1,7 +1,3 @@
-// Contract tests (billing slice — split from contract.test.ts, #37): every mock
-// response must survive the frontend's own standard envelope peel, then yield
-// the documented key the matching resource fetcher digs.
-
 import { beforeEach, describe, expect, it } from 'vitest'
 import { peelEnvelope } from '../src/lib/transport'
 import { callAsync, makeDb, demoCookie, ORG, dig } from './testkit'
@@ -21,15 +17,12 @@ describe('billing & observability', () => {
   it('billing usage returns money plus the customer\'s own count (ADR-0060)', async () => {
     const { res } = await callAsync(db, 'GET', `/billing/inference/usage?orgId=${ORG}&startDate=2020-01-01T00:00:00Z&endDate=2030-01-01T00:00:00Z`, { cookie })
     expect(res.statusCode).toBe(200)
-    // `usage` is an OBJECT — the envelope peel keeps the wrapper for the
-    // billing fetcher to read verbatim.
     const data = peelEnvelope<{ usage: { chargedCny: number; requestCount: number; periodStart: string; periodEnd: string; linesAvailableFrom: string } }>(res.json())
     expect(data.usage.chargedCny).toBeGreaterThan(0)
     expect(data.usage.requestCount).toBeGreaterThan(0)
     expect(data.usage.periodStart).toBe('2020-01-01T00:00:00.000Z')
     expect(data.usage.periodEnd).toBe('2030-01-01T00:00:00.000Z')
     expect(data.usage.linesAvailableFrom).toBe('2026-09-15T00:00:00.000Z')
-    // The card-seconds never reach the tenant wire.
     expect('value' in data.usage).toBe(false)
   })
 
@@ -37,13 +30,10 @@ describe('billing & observability', () => {
     const { res } = await callAsync(db, 'GET', `/billing/training/usage?orgId=${ORG}&startDate=2020-01-01T00:00:00Z&endDate=2030-01-01T00:00:00Z`, { cookie })
     expect(res.statusCode).toBe(200)
     const data = peelEnvelope<{ usage: { chargedCny: number; jobCount: number; periodStart: string; periodEnd: string } }>(res.json())
-    // The MONEY is real: the seeded jobs are priced at their card's own rate.
-    // A zero here means the rate lookup missed the catalog row.
     expect(data.usage.chargedCny).toBeGreaterThan(0)
     expect(data.usage.jobCount).toBeGreaterThan(0)
     expect(data.usage.periodStart).toBe('2020-01-01T00:00:00.000Z')
     expect(data.usage.periodEnd).toBe('2030-01-01T00:00:00.000Z')
-    // The card-seconds never reach the tenant wire.
     expect('value' in data.usage).toBe(false)
   })
 
@@ -58,9 +48,7 @@ describe('billing & observability', () => {
       body: { amountCents: 1000_00, successUrl: 'http://localhost:5173/billing?topup=success', cancelUrl: 'http://localhost:5173/billing?topup=cancel' },
     })
     expect(res.statusCode).toBe(201)
-    // dig 'checkout' — resources/billing.createWalletTopup's apiFetch<{checkout}> generic.
     const checkout = dig<{ sessionId: string; url: string; customerId: string }>(res.json(), 'checkout')
-    // Relative url keeps the demo redirect same-origin (safeCheckoutTarget).
     expect(checkout.url).toBe('/billing?topup=success')
     expect(checkout.sessionId).toBeTruthy()
     const after = dig<{ id: string; balanceCents: number } | null>(
@@ -68,13 +56,11 @@ describe('billing & observability', () => {
       'balance',
     )
     expect(after?.balanceCents).toBe(base + 1000_00)
-    // The credited ledger row classifies itself as paid funding (dogfood #6).
     const topupEntries = dig<{ direction: string; kind?: string; idempotencyKey: string }[]>(
       (await callAsync(db, 'GET', `/balances/${after!.id}/entries?orgId=${ORG}`, { cookie })).res.json(),
       'entries',
     )
     expect(topupEntries.find((e) => e.idempotencyKey.startsWith('topup:'))?.kind).toBe('topup')
-    // walletTopupCheckoutSchema bounds: amountCents outside ¥10..¥50,000 → 400.
     const bad = await callAsync(db, 'POST', `/billing/topup?orgId=${ORG}`, {
       cookie,
       body: { amountCents: 5, successUrl: 'http://localhost:5173/billing', cancelUrl: 'http://localhost:5173/billing' },
@@ -85,7 +71,6 @@ describe('billing & observability', () => {
   it('GET /training/limits carries only the single concurrency ceiling (no plan tier, no entitlement flags)', async () => {
     const { res } = await callAsync(db, 'GET', `/training/limits?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
-    // Dashboard's usage meter reads limits.concurrency.{limit,running} verbatim.
     const limits = dig<{ concurrency: { limit: number; running: number } }>(res.json(), 'limits')
     expect(Object.keys(limits)).toEqual(['concurrency'])
     expect(limits.concurrency.limit).toBeGreaterThan(0)
@@ -98,8 +83,6 @@ describe('billing & observability', () => {
       usage: { inference: { value: number; unit: string; count: number | null }; training: { value: number; unit: string; count: number | null }; storage: { value: number; unit: string; count: number | null } }
       advancedAccess: { granted: boolean }
     }>(res.json())
-    // ADR-0060: every domain is MONEY plus the customer's own count — the
-    // card-seconds stay on the meters.
     expect(data.usage.inference.unit).toBe('cny')
     expect(data.usage.inference.value).toBeGreaterThan(0)
     expect(data.usage.inference.count).toBeGreaterThan(0)
@@ -113,7 +96,6 @@ describe('billing & observability', () => {
 
   it('observability deployment status wraps {deployment:{…,name}}; the fetcher digs the bare status object', async () => {
     const { res } = await callAsync(db, 'GET', `/observability/deployments/dep_qwentest0000000000000?orgId=${ORG}`, { cookie })
-    // apiFetch peels {success,data:{deployment}} → observability digs .deployment
     const dep = dig<{ deploymentId: string; name: string; state: string; health: string; gpuCount: number }>(res.json(), 'deployment')
     expect(dep?.deploymentId).toBe('dep_qwentest0000000000000')
     expect(dep?.name).toBeTruthy()
@@ -125,8 +107,6 @@ describe('inference billing lines', () => {
   it('GET /billing/inference/lines peels to the whole page object {lines,nextCursor,…}', async () => {
     const { res } = await callAsync(db, 'GET', `/billing/inference/lines?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
-    // apiFetch peels {success,data:{lines,nextCursor,…}} → the whole page object
-    // passes the envelope peel through verbatim.
     const page = peelEnvelope<{
       lines: { id: string; kind: string; deploymentId: string; costCny: number; billedAt: string }[]
       nextCursor: string | null
@@ -139,13 +119,8 @@ describe('inference billing lines', () => {
     expect(page.lines.every((l) => l.kind === 'request' || l.kind === 'occupancy_cycle')).toBe(true)
     expect(page.linesAvailableFrom).toBe('2026-09-15T00:00:00.000Z')
     expect(page.snapshotTime).toBeTruthy()
-    // tenant wire carries no orgId
     expect(page.lines.every((l) => !('orgId' in l))).toBe(true)
-    // The CARD is machine (ADR-0052 §billing face): the row keeps it as the
-    // metering basis, the tenant line names no card type and no card count.
     expect(page.lines.every((l) => !('gpuType' in l) && !('gpuCount' in l))).toBe(true)
-    // ADR-0060: the metered card-seconds stay on the row too — publishing
-    // them let a tenant divide their way back to the card and the band rate.
     expect(page.lines.every((l) => !('billedGpuSeconds' in l))).toBe(true)
   })
 
@@ -197,34 +172,24 @@ describe('eval run charges', () => {
   it('GET /billing/eval/charges wraps {charges} — the money and nothing else (#58/#61/#62)', async () => {
     const { res } = await callAsync(db, 'GET', `/billing/eval/charges?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
-    // apiFetch peels {success,data:{charges:[…]}} → billing digs .charges.
     const charges = dig<{ id: string | null; orgId: string; runId: string; chargedCny: number; partiallyCharged: boolean; createdAt: string }[]>(res.json(), 'charges')
     expect(Array.isArray(charges)).toBe(true)
-    // three settled runs (contains + judge + single-mode) plus the failed run
-    // whose candidate leg had already drawn (#62)
     expect(charges.length).toBe(4)
-    // newest settled run first — the single-mode seed's updatedAt is the most recent
     expect(charges[0]!.runId).toBe('evr_singledemo0000000000')
     const passCharge = charges.find((c) => c.runId === 'evr_passdemo00000000000')!
     expect(passCharge.chargedCny).toBeGreaterThan(0)
     expect(passCharge.id).toBeTruthy()
     expect(passCharge.partiallyCharged).toBe(false)
-    // the run is the unit of sale: the charge is the total of the legs that RAN —
-    // a 'single' run (ADR-0050 decision 1) settles one leg, not two
     const run = db.evalRuns.find((r) => r.id === passCharge.runId)!
     expect(passCharge.chargedCny).toBeCloseTo((run.candidateSummary?.chargedCny ?? 0) + (run.baseSummary?.chargedCny ?? 0), 4)
     const singleCharge = charges.find((c) => c.runId === 'evr_singledemo0000000000')!
     const singleRun = db.evalRuns.find((r) => r.id === singleCharge.runId)!
     expect(singleRun.baseSummary).toBeNull()
     expect(singleCharge.chargedCny).toBeCloseTo(singleRun.candidateSummary?.chargedCny ?? 0, 4)
-    // a FAILED run that had already drawn has no line item — only the debit it
-    // made, marked as a partial charge so a customer can tell it from a
-    // finished run's price (#62)
     const failedCharge = charges.find((c) => c.runId === 'evr_faileddemo00000000000')!
     expect(failedCharge.id).toBeNull()
     expect(failedCharge.partiallyCharged).toBe(true)
     expect(failedCharge.chargedCny).toBeGreaterThan(0)
-    // the machine never rides along: no card, no card-seconds, no cost basis
     const wire = JSON.stringify(charges)
     for (const word of ['gpuType', 'gpuSeconds', 'gpuCount', 'costCny', 'basis', 'atoms', 'throughput']) {
       expect(wire).not.toContain(word)
@@ -232,7 +197,6 @@ describe('eval run charges', () => {
   })
 
   it('a failed run whose legs never drew settles nothing', async () => {
-    // a failure that burned nothing leaves no money behind — the face stays silent
     const failed = db.evalRuns.find((r) => r.id === 'evr_faileddemo00000000000')!
     failed.chargedCny = null
     failed.candidateSummary = null
@@ -243,7 +207,6 @@ describe('eval run charges', () => {
 })
 
 describe('invoice requests', () => {
-  // Seed trade numbers — see seed.ts (invoicing module demo block).
   const CONFIRMED = '2026090922001485701414001'
   const PENDING = '2026090922001485701414002'
   const INVOICED = '2026090922001485701414003'
@@ -256,7 +219,6 @@ describe('invoice requests', () => {
     expect(invoices.length).toBe(1)
     expect(invoices[0]!.outTradeNo).toBe(INVOICED)
     expect(invoices[0]!.status).toBe('requested')
-    // Back-office backfill fields stay null until issued — the console renders "—".
     expect(invoices[0]!.amountCents).toBeNull()
     expect(invoices[0]!.invoiceNumber).toBeNull()
   })
@@ -287,7 +249,6 @@ describe('invoice requests', () => {
 })
 
 describe('contract settlement (ADR-0030)', () => {
-  // Seed ids — see seed.ts (contract settlement demo block).
   const TERMS_CONFIRMED = 'ord_termsconfirmed000000'
   const TERMS_PAST_DUE = 'ord_termspastdue000000'
 
@@ -325,15 +286,9 @@ describe('contract settlement (ADR-0030)', () => {
     const entries = dig<{ direction: string; meterKey: string | null; kind?: string }[]>(r2.json(), 'entries')
     expect(entries.length).toBe(3)
     expect(entries.some((e) => e.direction === 'debit' && e.meterKey === 'inference_gpu_seconds')).toBe(true)
-    // Credit-side classification (dogfood #6): contract receipts ride kind
-    // 'order-payment' so the console never renders them as wallet top-ups.
     expect(entries.filter((e) => e.direction === 'credit').every((e) => e.kind === 'order-payment')).toBe(true)
   })
 
-  // Confirm / record-payment / licence issuance moved to operator-only /admin
-  // routes (never edge-proxied — RC blocker 2026-09-27), so the mock serves no
-  // tenant path for them; assert absence rather than a status code (callAsync
-  // throws on unmatched routes).
   it('operator-only routes are absent from the tenant mock surface', () => {
     const routes = allRoutes()
     expect(matchRoute(routes, 'POST', '/orders/ord_x/confirm')).toBeNull()

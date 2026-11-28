@@ -26,16 +26,6 @@ import i18n from '@/i18n'
 import operatorZh from '@/locales/operator.zh.json'
 import operatorEn from '@/locales/operator.en.json'
 
-// The operator card-hour ledger's copy (ADR-0041) lives in its OWN locale file,
-// not in the public book. The public entry chunk ships the whole public book to
-// every anonymous visitor, so a key that stays there is a key the reader can
-// read — and these keys ARE our capability table (the five band rungs and the
-// card-hour unit). The console-only book is imported here, on the console's own
-// lazy route chunk, so it never reaches a visitor of the landing pages.
-//
-// The namespace is registered at module scope: this module is evaluated before
-// the component renders (React.lazy resolves the module first), so the bundle
-// is in place before the first `t('pricing:…')` call.
 i18n.addResourceBundle('zh', 'pricing', operatorZh, true, true)
 i18n.addResourceBundle('en', 'pricing', operatorEn, true, true)
 
@@ -60,15 +50,9 @@ export function Billing() {
     handlePreset,
   } = useUsageRange()
 
-  // ADR-0041: the card-hour window rule is metered-only (operator-roster gated)
-  // — non-operators never see it. Fail closed while loading/errored.
   const meteredAllowedQ = useOrgQuery(deploymentsKeys.meteredEligibility, (orgId) => fetchMeteredEligibility(orgId))
   const meteredAllowed = meteredAllowedQ.data ?? false
 
-  // The tenant price surface is the QUOTE (ADR-0052 §billing face): the
-  // published band table is retired, so this page publishes no package price.
-  // Operators read the internal card-hour ledger instead (ADR-0041) — that
-  // ledger stays operator-only, and the storage line stays for everyone.
 
   if (orgGuard.state !== 'ready')
     return (
@@ -80,14 +64,7 @@ export function Billing() {
       </BlueprintShell>
     )
 
-  // Reference rows. Operators see the internal card-hour ledger (ADR-0036
-  // rate card, demoted by ADR-0041); every tenant sees the storage line
-  // (not a card-hour rate). The reserved package table is retired
-  // (ADR-0052 §billing face) — a tenant's price is the quote it was given.
   const pricingTiers = [
-    // ADR-0041: the card-hour band rates are the internal cost ledger, not a
-    // customer-facing unit — the band rows are operator-gated (band rows only;
-    // the storage line is not card-hour and stays for every tenant).
     ...(meteredAllowed
       ? GPU_BAND_ORDER.map((key) => ({
           title: key,
@@ -109,7 +86,6 @@ export function Billing() {
   return (
     <BlueprintShell>
       <div className="space-y-0">
-      {/* header strip */}
       <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
         <PageHeader
           titleKey="billing.title"
@@ -117,17 +93,11 @@ export function Billing() {
         />
       </div>
 
-      {/* Wallet hero — "do I have balance / how do I top up" is the first
-          billing question, so the prepaid balance and its top-up CTAs open the
-          page instead of sitting under the static rate card. The referral +
-          first-top-up offer rides beside it: both are wallet economics. */}
       <div className="border-b border-enterprise-border">
         <WalletCard />
         <ReferralCard />
       </div>
 
-      {/* filter strip — committed date range + presets; scopes the usage
-          surface below and the inference lines at the bottom */}
       <div className="border-b border-enterprise-border bg-enterprise-bg px-4 py-3">
         <form
           onSubmit={(e) => {
@@ -196,11 +166,6 @@ export function Billing() {
         ) : null}
       </div>
 
-      {/* Cost — the ONE canonical surface for the committed range: the settled
-          storage charge. The retired hero strip and the NumberedRow quick-refs
-          re-rendered these same amounts; each one now appears exactly once,
-          inside UsageBlock. The per-second card quantity is retired from every
-          customer face (GLOSSARY 机器信息) — only the settled amount is shown. */}
       <div className="border-b border-enterprise-border">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -232,13 +197,10 @@ export function Billing() {
         </div>
       </div>
 
-      {/* Estimate — diagnostics weight (dashed, no shadow) */}
       <TerminalCard title={t('billing.estimate.title')} subtitle={t('billing.estimate.subtitle')} padded={true} className="border-0 border-dashed border-b border-enterprise-border bg-enterprise-raised">
         <EstimateBox />
       </TerminalCard>
 
-      {/* Pricing tiers — static rate card; reference that backs the estimate,
-          not a task, so it sits below the interactive surfaces */}
       <div className="border-b border-enterprise-border">
       <BlueprintGrid cols={1} className="gap-px bg-enterprise-border border-0">
         <BlueprintGridCell className="p-0 border border-enterprise-border bg-enterprise-surface">
@@ -266,14 +228,10 @@ export function Billing() {
       </BlueprintGrid>
       </div>
 
-      {/* Invoices (发票) — product invoicing module /billing/invoice-requests */}
       <div className="border-b border-enterprise-border">
         <InvoicesCard />
       </div>
 
-      {/* Raw lines — the lowest-frequency reconcile surfaces; each card
-          collapses behind its own summary row (progressive disclosure,
-          mounted so the queries still run) */}
       <div className="border-b border-enterprise-border">
         <InferenceLinesCard rangeFrom={range.from} rangeTo={range.to} />
       </div>

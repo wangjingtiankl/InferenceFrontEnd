@@ -1,25 +1,7 @@
-// Audit seeds — the framework's audit ledger (GET /audit/entries).
-// Split from seed.ts (#37).
-//
-// The ledger mixes TWO row families, exactly like the real one:
-//  · framework events (org.created / member.added / member.roleChanged /
-//    subscription.updated) — the module's own event handlers, whose details
-//    carry the event's own payload;
-//  · mutation rows — one per mutating request. Their action is
-//    "<METHOD> <route>" ('POST /deployments'), the resourceType is the route's
-//    FIRST segment ('deployments'), the resourceId is the LAST *Id route param
-//    (null when the route has none), and the details are the request's own
-//    bookkeeping: {path, params, status, ms, traceId, requestId}.
-//
-// The id is a ULID (Crockford base32) because the ledger SORTS by id and the
-// keyset cursor IS the id — so the id has to order with createdAt, the way a
-// real ULID does.
 import type { SeedCtx } from './ctx'
 
 const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 
-/** Fixed-width base32 — a ULID is 10 timestamp chars + 16 random chars. The
- *  alphabet is in ASCII order, so string order matches numeric order. */
 function base32(n: number, len: number): string {
   let out = ''
   let v = Math.max(0, Math.floor(n))
@@ -30,12 +12,10 @@ function base32(n: number, len: number): string {
   return out
 }
 
-/** ULID-shaped id derived from the row's timestamp — time-ordered, sortable. */
 function ulid(t: number, seq: number): string {
   return base32(t, 10) + base32(seq * 7919, 16)
 }
 
-/** The mutation-audit detail payload — the request's own bookkeeping. */
 function mutation(
   path: string,
   params: Record<string, string>,
@@ -65,7 +45,6 @@ export function seedAudit(ctx: SeedCtx): void {
   const DEPLOYMENT = 'dep_qwentest0000000000000'
   const KEY = 'key_demo0000000000000000000'
 
-  // [offsetMs, action, actorId, resourceType, resourceId, details]
   const rows: [number, string, string, string | null, string | null, Record<string, unknown> | null][] = [
     [0, 'org.created', OWNER, 'org', ORG, { name: 'Acme' }],
     [3_600_000, 'member.added', OWNER, 'member', MEMBER, { role: 'member' }],
@@ -144,8 +123,6 @@ export function seedAudit(ctx: SeedCtx): void {
       'usr_vendor000000000000000',
       null,
     ],
-    // A rejected call: the request carried the org but no session, so the row
-    // lands with actorId 'anonymous' and the 401 it got.
     [
       12 * DAY,
       'POST /api-keys',
@@ -154,7 +131,6 @@ export function seedAudit(ctx: SeedCtx): void {
       null,
       mutation('/api/api-keys', {}, 401, 12, 10),
     ],
-    // The last hours — so a "today" filter still has rows.
     [
       13 * DAY + 3600e3,
       'POST /training/jobs/:jobId/cancel',

@@ -1,6 +1,3 @@
-// Regression: refresh() must not flip `loading` when a user is already loaded.
-// AuthGate re-runs refresh() on every route change; setting loading makes
-// Protected show a full-screen spinner and unmount the whole Layout subtree.
 
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { useAuth } from '@/stores/auth'
@@ -18,12 +15,9 @@ describe('useAuth.refresh', () => {
   it('silent revalidation: keeps loading=false when a user is already loaded', async () => {
     const user = { id: 'u1', email: 'a@b.c' }
     useAuth.setState({ user, loading: false })
-    // Real wire: {success, data:{user}} — the store digs .user after the
-    // standard envelope peel.
     globalThis.fetch = mockFetchJson({ success: true, data: { user } }) as unknown as typeof fetch
 
     const p = useAuth.getState().refresh()
-    // Synchronous portion must not set loading — that is what unmounted Layout per navigation.
     expect(useAuth.getState().loading).toBe(false)
     await p
     expect(useAuth.getState().loading).toBe(false)

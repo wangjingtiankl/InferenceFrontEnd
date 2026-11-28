@@ -9,10 +9,6 @@ import { TerminalCardDark } from '@/components/blueprint/TerminalCard'
 import { ListSkeleton, ListError, ListEmpty } from '@/components/ui/list-row'
 import type { BillingUsageResponse } from '@/lib/resources/billing'
 
-// Usage aggregate block — GET /billing/storage/usage peels to {usage: MeteredUsage}
-// ({value, periodStart, periodEnd, aggregation, source, rollupLag}). value is the
-// settled CNY charge. The per-second card quantity is retired from the customer
-// face (GLOSSARY 机器信息), so this block only ever carries money.
 export function UsageBlock({
   query,
   emptyLabel,
@@ -28,7 +24,6 @@ export function UsageBlock({
   }
   const usage = query.data?.usage
   if (usage && usage.value > 0) {
-    // 金额自带 ¥ 符号，不再另挂一个币种标签。
     const valueMain = formatPrice(usage.value, { locale })
     return (
       <div className="space-y-2">

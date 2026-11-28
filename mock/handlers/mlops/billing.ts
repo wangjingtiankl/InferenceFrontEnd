@@ -1,6 +1,3 @@
-// Billing — usage meters, inference lines, eval charges, estimates, topup
-// (ADR-0041 wallet funding), invoice requests.
-// Split from handlers/mlops.ts (#37).
 
 import { fail, ok, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
@@ -9,10 +6,7 @@ import { bodyObject, ensurePooledBalance, requireFields, resolveOrg } from '../u
 import { inferenceChargedCny, inferenceRequestCount, meteredUsage, storageCostCny, trainingChargedCny, trainingJobCount, windowFrom } from './meters'
 
 export const mlopsBillingRoutes: Route[] = [
-  // ── Billing ──
   {
-    // GET /billing/inference/usage — the org's inference totals: MONEY plus
-    // its own request count (ADR-0060). The card-seconds stay on the meter.
     method: 'GET',
     pattern: '/billing/inference/usage',
     handler: (ctx) => {
@@ -31,11 +25,6 @@ export const mlopsBillingRoutes: Route[] = [
     },
   },
   {
-    // GET /billing/inference/lines — per-billed-unit detail (issue 11 item 2).
-    // Keyset by line id (ULID mint order); ?snapshotTime= bounds the walk's
-    // billed_at upper edge so a mid-walk commit can't hide below the cursor.
-    // linesAvailableFrom = the table's deploy marker — a window starting before
-    // it is PARTIAL (no lines existed yet, the sum understates usage).
     method: 'GET',
     pattern: '/billing/inference/lines',
     handler: (ctx) => {
@@ -68,11 +57,6 @@ export const mlopsBillingRoutes: Route[] = [
 
       const page = rows.slice(0, limit)
       const nextCursor = rows.length > limit ? page[page.length - 1]!.id : null
-      // orgId is row-internal — the tenant line shape never carries it. So is
-      // the CARD (ADR-0052 §billing face): the row keeps it as the metering
-      // basis, the tenant wire names no card type and no card count. So is the
-      // metered card-seconds (ADR-0060): a published quantity let a tenant
-      // divide their way back to the card count and the band rate.
       const lines = page.map(({ orgId: _orgId, gpuType: _gpuType, gpuCount: _gpuCount, billedGpuSeconds: _billedGpuSeconds, ...line }) => line)
       ok(ctx, 200, {
         lines,
@@ -83,8 +67,6 @@ export const mlopsBillingRoutes: Route[] = [
     },
   },
   {
-    // GET /billing/training/usage — the org's training totals: MONEY plus
-    // its own job count (ADR-0060).
     method: 'GET',
     pattern: '/billing/training/usage',
     handler: (ctx) => {
@@ -112,11 +94,6 @@ export const mlopsBillingRoutes: Route[] = [
     },
   },
   {
-    // GET /billing/eval/charges — one priced row per run that was charged
-    // (backlog 14-S3, #58/#61/#62). A COMPLETED run carries its line item; a
-    // FAILED run that had already drawn for some of its legs carries what it
-    // paid, with `id` NULL and `partiallyCharged` true. Totals only — no rate,
-    // no source cost, no card (#58).
     method: 'GET',
     pattern: '/billing/eval/charges',
     handler: (ctx) => {
@@ -130,8 +107,6 @@ export const mlopsBillingRoutes: Route[] = [
           if (!completed && r.state !== 'failed') return []
           return [
             {
-              // A completed run has a line item of its own; a failed run's
-              // charge is a ledger accrual and has none (#62).
               id: completed ? `chg_${r.id.slice(4)}` : null,
               orgId: r.orgId,
               runId: r.id,
@@ -157,22 +132,15 @@ export const mlopsBillingRoutes: Route[] = [
       const datasetRows = Number(b.datasetRows ?? 1000) || 1000
       const epochs = Number(b.epochs ?? 3) || 3
       const method = String(b.method ?? 'lora')
-      // ADR-0052 §the training face: the platform trains LoRA/QLoRA only, and
-      // the estimate body names the JOB — no card, no card count.
       if (method !== 'lora' && method !== 'qlora') {
         fail(ctx, 400, 'core.INVALID_ARGUMENT', 'method must be one of lora|qlora')
         return
       }
-      // The platform picks the machine; the mock's own simplification is the
-      // smallest catalog card that fits the base (4-bit base for qlora).
       const bytesPerParam = method === 'qlora' ? 0.5 : 2
       const requiredMb = Math.ceil((modelSizeB * 1e9 * bytesPerParam) / (1024 * 1024)) + 8192
       const gpu = ctx.db.gpuTypes
         .filter((g) => g.vramMb * 0.9 >= requiredMb)
         .sort((a, b2) => a.vramMb - b2.vramMb)[0] ?? ctx.db.gpuTypes[0]!
-      // Heuristic: 6 × params × tokens seconds on the chosen card, ~512
-      // tokens/row/epoch. The wire is ONE number plus its confidence — the
-      // card-hour basis, the cost and the margin are the platform's.
       const tokens = datasetRows * 512 * epochs
       const gpuSeconds = Math.round((6 * modelSizeB * tokens) / 1e6)
       const costCny = gpuSeconds * gpu.pricePerSecondCny
@@ -186,14 +154,6 @@ export const mlopsBillingRoutes: Route[] = [
     },
   },
 
-  // ── Billing topup (ADR-0041 wallet funding — the LIVE funding path) ──
-  // POST /billing/topup → 201 {checkout:{sessionId,url,customerId}}, mirroring
-  // billing-reconcile's route (amountCents bounds 1000..5_000_000 per
-  // walletTopupCheckoutSchema). Deliberate deviation: with no Alipay provider
-  // the mock settles the trade INSTANTLY — it records a confirmed
-  // billing_reconcile_trades row (invoice-requests can target it) and credits
-  // the org's pooled balance right away, so the ?topup=success return flow
-  // shows the new balance on the first poll instead of never.
   {
     method: 'POST',
     pattern: '/billing/topup',
@@ -218,9 +178,6 @@ export const mlopsBillingRoutes: Route[] = [
         createdAt: now,
       }
       ctx.db.trades.push(trade)
-      // Credit the pooled prepaid balance (create-on-first-credit, like the
-      // reconcile sweep's confirm path), with an idempotent entry keyed on the
-      // trade so a retried checkout can't double-credit.
       const balance = ensurePooledBalance(ctx, org.orgId)
       balance.balanceCents += amountCents
       balance.updatedAt = now
@@ -231,7 +188,7 @@ export const mlopsBillingRoutes: Route[] = [
           orgId: org.orgId,
           balanceId: balance.id,
           direction: 'credit',
-          kind: 'topup', // paid wallet funding — distinct from order receipts and grants
+          kind: 'topup',
           amountCents,
           meterKey: null,
           idempotencyKey,
@@ -239,20 +196,10 @@ export const mlopsBillingRoutes: Route[] = [
         }
         ctx.db.contractBalanceEntries.push(entry)
       }
-      // Relative url — passes the console's safeCheckoutTarget allowlist and
-      // lands back on /billing where the balance poll shows the credit.
       ok(ctx, 201, { checkout: { sessionId: `mock_cs_${Date.now().toString(36)}`, url: '/billing?topup=success', customerId: 'mock_cus_1' } })
     },
   },
 
-  // ── Contract PREPAY order checkout (gh #199 slice 1, decision C) ──
-  // POST /billing/order-checkout → {checkout:{sessionId,url,customerId}},
-  // mirroring billing-reconcile.createOrderPaymentCheckout: the ORDER's
-  // contracted amount (never client-supplied), PREPAY-only, draft-only.
-  // Same deliberate deviation as /billing/topup: with no Alipay provider the
-  // mock settles INSTANTLY — confirmed trade (orderId set, the field that
-  // routes the sweep's order branch), receipt + order-payment credit +
-  // order→settled, all in the checkout call.
   {
     method: 'POST',
     pattern: '/billing/order-checkout',
@@ -289,8 +236,6 @@ export const mlopsBillingRoutes: Route[] = [
         amountCents: order.amountCents,
         createdAt: now,
       })
-      // settleOrderTradePayment, minus the provider query: receipt (idempotent
-      // per reference) → order-payment credit → order settles.
       const idempotencyKey = `order-payment:${order.id}:${outTradeNo}`
       if (!ctx.db.contractPayments.some((p) => p.orderId === order.id && p.reference === outTradeNo)) {
         ctx.db.contractPayments.push({ id: newId('pay'), orgId: org.orgId, orderId: order.id, amountCents: order.amountCents, reference: outTradeNo, receivedAt: now, createdAt: now })
@@ -303,17 +248,10 @@ export const mlopsBillingRoutes: Route[] = [
       }
       order.state = 'settled'
       order.updatedAt = now
-      // Relative url — passes safeCheckoutTarget and lands back on /contracts.
       ok(ctx, 201, { checkout: { sessionId: `mock_cs_${Date.now().toString(36)}`, url: '/contracts?checkout=success', customerId: 'mock_cus_1' } })
     },
   },
 
-  // ── Billing invoice requests (product invoicing module) ──
-  // Mirrors src/modules/invoicing: orgId via ?orgId= (resolveOrg query wins, body
-  // accepted); trade lookup by globally-unique out_trade_no where a foreign-org
-  // trade is the SAME 404 as a missing one (no existence leak); only 'confirmed'
-  // trades are invoicable; a repeat request hits the UNIQUE (out_trade_no) backstop
-  // → 409. amountCents/invoiceNumber stay null until the (human) back office issues.
   {
     method: 'GET',
     pattern: '/billing/invoice-requests',
@@ -333,9 +271,6 @@ export const mlopsBillingRoutes: Route[] = [
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const b = bodyObject(ctx)
-      // requestInvoiceSchema (13-S4): exactly one of outTradeNo (trade side —
-      // caller supplies title fields) / orderId (contract side — the order's
-      // recorded invoicing details are authoritative, re-keying rejected).
       const hasTrade = typeof b.outTradeNo === 'string' && b.outTradeNo.trim() !== ''
       const hasOrder = typeof b.orderId === 'string' && b.orderId.trim() !== ''
       if (hasTrade === hasOrder) {
@@ -349,7 +284,6 @@ export const mlopsBillingRoutes: Route[] = [
         }
         const order = ctx.db.contractOrders.find((o) => o.id === b.orderId && o.orgId === org.orgId)
         if (!order || (order.state !== 'confirmed' && order.state !== 'settled')) {
-          // Nonexistent, foreign, or non-invoiceable — the same 404 (no leak).
           fail(ctx, 404, 'invoicing.OBLIGATION_NOT_FOUND', `No settled obligation '${String(b.orderId)}' in this org`)
           return
         }
@@ -378,7 +312,6 @@ export const mlopsBillingRoutes: Route[] = [
         ok(ctx, 200, { invoice })
         return
       }
-      // Zod-first parity (requestInvoiceSchema): missing fields → 400 INVALID_ARGUMENT
       if (!requireFields(ctx, b, ['outTradeNo', 'titleType', 'title'])) return
       const outTradeNo = String(b.outTradeNo).trim()
       const titleType = String(b.titleType)

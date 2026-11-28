@@ -16,11 +16,6 @@ import type { Column } from '@/components/ui/table'
 import { ChevronDown } from 'lucide-react'
 import type { EvalRunCharge } from '@/types/api'
 
-// Per-run eval charges (GET /billing/eval/charges) — each settled run's priced
-// line item. Totals only: the wire never carries a rate, a source cost or the
-// card the run used (#58). A run that FAILED after some of its legs had drawn
-// has no line item — its row carries `id: null` and the amount it did pay,
-// marked as partly charged (#62).
 export function EvalChargesCard() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { locale } = useLocale()
@@ -59,8 +54,6 @@ export function EvalChargesCard() {
   return (
     <BlueprintGrid>
       <BlueprintGridCell className="p-0 border border-enterprise-border bg-enterprise-surface">
-        {/* Per-run detail lines — collapsed by default like the inference
-            lines card; mounted, so the query still runs. */}
         <details className="group">
           <summary className="flex min-h-10 cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-3 hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-enterprise-indigo">
             <span className="text-sm font-semibold text-enterprise-text">{t('billing.evalCharges.title')}</span>

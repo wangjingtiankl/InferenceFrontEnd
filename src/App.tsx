@@ -12,8 +12,6 @@ import { isPublicPath, urlLocale } from '@/lib/publicLocale'
 import { reportPageView } from '@/lib/report'
 import type { NavPath } from '@/lib/nav'
 
-// 15+ top-level routes are lazy-loaded so initial download is only shell + current route.
-// Vendor deps are split via vite manualChunks (see vite.config.ts).
 const Landing = lazy(() => import('@/pages/Landing').then((m) => ({ default: m.Landing })))
 const Login = lazy(() => import('@/pages/Login').then((m) => ({ default: m.Login })))
 const Register = lazy(() => import('@/pages/Register').then((m) => ({ default: m.Register })))
@@ -50,9 +48,6 @@ const Projects = lazy(() => import('@/pages/Projects').then((m) => ({ default: m
 const ProjectDetail = lazy(() => import('@/pages/ProjectDetail').then((m) => ({ default: m.ProjectDetail })))
 const NotFound = lazy(() => import('@/pages/NotFound').then((m) => ({ default: m.NotFound })))
 
-// Component wiring for manifest index routes — Record<NavPath> makes tsc fail if a
-// manifest entry has no page (or a stale key survives a rename). Detail routes carry
-// no nav metadata, so they stay handwritten below.
 const PAGES: Record<NavPath, LazyExoticComponent<ComponentType>> = {
   '/dashboard': Dashboard,
   '/datasets': Datasets,
@@ -71,10 +66,6 @@ const PAGES: Record<NavPath, LazyExoticComponent<ComponentType>> = {
   '/members': OrgMembers,
 }
 
-/**
- * 未认证访问统一回 /login 并携带原路径（state.from + ?return= 双通道），
- * 登录成功后由 Login 读取并跳回，避免会话失效把用户丢回营销首页丢失上下文。
- */
 function Protected({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation()
   const { user, loading } = useAuth()
@@ -99,12 +90,6 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
-/**
- * 公开页语言由 URL 决定（/en/* 强制 en，其余交给偏好 — 语义见 src/lib/publicLocale.ts，
- * 这是 hreflang / og:locale:alternate 声明成立的前提），控制台跟随用户偏好。
- * applyLocale 不落盘：路过 /en/ 深链不改写 localStorage 偏好，偏好只在用户显式
- * 切换（LanguageSwitch → setLocale）时写入。
- */
 function LocaleGate() {
   const location = useLocation()
   const applyLocale = useLocale((s) => s.applyLocale)
@@ -114,18 +99,6 @@ function LocaleGate() {
   return null
 }
 
-/**
- * 控制台路由的页面浏览信标 —— 每次路由切换发一条 `page_view`（gh #248）。
- * 客户端导航不产生任何 HTTP 请求，没有它后端只知道控制台报了多少错，
- * 不知道展示了多少页。
- *
- * 挂在 <Protected> 里：公开页（/、/login、/register、/privacy、/terms、/docs、
- * /calculator 及其 /en/* 变体）在 Protected 之外，天然不产生 page_view ——
- * 公开面那一侧走的是 reportFunnelStep 那套匿名漏斗。
- *
- * 只发事件、不渲染任何东西；页面身份（orgId / 用户 id / query）一个都不带 ——
- * 漏斗一直是匿名的，页面浏览同样匿名。事件去重与预算都在 reportPageView 里。
- */
 function PageViewBeacon() {
   const { pathname } = useLocation()
   useEffect(() => {
@@ -134,13 +107,6 @@ function PageViewBeacon() {
   return null
 }
 
-/**
- * Explicit loading fallback — avoids white flash / layout shift.
- * Fixed min-height keeps Layout chrome stable while chunks load.
- * Chunk load failures hit the per-route RouteErrorBoundary first (see withSuspense);
- * the global ErrorBoundary (main.tsx) stays as last resort for Layout-level crashes.
- * Tailwind arbitrary: keep max(40vh,200px) without space (space requires max(40vh,_200px) or purge drops it).
- */
 function RouteFallback() {
   const { t } = useTranslation()
   return (
@@ -161,8 +127,6 @@ function RouteFallback() {
   )
 }
 
-// Boundary sits OUTSIDE Suspense so lazy-chunk load failures (thrown during the
-// suspended render, not a catchable promise) are also caught per-route.
 function withSuspense(node: React.ReactNode) {
   return (
     <RouteErrorBoundary>
@@ -184,8 +148,6 @@ export function App() {
           <Route path="/terms" element={withSuspense(<TermsPage />)} />
           <Route path="/docs" element={withSuspense(<Docs />)} />
           <Route path="/calculator" element={withSuspense(<Calculator />)} />
-          {/* 英文公开页 — 与 zh 公开页同组件，语言由 LocaleGate 按 URL 强制；
-              文档头（og/hreflang）来自第二 HTML 入口 en/index.html */}
           <Route path="/en" element={withSuspense(<Landing />)} />
           <Route path="/en/login" element={withSuspense(<Login />)} />
           <Route path="/en/register" element={withSuspense(<Register />)} />
@@ -196,13 +158,11 @@ export function App() {
           <Route
             element={
               <Protected>
-                {/* 页面浏览信标挂在 Protected 内 —— 公开页在它之外，不产生 page_view */}
                 <PageViewBeacon />
                 <Layout />
               </Protected>
             }
           >
-            {/* index 路由由 nav.ts ROUTE_MANIFEST 派生 — 加页面只改 manifest + PAGES */}
             {ROUTE_MANIFEST.map((e) => (
               <Route key={e.to} path={e.to.slice(1)} element={withSuspense(createElement(PAGES[e.to]))} />
             ))}
@@ -211,11 +171,7 @@ export function App() {
             <Route path="deployments/:id" element={withSuspense(<DeploymentDetail />)} />
             <Route path="models/:modelId" element={withSuspense(<ModelDetail />)} />
             <Route path="projects/:projectId" element={withSuspense(<ProjectDetail />)} />
-            {/* 运营面不进 ROUTE_MANIFEST（不出现在侧栏/移动导航）——URL 直达，
-                非 operator 会话由后端 admin-guard 的 403 在页内显式呈现。 */}
             <Route path="admin/announcements" element={withSuspense(<AdminAnnouncements />)} />
-            {/* 404 留在控制台里（带侧栏/面包屑上下文），未认证则由 Protected 引去 /login。
-                不再全局踢回 `/` — 那会把已登录用户丢到营销首页丢光上下文。 */}
             <Route path="*" element={withSuspense(<NotFound />)} />
           </Route>
         </Routes>

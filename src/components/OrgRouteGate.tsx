@@ -5,25 +5,6 @@ import { useOrg } from '@/stores/org'
 
 export type OrgRouteSyncState = 'loading' | 'switching' | 'synced'
 
-/**
- * Tenant context in the URL — the `?orgId=` search param on protected routes.
- *
- * Contract (single mechanism; pages/links never hand-write `?orgId=`):
- * - Deep link / fresh navigation with a member org in the URL wins: the store
- *   switches to it (membership validated against the `GET /orgs` list; the
- *   backend still enforces the real boundary, and it checks SHAPE before
- *   membership: a non-uuid `?orgId=` is a 400 `core.INVALID_ARGUMENT`, a legal
- *   one the session does not hold is a 403 `org.NOT_A_MEMBER`, fail-closed —
- *   the one client-side owner of that shape rule is src/lib/org-id.ts, so a
- *   stale persisted org id never reaches this URL either).
- * - A param that is absent or not a member org converges to the active org, so
- *   every protected URL carries shareable, truthful org context.
- * - Store-driven org changes (header switcher, createOrg) converge the URL —
- *   they never get reverted by a stale param, because the honor branch only
- *   fires when `location.key` actually changed (`navChanged`).
- * - While orgs are loading or a URL→store switch is pending, the gate blocks
- *   the Outlet so org-scoped queries never fire against an unvalidated org.
- */
 export function useOrgRouteSync(): OrgRouteSyncState {
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -35,11 +16,6 @@ export function useOrgRouteSync(): OrgRouteSyncState {
 
   const urlOrgId = searchParams.get('orgId')
   const urlMember = urlOrgId !== null && orgs.some((o) => o.id === urlOrgId)
-  // Read before the effect writes it back: true only for a navigation the
-  // effect has not processed yet (deep link, in-app link, back/forward).
-  // The marker has to be readable during render — the gate's state depends on
-  // it — and a state mirror would re-run the effect whenever the marker
-  // changes, which is exactly the stale-param revert this guard prevents.
   // oxlint-disable-next-line react/refs -- deliberate "last processed navigation" marker
   const navChanged = lastNavKey.current !== location.key
 
@@ -63,10 +39,6 @@ export function useOrgRouteSync(): OrgRouteSyncState {
   return 'synced'
 }
 
-/**
- * Gates the console Outlet on org reconciliation — same visual language as
- * App.tsx RouteFallback (kept local to avoid an App ↔ components import cycle).
- */
 export function OrgRouteGate({ children }: { children: React.ReactNode }) {
   const state = useOrgRouteSync()
   const { t } = useTranslation()

@@ -1,6 +1,3 @@
-// /docs 公开文档页 — 端点参考运行时 fetch /openapi.json（同源静态资产）。
-// 测试 mock 全局 fetch 返回一个 2-path 的迷你规范；t() 回显 key（与
-// landing-announcement.test.tsx 同一 harness 惯例）。
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { ReactElement } from 'react'
@@ -22,7 +19,6 @@ vi.mock('react-i18next', async () => {
   }
 })
 
-// 头部装置件不进 jsdom 断言面 —— 与 landing 测试同款 stub。
 vi.mock('@/components/ui/theme-toggle', () => ({ ThemeToggle: () => null }))
 vi.mock('@/components/LanguageSwitch', () => ({ LanguageSwitch: () => null }))
 
@@ -133,12 +129,10 @@ describe('Docs 公开文档页', () => {
     const { container, text } = mount()
     await settle()
 
-    //  quickstart 章节与动作
     expect(text()).toContain('docs.quickstart.title')
     expect(text()).toContain('docs.actions.createKey')
     expect(fetch).toHaveBeenCalledWith('/openapi.json', expect.anything())
 
-    // 端点参考：方法徽章 + 路径 + summary + 参数表 + 响应
     expect(text()).toContain('POST')
     expect(text()).toContain('/api/v1/chat/completions')
     expect(text()).toContain('Chat completions (SSE when stream:true)')
@@ -147,7 +141,6 @@ describe('Docs 公开文档页', () => {
     expect(text()).toContain('Readiness probe')
     expect(text()).toContain('503')
 
-    // 建密钥动作指向控制台 /api-keys
     const links = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))
     expect(links).toContain('/api-keys')
     expect(links).toContain('/openapi.yaml')
@@ -160,7 +153,6 @@ describe('Docs 公开文档页', () => {
     await settle()
 
     expect(text()).toContain('docs.reference.loadFailed')
-    // 端点参考不渲染（代码片段字面量里的路径不算 —— 断言只在规范数据里出现的文案）
     expect(text()).not.toContain('Chat completions (SSE when stream:true)')
     expect(text()).not.toContain('/ready')
   })

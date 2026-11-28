@@ -1,7 +1,6 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 
-// Enterprise Black — Landing philosophy: sharp 0 radius, hairline border-enterprise-border, no shadow
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div

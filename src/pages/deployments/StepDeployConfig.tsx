@@ -30,7 +30,6 @@ export function StepDeployConfig({ w, list }: { w: DeployWizard; list: Deploymen
     canShowStep4,
   } = w
 
-  // The tier the purchase would buy — its price IS the bill (preview ≡ bill).
   const selectedTier = reservedSellable?.tiers.find((tier) => tier.duration === reservedDuration) ?? null
 
   return (
@@ -50,9 +49,6 @@ export function StepDeployConfig({ w, list }: { w: DeployWizard; list: Deploymen
         </div>
         <div className="space-y-1.5">
           <Label>{t('deployments.deployConfig.promised')}</Label>
-          {/* ADR-0052 decision 2: what the endpoint PROMISES — the rungs the
-              quote was solved for. No card, no count, no topology: the buyer
-              declared usage and gets a promise, not a machine. */}
           <div className="flex items-center gap-2 rounded-none border border-enterprise-border bg-enterprise-surface px-3 py-2.5 font-mono text-xs">
             <span className="inline-flex items-center gap-1.5 truncate">
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
@@ -79,9 +75,6 @@ export function StepDeployConfig({ w, list }: { w: DeployWizard; list: Deploymen
         </div>
       </div>
 
-      {/* ADR-0052: the price surface is FOUR TIERS — duration, all-inclusive
-          price and whether the window can be opened right now. No card, no
-          band, no unit rate anywhere near it. */}
       {reservedSellable ? (
         <div className="space-y-2">
           <p className="text-sm font-medium text-enterprise-text">{t('deployments.reserved.pricesTitle')}</p>
@@ -130,9 +123,6 @@ export function StepDeployConfig({ w, list }: { w: DeployWizard; list: Deploymen
 
       <div className="flex flex-wrap items-end gap-3">
         <span className="pb-2 text-xs leading-4 text-enterprise-muted">{t('deployments.deployConfig.reservedHint')}</span>
-        {/* The price IS the tier price: one figure per tier, no unit rate and
-            no card anywhere near it (preview ≡ bill — the same number the
-            purchase debits). */}
         {selectedTier ? (
           <span className="pb-2 font-mono text-sm leading-4 tabular-nums text-enterprise-text">
             {t('deployments.deployConfig.packagePrice', {
@@ -142,7 +132,6 @@ export function StepDeployConfig({ w, list }: { w: DeployWizard; list: Deploymen
         ) : null}
       </div>
 
-      {/* gh #199 — optional client-project attribution on the purchase */}
       <div className={`max-w-md ${!canShowStep4 ? 'pointer-events-none opacity-50' : ''}`}>
         <ProjectSelect id="dep-project" value={projectId} onChange={setProjectId} disabled={!canShowStep4} />
       </div>
@@ -162,8 +151,6 @@ export function StepDeployConfig({ w, list }: { w: DeployWizard; list: Deploymen
         <Button size="sm" variant="ghost" onClick={() => list.refetch()}>{t('common.refresh')}</Button>
       </div>
 
-      {/* no retry on deployErr — the purchase IS the bring-up (one request); a
-          retry after a partial success would create a duplicate deployment. */}
       {deployErr && <ListError message={deployErr} />}
       {create.isSuccess && <div role="status" aria-live="polite" className="rounded-none border border-enterprise-border bg-enterprise-surface p-3 text-xs text-enterprise-text">{t('deployments.deploy.deployed')}</div>}
     </div>

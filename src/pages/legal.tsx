@@ -1,13 +1,3 @@
-/**
- * 隐私政策 / 服务条款 — public legal pages.
- *
- * 文案住在 locale 里（legal.privacy / legal.terms，zh + en 两份），页面只读
- * locale：/en/privacy 与 /en/terms 是公开路由（App.tsx PUBLIC_PATHS），英文读者
- * 读到的必须是英文条款，而不是硬编码的中文。zh 的措辞逐字来自退役的
- * togence-site 占位页（deploy/togence-site，后端 commit c333995 移除），英文是同一
- * 份事实的翻译 —— 条款条数、日期、金额、主体名与备案号一一对应。
- * 页脚的备案链接与 ICP 号复用 landing.footer.* ，不再另起一套。
- */
 import { useTranslation } from 'react-i18next'
 import { PublicLink } from '@/components/PublicLink'
 
@@ -70,7 +60,6 @@ function LegalPage({ doc }: { doc: LegalDoc }) {
 
 export function PrivacyPage() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
-  // 条款文档是 locale 里的一整块（returnObjects）：标题/生效日期/导语/分节
   const doc = t('legal.privacy', { returnObjects: true }) as unknown as LegalDoc
   return <LegalPage doc={doc} />
 }

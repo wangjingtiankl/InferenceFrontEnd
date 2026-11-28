@@ -1,9 +1,3 @@
-// Client-event beacon tests — reportClientEvent / reportError /
-// reportFunnelStep / reportPageView / installGlobalErrorReporters with a
-// stubbed global fetch (the beacon IS transport code; no server, no page mount).
-// Asserts: payload shape + orgId sourcing, dedup, the per-window cap,
-// never-throws on transport failure, the global listeners, apiFetch's
-// correlation-id capture, and the two anonymous kinds' own budget + anonymity.
 
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import type { Mock } from 'vitest'
@@ -30,10 +24,6 @@ function beaconCalls(fetchMock: Mock): unknown[] {
     .map((c) => JSON.parse(String((c[1] as RequestInit).body)) as unknown)
 }
 
-// Whole-payload string content, field by field — the token guard forbids
-// raw JSON serialization in src/, and the leak assertion must cover EVERY field
-// (message, stack, one level of `extra`, and any future one), not just the
-// fields we know carry text today.
 function payloadStrings(body: Record<string, unknown>): string {
   const out: string[] = []
   for (const v of Object.values(body)) {
@@ -46,8 +36,6 @@ function payloadStrings(body: Record<string, unknown>): string {
 }
 
 beforeEach(() => {
-  // Pin non-mock mode: the ambient local .env may set VITE_MOCK=true for
-  // mock-backend dev, which would no-op the whole module under test.
   vi.stubEnv('VITE_MOCK', '')
   resetClientEventThrottleForTest()
   localStorage.clear()
@@ -76,19 +64,13 @@ describe('reportClientEvent', () => {
     expect(body.orgId).toBe(ORG)
     expect(body.path).toBe('/')
     expect(body.occurredAtMs).toBeTypeOf('number')
-    // The wire name is appVersion (analytics_client_events.app_version); the
-    // ingest schema has no buildId key and zod drops unknown fields, so the
-    // wrong name stored nothing at all — silently, for every report.
     expect(body.appVersion).toBeTypeOf('string')
     expect(body.buildId).toBeUndefined()
 
-    // keepalive + no credentials — the beacon survives unload and never
-    // rides the session cookie.
     const init = fetchMock.mock.calls[0]![1] as RequestInit
     expect(init.keepalive).toBe(true)
     expect(init.credentials).toBe('omit')
 
-    // Transport failure: never throws.
     fetchMock.mockRejectedValue(new TypeError('network down'))
     expect(() => reportClientEvent({ eventKind: 'api_error', message: 'm2' })).not.toThrow()
   })
@@ -162,7 +144,7 @@ describe('reportClientEvent', () => {
         for (let i = 0; i < 20; i++) {
           reportClientEvent({ eventKind: 'window_error', message: `w${w}-${i}` })
         }
-        vi.setSystemTime(Date.now() + 61_000) // roll the 60s window
+        vi.setSystemTime(Date.now() + 61_000)
       }
       expect(beaconCalls(fetchMock)).toHaveLength(50)
     } finally {
@@ -277,7 +259,6 @@ describe('wire errors never beacon response text', () => {
     globalThis.fetch = fetchMock as unknown as typeof fetch
 
     const err = (await gatewayFetch('/v1/chat/completions', 'sk-x', {}).catch((e: unknown) => e)) as ApiError
-    // display contract (round-1 fix): the raw body stays the user-visible message
     expect(err).toBeInstanceOf(ApiError)
     expect(err.message).toBe(BODY)
 
@@ -285,8 +266,6 @@ describe('wire errors never beacon response text', () => {
     expect(bodies).toHaveLength(1)
     expect(bodies[0]!.httpStatus).toBe(502)
     expect(String(bodies[0]!.message)).toContain('http.502')
-    // code + status + label only — no body-derived text anywhere in the
-    // payload (message AND stack: V8 stacks repeat the message on line 1)
     expect(payloadStrings(bodies[0]!)).not.toContain('TOP_SECRET_PROMPT_42')
   })
 
@@ -316,9 +295,6 @@ describe('wire errors never beacon response text', () => {
 
 describe('reportFunnelStep', () => {
   it('lands the step anonymously — label in extra.step, no orgId', () => {
-    // A visitor may well have a stale org in storage (logged in, opened the
-    // landing page): the funnel measures anonymous traffic, so bolting that
-    // self-reported tenant onto a marketing beacon must stay deliberate.
     localStorage.setItem(ACTIVE_ORG_KEY, ORG)
     const fetchMock = mockFetchOk()
     globalThis.fetch = fetchMock as unknown as typeof fetch
@@ -336,8 +312,6 @@ describe('reportFunnelStep', () => {
   it('collapses the same step inside the dedupe window but keeps distinct steps', () => {
     const fetchMock = mockFetchOk()
     globalThis.fetch = fetchMock as unknown as typeof fetch
-    // StrictMode double-invokes the mount effect in dev; a dev artifact must
-    // not land as a second real view.
     reportFunnelStep('calculator_view')
     reportFunnelStep('calculator_view')
     reportFunnelStep('calculator_click_pricing')
@@ -348,7 +322,6 @@ describe('reportFunnelStep', () => {
       'calculator_click_pricing',
     ])
 
-    // A genuine re-entry after the window counts again.
     vi.useFakeTimers()
     try {
       vi.setSystemTime(Date.now() + 3_000)
@@ -362,12 +335,10 @@ describe('reportFunnelStep', () => {
   it('a saturated error budget still leaves the funnel counting', () => {
     const fetchMock = mockFetchOk()
     globalThis.fetch = fetchMock as unknown as typeof fetch
-    // A crash loop that saturates the per-window error cap…
     for (let i = 0; i < 25; i++) {
       reportClientEvent({ eventKind: 'window_error', message: `boom-${i}` })
     }
     expect(beaconCalls(fetchMock)).toHaveLength(20)
-    // …still lands: a page view is ordinary traffic, not a defect storm.
     reportFunnelStep('calculator_view')
     expect(beaconCalls(fetchMock)).toHaveLength(21)
   })
@@ -393,12 +364,8 @@ describe('reportFunnelStep', () => {
   })
 })
 
-// The console's route-switch beacon. A client-side navigation produces no HTTP
-// request, so without it the backend knows the console's errors but not its pages.
 describe('reportPageView', () => {
   it('a route switch lands one page_view — route-level path, no identity, no error fields', () => {
-    // A console session always has a tenant in storage: the page view still must
-    // not carry it — the page view measures pages, not tenants.
     localStorage.setItem(ACTIVE_ORG_KEY, ORG)
     const fetchMock = mockFetchOk()
     globalThis.fetch = fetchMock as unknown as typeof fetch
@@ -412,16 +379,12 @@ describe('reportPageView', () => {
     expect(body.occurredAtMs).toBeTypeOf('number')
     expect(body.userAgent).toBeTypeOf('string')
     expect(body.appVersion).toBeTypeOf('string')
-    // The query can carry an orgId and worse — it must not appear anywhere.
     expect(payloadStrings(body)).not.toContain('tab=logs')
     expect(payloadStrings(body)).not.toContain('555555555555')
-    // Not an error event: no identity, no error fields — and exactly these six
-    // fields, so a new one has to be added deliberately.
     for (const k of ['orgId', 'message', 'stack', 'requestId', 'traceId', 'httpStatus', 'extra'])
       expect(body[k]).toBeUndefined()
     expect(Object.keys(body).sort()).toEqual(
       ['appVersion', 'eventId', 'eventKind', 'occurredAtMs', 'path', 'userAgent'])
-    // A blank or relative path is not sent — the backend 400s a pathless one.
     reportPageView('')
     reportPageView('models')
     expect(beaconCalls(fetchMock)).toHaveLength(1)
@@ -433,7 +396,7 @@ describe('reportPageView', () => {
     reportPageView('/models')
     reportPageView('/models')
     expect(beaconCalls(fetchMock)).toHaveLength(1)
-    reportPageView('/datasets') // a different route is a different view
+    reportPageView('/datasets')
     expect(beaconCalls(fetchMock)).toHaveLength(2)
     vi.useFakeTimers()
     try {
@@ -448,10 +411,8 @@ describe('reportPageView', () => {
   it('a saturated error budget does not silence page views', () => {
     const fetchMock = mockFetchOk()
     globalThis.fetch = fetchMock as unknown as typeof fetch
-    // A crash loop saturates the per-window error cap…
     for (let i = 0; i < 25; i++) reportClientEvent({ eventKind: 'window_error', message: `boom-${i}` })
     expect(beaconCalls(fetchMock)).toHaveLength(20)
-    // …a page view is ordinary traffic, not a defect storm.
     reportPageView('/dashboard')
     const bodies = beaconCalls(fetchMock) as Record<string, unknown>[]
     expect(bodies).toHaveLength(21)
@@ -486,12 +447,10 @@ describe('reportPageView', () => {
   })
 })
 
-// The beacon is only as good as where it is mounted: inside the console gate, so
-// the public surfaces never produce a page view (the anonymous funnel is their side).
 describe('the page-view beacon is mounted inside the console gate', () => {
   it('reports the router pathname from inside <Protected>', () => {
     const src = readFileSync(join(import.meta.dirname, '..', 'App.tsx'), 'utf8')
-      .replace(/\/\*[\s\S]*?\*\//g, '') // a doc comment mentioning <Protected> is not the element
+      .replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/^\s*\/\/.*$/gm, '')
     const g = src.indexOf('<Protected>')
     expect(src.slice(g, src.indexOf('</Protected>'))).toContain('<PageViewBeacon />')

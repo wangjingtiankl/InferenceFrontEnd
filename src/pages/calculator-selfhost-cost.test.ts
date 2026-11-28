@@ -1,20 +1,3 @@
-// 自建侧的输入纪律守卫（docs/landing-calculator.md §2.1，裁定 2026-10-18，
-// 2026-10-24「自建侧机器形态退役」后重写）。
-//
-// 自建侧现在只有**一个数**：读者自己那套每月要花多少钱。没有卡型、没有卡数、没有每卡
-// 月租、没有挂牌点值 —— 读者填的是他自己的数，我们不再替他取数。于是：
-//   ① 取数机制整体退场（点值表 / 来源等级 / 基准月 / FX）不许从任何一处回来；
-//   ② 派生系数不许回来：那对 2026-10-18 之前就存在的 `×0.83` / `×1.39` 把一个点值
-//      渲染成一个区间，那两个数没有任何来源，读者按它们核不出任何东西；
-//   ③ 读者侧的数字不许有第二个来源 —— 屏上出现的每一个数都能在明细里被复算。
-//
-// 全仓那条扫的是**乘法语境**（`× 0.83` / `* 1.39`）而不是裸字面量：仓里本来就有同形的合法
-// 数字（控制台空态那句 `acc 0.71 → 0.83`、SVG 里的路径坐标），裸字面量扫描会把
-// 守卫变成噪声；乘法语境才是「拿点值派生第二个数」这个动作本身。
-//
-// ⚠ 这份守卫扫的是**形状**（源码里的键 / 常量 / 输入框）与**取数机制**，不是文案里的
-// 机器词汇 —— 那些词由 `landing-pitch-copy.test.ts` 管（locale 是整本进 bundle 的，
-// 读者看得见）；源码注释里写明「我们不说这些词」是合法的。
 import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -22,7 +5,6 @@ import { join } from 'node:path'
 const SRC = join(import.meta.dirname, '..')
 const SELF = 'calculator-selfhost-cost.test.ts'
 
-/** 算账面的源码（跟着文件走：新增一个算账页面而漏进这张表时，本守卫要能被看见）。 */
 const CODE_SURFACE: Record<string, string> = Object.fromEntries(
   ['Calculator.tsx', '../lib/tcoCalculator.ts', './landing/compare.tsx'].map((rel) => [
     rel,
@@ -35,7 +17,6 @@ const loadLocale = (locale: 'zh' | 'en') =>
     calculator: { shDetail: Record<string, string> } & Record<string, unknown>
   }
 
-/** 乘法语境：把设备成本（或任何数）乘/除这两个系数 = 那对派生区间回来了。 */
 const DERIVES_A_SECOND_NUMBER = /[*×/]\s*(?:0\.83|1\.39)\b|\b(?:0\.83|1\.39)\s*[*×]/
 
 describe('自建侧：取数机制整体退场', () => {
@@ -100,9 +81,7 @@ describe('自建侧：读者只填一个数', () => {
 
   it('默认留空：读者不填就没有自建侧（不许塞一个默认点值当「示例」）', () => {
     const page = CODE_SURFACE['Calculator.tsx'] as string
-    // 输入框的初值是空串，不是任何金额
     expect(page).toMatch(/useState\(''\)/)
-    // 空串 ⇒ null（还没填），不是 0
     expect(page).toContain("machineCostRaw.trim() === '' ? null")
   })
 

@@ -1,5 +1,3 @@
-// Hub-import resource fetchers — URL/method/body wire contract + the resource-owned
-// dig over the multi-part payloads (the envelope peel alone keeps every sibling).
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { importFromHub } from '@/lib/resources/hubImport'
 import type { HubImportResult } from '@/types/api'
@@ -43,8 +41,6 @@ describe('resources/hubImport — wire paths + resource-owned peel', () => {
     const init = f.mock.calls[0]![1] as RequestInit
     expect(init.method).toBe('POST')
     expect(JSON.parse(String(init.body))).toEqual({ source: 'https://modelscope.cn/models/Qwen/Qwen3.8-0.6B-Instruct', name: 'qwen-hub' })
-    // apiFetch strips {success,data} only; the fetcher returns the whole
-    // multi-part payload the import card renders — no sibling can be dropped.
     expect(res.model.id).toBe('mdl1')
     expect(res.version.source).toBe('hub')
     expect(res.hubRef).toBe('Qwen/Qwen3.8-0.6B-Instruct@master')

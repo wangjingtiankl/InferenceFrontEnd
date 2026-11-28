@@ -1,6 +1,3 @@
-// Gateway /v1/* tests — bearer auth, Appendix-C errors, cold-start 503 flow,
-// rate-limit trigger, SSE framing, non-stream shapes.
-
 import { describe, expect, it } from 'vitest'
 import { tick } from './machines'
 import { callAsync, makeDb, DEMO } from './testkit'
@@ -22,8 +19,6 @@ describe('gateway auth & routing', () => {
     const db = makeDb().db
     const noKey = await callAsync(db, 'POST', '/v1/chat/completions', { body: { model: 'qwen-test', messages: [{ role: 'user', content: 'hi' }] } })
     expect(noKey.res.statusCode).toBe(401)
-    // requireApiKey throws into the framework onError — the 401 leaves in the
-    // {success:false,error:{code}} envelope, NOT the Appendix-C gateway shape.
     const raw = noKey.res.json() as { success: boolean; error: { code: string } }
     expect(raw.success).toBe(false)
     expect(raw.error.code).toBe('api-keys.KEY_MISSING')
@@ -58,17 +53,13 @@ describe('gateway auth & routing', () => {
 
     const { res } = await callAsync(db, 'POST', '/v1/chat/completions', {
       auth: `Bearer ${otherKey}`,
-      body: { model: 'qwen-test', messages: [{ role: 'user', content: 'hi' }] }, // exists only in acme
+      body: { model: 'qwen-test', messages: [{ role: 'user', content: 'hi' }] },
     })
     expect(res.statusCode).toBe(404)
     expect((res.json() as { error: { code: string } }).error.code).toBe('api-gateway.DEPLOYMENT_NOT_FOUND')
   })
   it('a key whose scopes do not admit an inference read → 403 permission_error (gh #106 scope gate)', async () => {
     const db = makeDb().db
-    // The scope vocabulary is `inference:read` / `inference:*` / `**` — and an
-    // EMPTY list means DENY-ALL (the backend's requireInferenceScope fails
-    // closed). The mock used to resolve a key by value alone, so a scope that
-    // prod would refuse worked here.
     const row = db.apiKeys.find((k) => k.key === DEMO.apiKey)!
     row.scopes = ['inference:write']
     const { res } = await callAsync(db, 'POST', '/v1/chat/completions', {
@@ -96,7 +87,6 @@ describe('cold start & rate limit', () => {
     expect(err.retry_after).toBe(5)
     expect(first.res.header('retry-after')).toBe('5')
 
-    // deployment entered cold_starting; after Retry-After window it is ready
     tick(db, db.now() + 5000)
     const second = await callAsync(db, 'POST', '/v1/chat/completions', {
       auth: KEY,
@@ -174,9 +164,6 @@ describe('completions surface', () => {
     expect(body.stop_reason).toBe('end_turn')
     expect(body.content[0]!.text).toContain('anthropic')
 
-    // Backend parity: the streaming leg pipes the runtime's OpenAI-compatible
-    // chat.chunk frames verbatim (translateResponse only runs non-stream), so
-    // no message_start/content_block_delta event names exist on the wire.
     const stream = await callAsync(db, 'POST', '/v1/messages', {
       auth: KEY,
       body: { model: 'qwen-test', messages: [{ role: 'user', content: 'anthropic stream' }], stream: true },

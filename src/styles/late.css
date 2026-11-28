@@ -1,4 +1,4 @@
-/* Utilities */
+
 .landing-grid-reveal { animation: grid-reveal var(--motion-duration-grid) var(--motion-ease-deck) both; }
 .landing-fade-in { animation: fade-in var(--motion-duration-fade) var(--motion-ease-deck) both; }
 .landing-stagger > * { animation: stagger-fade var(--motion-duration-stagger-fade) var(--motion-ease-deck) both; }
@@ -9,12 +9,7 @@
 .landing-stagger > *:nth-child(5) { animation-delay: calc(var(--motion-stagger-step-list) * 4); }
 .landing-stagger > *:nth-child(6) { animation-delay: calc(var(--motion-stagger-step-list) * 5); }
 .landing-stagger > *:nth-child(7) { animation-delay: calc(var(--motion-stagger-step-list) * 6); }
-/* 箭头只在宿主被悬停时才点一下。1.5s 无限循环的 3px 抖动在尚未滚到的分节里
-   只是合成开销（实测 8 处调用点常年 9 个 infinite animation，其中 7 个在屏外）；
-   3px 往返也低于「连续运动能传达什么」的阈值，悬停才是它该有的触发条件。
-   触发器两种：宿主带 group（装饰箭头挂在自己那一行），或箭头直挂的 a/button
-   （CTA 类调用点——hero / pricing / cta / calculator / models 共用同一套规则，
-   各页不必为这一处动效改代码）。reduced-motion 段已用 !important 兜住这一条。 */
+
 .landing-chev { display: inline-block; }
 .group:hover .landing-chev,
 a:hover > .landing-chev,
@@ -38,14 +33,14 @@ button:hover > .landing-chev { animation: chevron-slide 1.5s var(--motion-ease-i
   animation: data-stream 1.4s var(--motion-ease-in-out) infinite;
 }
 .landing-corner { position: absolute; width: 8px; height: 8px; border-color: rgba(79,70,229,0.85); animation: corner-in 0.45s var(--motion-ease-deck) both; }
-/* 角标以所在角为原点 scale(0→1)「画」上去，画完即静止 — 修饰类由 CornerMarks 按角挂 */
+
 @keyframes corner-in { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .landing-corner--tl { transform-origin: top left; }
 .landing-corner--tr { transform-origin: top right; }
 .landing-corner--bl { transform-origin: bottom left; }
 .landing-corner--br { transform-origin: bottom right; }
 
-/* 章节头动效 — 滚动进入视口时 徽标→标题→副标题 错落上浮（IntersectionObserver 加 .landing-head-in，一次性） */
+
 @keyframes landing-head-rise { 0% { opacity: 0; transform: translateY(14px); } 100% { opacity: 1; transform: translateY(0); } }
 .landing-head-reveal > * { opacity: 0; }
 .landing-head-reveal.landing-head-in > * { animation: landing-head-rise var(--motion-duration-reveal) var(--motion-ease-deck) both; }
@@ -53,7 +48,7 @@ button:hover > .landing-chev { animation: chevron-slide 1.5s var(--motion-ease-i
 .landing-head-in > *:nth-child(2) { animation-delay: var(--motion-stagger-step-head); }
 .landing-head-in > *:nth-child(3) { animation-delay: calc(var(--motion-stagger-step-head) * 2); }
 
-/* 章节头徽标高光 — 随入场 reveal 一次性扫过（0.55s 延迟跟随徽标上浮），不再常驻循环 */
+
 @keyframes landing-head-sheen { from { transform: translateX(-120%); } to { transform: translateX(320%); } }
 .landing-head-pill { position: relative; overflow: hidden; }
 .landing-head-pill::before {
@@ -66,8 +61,7 @@ button:hover > .landing-chev { animation: chevron-slide 1.5s var(--motion-ease-i
   animation: landing-head-sheen var(--motion-duration-sheen) var(--motion-ease-deck) var(--motion-duration-reveal) 1 both;
 }
 
-/* 格子群滚动进场 — RevealGrid 容器与章节头共用 IO 一次性 .landing-head-in；
-   覆盖 .landing-head-in 通用三档延迟（那是章节头 眉/题/副 的），网格按每格 70ms 步进 */
+
 .landing-cells-reveal > * { opacity: 0; }
 .landing-cells-reveal.landing-head-in > * { animation: landing-head-rise var(--motion-duration-reveal-cells) var(--motion-ease-deck) both; }
 .landing-cells-reveal.landing-head-in > *:nth-child(2) { animation-delay: var(--motion-stagger-step-cells); }
@@ -78,26 +72,20 @@ button:hover > .landing-chev { animation: chevron-slide 1.5s var(--motion-ease-i
 .landing-cells-reveal.landing-head-in > *:nth-child(7) { animation-delay: calc(var(--motion-stagger-step-cells) * 6); }
 .landing-cells-reveal.landing-head-in > *:nth-child(8) { animation-delay: calc(var(--motion-stagger-step-cells) * 7); }
 
-/* hero 首屏进场 — 左列五件套挂载错落上浮（landing-head-rise 同族，不走 IO：首屏本来就在视口内），
-   演示卡/标题栏标尺条用 grid-reveal 延迟擦入压轴；减弱动效与打印下直接显示 */
+
 .landing-hero-stagger > * { opacity: 0; animation: landing-head-rise var(--motion-duration-reveal) var(--motion-ease-deck) both; }
 .landing-hero-stagger > *:nth-child(1) { animation-delay: 0ms; }
 .landing-hero-stagger > *:nth-child(2) { animation-delay: var(--motion-stagger-step-head); }
 .landing-hero-stagger > *:nth-child(3) { animation-delay: calc(var(--motion-stagger-step-head) * 2); }
 .landing-hero-stagger > *:nth-child(4) { animation-delay: calc(var(--motion-stagger-step-head) * 3); }
 .landing-hero-stagger > *:nth-child(5) { animation-delay: calc(var(--motion-stagger-step-head) * 4); }
-/* 第六块（起价行）原先漏了延迟，于是和第 1 块徽标同刻进场、五级级联的最后一砖
-   跳了队 —— 静帧看不出，只有时间轴能测到（实测 child1 与 child6 同为 359ms）。 */
+
 .landing-hero-stagger > *:nth-child(6) { animation-delay: calc(var(--motion-stagger-step-head) * 5); }
-/* 兜底：徽章/题/副题/CTA/咨询链/起价行之后再加的任何块都不许再插队 */
+
 .landing-hero-stagger > *:nth-child(n+7) { animation-delay: calc(var(--motion-stagger-step-head) * 6); }
 .landing-hero-reveal-ruler { animation: grid-reveal var(--motion-duration-grid) var(--motion-ease-deck) 480ms both; }
 
-/* 用例目录（#proof）自动轮替进度线 — 与 JS 计时器同周期（UC_ROTATE_MS）线性充满当前
-   目录项；切项时组件以 key 重挂重启，悬停/聚焦/离屏时由组件加 animation-play-state:paused
-   与计时器同停。reduced-motion 下组件不渲染此线，此处再兜底一档。
-   9s 留字面量：它与 UseCaseDirectory.tsx 的 UC_ROTATE_MS(9000) 是同一个数、必须两处同改
-   （docs/landing-copy.md §4），不是可调的设计档位，故不进 token。 */
+
 @keyframes landing-uc-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .landing-uc-progress { animation: landing-uc-progress 9s var(--motion-ease-linear) both; transform-origin: left; will-change: transform; }
 
@@ -112,27 +100,25 @@ button:hover > .landing-chev { animation: chevron-slide 1.5s var(--motion-ease-i
   .landing-cells-reveal.landing-head-in > * { animation: none !important; }
   .landing-head-pill::before { animation: none !important; }
   .landing-corner { animation: none !important; }
-  /* 闭环动画的静止终态由脚本给（engine 收到 reducedMotion 就画一帧定格的画面），
-     这里只收掉 CSS 里唯一的循环动画 —— 闸门环自转。 */
+
   .closed-loop-gate-ring { animation: none !important; }
   .landing-uc-progress { animation: none !important; }
 }
 
-/* hero「数据流」环境层（StreamAmbience）— lane 细线 + 彗星包 + 脉冲点，纯 CSS 循环；stream 为 hero 独占签名 */
+
 .stream-ambience {
   opacity: 0.72;
   mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
   -webkit-mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
 }
-/* 窄屏彗星占了半屏宽：200px 定宽在 390px 视口就是一条实心色条，不是 streak。
-   跟着视口收（30vw），小屏保持「一道细痕」的观感；不透明度同档下调。 */
+
 @media (max-width: 639.98px) { .stream-ambience { opacity: 0.4; } }
-/* 起止预留彗星全长(≤200px)+头部圆点(≈24px)：保证从屏外飞入/飞出，不做半程瞬移 */
+
 @keyframes stream-ambience-lr { from { transform: translateX(-224px); } to { transform: translateX(calc(100% + 24px)); } }
 @keyframes stream-ambience-rl { from { transform: translateX(calc(100% + 24px)); } to { transform: translateX(-224px); } }
 .stream-ambience-track {
   position: absolute; left: 0; right: 0; height: 0;
-  /* 纵向位置按断点三档（值来自 StreamAmbience.tsx 的实测分带，附实测区间） */
+
   top: var(--lane-base);
   animation: stream-ambience-lr ease-in-out infinite;
   will-change: transform;
@@ -143,7 +129,7 @@ button:hover > .landing-chev { animation: chevron-slide 1.5s var(--motion-ease-i
 .stream-ambience-comet {
   --comet-c: 79,70,229;
   position: absolute; left: 0; top: 0; width: min(200px, 30vw); height: 4px; margin-top: -2px;
-  /* 尾端收窄成尖：等宽渐隐条读作进度条，楔形才是 streak */
+
   clip-path: polygon(0 50%, 100% 0, 100% 100%);
   background: linear-gradient(to right, transparent, rgba(var(--comet-c),0.75));
 }
@@ -159,7 +145,7 @@ button:hover > .landing-chev { animation: chevron-slide 1.5s var(--motion-ease-i
   .stream-ambience-track { animation: none !important; }
 }
 
-/* Skeleton shimmer — token 底条上的高光扫过（用 inverse-bg 混合，深浅主题自动反向：暗色提亮、浅色压暗） */
+
 @keyframes skeleton-shimmer {
   0% { transform: translateX(-120%); }
   100% { transform: translateX(320%); }
@@ -178,20 +164,19 @@ button:hover > .landing-chev { animation: chevron-slide 1.5s var(--motion-ease-i
   .skeleton-shimmer::after { animation: none !important; }
 }
 
-/* 全局 focus-visible 2px solid var(--ring) */
+
 *:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
-/* pre 横向滚动不撑破 390 */
+
 pre { overflow-x: auto; max-width: 100%; }
-/* 暗色终端内 pre 保持深色 */
+
 .landing-terminal pre { overflow-x: auto; }
-/* 表格横溢兜底 — 横滑不截断，触摸顺滑 */
+
 .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 
-/* 横滑渐隐提示 — 窄屏两端 mask 渐隐暗示内容可滑动（table/表格容器用 .scroll-hint-x，
-   .table-wrap 同为表格横溢兜底类一并生效）；仅 <sm 生效，桌面不动 */
+
 @media (max-width: 639.98px) {
   .scroll-hint-x,
   .table-wrap {
@@ -200,8 +185,7 @@ pre { overflow-x: auto; max-width: 100%; }
   }
 }
 
-/* 原生 select 统一箭头 — 浅色主题下黑色系统 V 形与定制控件断裂；
-   appearance:none + conic-gradient 三角（颜色走 token，深浅主题自动跟随） */
+
 select {
   appearance: none;
   -webkit-appearance: none;
@@ -213,8 +197,7 @@ select {
 }
 select::-ms-expand { display: none; }
 
-/* 原生 file input 主题化 — 「选择文件/未选择任何文件」原生灰白控件在深浅主题都突兀；
-   ::file-selector-button 按 enterprise token 上 surface/hairline/control 圆角 */
+
 input[type="file"] {
   color: var(--enterprise-muted);
 }
@@ -227,7 +210,7 @@ input[type="file"]::-webkit-file-upload-button {
   background: var(--enterprise-surface);
   color: var(--enterprise-text);
   font: inherit;
-  line-height: 1.25; /* 压住行高 — 适配 Input h-10/py-2 的 ~22px 内容盒，防原生按钮被裁切 */
+  line-height: 1.25;
   cursor: pointer;
 }
 input[type="file"]::file-selector-button:hover,
@@ -242,9 +225,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   cursor: not-allowed;
 }
 
-/* ── Landing 改版（评价采纳）────────────────────────────────────────────
-   1) 暗色抬升：Landing 作用域内 --enterprise-bg #000 → #0b0b0f（控制台主题值不动）。
-      需同时压过三个来源：:root 默认、.dark 显式类、prefers-color-scheme 无 JS 回退。 */
+
 :root:not(.light) .landing-shell,
 :root:not(.light):not(.dark) .landing-shell,
 .dark .landing-shell {
@@ -257,7 +238,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   --enterprise-dim: #5a5a63;
 }
 
-/* 2) 粘性导航 — 毛玻璃底（token 调透明，无硬编码色值） */
+
 .landing-nav {
   position: sticky;
   top: 0;
@@ -267,7 +248,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   backdrop-filter: blur(12px);
 }
 
-/* 3) 微交互 — 主按钮 hover 上浮 1px + 落影；减弱动效下不动 */
+
 @media (prefers-reduced-motion: no-preference) {
   .landing-lift {
     transition: transform var(--motion-duration-fast) var(--motion-ease-default),
@@ -279,7 +260,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   }
 }
 
-/* 4) 内容默认可见 — 整页截图/打印不触发 IntersectionObserver 时章节头不消失 */
+
 @media print {
   .landing-head-reveal > * { opacity: 1 !important; }
   .landing-cells-reveal > * { opacity: 1 !important; }
@@ -289,16 +270,15 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   .landing-paper, .landing-grain { display: none !important; }
 }
 
-/* — 梯队精修批次：选区/滚动条、导航滚动进度、hero 制图网格、十字准星、纸纹 —
-   （第三轮 style elevation，全部走 enterprise token / 既有 landing 动效词汇） */
 
-/* 选区品牌化 — 浏览器默认蓝选区在深色页面上突兀；indigo 底 + on-accent 字色 */
+
+
 ::selection {
   background: var(--enterprise-indigo);
   color: rgb(var(--enterprise-on-accent));
 }
 
-/* 细滚动条 — 方块滑块（blueprint 词汇），token 上色随主题；Safari 走 -webkit 兜底 */
+
 * { scrollbar-width: thin; scrollbar-color: var(--enterprise-border-strong) transparent; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -313,7 +293,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   background-clip: padding-box;
 }
 
-/* 导航下滚动进度线 — ScrollProgress 组件 rAF 映射 scaleX，贴 nav 底边（无过渡，直接跟随） */
+
 .landing-scroll-progress {
   position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
   background: var(--enterprise-indigo);
@@ -321,10 +301,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   pointer-events: none;
 }
 
-/* 制图坐标纸 — 全页唯一的底纸：44px indigo 铅线网格，暗浅同参数（0.12/0.09）。
-   底纸规则：透明底分节一律铺它（hero / 01 sovereignty / 04 pricing / 收尾 closing），不再有第二种环境纹理；
-   对称渐隐——入/出场各淡出一条无网带的谷，相邻纸节之间也不连片。
-   分节有 isolate，负 z 不出块。 */
+
 .landing-paper {
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background-image:
@@ -339,14 +316,13 @@ input[type="file"]:disabled::-webkit-file-upload-button {
     linear-gradient(to right, rgba(79,70,229,0.09) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(79,70,229,0.09) 1px, transparent 1px);
 }
-/* hero 变体 — 覆盖为底部强渐隐（首屏坐标纸托完内容即收，不顶进下一节）；扫入动画仍随元素 */
+
 .landing-hero-grid {
   mask-image: linear-gradient(to bottom, black 50%, transparent 97%);
   -webkit-mask-image: linear-gradient(to bottom, black 50%, transparent 97%);
 }
 
-/* hero 十字准星 — 鼠标跟随的测量线 + mono 坐标读数；--cx/--cy 由事件直写 style
-   （不走 React state，避免每次 mousemove 重渲染整页）；触屏与窄屏隐藏 */
+
 .landing-crosshair {
   position: absolute; inset: 0; pointer-events: none; opacity: 0;
   transition: opacity var(--motion-duration-fast) var(--motion-ease-default);
@@ -366,72 +342,33 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 }
 @media (hover: none) { .landing-crosshair { display: none; } }
 
-/* 纸纹 — 全页极淡去饱和噪点（feTurbulence data-URI），给 hairline 一点物理介质感；
-   z 压在 nav(z-40)/rail(z-30) 之下、内容之上 */
+
 .landing-grain {
   position: fixed; inset: 0; z-index: 20; pointer-events: none; opacity: 0.05;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 }
 .light .landing-grain { opacity: 0.04; }
 
-/* — hero 标题随栏宽缩放（容器查询）——
-   标题字号原为 clamp(38px, 9vw, 72px) / clamp(48px, 12vw, 72px)：vw 基准与
-   栏宽基准在 ≥1280 处解耦（落地页外层 max-w-[1200px] 把栏钉在 646px，vw 还在涨），
-   于是 lg 切双栏那一刻栏宽掉 504px 而字号没掉，末行只剩 "API。" 四字。
-   改用 inline-size 容器，标题跟着**栏**走而不是跟着**视口**走。
-   --hero-cqi 是唯一的调参旋钮：栏宽的百分比，越大字号越激进。 */
+
 .landing-hero-stagger { container-type: inline-size; --hero-cqi: 11.15cqi; }
 .landing-hero-title        { font-size: clamp(38px, var(--hero-cqi), 72px); }
 .landing-hero-title-lead   { font-size: clamp(46px, calc(var(--hero-cqi) * 1.27), 72px); }
 
-/* 右栏吃 52% 内容宽后左列从 648 收到 529，11.15cqi 会把末行压到 59px 而 lead
-   仍卡在 72px 上限 —— 两级标题大小不齐（是右栏变宽带出来的，不是标题自己）。
-   lg+ 把旋钮调到 13.61cqi = 72/529：中文标题回到原来的 72px。
-   低于 lg 保持 11.15cqi（移动端 40px 不动 —— 移动端是单列，没有右栏这回事）。
 
-   英文另配一档（--hero-cqi-en = 11.43cqi）：英文句子比中文长，72px 时
-   "we take it from there." 要 601px，528px 的左列装不下，会断成 4 行
-   （"model," 和 "there." 各自孤行）。降到 60px 后两行各自断干净，
-   中文不动 —— 两种语言各按自己的行长定档，不共用一个数。 */
 @media (min-width: 1024px) {
   .landing-hero-stagger { --hero-cqi: 13.61cqi; --hero-cqi-en: 11.2cqi; }
   :lang(en) .landing-hero-title { font-size: clamp(38px, var(--hero-cqi-en), 72px); }
   :lang(en) .landing-hero-title-lead { font-size: clamp(46px, calc(var(--hero-cqi-en) * 1.105), 72px); }
 }
 
-/* ═══════════════════════════════════════════════════════════
-   闭环动画（落地页 hero 右栏）
-   版本包沿训练 → 评测 → 部署走一圈，线上只留 3 个数，
-   这 3 个数再飞回训练卡，成为下一轮的训练输入。
 
-   这一段是**原版移植**的样式：几何、配色、动画时序与工作区 demo
-   `v3-closedloop/index.html` 的 `#art4` 一一对应（极光底、扫光、辉光、
-   底部读数栏、薄荷回程轨都在）。落地页只做三处适配：
-   ① 类名统一加 `cl-` 前缀并整体收在 `.closed-loop` 作用域里 ——
-      原版的 `.trk` / `.ncard` / `.lab` 这类通用名会撞落地页自己的样式；
-   ② 颜色从 `:root` 的 `--art-*` 搬进 `.closed-loop` 作用域（`--cl-*`），
-      暗色不再靠媒体查询，而是跟落地页一样走 `.dark` 类；
-   ③ 字体走落地页自己的栈（Public Sans / JetBrains Mono），
-      不引 demo 里的系统字体栈。
 
-   两件事必须对齐，错了画面就散：
-   ① CSS 动画的 duration 与脚本的时间轴同长（一圈 14 秒）——
-      不这样的话，一轮结束时闸门环会跳回起点（相位在 14 秒处归零而动画还在 21 秒处）。
-   ② 脚本只写表达式（var / color-mix），不落具体色值 ——
-      主题是 class 驱动的（.light / .dark），脚本算死的颜色在换肤时会与主题脱节。
-   ═══════════════════════════════════════════════════════════ */
 
-/* 窄屏不出图：外层带 Tailwind 的 hidden lg:flex。
-   这里只留几何属性 —— 一旦在这里写 display:flex，
-   后加载的样式表会盖掉 Tailwind 的 hidden，窄屏就把图放出来了。 */
 .closed-loop-figure {
   margin: 0;
   width: 100%;
 }
-/* 图宽 = 右栏列宽（hero.tsx 的 lg:grid-cols 是 [minmax(0,1fr)_52%]，右栏吃内容宽的一半）。
-   跟着内容宽走而不是定值：落地页外层 max-w-[1200px]，内容宽 1152 → 图 599。
-   480 → 599 是这一轮唯一要的效果；再大它就从「配图」变成「主视觉」，
-   左列标题被压成配角。max-width 只是外层容器再变宽时的兜底。 */
+
 .closed-loop {
   display: block;
   width: 100%;
@@ -440,8 +377,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   aspect-ratio: 520 / 484;
 }
 
-/* ── 画布配色（原版色板：紫 #5B4BFF + 薄荷 #0FA98C） ──
-   亮色 = 原版的 :root 值，暗色 = 原版的 prefers-color-scheme 分支。 */
+
 .closed-loop {
   --cl-card: #E4E3EE;
   --cl-card-hot: #CFC7FF;
@@ -464,7 +400,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   --cl-pin: #E4E2F0;
   --cl-slot-arr: #DFF8EF;
   --cl-slot-edge-arr: #9FE0CC;
-  /* 认领格的起手色与部署核心的底色：原版是写死的字面量 */
+
   --cl-claim-start: #8FE0CB;
   --cl-pay-core: #C9C1FF;
 }
@@ -492,18 +428,18 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   --cl-slot-edge-arr: #2E7A64;
 }
 
-/* ── 渐变与滤镜（色值住在 CSS 里，TSX 不写 hex） ── */
+
 .cl-stop-sheen-0 { stop-color: #FFFFFF; stop-opacity: 0; }
 .cl-stop-sheen-1 { stop-color: #FFFFFF; stop-opacity: 0.9; }
 .cl-shadow-card { flood-color: #14142A; flood-opacity: 0.07; }
 .cl-shadow-hot { flood-color: #5B4BFF; flood-opacity: 0.18; }
 .cl-shadow-pk { flood-color: #5B4BFF; flood-opacity: 0.32; }
 
-/* X 光遮罩：黑底 + 三条 38 单位的白槽 */
+
 .cl-mask-bg { fill: #000000; }
 .cl-mask-slot { stroke: #FFFFFF; stroke-width: 38; fill: none; stroke-linecap: round; }
 
-/* ── 轨道四层：光晕 / 底轨 / 亮芯 / 流动光 ── */
+
 .cl-rail-halo {
   fill: none; stroke: var(--cl-core); stroke-width: 13; stroke-linecap: round;
   opacity: 0.16; filter: url(#closedLoopFGlow); animation: clHaloPulse 14s ease-in-out infinite;
@@ -514,7 +450,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   fill: none; stroke: var(--cl-core); stroke-width: 3; stroke-linecap: round;
   stroke-dasharray: 22 216.8; opacity: 0.7;
 }
-/* 回流段是薄荷色 —— 一眼分清「去程」和「回程」 */
+
 .cl-rail-halo.cl-mint { stroke: var(--cl-core-mint); }
 .cl-rail.cl-mint { stroke: var(--cl-rail-mint); }
 .cl-rail-core.cl-mint { stroke: var(--cl-core-mint); }
@@ -524,16 +460,14 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   50% { opacity: 0.22; }
 }
 
-/* ── 彗尾：包走过的那一段亮起来 ── */
+
 .cl-trail { fill: none; stroke: #8B7BFF; stroke-width: 4.4; stroke-linecap: round; }
 .cl-trail.cl-mint { stroke: #2FC3A2; }
 
-/* ── 探针：焊盘点 ──
-   stroke 走自定义属性：脚本要改颜色，CSS 规则会盖掉表现属性 */
+
 .cl-pin { stroke: var(--pinStroke, var(--cl-pin)); stroke-width: 1.4; stroke-linecap: round; }
 
-/* ── 芯片卡 ──
-   stroke / filter 走自定义属性，脚本才写得进去（脚本只写表达式） */
+
 .cl-node-card {
   fill: var(--cl-card-fill);
   stroke: var(--cStroke, var(--cl-card));
@@ -566,11 +500,11 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 }
 .cl-node-sq { fill: var(--sqFill, var(--cl-tick-off)); }
 
-/* 槽：X 光窗口 */
+
 .cl-slot-win { fill: var(--slotFill, var(--cl-slot-fill)); opacity: var(--slotOp, 0.55); }
 .cl-slot-edge { stroke: var(--slotEdge, var(--cl-slot-edge)); stroke-width: 1; stroke-dasharray: 2 7; fill: none; }
 
-/* ── 版本包 ── */
+
 .cl-pk-shell {
   fill: var(--cl-card-fill); stroke: #CFC8FF; stroke-width: 1.2;
   filter: url(#closedLoopFPk);
@@ -581,11 +515,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 .cl-pk-node { fill: #E4DEFF; }
 .cl-pk-node-core { fill: #5B4BFF; }
 .cl-pk-mint { fill: var(--cl-mint); }
-/* 小票的盒子跟着字号走：字号一变，盒子不变的话字就捅出票外。
-   用 CSS 几何属性（x/y/width/height）改矩形尺寸，SVG 表现属性会被 CSS 盖掉，
-   所以必须走 CSS，不能靠脚本 setAttribute。
-   盒宽 30（原版 28）：原版的等宽字体比落地页的 JetBrains Mono 窄 1.2 个单位，
-   照抄 28 会让「12.4k」探出票框 —— 原版自己的规矩是「票盒跟着字号走」，这里按规矩办。 */
+
 .cl-tile {
   fill: #E4FAF2; stroke: #8FDEC4; stroke-width: 0.8;
   width: var(--tw, 30px); height: var(--th, 14px);
@@ -597,14 +527,14 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   text-anchor: middle; dominant-baseline: central; font-weight: 700;
 }
 
-/* ── 部署机：底托 / 核心 / 进度条 / 200 OK ── */
+
 .cl-deploy-plate { fill: #EFECFF; }
 .cl-deploy-core { fill: var(--coreFill, #C9C1FF); }
 .cl-deploy-bar1 { fill: #5B4BFF; }
 .cl-deploy-bar2 { fill: #BDB4FF; }
 .cl-deploy-ok { fill: #0FA98C; font-weight: 700; }
 
-/* ── 闸门：圆环 + 两片开合的叶片 ── */
+
 .cl-gate-ring {
   fill: none; stroke: var(--cl-core-mint); stroke-width: 1.5; stroke-dasharray: 3 8;
   transform-box: fill-box; transform-origin: center;
@@ -630,11 +560,11 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   to { transform: rotate(360deg); }
 }
 
-/* ── 冲击波环 ── */
+
 .cl-ring { fill: none; stroke: var(--cl-glow); stroke-width: 1.5; opacity: var(--ringOp, 0); }
 .cl-ring.cl-mint { stroke: var(--cl-mint); }
 
-/* ── 顶部注脚 + 底部读数条 ── */
+
 .cl-lab {
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 10.5px; letter-spacing: 0.18em; fill: #A8A8B8; font-variant-numeric: tabular-nums;
@@ -662,14 +592,9 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   font-size: 10px; fill: var(--cl-txt-2); letter-spacing: 0.1em; text-anchor: end;
 }
 
-/* ── 暗色下原版单独覆写的那几条 ── */
+
 .dark .closed-loop .cl-tile { fill: #12291F; stroke: #2A6B58; }
 .dark .closed-loop .cl-tile-text { fill: #7FE0C4; }
 .dark .closed-loop .cl-trail { stroke: #A79AFF; }
 .dark .closed-loop .cl-trail.cl-mint { stroke: #3FD0AE; }
 .dark .closed-loop .cl-gate-ring { stroke: #3FD0AE; }
-
-/* 图形只出现在 lg+（.closed-loop-figure 带 hidden lg:flex）：
-   落地页首屏在窄屏上只有一个主张 + 一个 CTA，图会把 CTA 挤出首屏。
-   所以没有窄屏专用字号：窄屏根本不出图。 */
-

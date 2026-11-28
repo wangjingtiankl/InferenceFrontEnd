@@ -1,6 +1,3 @@
-// gh #80 — the console could create datasets but never hide one. The write is
-// a soft delete: existing jobs keep their data, while lists and new selections
-// stop offering it. With no restore route, the page owes the typed DELETE gate.
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { ReactElement } from 'react'

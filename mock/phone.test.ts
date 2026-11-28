@@ -1,7 +1,3 @@
-// Phone OTP wire shapes (/auth/phone/*) — mirrors module-auth codes: 60s
-// resend interval, consumed-on-verify codes, unknown phone login → 404
-// USER_NOT_FOUND. The mock surfaces the OTP as `devCode` (no SMS channel).
-
 import { describe, expect, it } from 'vitest'
 import { callAsync, makeDb } from './testkit.js'
 
@@ -54,7 +50,6 @@ describe('phone OTP auth', () => {
     expect(raw.data.user.phoneVerified).toBe(true)
     expect(res.header('set-cookie')).toContain('HttpOnly')
 
-    // consumed code cannot replay; a re-send inside the 60s interval is throttled
     const replay = await callAsync(db, 'POST', '/auth/phone/login', { body: { phone: PHONE, code } })
     expect(replay.res.statusCode).toBe(401)
     expect(replay.res.json()).toMatchObject({ success: false, error: { code: 'auth.INVALID_OTP' } })

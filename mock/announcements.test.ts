@@ -1,9 +1,3 @@
-// Announcements board contract — the mock twins of the backend's
-// announcements module: public GET /announcements serves only live rows
-// (window evaluated server-side), pinned first; /admin/announcements is the
-// operator CRUD surface (mock models the 401 boundary AND the roster 403 —
-// see handlers/announcements.ts).
-
 import { describe, expect, it } from 'vitest'
 import { peelEnvelope } from '../src/lib/transport'
 import { callAsync, makeDb, demoCookie, sessionCookie, errorCode } from './testkit'
@@ -17,16 +11,12 @@ describe('GET /announcements (public board)', () => {
     const { res } = await callAsync(db, 'GET', '/announcements')
     expect(res.statusCode).toBe(200)
     const items = digItems(res.json())
-    // Seed: pinned activity + live announcement visible; the scheduled row
-    // (window opens in a week) must NOT leak to the public board.
     const ids = items.map((i) => i.id)
     expect(ids).toContain('ann_launchpromo000000000')
     expect(ids).toContain('ann_maintenance00000000')
     expect(ids).not.toContain('ann_scheduled000000000')
-    // pinned-first ordering.
-    expect(items[0]!.id).toBe('ann_launchpromo000000000')
-    // Public projection carries no operator internals.
-    expect(Object.keys(items[0]!)).not.toContain('createdBy')
+      expect(items[0]!.id).toBe('ann_launchpromo000000000')
+      expect(Object.keys(items[0]!)).not.toContain('createdBy')
     expect(Object.keys(items[0]!)).not.toContain('updatedAt')
   })
 
@@ -34,8 +24,6 @@ describe('GET /announcements (public board)', () => {
     const { db, setNow } = makeDb()
     const before = await callAsync(db, 'GET', '/announcements')
     expect(digItems(before.res.json()).length).toBe(2)
-    // Advance past the scheduled row's whole window (opens +7d, ends +7d3h)
-    // and no seed rows die — instead verify the scheduled row IS live then.
     setNow(Date.now() + 7 * 864e5 + 60_000)
     const during = await callAsync(db, 'GET', '/announcements')
     expect(digItems(during.res.json()).map((i) => i.id)).toContain('ann_scheduled000000000')
@@ -82,8 +70,7 @@ describe('/admin/announcements (operator surface)', () => {
     const list = await callAsync(db, 'GET', '/admin/announcements', { cookie })
     const all = digItems(list.res.json())
     expect(all.map((i) => i.id)).toContain('ann_scheduled000000000')
-    // Admin rows carry the full projection.
-    expect(Object.keys(all[0]!)).toContain('createdBy')
+      expect(Object.keys(all[0]!)).toContain('createdBy')
 
     const created = await callAsync(db, 'POST', '/admin/announcements', {
       cookie,
@@ -92,8 +79,7 @@ describe('/admin/announcements (operator surface)', () => {
     expect(created.res.statusCode).toBe(201)
     const entry = peelEnvelope<{ entry: { id: string; pinned: boolean } }>(created.res.json()).entry
     expect(entry.pinned).toBe(true)
-    // The new row is live immediately → the public board shows it.
-    const pub = await callAsync(db, 'GET', '/announcements')
+      const pub = await callAsync(db, 'GET', '/announcements')
     expect(digItems(pub.res.json()).map((i) => i.id)).toContain(entry.id)
 
     const patched = await callAsync(db, 'PATCH', `/admin/announcements/${entry.id}`, {

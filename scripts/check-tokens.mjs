@@ -9,15 +9,10 @@ const ROOT = path.resolve(__dirname, '..');
 const SRC_DIR = path.join(ROOT, 'src');
 const BASELINE_PATH = path.join(ROOT, '.token-baseline.json');
 
-// Category keys match baseline file
+
 const CATEGORY_KEYS = ['bareRounded', 'oklch', 'tailwind', 'jsonStringify', 'hex'];
 
-/**
- * Generated files are not hand-edited source — the backend spec owns them
- * (`pnpm sync:openapi`). The linter already ignores them (.oxlintrc.json
- * ignorePatterns); the token guard must not score them either, or a backend
- * spec bump reads as console debt.
- */
+
 const GENERATED = ['src/types/openapi.d.ts'];
 
 const PATTERNS = {
@@ -25,35 +20,31 @@ const PATTERNS = {
   oklch: /oklch\(/g,
   tailwind: /\b(zinc|emerald|amber|red|blue|slate|gray)-(50|100|200|300|400|500|600|700|800|900|950)\b/g,
   jsonStringify: /JSON\.stringify/g,
-  // 裸 hex — 不跟随明暗主题（.light 重映射救不了它），也不被对比度工具看见；只许减不许增
-  //
-  // 形状判定（一条命中必须真的长得像颜色，而不是散文里的 issue 号）：
-  //   ① 引号/`[` 紧邻 → 一定是颜色字面量：'#fff' / "#1a2b3c" / bg-[#123]
-  //   ② 裸露 → 6/8 位一定是颜色；3/4 位必须含字母（#fff 算，#199 不算）
-  // 尾部必须是整个 token 的边界（`(?!\w)`），否则 DOM 选择器 '#adapter-base' 会
-  // 被切成 '#ada' 误判成颜色。
-  // 已知缺口：裸露的 3 位纯数字色（'linear-gradient(#fff, #000)' 里的 #000）不命中 ——
-  // 它与 issue 号 '#199' 在形状上不可分，要分开就必须放弃引号/括号邻接这条更强的信号。
-  // 早期版本用 /#[0-9a-fA-F]{3,8}\b/ —— 它把散落在注释与测试标题里的 issue 引用
-  // （gh #199 / (#198)）全当成颜色，基线 41 里 41 条都是这种噪音，真债是 0。
-  // 这样的基线让棘轮失效：新增一个真颜色也只是 42，护栏看不见。
+
+
+
+
+
+
+
+
+
+
+
+
   hex: /(['"`[]#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?!\w))|(#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|(?=[0-9a-fA-F]*[a-fA-F])[0-9a-fA-F]{3,4})(?!\w))/g,
 };
 
-/**
- * Per-category exemptions — a hit on such a line is legal for that category.
- * `jsonStringify` only counts raw JSON in JSX; a payload/localStorage/pretty-print
- * use is not a violation.
- */
+
 const EXEMPT = {
   jsonStringify: (rel, line) =>
-    // canonical viewer itself
+
     rel === 'src/components/JsonViewer.tsx' ||
-    // api payload serialization: body: JSON.stringify(...)
+
     (line.includes('body:') && line.includes('JSON.stringify')) ||
-    // localStorage persistence
+
     (line.includes('localStorage') && line.includes('JSON.stringify')) ||
-    // Playground output pretty (non-JSX, via state) — allowed; display via <pre>{output}</pre> not direct JSX stringify
+
     (rel === 'src/pages/Playground.tsx' && line.includes('setOutput') && line.includes('JSON.stringify')),
 };
 
@@ -91,9 +82,9 @@ function loadBaseline() {
   try {
     const raw = fs.readFileSync(BASELINE_PATH, 'utf8');
     const data = JSON.parse(raw);
-    // support both flat and nested formats
+
     if (data.counts) return data.counts;
-    // filter to known keys
+
     const out = {};
     for (const k of CATEGORY_KEYS) out[k] = Number(data[k] ?? 0);
     return out;
@@ -163,7 +154,7 @@ function main() {
     console.error('');
   }
   console.error('[check:tokens] fix: remove new violations or update baseline intentionally with: node scripts/check-tokens.mjs --update-baseline');
-  // allow explicit baseline update
+
   if (process.argv.includes('--update-baseline') || process.argv.includes('--write')) {
     writeBaseline(counts);
     console.log('[check:tokens] baseline updated');

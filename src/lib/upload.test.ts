@@ -1,7 +1,3 @@
-// uploadBlob — FILE_TOO_LARGE gate, single-PUT retry classification, abort, and
-// the multipart happy path. fetch is stubbed for control-plane calls (apiFetch);
-// XMLHttpRequest is faked for the presigned PUT legs. jsdom has no Worker, so
-// hashing exercises the hash.ts fallback loop.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hashBlobSha256 } from './hash'
 import { MAX_UPLOAD_BYTES, MULTIPART_THRESHOLD, UPLOAD_PART_SIZE } from './constants'
@@ -85,18 +81,15 @@ describe('uploadBlob', () => {
         '/init-upload',
         () => {
           inits++
-          // First init signs a fresh URL; the re-init after the deny-trip
-          // answers the dedup shape (another uploader won the race).
           return stubResponse(inits === 1 ? { uploadUrl: 'https://s3.test/put', requiredHeaders: {}, blobKey: `blobs/${sha}` } : { uploadUrl: null, requiredHeaders: {}, blobKey: `blobs/${sha}`, exists: true }, { status: 200 })
         },
       ],
       ['/complete', () => stubResponse({ blob: { sha256: sha, size: file.size, originalPath: file.name } }, { status: 200 })],
     ])
-    FakeXHR.handler = (xhr) => xhr.respond(409) // store refuses the overwrite
+    FakeXHR.handler = (xhr) => xhr.respond(409)
     const res = await uploadBlob(file, 'org1')
     expect(res).toEqual({ sha256: sha, blobKey: `blobs/${sha}` })
     expect(inits).toBe(2)
-    // complete ran once, against the stored object
     expect(f.mock.calls.filter((c) => String(c[0]).includes('/complete'))).toHaveLength(1)
   })
 
@@ -107,12 +100,11 @@ describe('uploadBlob', () => {
     const ac = new AbortController()
     FakeXHR.handler = () => ac.abort()
     await expect(uploadBlob(file, 'org1', { signal: ac.signal })).rejects.toMatchObject({ name: 'AbortError' })
-    // complete must not run after an aborted PUT
     expect(f.mock.calls.every((c) => !String(c[0]).includes('/complete'))).toBe(true)
   })
 
   it('multipart: init → batched sign-parts → part PUTs → complete; resume entry cleared', async () => {
-    const file = new File([new Uint8Array(MULTIPART_THRESHOLD)], 'big.bin') // exactly at threshold → multipart
+    const file = new File([new Uint8Array(MULTIPART_THRESHOLD)], 'big.bin')
     const sha = await hashBlobSha256(file)
     const uploadId = 'mock-abc123'
     const key = `blobs/${sha}`
@@ -140,7 +132,6 @@ describe('uploadBlob', () => {
     expect(res).toEqual({ sha256: sha, blobKey: key })
     const totalParts = Math.ceil(file.size / UPLOAD_PART_SIZE)
     expect(FakeXHR.instances).toHaveLength(totalParts)
-    // no resume entry → list-parts is never consulted
     expect(calls.some((c) => c.url.includes('/multipart/list-parts'))).toBe(false)
     const complete = calls.find((c) => c.url.includes('/multipart/complete'))
     expect(complete?.body).toMatchObject({ uploadId, key, sha256: sha, size: file.size, originalPath: 'big.bin' })

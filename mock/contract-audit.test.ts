@@ -1,9 +1,3 @@
-// Audit contract test — the mock's GET /audit/entries must answer like the
-// mounted SaasKit module (@saaskit/module-audit 2.2.0): the same envelope, the
-// same filters (the 'family.*' prefix form), the same keyset cursor, and the
-// same `total` semantics — the count INCLUDES the cursor condition, so it
-// shrinks page by page and is only meaningful on the first page.
-
 import { beforeEach, describe, expect, it } from 'vitest'
 import { peelEnvelope } from '../src/lib/transport'
 import { callAsync, makeDb, demoCookie, ORG, errorCode } from './testkit'
@@ -39,16 +33,10 @@ describe('mock GET /audit/entries', () => {
     expect(noOrg.res.statusCode).toBe(400)
     expect(errorCode(noOrg.res)).toBe('core.INVALID_ARGUMENT')
 
-    // SHAPE FIRST, then membership (the backend's guard, src/modules/
-    // org-guard/service.ts:131-142): an org id is a uuid column, so `org_nope`
-    // names no org by construction and is refused as a malformed wire value —
-    // it never reaches the membership query.
     const malformed = await callAsync(db, 'GET', '/audit/entries?orgId=org_nope', { cookie })
     expect(malformed.res.statusCode).toBe(400)
     expect(errorCode(malformed.res)).toBe('core.INVALID_ARGUMENT')
 
-    // A UUID that simply names no org the caller belongs to has no membership
-    // row — so an unknown org is 403, not 404 (fail closed).
     const unknown = await callAsync(db, 'GET', '/audit/entries?orgId=9e10f2a3-4b5c-4d6e-8f70-a1b2c3d4e5f6', { cookie })
     expect(unknown.res.statusCode).toBe(403)
     expect(errorCode(unknown.res)).toBe('org.NOT_A_MEMBER')
@@ -61,9 +49,6 @@ describe('mock GET /audit/entries', () => {
   })
 
   it('is invisible to a non-member — 403 org.NOT_A_MEMBER, never an empty ledger', async () => {
-    // The seed's second org (the referral inviter) has no membership row for
-    // the demo user — the org exists, so the guard is what hides it. The
-    // backend's guard answers 403 (org-guard/service.ts), so the mock does too.
     const other = 'f47ac10b-58cc-4372-a567-0e02b2c3d479'
     const { res } = await callAsync(db, 'GET', `/audit/entries?orgId=${other}`, { cookie })
     expect(res.statusCode).toBe(403)
@@ -119,7 +104,6 @@ describe('mock GET /audit/entries', () => {
 
     const second = await page(`&limit=2&order=asc&cursor=${encodeURIComponent(first.nextCursor!)}`)
     expect(second.entries).toHaveLength(2)
-    // The asc cursor moves UP: every id is strictly greater than the cursor.
     for (const e of second.entries) expect(e.id > first.nextCursor!).toBe(true)
   })
 
@@ -156,9 +140,6 @@ describe('mock GET /audit/entries', () => {
   it('reads after/before as INSTANTS — an offset timestamp is not a string compare', async () => {
     const all = await page()
     const newest = all.entries[0]!.createdAt
-    // The same instant written with a +08:00 offset. A lexicographic compare
-    // would read '2026-10-01T08:00:00+08:00' as LATER than any 'Z' instant
-    // and drop rows the backend keeps.
     const asOffset = new Date(newest).toISOString().replace('Z', '+00:00')
     const p = await page(`&before=${encodeURIComponent(asOffset)}`)
     expect(p.entries.length).toBeGreaterThan(0)

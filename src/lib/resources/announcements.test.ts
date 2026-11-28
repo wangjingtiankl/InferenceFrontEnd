@@ -1,7 +1,3 @@
-// Announcements resource — the pure surface: the CTA whitelist (shared with
-// the notifications inbox via toConsolePath), locale fallback, and the
-// non-org key tuples. Network fetchers are exercised end-to-end by
-// mock/announcements.test.ts against the seeded mock server.
 import { describe, expect, it } from 'vitest'
 import {
   announcementActionPath,
@@ -32,7 +28,6 @@ describe('announcementActionPath', () => {
   it('accepts console-relative paths only', () => {
     expect(announcementActionPath(item({ actionUrl: '/billing?topup=19.00' }))).toBe('/billing?topup=19.00')
     expect(announcementActionPath(item({ actionUrl: '/models' }))).toBe('/models')
-    // Absolute, protocol-relative and backslash variants degrade to copy.
     expect(announcementActionPath(item({ actionUrl: 'https://evil.example/steal' }))).toBeNull()
     expect(announcementActionPath(item({ actionUrl: '//evil.example/steal' }))).toBeNull()
     expect(announcementActionPath(item({ actionUrl: '/\\evil.example' }))).toBeNull()
@@ -56,7 +51,6 @@ describe('locale fallback', () => {
     expect(announcementTitle(bilingual, 'en')).toBe('English title')
     expect(announcementBody(bilingual, 'en')).toBe('English body')
     expect(announcementTitle(bilingual, 'zh-CN')).toBe('中文标题')
-    // 'en-US' style tags still match the en branch.
     expect(announcementTitle(bilingual, 'en-US')).toBe('English title')
   })
 })

@@ -42,9 +42,6 @@ function scoreCell(score: EvalExampleScore, t: (k: string, o?: Record<string, un
   )
 }
 
-// Wilson/conditional intervals arrive as number[] — minItems/maxItems 2 is prose,
-// not a tuple type, so both ends are read through this and a missing bound prints
-// as '—' rather than 'undefined%'.
 function pct(value: number | undefined): string {
   return value === undefined ? '—' : `${(value * 100).toFixed(1)}%`
 }
@@ -76,8 +73,6 @@ export function EvalDetail() {
     (orgId, run: EvalRun) =>
       createEvalRun(orgId, {
         candidateVersionId: run.candidateVersionId,
-        // ADR-0050: the modes are different products — a 'single' re-run must omit
-        // baseVersionId, a 'paired' one must carry it (the backend 400s otherwise).
         ...(run.baseVersionId ? { baseVersionId: run.baseVersionId } : {}),
         mode: run.mode,
         datasetId: run.datasetId,
@@ -96,8 +91,6 @@ export function EvalDetail() {
     },
   )
 
-  // Report export (issue 14 item 4): the backend ships a text/markdown
-  // attachment; download it as a .md file named after the run.
   const [exporting, setExporting] = useState(false)
   async function handleExport(run: EvalRun) {
     if (!activeOrgId) return
@@ -125,7 +118,6 @@ export function EvalDetail() {
       </BlueprintShell>
     )
   }
-  // Route guarantees :runId — kept as a not-found guard rather than an org state.
   if (!runId) {
     return (
       <BlueprintShell>
@@ -143,18 +135,12 @@ export function EvalDetail() {
 
   const run = runQ.data?.run
   const report = runQ.data?.report ?? null
-  // The legs that were charged, and what each cost (#62). NULL when the run's
-  // price was not leg-level (a run that bought a resolution tier is charged
-  // once, for the run) — then this table does not appear at all.
   const settledLegs = runQ.data?.settledLegs ?? null
   const isPolling = !!run && isEvalActive(run.state) && !runQ.isError
-  // Narrowed once: a 'single' report carries neither of these (ADR-0050 decision 1).
   const cmp = report?.comparison
   const spread = report?.passRateStats
   const examplesTitleKey = report?.base ? 'eval.report.examplesTitle' : 'eval.report.examplesTitleSingle'
 
-  // Meta field table — same DetailList vocabulary as other detail pages: IDs via
-  // CopyableId, scorer config as label/value rows, no inline '·' separators.
   const metaItems: DetailItem[] = []
   if (run) {
     metaItems.push(
@@ -176,8 +162,6 @@ export function EvalDetail() {
     }
     metaItems.push(
       { key: 'examples', label: t('eval.detail.examplesLabel'), value: formatCount(run.examplesCount, locale) },
-      // The ONE fee slot (#61): what was actually charged. A run that has not
-      // been charged yet says so rather than quoting a price.
       { key: 'fee', label: t('eval.detail.feeLabel'), value: run.chargedCny === null ? '—' : formatPrice(run.chargedCny, { locale }) },
       { key: 'created', label: t('eval.detail.createdLabel'), value: formatDateLocale(run.createdAt, locale) },
     )
@@ -189,8 +173,6 @@ export function EvalDetail() {
     { id: 'expected', header: t('eval.report.expected'), cell: (row) => <span className="block max-w-[160px] truncate text-enterprise-muted" title={row.expected}>{row.expected}</span> },
     { id: 'candidate', header: t('eval.report.candidateActual'), cell: (row) => scoreCell(row.candidate, t) },
   ]
-  // A 'single' run scored one version — a base column would be a column of dashes,
-  // so it is dropped rather than filled.
   if (report?.base) {
     columns.push({ id: 'base', header: t('eval.report.baseActual'), cell: (row) => (row.base ? scoreCell(row.base, t) : <span className="text-enterprise-subtle">—</span>) })
   }
@@ -199,20 +181,15 @@ export function EvalDetail() {
     ? report.candidate.examples.map((c, i) => ({ index: c.index, input: c.input, expected: c.expected, candidate: c, base: report.base?.examples[i] }))
     : []
 
-  // Legs the report actually carries — a 'single' run scored one version.
   const legCards: Array<{ leg: 'candidate' | 'base'; data: EvalLegReport }> = report
     ? [{ leg: 'candidate', data: report.candidate }, ...(report.base ? [{ leg: 'base' as const, data: report.base }] : [])]
     : []
 
-  // The breakdown of the fee slot: which legs were charged, and what each cost
-  // (#62). The money left the wallet, so the receipt names them.
   const settledLegColumns: Array<Column<EvalSettledLeg>> = [
     { id: 'leg', header: t('eval.detail.settledLegsTitle'), cell: (row) => <span className="font-mono text-xs">{t(`eval.report.${row.leg}Leg`)}</span> },
     { id: 'charged', header: t('common.labels.cost'), cell: (row) => <span className="font-mono tabular-nums">{formatPrice(row.chargedCny, { locale })}</span> },
   ]
 
-  // Layout widens to 1650 at 2xl while BlueprintShell caps at 1280 — stretch the
-  // shell at 2xl so the content column doesn't leave a dead band on the right.
   return (
     <BlueprintShell className="2xl:max-w-none">
       <div className="space-y-0">
@@ -230,8 +207,6 @@ export function EvalDetail() {
               {humanStateLabel(run.state, { t, domain: 'eval' }).label}
             </Badge>
           ) : null}
-          {/* a run that failed after its legs had already drawn was partly
-              charged — the money left the wallet, so the detail says so (#62) */}
           {run && isPartiallyChargedEvalRun(run) ? (
             <Badge variant="warning" className="whitespace-nowrap text-xs">{t('eval.detail.partiallyCharged')}</Badge>
           ) : null}
@@ -266,9 +241,6 @@ export function EvalDetail() {
           </div>
         ) : run ? (
           <>
-            {/* verdict headline (issue 14 item 4): "candidate vs base, N examples,
-                avg X → Y, winner" is the headline; the money is a line in the meta
-                table above. Same phrasing as the markdown export. */}
             {run.state === 'completed' && report ? (
               <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-5">
                 <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.verdict.label')}</p>
@@ -282,8 +254,6 @@ export function EvalDetail() {
                         {t(`eval.report.winner.${cmp.winner}`)}
                       </Badge>
                     </div>
-                    {/* atomic chunks: wrap can only land between spans, so the
-                        "vs X (+Δ)" comparison never splits mid-phrase */}
                     <p className="mt-1 flex flex-wrap items-baseline gap-x-2 font-mono text-2xl font-bold tabular-nums text-enterprise-text">
                       <span className="whitespace-nowrap">{t('eval.report.avgScore')} {cmp.candidateAvgScore.toFixed(2)}</span>
                       <span className="whitespace-nowrap"><span className="text-enterprise-muted">vs</span> {cmp.baseAvgScore.toFixed(2)}</span>
@@ -291,8 +261,6 @@ export function EvalDetail() {
                         ({cmp.delta > 0 ? '+' : ''}{cmp.delta.toFixed(2)})
                       </span>
                     </p>
-                    {/* ADR-0050 decision 8: a winner is qualified by the paired test —
-                        reports carry the sentence stating what the sample resolves. */}
                     {cmp.stats ? (
                       <p className="mt-1.5 text-xs leading-5 text-enterprise-muted">{cmp.stats.measurement}</p>
                     ) : null}
@@ -318,15 +286,10 @@ export function EvalDetail() {
               </div>
             ) : null}
 
-            {/* meta field table — DetailList stacks label/value on mobile so key-value
-                pairs never split across a wrap and no separator can dangle */}
             <div className="border-b border-enterprise-border bg-enterprise-bg px-4 py-1">
               <DetailList items={metaItems} />
             </div>
 
-            {/* the legs that were charged — the breakdown of the fee slot (#62).
-                A failed run shows it even when it is empty: "no leg was settled"
-                is the fact that tells the customer the failure cost nothing. */}
             {settledLegs && (settledLegs.length > 0 || run.state === 'failed') ? (
               <div className="border-b border-enterprise-border bg-enterprise-bg px-4 py-4">
                 <h2 className="text-sm font-semibold text-enterprise-text">{t('eval.detail.settledLegsTitle')}</h2>
@@ -348,7 +311,6 @@ export function EvalDetail() {
               </div>
             ) : null}
 
-            {/* non-terminal: evaluating placeholders (§6.3) */}
             {run.state === 'queued' || run.state === 'running' ? (
               <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
                 <BlueprintGridCell className="bg-enterprise-surface p-6">
@@ -357,8 +319,6 @@ export function EvalDetail() {
                     <p className="text-sm font-medium text-enterprise-text">{t('eval.detail.evaluatingTitle')}</p>
                     <p className="max-w-[60ch] text-xs leading-5 text-enterprise-muted">{t('eval.detail.evaluatingDesc', { ms: EVAL_POLL_MS })}</p>
                     <div className="mt-2 grid w-full max-w-[560px] gap-3 md:grid-cols-2">
-                      {/* a 'single' run never has a second leg — promising one here
-                          would be a placeholder that never fills */}
                       {(run.mode === 'paired' ? (['candidate', 'base'] as const) : (['candidate'] as const)).map((leg) => (
                         <div key={leg} className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4">
                           <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t(`eval.report.${leg}Leg`)}</p>
@@ -372,15 +332,12 @@ export function EvalDetail() {
               </BlueprintGrid>
             ) : null}
 
-            {/* failed: error + re-run CTA (§6.3) */}
             {run.state === 'failed' ? (
               <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
                 <BlueprintGridCell className="bg-enterprise-surface p-6">
                   <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4">
                     <p className="text-sm font-medium text-enterprise-danger">{t('eval.detail.failedTitle')}</p>
                     <p className="mt-1 break-all font-mono text-xs leading-5 text-enterprise-danger">{run.error ?? t('common.failed')}</p>
-                    {/* the "completed legs keep their charge" claim is only true once a leg
-                        settled — otherwise it contradicts the settled-legs section below it */}
                     <p className="mt-2 text-xs leading-4 text-enterprise-muted">
                       {settledLegs && settledLegs.length > 0 ? t('eval.detail.failedDesc') : t('eval.detail.failedDescTerminal')}
                     </p>
@@ -397,7 +354,6 @@ export function EvalDetail() {
               </BlueprintGrid>
             ) : null}
 
-            {/* completed: comparison summary + per-example table */}
             {run.state === 'completed' && report ? (
               <>
                 <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
@@ -414,10 +370,6 @@ export function EvalDetail() {
                               <p className="text-xs text-enterprise-subtle">{t('eval.report.avgScore')}</p>
                               <div className="mt-2 space-y-0.5 font-mono text-xs text-enterprise-muted">
                                 <span className="block">{t('eval.report.passRate')}: {(summary.passRate * 100).toFixed(1)}% ({formatCount(summary.passedCount, locale)}/{formatCount(summary.totalCount, locale)})</span>
-                                {/* the leg's own charge — a run that bought a resolution
-                                    tier is charged once for the run, so its legs carry
-                                    no fee of their own (#61). The card and the
-                                    card-seconds are the platform's record (#58). */}
                                 {summary.chargedCny !== null ? (
                                   <span className="block">{t('common.labels.cost')}: {formatPrice(summary.chargedCny, { locale })}</span>
                                 ) : null}
@@ -446,8 +398,6 @@ export function EvalDetail() {
                                 <span className="block">{t('eval.report.scoredOf', { n: formatCount(spread.n, locale), requested: formatCount(spread.requestedExamples, locale) })}</span>
                               </div>
                             ) : null}
-                            {/* the rate's honest form is the rate with its spread, and the
-                                statement of it is generated once server-side */}
                             <p className="mt-2 text-xs leading-5 text-enterprise-muted">{spread.measurement}</p>
                           </div>
                         ) : null}

@@ -30,7 +30,6 @@ export function Training() {
   }
 
   const [groupFilter, setGroupFilter] = useState<'all' | 'active' | 'terminal'>('all')
-  // 提交表单收进可折叠面板 — 列表上移为主区；空态 CTA / 页头按钮展开；深链预选时默认展开
   const [formOpen, setFormOpen] = useState(() => !!searchParams.get('datasetId'))
   const openForm = () => {
     setFormOpen(true)
@@ -59,7 +58,6 @@ export function Training() {
   return (
     <BlueprintShell>
       <div className="space-y-0">
-        {/* header — title + live indicator */}
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
           <PageHeader
             titleKey="training.title"

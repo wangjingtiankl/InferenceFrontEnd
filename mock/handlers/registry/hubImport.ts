@@ -1,6 +1,3 @@
-// Hub import (ADR-0026) — ModelScope source import (ADR-0051: weights stay
-// hub-referenced, no pin step — the mock mirrors the backend's single route).
-// Split from handlers/registry.ts (#37).
 
 import { fail, ok, sleep, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
@@ -8,7 +5,6 @@ import type { ModelRow, ModelVersionRow } from '../../rows'
 import { bodyObject, detectFromName, requireFields, resolveOrg } from '../util'
 
 export const registryHubImportRoutes: Route[] = [
-  // ── Hub import (ADR-0026) ──
   {
     method: 'POST',
     pattern: '/hub-import/models',
@@ -17,7 +13,6 @@ export const registryHubImportRoutes: Route[] = [
       if (!org.ok) return
       const b = bodyObject(ctx)
       if (!requireFields(ctx, b, ['source'])) return
-      // Accept a full ModelScope URL or a bare `{ns}/{name}` repo id (service.parseHubSource).
       const raw = String(b.source)
       const urlMatch = /modelscope\.cn\/models\/([^?#]+)/.exec(raw)
       const repoId = (urlMatch?.[1] ?? raw).replace(/^\/+|\/+$/g, '')
@@ -26,8 +21,6 @@ export const registryHubImportRoutes: Route[] = [
         return
       }
       const started = ctx.db.now()
-      // Real import lists the repo + hash-verifies metadata files (~30s); a fixed
-      // delay exercises the UI's pending states deterministically.
       await sleep(1200)
       const name = typeof b.name === 'string' && b.name.trim() ? b.name.trim().slice(0, 200) : repoId.split('/')[1]!
       const now = isoNow(ctx.db.now)

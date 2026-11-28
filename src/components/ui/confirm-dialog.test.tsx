@@ -1,16 +1,3 @@
-// The confirmation tiers — the gate that keeps an irreversible action from
-// being one keystroke away.
-//
-// What is pinned here:
-//  · tier 2 (no token) — the confirm button is live, a click confirms, and
-//    there is NO token field to type into;
-//  · tier 3 (a token) — the confirm button stays disabled until the token is
-//    typed, and Enter CANNOT be a way around the gate;
-//  · the token resets every time the dialog opens — a phrase typed for one
-//    action never carries over to the next;
-//  · an EMPTY token fails closed — a mis-wired caller cannot turn tier 3
-//    into tier 2;
-//  · a non-destructive tier does not wear the danger colours.
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -18,9 +5,6 @@ import { flushTask } from '@/test/testkit'
 import { ConfirmDialog, CONFIRM_TOKEN } from './confirm-dialog'
 
 vi.mock('react-i18next', async () => {
-  // The real module stays real; only the hook is stubbed to mark keys, so an
-  // assertion names the copy the console picked (src/pages/deploy-cta-target.test.tsx
-  // uses the same convention).
   const actual = await vi.importActual<Record<string, unknown>>('react-i18next')
   return { ...actual, useTranslation: () => ({ t: (k: string) => `«${k}»` }) }
 })
@@ -84,8 +68,6 @@ function phraseInput(): HTMLInputElement | null {
   return dialog().querySelector<HTMLInputElement>('#confirm-phrase')
 }
 
-/** React tracks the input value itself — set it through the native setter so
- *  the synthetic onChange fires. */
 function typeInto(input: HTMLInputElement, value: string) {
   const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set
   setter?.call(input, value)
@@ -125,8 +107,6 @@ describe('ConfirmDialog — tier 2 (the modal plus the consequence)', () => {
 
   it('a non-destructive tier does not wear the danger colours', async () => {
     const { unmount } = await renderDialog({ open: true, onConfirm: vi.fn(), variant: 'default' })
-    // ANY danger utility, not just the text colour — the destructive tier
-    // paints the icon with border-/bg-/text-enterprise-danger.
     expect(dialog().querySelector('[class*="danger"]')).toBeNull()
     await unmount()
   })
@@ -231,9 +211,6 @@ describe('ConfirmDialog — tier 3 (the typed token)', () => {
     })
     expect(buttonByText(dialog(), 'Confirm').disabled).toBe(false)
 
-    // Watch every value the reopen ASSIGNS to an input. A reset that runs in
-    // a passive effect would first commit the dialog with the old token in
-    // the field — the confirm button enabled — and only then clear it.
     const assigned: string[] = []
     const proto = window.HTMLInputElement.prototype
     const desc = Object.getOwnPropertyDescriptor(proto, 'value')!
@@ -270,7 +247,6 @@ describe('ConfirmDialog — tier 3 (the typed token)', () => {
       requirePhrase: '',
     })
 
-    // A blank token must not degrade tier 3 into tier 2.
     expect(buttonByText(dialog(), 'Confirm').disabled).toBe(true)
     const input = phraseInput()!
     await act(async () => {

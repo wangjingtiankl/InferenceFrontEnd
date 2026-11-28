@@ -58,8 +58,6 @@ export function KeyListSection({
         setRevokeErr(null)
         setConfirmRevoke(null)
         void qc.invalidateQueries({ queryKey: apiKeysKeys.all(activeOrgId) })
-        // If the revoked key is the one stored for this org, drop the local
-        // slot too — otherwise Playground keeps sending a dead credential.
         const revokedPrefix = keys.find((k) => k.id === id)?.keyPrefix
         if (activeOrgId && revokedPrefix && storedKey?.startsWith(revokedPrefix)) {
           removeStoredApiKey(activeOrgId)
@@ -88,8 +86,6 @@ export function KeyListSection({
     return out
   })()
 
-  // Single clipboard entry point (unwrap.copyText) — the copied badge and the
-  // toast follow the copy's actual result; a failure never swallows silently.
   const handleCopyPrefix = async (prefix: string) => {
     if (!(await copyText(prefix))) return
     setCopiedPrefix(prefix)
@@ -101,7 +97,6 @@ export function KeyListSection({
 
   const listSection = (
     <>
-      {/* section header — title + muted count + filter/sort */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <h2 className="text-sm font-semibold tabular-nums tracking-wide text-enterprise-text">{t('keys.listTitle')}</h2>
@@ -160,8 +155,6 @@ export function KeyListSection({
               try { return formatDateLocale(k.createdAt, locale) } catch { return k.createdAt }
             })()
             const isVisible = !!visible[k.id]
-            // gh #78: mask off the prefix's own head, not a hardcoded `sk-` — prod keys
-            // start `sk_`, and the old test left those rows showing the prefix unmasked.
             const masked = prefix.length >= 7 ? `${prefix.slice(0, 3)}****${prefix.slice(-4)}` : prefix
             const display = isVisible ? prefix : masked
             return (

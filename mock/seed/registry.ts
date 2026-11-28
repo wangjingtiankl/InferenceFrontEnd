@@ -1,12 +1,8 @@
-// Registry seeds — models & versions (incl. hub-sourced), deployments, datasets.
-// Split from seed.ts (#37).
-
 import type { DeploymentRow } from '../rows'
 import type { SeedCtx } from './ctx'
 
 export function seedRegistry(ctx: SeedCtx): void {
   const { db, t, t0, iso } = ctx
-  // ── Models & versions ──
   db.models.push({
     id: 'mdl_qwentest000000000000000',
     orgId: '11111111-1111-4111-8111-111111111111',
@@ -45,7 +41,6 @@ export function seedRegistry(ctx: SeedCtx): void {
     createdAt: iso(t0 + 2 * 864e5),
     updatedAt: iso(t0 + 2 * 864e5),
   })
-  // Second version left in `validating` so the versions poll (validating→available) is observable.
   db.versions.push({
     id: 'ver_qwenv20000000000000000',
     orgId: '11111111-1111-4111-8111-111111111111',
@@ -100,10 +95,6 @@ export function seedRegistry(ctx: SeedCtx): void {
     updatedAt: iso(t0 + 3 * 864e5),
   })
 
-  // Hub-sourced model (ADR-0026) — two hub-referenced versions (ADR-0051: the
-  // weights stay on the hub, we keep no copy). v1 is the model's default (the
-  // deployment runs it); v2 is the base a training job starts from — which
-  // proves gh #198: a hub base trains with no staging step.
   db.models.push({
     id: 'mdl_hubqwen00000000000000',
     orgId: '11111111-1111-4111-8111-111111111111',
@@ -153,11 +144,6 @@ export function seedRegistry(ctx: SeedCtx): void {
       lifecycleState: 'available',
       visibility: 'private',
       manifestUri: 'models/11111111-1111-4111-8111-111111111111/mdl_hubqwen00000000000000/2/manifest.json',
-      // The hub import runs the SAME detection pipeline as an upload, so the row
-      // carries a parameter count — "unstaged" is about the WEIGHTS' storage
-      // (no platform copy), not about detection. A base with no usable parameter
-      // count is a 400 (training-lifecycle.BASE_MODEL_OUT_OF_SCOPE), so this
-      // row has to be detected for the gh #198 demo to be the backend's shape.
       detectionResult: {
         family: 'qwen',
         architecture: 'Qwen3ForCausalLM',
@@ -180,12 +166,6 @@ export function seedRegistry(ctx: SeedCtx): void {
     },
   )
 
-  // Speech models (ADR-0084) — the reserved face's second arm. The ARM is
-  // the version's detected family; the mock never learns it from a request.
-  // The ASR model is measured (architecture set), so its menu publishes the
-  // RTF × concurrency matrix and the quote sells. The TTS model has NO
-  // measured checkpoint — today's CosyVoice arm: an EMPTY menu with a
-  // speech-shaped refusal packet.
   db.models.push(
     {
       id: 'mdl_speechasr00000000000000',
@@ -241,8 +221,6 @@ export function seedRegistry(ctx: SeedCtx): void {
       lifecycleState: 'available',
       visibility: 'private',
       manifestUri: 'models/11111111-1111-4111-8111-111111111111/mdl_speechtts00000000000000/1/manifest.json',
-      // Detected as a speech family, but nothing has been measured for it —
-      // the empty-menu refusal packet is the platform's honest answer.
       detectionResult: {
         family: 'cosyvoice',
         architecture: null,
@@ -258,7 +236,6 @@ export function seedRegistry(ctx: SeedCtx): void {
     },
   )
 
-  // ── Deployments ──
   const deployments: DeploymentRow[] = [
     {
       id: 'dep_qwentest0000000000000',
@@ -275,11 +252,8 @@ export function seedRegistry(ctx: SeedCtx): void {
       idleTimeoutSeconds: 300,
       endpointUrl: 'https://mock-gateway.local/deployments/dep_qwentest0000000000000',
       billingMode: 'metered',
-      keepWarm: true, // the demo's warm deployment — streams immediately
+      keepWarm: true,
       reservedUntil: null,
-      // ADR-0052 (#47) — the seeded rows predate the promise contract: they
-      // promise nothing, and the console renders a 历史包 badge for a package
-      // row rather than an invented promise.
       declaredSpec: null,
       reservedDuration: null,
       reservedQuoteHandle: null,
@@ -287,12 +261,11 @@ export function seedRegistry(ctx: SeedCtx): void {
         { kind: 'deployments.deployment.created', cause: 'model mdl_qwentest000000000000000 (ver_qwenv10000000000000000)', at: iso(t - 10 * 864e5) },
         { kind: 'deployments.deployment.ready', cause: 'https://mock-gateway.local/deployments/dep_qwentest0000000000000', at: iso(t - 10 * 864e5 + 90_000) },
       ],
-      stateChangedAt: t - 5000, // freshly ready — stays streamable for the demo session (idleAfterMs window)
+      stateChangedAt: t - 5000,
       createdAt: iso(t - 10 * 864e5),
       updatedAt: iso(t - 10 * 864e5),
     },
     {
-      // scaled_to_zero — inference on it triggers the 503 cold_start flow (§4.3)
       id: 'dep_llamacold000000000000',
       orgId: '11111111-1111-4111-8111-111111111111',
       modelId: 'mdl_llamademo0000000000000',
@@ -307,14 +280,11 @@ export function seedRegistry(ctx: SeedCtx): void {
       idleTimeoutSeconds: 120,
       endpointUrl: null,
       billingMode: 'metered',
-      keepWarm: false, // scales to zero — that's the cold-start demo
+      keepWarm: false,
       reservedUntil: null,
       declaredSpec: null,
       reservedDuration: null,
       reservedQuoteHandle: null,
-      // gh #278 — this row's card slice sits BELOW the 20-sample floor: the read
-      // publishes the observed min–max interval and NO percentile, NO ETA. Waking
-      // it (inference → cold_starting) shows this measured branch on the detail.
       coldStartEstimate: { samples: 8, p90Ms: null, observedMinMs: 9000, observedMaxMs: 26000, estimatedReadyAt: null, provenance: 'measured' },
       events: [
         { kind: 'deployments.deployment.created', cause: 'model mdl_llamademo0000000000000 (ver_llamav100000000000000)', at: iso(t - 2 * 864e5) },
@@ -327,10 +297,6 @@ export function seedRegistry(ctx: SeedCtx): void {
       updatedAt: iso(t - 3600_000),
     },
     {
-      // gh #278 bring-up demo — a warming row whose card slice is AT/above the
-      // 20-sample floor, so the read publishes the derived P90 (+ live ETA).
-      // stateChangedAt is pinned a day ahead so the tick machine never advances
-      // it out of `provisioning` — a persistent row the list and detail both show.
       id: 'dep_warmdemo0000000000000',
       orgId: '11111111-1111-4111-8111-111111111111',
       modelId: 'mdl_qwentest000000000000000',
@@ -356,10 +322,6 @@ export function seedRegistry(ctx: SeedCtx): void {
       updatedAt: iso(t),
     },
     {
-      // gh #278 — the measured branch, pinned alongside the derived one so BOTH
-      // cold-start shapes are demoable without racing the 4s wake window. This
-      // slice is BELOW the 20-sample floor: interval + sample count, NO P90 and
-      // NO ETA (the console shows 「暂不给出就绪时间」).
       id: 'dep_warmmeasured000000',
       orgId: '11111111-1111-4111-8111-111111111111',
       modelId: 'mdl_llamademo0000000000000',
@@ -385,7 +347,6 @@ export function seedRegistry(ctx: SeedCtx): void {
       updatedAt: iso(t),
     },
     {
-      // failed terminal state — UI shows the "create replacement" CTA path
       id: 'dep_faileddemo00000000000',
       orgId: '11111111-1111-4111-8111-111111111111',
       modelId: 'mdl_llamademo0000000000000',
@@ -417,8 +378,6 @@ export function seedRegistry(ctx: SeedCtx): void {
       updatedAt: iso(t - 864e5),
     },
     {
-      // ADR-0045 dead-link terminal failure — the hub version's ModelScope repo
-      // is gone; the detail page renders the remediation copy, never a retry.
       id: 'dep_deadlink000000000000',
       orgId: '11111111-1111-4111-8111-111111111111',
       modelId: 'mdl_hubqwen00000000000000',
@@ -452,7 +411,6 @@ export function seedRegistry(ctx: SeedCtx): void {
   ]
   db.deployments.push(...deployments)
 
-  // ── Datasets ──
   db.datasets.push(
     {
       id: 'ds_sftdemo000000000000000',

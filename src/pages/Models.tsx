@@ -72,8 +72,6 @@ export function Models() {
   const models = list.data?.models ?? []
   const count = list.data?.total ?? models.length
 
-  // 列表为主任务：导入面板默认收起；空列表时自动展开给出明显入口
-  // 空列表自动展开：按 React 的「来源变化时调整状态」写法在渲染期调整，同一次提交即展开（用户仍可手动收起）。
   const listEmpty = list.isSuccess && count === 0
   useOpenOn(listEmpty, () => setFormOpen(true))
 
@@ -104,7 +102,6 @@ export function Models() {
       id: 'id',
       header: t('models.table.id'),
       headerClassName: 'hidden sm:table-cell',
-      // 手机端隐藏 ID 列 — 截断的 mdl_*… 加复制按钮占掉近半视口，id 在详情页可复制
       cellClassName: 'hidden whitespace-nowrap sm:table-cell',
       cell: (m) => <CopyableId id={m.id} len={8} monoClassName="tabular-nums" />,
     },
@@ -161,7 +158,6 @@ export function Models() {
   return (
     <BlueprintShell>
       <div className="space-y-0">
-        {/* header — title + count badge + import toggle */}
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
           <PageHeader
             titleKey="models.title"
@@ -191,8 +187,6 @@ export function Models() {
           />
         </div>
 
-        {/* import — the only create path (ADR-0045: weights enter as ModelScope links);
-            collapsible panel between header and list */}
         {formOpen ? (
           <BlueprintGrid id="models-create-panel" cols={1} className="gap-px bg-enterprise-border">
             <BlueprintGridCell className="bg-enterprise-surface p-4">
@@ -244,7 +238,6 @@ export function Models() {
                   />
                   <span className="block text-xs tabular-nums leading-none text-enterprise-muted">{t('models.hubImport.optionalHint')}</span>
                 </div>
-                {/* 隐形占位使按钮与输入框顶/底对齐（label 16px + hint 12px） */}
                 <div className="space-y-1.5">
                   <span className="hidden h-4 sm:block" aria-hidden="true" />
                   <Button type="submit" loading={hubImport.isPending} disabled={!hubSource.trim()} className="h-10 w-full rounded-full sm:w-auto">
@@ -276,7 +269,6 @@ export function Models() {
           </BlueprintGrid>
         ) : null}
 
-        {/* list — section head + async states + table */}
         <div className="flex items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
           <h2 className="text-sm font-semibold text-enterprise-text">{t('models.list.title')}</h2>
           <span className="text-xs tabular-nums text-enterprise-muted">{t('models.list.total', { count: formatCount(count, locale) })}</span>

@@ -26,9 +26,6 @@ import { useTranslation } from 'react-i18next'
 import { InspectSection } from './observability/InspectSection'
 import type { Deployment, TrainingJob } from '@/types/api'
 
-/** The empty lists are CONSTANTS, not a fresh `[]` per render — an inline literal
- *  gives the array a new identity every render and defeats the `useMemo`s that
- *  depend on it (the lint flags exactly that). */
 const NO_DEPLOYMENTS: Deployment[] = []
 const NO_JOBS: TrainingJob[] = []
 
@@ -67,8 +64,6 @@ export function Observability() {
 
   const usageRangeInvalid = Boolean(fromDraft && toDraft && fromDraft > toDraft)
 
-  // 预设分段控件的选中态：与当前 from/to 草稿对齐（Billing 同一判定）
-  // "今天"锚定在挂载时刻：渲染期读时钟会让高亮跨零点漂移。
   const [todayIso] = useState(() => toDateInput(new Date().toISOString()))
   const presetActive = (days: number): boolean => {
     if (!fromDraft || !toDraft) return false
@@ -109,7 +104,6 @@ export function Observability() {
   const jobOptions: TrainingJob[] = recentJobs.data?.jobs ?? NO_JOBS
 
 
-  // status distribution aggregates
   const deploymentDist = useMemo(() => {
     const map: Record<string, number> = {}
     for (const d of deploymentOptions) {
@@ -143,8 +137,6 @@ export function Observability() {
     if (usage.isLoading) return <ListSkeleton count={3} />
     if (usage.isError) return <ListError message={formatApiError(usage.error, String(usage.error))} onRetry={() => void usage.refetch()} />
     const u = usage.data?.usage
-    // 只有结算后的金额进对客面：推理/训练的按秒卡量已从客户面退役（GLOSSARY 机器信息），
-    // 原始负载里同样带着那个单位，所以整块原始负载不渲染。
     if (!u || u.storage.value === 0)
       return (
         <EmptyState
@@ -178,7 +170,6 @@ export function Observability() {
   return (
     <BlueprintShell>
       <div className="space-y-0">
-      {/* 全局健康探针由 Layout 顶栏 HealthProbe 承担 —— 页内不再重复渲染 */}
       <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
         <PageHeader
           titleKey="observability.title"
@@ -186,7 +177,6 @@ export function Observability() {
         />
       </div>
 
-      {/* filter strip — committed usage date range + presets */}
       <div className="border-b border-enterprise-border bg-enterprise-bg px-4 py-3">
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
@@ -227,7 +217,6 @@ export function Observability() {
             {usage.isFetching || usage.isPending ? t('observability.fetching') : t('observability.fetch')}
           </Button>
         </div>
-        {/* 日期预设分段控件 — 与全站分段控件一致：pill 容器 + aria-pressed + 选中态 */}
         <div className="mt-3 inline-flex max-w-full flex-wrap gap-1 rounded-full border border-enterprise-border bg-enterprise-raised p-1" role="group" aria-label={t('observability.datePresets')}>
           {([
             { days: 0, label: t('observability.today') },
@@ -255,7 +244,6 @@ export function Observability() {
         )}
       </div>
 
-      {/* StatusDistributionChart — live aggregate from the typed deployment/job lists */}
       <BlueprintGrid cols={1} className="gap-px bg-enterprise-border border-0 border-b border-enterprise-border">
         <BlueprintGridCell className="p-0 border border-enterprise-border bg-enterprise-surface">
           <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 flex items-center gap-2">
@@ -297,7 +285,6 @@ export function Observability() {
         </BlueprintGridCell>
       </BlueprintGrid>
 
-      {/* Usage — blueprint cell */}
       <BlueprintGrid className="border-0 border-b border-enterprise-border">
         <BlueprintGridCell className="bg-enterprise-surface">
           <div className="flex flex-wrap items-center gap-2 border-b border-enterprise-border pb-3 mb-3">

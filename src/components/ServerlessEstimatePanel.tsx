@@ -16,13 +16,6 @@ import type { ModelVersion } from '@/types/api'
 import { isDeploymentPollable } from '@/lib/states'
 import { DEPLOYMENT_POLL_MS } from '@/lib/constants'
 
-/**
- * Serverless estimate + one-click deploy (POST /sizing/serverless-estimate →
- * POST /deployments/serverless → PATCH {action:'start'} → poll), wired to the
- * real backend's four-field user view (no gpuType crosses the wire —
- * deployment-lifecycle module.ts, frontend-contract §7.2).
- * Wire types live in @/lib/resources/sizing.
- */
 
 export function ServerlessEstimatePanel({
   orgId,
@@ -37,8 +30,6 @@ export function ServerlessEstimatePanel({
   const qc = useQueryClient()
   const { toast } = useToast()
 
-  // Only detected+available versions are estimable — the endpoint requires the
-  // cached DetectionResult and 422s otherwise (mapped into status undeployable).
   const available = useMemo(
     () => versions.filter((v) => v.lifecycleState === 'available' && v.detectionResult),
     [versions],
@@ -54,7 +45,6 @@ export function ServerlessEstimatePanel({
   const estimateM = useOrgMutation(
     async (orgId) => {
       if (!selected?.detectionResult) throw new Error(t('serverless.error.noDetection'))
-      // {estimate: {...}} → peeler's 'estimate' exception returns the estimate object.
       return fetchServerlessEstimate(orgId, {
         detection: selected.detectionResult,
         slo: { ttftSensitive, concurrency: 1 },
@@ -84,9 +74,7 @@ export function ServerlessEstimatePanel({
         status: r.status,
         warnings: r.warnings ?? [],
       })
-      // deploymentId 'pending' = no row was created (sold out / undeployable).
       if (r.deploymentId && r.deploymentId !== 'pending') {
-        // Bring-up is explicit on the control plane: PATCH {action:'start'}.
         await startDeployment(orgId, r.deploymentId)
         return r.deploymentId
       }
@@ -105,7 +93,6 @@ export function ServerlessEstimatePanel({
     },
   )
 
-  // Poll the deployment created by the panel until it settles (ready/idle/…).
   const deployedQ = useOrgQuery(
     deploymentsKeys.serverlessPanel(deploymentId),
     (orgId) => fetchDeployment(orgId, deploymentId ?? ''),
@@ -119,9 +106,6 @@ export function ServerlessEstimatePanel({
     },
   )
 
-  // ADR-0041: metered serverless deploys are operator-roster-gated — the
-  // eligibility read hides the one-click deploy instead of surfacing
-  // deployment-lifecycle.OPERATOR_ONLY at submit. Fail closed while loading.
   const meteredAllowedQ = useOrgQuery(deploymentsKeys.meteredEligibility, (orgId) => fetchMeteredEligibility(orgId))
   const meteredAllowed = meteredAllowedQ.data ?? false
 

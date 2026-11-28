@@ -1,11 +1,3 @@
-// Guards the keyset walk's ONE rule: a response may only touch the walk that
-// is still current. A page that arrives after the walk moved on belongs to a
-// list that is no longer on screen — merging it would put two lists under one
-// header and advance a cursor that no longer exists.
-//
-// This is the leaf the audit trail, the notification inbox and the billing
-// inference lines all share; the billing lines used to carry their own copy
-// WITHOUT the guard, which is the incident this suite pins.
 import { describe, it, expect } from 'vitest'
 import {
   appendWalkPage,

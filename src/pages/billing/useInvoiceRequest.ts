@@ -49,7 +49,6 @@ export function useInvoiceRequest() {
   const trimmedTradeNo = outTradeNo.trim()
   const trimmedTitle = title.trim()
   const trimmedTaxId = taxId.trim()
-  // Client-side mirror of the backend Zod rules: company title requires taxId.
   const canSubmit =
     !!trimmedTradeNo && !!trimmedTitle && (titleType === 'personal' || !!trimmedTaxId) && !request.isPending
 

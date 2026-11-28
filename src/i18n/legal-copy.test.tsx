@@ -1,8 +1,3 @@
-// 公开法律页（/privacy、/terms、/en/privacy、/en/terms）按语言出文案。
-// 旧实现把条款硬编码在 legal.tsx 里 —— 英文路由 /en/privacy 读到的还是中文条款。
-// 这份守卫钉住四件事：en 的 legal.* 里不留中文；legal.tsx 里不留硬编码中文
-// （注释除外 —— 注释是给人看的，不是给人读的）；zh/en 两份条款结构一一对应
-// （不增不减条款）；英文路由真的渲染英文条款。
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
@@ -15,7 +10,6 @@ import en from '@/locales/en.json'
 import zh from '@/locales/zh.json'
 import { PrivacyPage, TermsPage } from '@/pages/legal'
 
-/** CJK 统一表意文字 + 中文标点 —— 英文条款里出现任何一个都算漏。 */
 const CJK = /[\u3000-\u303f\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\ufe30-\ufe4f\uff00-\uffef]/
 
 const SRC = join(import.meta.dirname, '..')
@@ -29,14 +23,12 @@ function collect(node: unknown, path: string, out: Array<[string, string]>): voi
     for (const [k, v] of Object.entries(node as Record<string, unknown>)) collect(v, path ? `${path}.${k}` : k, out)
 }
 
-/** 把 legal.* 摊平成一段可检索的文本（不走 JSON 序列化 —— token 守卫禁它）。 */
 function legalText(src: Record<string, unknown>): string {
   const out: Array<[string, string]> = []
   collect(src.legal, 'legal', out)
   return out.map(([, text]) => text).join('\n')
 }
 
-/** 去掉块注释与行注释 —— 剩下的才是会渲染给人看的东西。 */
 const stripComments = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
 
 function render(node: ReactElement): HTMLElement {
@@ -63,7 +55,6 @@ describe('legal copy lives in the locale', () => {
   })
 
   it('zh and en keep the same clauses — nothing added, nothing dropped', () => {
-    // 只比结构（每节几条），不比对标题文字 —— 标题要翻译，节数不能变
     const shape = (doc: LegalDoc) =>
       doc.sections.map((s) => ({ items: s.items?.length ?? 0, paragraphs: s.paragraphs?.length ?? 0 }))
     for (const page of ['privacy', 'terms'] as const) {
@@ -80,12 +71,10 @@ describe('legal copy lives in the locale', () => {
   it('the dates and the numbers survive the translation', () => {
     const enText = legalText(en as Record<string, unknown>)
     const zhText = legalText(zh as Record<string, unknown>)
-    // 生效日期
     expect(enText).toContain('September 12, 2026')
     expect(enText).toContain('October 10, 2026')
     expect(zhText).toContain('2026 年 9 月 12 日')
     expect(zhText).toContain('2026 年 10 月 10 日')
-    // 响应时限与责任上限
     expect(enText).toContain('15 business days')
     expect(zhText).toContain('15 个工作日')
     expect(enText).toContain('12 months')
@@ -106,9 +95,7 @@ describe('the public legal routes render the locale they are on', () => {
     const main = container.querySelector('main')
     expect(main?.querySelector('h1')?.textContent).toBe('Privacy Policy')
     expect(main?.textContent).toContain('Effective date: September 12, 2026')
-    // 正文里一个中文字都不能有（备案号在页脚，是备案机关的登记号，不在此列）
     expect(main?.textContent).not.toMatch(CJK)
-    // 页脚复用 landing.footer.* —— 与落地页同一套备案号
     const footer = container.querySelector('footer')
     expect(footer?.textContent).toContain('© 2026 Togence')
     expect(footer?.textContent).toContain('蜀ICP备2025171500号-2')

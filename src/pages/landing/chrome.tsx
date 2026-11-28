@@ -1,17 +1,10 @@
-// 图纸 chrome 组件族 — SectionHeader/RevealGrid/SectionRail/ScrollProgress/
-// useHeadReveal/LocalClock 跨 section 共享。从 Landing.tsx 拆出（#37）。
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { prefersReducedMotion } from '@/lib/motion'
 
-// 章节头进场：进入视口加 .landing-head-in（一次性）；减弱动效或无 IO 时直接显示。
-// 泛型而不是写死 HTMLDivElement —— 观察目标可以是任意容器（收尾块挂的是 ul），这里没有
-// 任何 div 专属行为；React 的 ref 属性对 T 不变，写死 div 会逼非 div 调用方包一层多余的 div。
-// 默认参数让 `<div ref={ref}>` 的调用点不写类型实参。
 export function useHeadReveal<T extends HTMLElement = HTMLDivElement>() {
   const ref = useRef<T | null>(null)
   const [inView, setInView] = useState(false)
-  // 无 IO 或减弱动效：直接显示，没有观察器可挂，也没有状态可置。
   const instant = typeof IntersectionObserver === 'undefined' || prefersReducedMotion()
   useEffect(() => {
     const el = ref.current
@@ -31,8 +24,6 @@ export function useHeadReveal<T extends HTMLElement = HTMLDivElement>() {
   return { ref, inView: inView || instant }
 }
 
-// 格子群滚动进场容器 — 与章节头 reveal 同一 IO 机制（一次性 .landing-head-in），
-// 滚到视口才错落亮起；替换 mount-based 的 landing-stagger（首屏以下的网格不再空放动画）。
 export function RevealGrid({
   className,
   children,
@@ -48,8 +39,6 @@ export function RevealGrid({
   )
 }
 
-// 导航底边滚动进度线 — 独立小组件自带 scroll 监听（rAF 节流）：重渲染只发生在
-// 这 2px 上，不牵动整页；进度 = scrollY / 可滚动高，直接映射 scaleX（无过渡）。
 export function ScrollProgress() {
   const [progress, setProgress] = useState(0)
   useEffect(() => {
@@ -74,10 +63,6 @@ export function ScrollProgress() {
   return <div aria-hidden="true" className="landing-scroll-progress" style={{ transform: `scaleX(${progress})` }} />
 }
 
-// 右缘分节导航轨 — 图纸图号 01–05 竖排刻度（xl+ 显示）：滚动高亮当前节、点击锚跳。
-// 图号与标签都取自 `Landing.tsx` 的 `railSections`（由 LANDING_SECTIONS 派生），
-// 轨与章节头不可能各报各的号。同样独立成组件，高亮重渲染不外溢；anchor 原生跳转吃
-// 全局 scroll-behavior: smooth（reduced-motion 时全局规则已降级为瞬时）。
 export function SectionRail({
   sections,
   navLabel,
@@ -92,7 +77,6 @@ export function SectionRail({
       raf = 0
       let current: string | null = null
       for (const s of sections) {
-        // 视口上沿 40% 线压到的最后一个分节即当前节（与 sticky nav 遮住首屏的语义一致）
         const el = document.getElementById(s.id)
         if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.4) current = s.id
       }
@@ -135,8 +119,6 @@ export function SectionRail({
   )
 }
 
-// 标尺条 LOCAL TIME 格的本机时钟 — 逐秒走字给首屏一个"此刻"锚点；纯本地事实，
-// 不虚构任何服务端指标。独立组件：每秒重渲染只落在这一个 span 上。
 export function LocalClock() {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
@@ -151,7 +133,6 @@ export function LocalClock() {
   )
 }
 
-// 章节头统一式：胶囊 eyebrow + 大标题(Source Serif 4+CJK 配对) + subtitle，全章节居中或左对齐。
 export function SectionHeader({
   eyebrow,
   title,
@@ -178,12 +159,9 @@ export function SectionHeader({
         className="landing-head-pill inline-flex items-center rounded-pill border border-enterprise-border bg-enterprise-surface px-3 py-1 font-mono text-xs tracking-wide text-enterprise-subtle"
         aria-hidden="true"
       >
-        {/* 图纸图号 — 章节在页面目录中的序号，indigo mono */}
         {index ? <span className="mr-2 text-enterprise-indigo">{index}</span> : null}
         {eyebrow}
       </div>
-      {/* keep-all：CJK 标题只在标点/空格处断行（防「控制/台」这类断词）；320px 下确实放不下的
-          无标点长题由 break-words 兜底。 */}
       <h2
         id={titleId}
         className="mt-3 font-serif font-semibold leading-tight tracking-tight text-enterprise-text text-balance text-3xl break-words [word-break:keep-all] sm:text-5xl"

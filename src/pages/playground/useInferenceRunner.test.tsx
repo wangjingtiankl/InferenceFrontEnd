@@ -1,11 +1,3 @@
-// useInferenceRunner — the SSE run state machine. Asserts the preflight error
-// contract, the cold-start hold→retry-once flow (fake timers), the abort path
-// during the hold, 429 → retry countdown, non-stream JSON output, and SSE delta
-// accumulation. Also pins the ONE-classification contract (2026-11-15: the
-// display components re-derived categories from rendered strings and statuses,
-// which mislabeled the 429 QUOTA_EXCEEDED balance refusal as token throttling):
-// errKind rides the return from src/lib/error-taxonomy.ts — quota stays quota
-// even on a 429. gatewayFetch is mocked; readSSE/GatewayApiError stay real.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { gatewayFetch, GatewayApiError } from '@/lib/api'
@@ -177,8 +169,6 @@ describe('useInferenceRunner', () => {
   })
 
   it('429 QUOTA_EXCEEDED is the balance refusal: kind quota, never rate-limit', async () => {
-    // api-gateway.QUOTA_EXCEEDED answers 429 (frontend-contract §4.2) — the
-    // old status-based pill derivation rendered it as TOKEN_RATE_LIMITED.
     vi.mocked(gatewayFetch).mockResolvedValue(
       stubResponse('{"error":{"code":"api-gateway.QUOTA_EXCEEDED"}}', { status: 429, headers: { 'retry-after': '7' } }),
     )
@@ -191,7 +181,6 @@ describe('useInferenceRunner', () => {
     expect(result.current.errCode).toBe('api-gateway.QUOTA_EXCEEDED')
     expect(result.current.errStatus).toBe(429)
     expect(result.current.errKind).toBe('quota')
-    // the countdown arms for the 429 regardless of which kind it carries
     expect(result.current.retryAfter).toBe(7)
     expect(result.current.retryCountdown).toBe(7)
   })

@@ -25,20 +25,12 @@ import { ListError, ListSkeleton, ListEmpty } from '@/components/ui/list-row'
 import { ChevronDown } from 'lucide-react'
 import type { OrgMember, OrgMemberRole } from '@/types/api'
 
-// Role badge palette — existing Badge variants only (no new state colors).
 const ROLE_VARIANT: Record<OrgMemberRole, 'default' | 'info' | 'secondary'> = {
   owner: 'default',
   admin: 'info',
   member: 'secondary',
 }
 
-/**
- * 组织成员（/members）— 列表 / 邀请 / 改角色 / 移除。
- * 已知后端缺口（框架代码，勿在前端修）：成员变更路由只挂 requireUser，
- * 不校验调用者角色。因此本页在 UI 层自行把关 —— 邀请表单、角色下拉、移除按钮
- * 仅在 myRole ∈ {owner, admin} 时渲染；普通成员看到只读表格。后端补上角色
- * 校验后此门禁语义不变（后端 409/404 仍按 members.errors.* 透出）。
- */
 export function OrgMembers() {
   const { t } = useTranslation()
   const { locale } = useLocale()
@@ -53,20 +45,16 @@ export function OrgMembers() {
   const [inviteErr, setInviteErr] = useState<string | null>(null)
   const [confirmRemove, setConfirmRemove] = useState<OrgMember | null>(null)
   const [confirmRole, setConfirmRole] = useState<{ member: OrgMember; role: OrgMemberRole } | null>(null)
-  // 邀请表单默认收起 — 空成员列表时自动展开
   const [formOpen, setFormOpen] = useState(false)
 
   const summary = useOrgQuery(membersKeys.summary, (orgId) => fetchOrgSummary(orgId))
   const list = useOrgQuery(membersKeys.list, (orgId) => fetchOrgMembers(orgId))
 
   const myRole = summary.data?.myRole ?? null
-  // UI-level role gate — see file comment (backend does not enforce the caller's role yet).
   const canManage = myRole === 'owner' || myRole === 'admin'
 
   const members = (list.data ?? []) as OrgMember[]
 
-  // 空成员列表自动展开邀请面板，给出明显入口（canonical 列表为主区）
-  // 空列表自动展开：按 React 的「来源变化时调整状态」写法在渲染期调整，同一次提交即展开（用户仍可手动收起）。
   const listEmpty = canManage && list.isSuccess && members.length === 0
   useOpenOn(listEmpty, () => setFormOpen(true))
 
@@ -162,11 +150,6 @@ export function OrgMembers() {
     }
   }
 
-  /**
-   * UI 层安全闸（后端暂不校验调用者角色，见文件头注释）：
-   * - 所有者行完全锁定 — 角色不可改、不可移除（含最后一位所有者自保）。
-   * - 自己不能移除自己 — 非所有者自移除同样挡住。
-   */
   const roleEditable = (m: OrgMember): boolean => canManage && m.role !== 'owner'
   const rolePending = (m: OrgMember): boolean =>
     changeRole.isPending && changeRole.variables?.userId === m.userId
@@ -176,8 +159,6 @@ export function OrgMembers() {
     return null
   }
 
-  /** 角色值只出现一次：可编辑行渲染行内 select，锁定/只读行渲染 badge。
-   *  改角色是权限动作 — select 变更不直接 mutate，先开 ConfirmDialog。 */
   const roleControl = (m: OrgMember) =>
     roleEditable(m) ? (
       <Select
@@ -204,9 +185,6 @@ export function OrgMembers() {
       </Badge>
     )
 
-  /** 移除是破坏性操作 — 危险样式 + ConfirmDialog 二次确认。被闸门拦下的行
-   *  （owner 锁定 / 自己）干脆不渲染按钮：禁用按钮仍会被读成"可点但没反应"
-   *  （dogfood #7），锁定原因保留在角色徽标的 title 上。 */
   const removeButton = (m: OrgMember, className?: string) => {
     if (removeBlockReason(m)) return null
     return (
@@ -281,7 +259,6 @@ export function OrgMembers() {
   return (
     <BlueprintShell>
       <div className="space-y-0">
-        {/* header — title + member count + invite CTA（canManage 门控） */}
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
           <PageHeader
             titleKey="members.title"
@@ -313,14 +290,12 @@ export function OrgMembers() {
           />
         </div>
 
-        {/* read-only notice — non-manager sees the reason the CTA/panel is absent */}
         {!canManage ? (
           <div className="border-b border-enterprise-border bg-enterprise-bg px-4 py-3">
             <p className="text-xs tabular-nums text-enterprise-muted">{t('members.readOnlyHint')}</p>
           </div>
         ) : null}
 
-        {/* invite — collapsible panel（owner/admin only, UI-level gate）；空成员列表时自动展开 */}
         {canManage && formOpen ? (
           <div id="members-invite-panel" className="border-b border-enterprise-border bg-enterprise-surface p-4">
             <div className="space-y-1">
@@ -375,7 +350,6 @@ export function OrgMembers() {
           </div>
         ) : null}
 
-        {/* member list */}
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
             <div className="flex items-center gap-2">
@@ -413,7 +387,6 @@ export function OrgMembers() {
             </div>
           ) : (
             <div className="p-4">
-              {/* 桌面：完整表格（横滑渐隐兜底在 Table 组件内） */}
               <div className="hidden sm:block">
                 <Table<OrgMember>
                   caption={t('members.listTitle')}
@@ -425,7 +398,6 @@ export function OrgMembers() {
                   emptyText={t('common.noData')}
                 />
               </div>
-              {/* 移动：卡片列表 — 角色/移除纵向铺开，操作不再藏进横滑区 */}
               <div className="space-y-3 sm:hidden">
                 {members.map((m) => (
                   <div key={m.userId} className="border border-enterprise-border bg-enterprise-surface p-3">
@@ -454,7 +426,6 @@ export function OrgMembers() {
         </div>
       </div>
 
-      {/* role change — permission action, non-destructive confirm */}
       <ConfirmDialog
         open={!!confirmRole}
         onOpenChange={(open) => {

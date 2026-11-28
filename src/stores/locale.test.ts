@@ -21,7 +21,6 @@ describe('useLocale store', () => {
       })
     } catch {}
     if (typeof document !== 'undefined' && document.documentElement) document.documentElement.lang = ''
-    // reset store to initial
     useLocale.setState({ locale: 'zh' })
   })
 
@@ -81,17 +80,13 @@ describe('useLocale store', () => {
     vi.spyOn(i18n, 'changeLanguage').mockRejectedValue(new Error('fail'))
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     const prev = useLocale.getState().locale
-    // start from zh, try en which will reject and revert to zh
     useLocale.setState({ locale: 'zh' })
     if (typeof document !== 'undefined' && document.documentElement) document.documentElement.lang = 'zh'
     useLocale.getState().setLocale('en')
-    // optimistic update before rejection
     expect(useLocale.getState().locale).toBe('en')
-    // flush microtasks without real timer
     await Promise.resolve()
     await Promise.resolve()
     expect(consoleSpy).toHaveBeenCalled()
-    // reverted
     expect(useLocale.getState().locale).toBe(prev)
   })
 
@@ -122,7 +117,6 @@ describe('useLocale store', () => {
   it('guards document.documentElement null without throwing', () => {
     vi.spyOn(i18n, 'changeLanguage').mockResolvedValue(undefined as unknown as never)
     const prevDoc = globalThis.document
-    // simulate SSR early where documentElement is null
     if (typeof document !== 'undefined') {
       const orig = document.documentElement
       Object.defineProperty(document, 'documentElement', { value: null, configurable: true, writable: true })
@@ -130,7 +124,6 @@ describe('useLocale store', () => {
       expect(useLocale.getState().locale).toBe('en')
       Object.defineProperty(document, 'documentElement', { value: orig, configurable: true, writable: true })
     }
-    // restore sanity
     if (prevDoc) expect(document.documentElement).toBeTruthy()
   })
 })

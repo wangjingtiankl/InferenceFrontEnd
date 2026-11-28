@@ -1,21 +1,3 @@
-// The audit trail page — the console surface over GET /audit/entries.
-//
-// What is pinned here (the three wire facts the page must NOT re-derive, and
-// the walk they belong to):
-//  · `total` is only the FIRST page's number — the backend counts WITH the
-//    cursor condition applied, so it shrinks page by page. The header count
-//    must stay on page 1's figure;
-//  · `id` is the keyset cursor — "load more" asks for the rows after the last
-//    id of the previous page, and the affordance disappears when the walk
-//    ends;
-//  · `action` takes the 'family.*' prefix form — the page forwards the
-//    filter, it does not glob it itself;
-//  · a walk that changed under an in-flight request (a filter change) drops
-//    the stale page: another filter set's rows never land under this header.
-//
-// Rendered through the console's own providers, with the resource fetcher
-// stubbed at the network seam and i18n echoing keys, so assertions target
-// keys and the rows' own copy.
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { ReactElement } from 'react'
@@ -27,9 +9,6 @@ import { Audit } from './Audit'
 import type { AuditEntry, AuditFilters } from '@/lib/resources/audit'
 
 vi.mock('react-i18next', async () => {
-  // The real module stays real; only the hook is stubbed to echo keys with
-  // their interpolated params — so an assertion can name the string shown
-  // AND the figure it was handed.
   const actual = await vi.importActual<Record<string, unknown>>('react-i18next')
   return {
     ...actual,
@@ -43,19 +22,11 @@ vi.mock('react-i18next', async () => {
 const state = vi.hoisted(() => ({
   entries: [] as unknown[],
   pageSize: 50,
-  /** Every request the page made, in order — the cursor it asked for. */
   calls: [] as Array<{ cursor?: string; action?: string }>,
-  /** Holds the next CURSOR-bearing request open, so the test can change the
-   *  filter set while the page is still walking. */
   gate: null as null | Promise<void>,
 }))
 
 vi.mock('@/lib/resources/audit', async (importOriginal) => {
-  // The key factory stays real — the page builds its query key with it; only
-  // the network call is stubbed. fetchAuditEntries mirrors the mounted
-  // SaasKit module: the cursor is the last id of the previous page, nextCursor
-  // is null when the walk ends, and `total` counts WITH the cursor condition
-  // applied (so it shrinks page by page).
   const actual = await importOriginal<typeof import('@/lib/resources/audit')>()
   return {
     ...actual,
@@ -127,8 +98,6 @@ function mount() {
   }
 }
 
-/** flush() drains microtasks; one macrotask round inside act lets TanStack's
- *  deferred observer notifications commit the post-resolution render. */
 async function settle() {
   await flush()
   await flushTask()
@@ -146,8 +115,6 @@ function inputById(container: HTMLElement, id: string): HTMLInputElement {
   return el
 }
 
-/** React tracks the input value itself — set it through the native setter so
- *  the synthetic onChange fires. */
 function typeInto(input: HTMLInputElement, value: string) {
   const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set
   setter?.call(input, value)
@@ -179,9 +146,7 @@ describe('Audit trail', () => {
     expect(text()).toContain('audit.title')
     expect(container.querySelectorAll('tbody tr')).toHaveLength(1)
     expect(text()).toContain('member.added')
-    // The count badge names the FIRST page's total.
     expect(text()).toContain('audit.count(count=1)')
-    // Not the route error boundary.
     expect(text()).not.toContain('common.errorTitle')
   })
 
@@ -200,11 +165,7 @@ describe('Audit trail', () => {
     })
     await settle()
 
-    // The walk grew the list…
     expect(container.querySelectorAll('tbody tr')).toHaveLength(4)
-    // …but the count stayed on page 1's figure: the backend's total shrinks
-    // page by page (it counts WITH the cursor condition), so the page's later
-    // totals are NOT a total of anything.
     expect(text()).toContain('audit.count(count=4)')
   })
 
@@ -221,10 +182,8 @@ describe('Audit trail', () => {
     })
     await settle()
 
-    // The cursor is the LAST id of the previous page — a keyset, not an offset.
     expect(state.calls[1]!.cursor).toBe('01JAUDIT0000000000000000002')
     expect(container.querySelectorAll('tbody tr')).toHaveLength(3)
-    // The walk is over — the affordance is gone.
     expect(buttonByText(container, 'audit.loadMore')).toBeNull()
   })
 
@@ -264,7 +223,6 @@ describe('Audit trail', () => {
     await settle()
     expect(container.querySelectorAll('tbody tr')).toHaveLength(2)
 
-    // Hold the walk's request open, then change the filter set underneath it.
     const gate = Promise.withResolvers<void>()
     state.gate = gate.promise
     await act(async () => {
@@ -281,12 +239,9 @@ describe('Audit trail', () => {
     })
     await settle()
 
-    // The new walk's page 1 — the member rows.
     expect(container.querySelectorAll('tbody tr')).toHaveLength(2)
     expect(container.textContent).toContain('member.added')
 
-    // Now the stale page lands. It belongs to the OLD (unfiltered) walk, so
-    // it must be dropped: the deployment rows are not part of this trail.
     await act(async () => {
       gate.resolve()
     })

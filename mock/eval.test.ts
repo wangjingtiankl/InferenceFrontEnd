@@ -1,6 +1,3 @@
-// Eval run (§6.3) mock coverage — submit validation, 4-state machine, report shape
-// vs the console's own wire types (peel happens client-side in apiFetch).
-
 import { describe, expect, it } from 'vitest'
 import { tick } from './machines'
 import { callAsync, makeDb, demoCookie, ORG } from './testkit'
@@ -26,8 +23,7 @@ describe('eval run mock (§6.3)', () => {
     expect(missing.res.statusCode).toBe(404)
     expect((missing.res.json() as { error: { code: string } }).error.code).toBe('training-lifecycle.DATASET_NOT_FOUND')
 
-    // non-jsonl dataset is rejected (contract §7.6 — eval datasets are jsonl only)
-    await callAsync(db, 'POST', `/datasets?orgId=${ORG}`, { cookie, body: { name: 'csv-nope', format: 'csv', manifestUri: 's3://mock/d.csv', rowCount: 10 } })
+      await callAsync(db, 'POST', `/datasets?orgId=${ORG}`, { cookie, body: { name: 'csv-nope', format: 'csv', manifestUri: 's3://mock/d.csv', rowCount: 10 } })
     const csv = await callAsync(db, 'POST', `/eval/runs?orgId=${ORG}`, {
       cookie,
       body: { candidateVersionId: 'ver_qwenv10000000000000000', baseVersionId: 'ver_llamav100000000000000', datasetId: db.datasets.find((d) => d.format === 'csv')!.id },
@@ -76,8 +72,6 @@ describe('eval run mock (§6.3)', () => {
     }
   })
 
-  // ADR-0050 decision 1: 'single' is a different product — one leg runs, the answer
-  // is a pass rate with its spread, and half-paired submissions are refused.
   it('mode single: no base leg, no comparison — a rate plus a Wilson interval instead', async () => {
     const { db, setNow } = makeDb(T0)
     const cookie = await demoCookie(db)
@@ -159,14 +153,9 @@ describe('eval run mock (§6.3)', () => {
     expect(completed.state).toBe('completed')
     expect(completed.report).not.toBeNull()
     expect(completed.report!.comparison!.winner).toBe('candidate')
-    // run row on the wire has no report/stateChangedAt (mirrors backend EvalRun)
     expect(runs.every((r) => !('report' in r) && !('stateChangedAt' in r))).toBe(true)
   })
 
-  // The tenant's eval wire is a PROMISE and a PRICE — the card the run used is
-  // the platform's business and does not travel (#58). The fee slot is the
-  // amount actually paid (#61) and a failure's accrued leg debits are visible
-  // (#62).
   it('the tenant wire carries no machine fact, and the fee slot is what was paid', async () => {
     const { db } = makeDb(T0)
     const cookie = await demoCookie(db)
@@ -179,12 +168,10 @@ describe('eval run mock (§6.3)', () => {
       expect(wire).not.toContain(word)
     }
 
-    // a completed run states its fee
     const runs = (list.res.json() as { data: { runs: EvalRun[] } }).data.runs
     const settled = runs.find((r) => r.id === 'evr_passdemo00000000000')!
     expect(settled.chargedCny).toBeGreaterThan(0)
 
-    // a FAILED run that had already drawn states what it paid and names the leg
     const failedBody = (failed.res.json() as { data: { run: EvalRun; settledLegs: { leg: string; chargedCny: number }[] } }).data
     expect(failedBody.run.state).toBe('failed')
     expect(failedBody.run.chargedCny).toBeGreaterThan(0)

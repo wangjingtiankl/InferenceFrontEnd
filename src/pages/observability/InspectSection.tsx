@@ -131,9 +131,6 @@ export function InspectSection({ deploymentOptions, jobOptions }: { deploymentOp
             { key: 'endpoint', label: <span className="font-sans">{t('observability.fields.endpointUrl')}</span>, value: d.endpointUrl ?? '—' },
             { key: 'modelId', label: <span className="font-sans">{t('observability.fields.modelId')}</span>, value: <CopyableId id={d.modelId} len={12} /> },
             { key: 'versionId', label: <span className="font-sans">{t('observability.fields.versionId')}</span>, value: <CopyableId id={d.versionId} len={12} /> },
-            // ADR-0052 / #47: the deployment row carries a purchase PROMISE, not
-            // a machine — so the inspect view shows the declared spec (when the
-            // row has one) instead of card type, parallelism and idle timeout.
             { key: 'declaredSpec', label: <span className="font-sans">{t('observability.fields.declaredSpec')}</span>, value: declaredSpec ? <span className="font-mono tabular-nums">{formatDeclaredSpec(declaredSpec)}</span> : '—' },
             { key: 'createdAt', label: <span className="font-sans">{t('observability.fields.createdAt')}</span>, value: formatDateLocale(d.createdAt, locale) },
           ]}

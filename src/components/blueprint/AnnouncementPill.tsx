@@ -9,11 +9,6 @@ const variantClasses: Record<AnnouncementPillVariant, string> = {
   danger: 'border-enterprise-danger/20 bg-enterprise-danger/10 text-enterprise-danger hover:bg-enterprise-danger/15',
 }
 
-/**
- * AnnouncementPill — mono pill for the playground status signals (cold start, rate limit).
- * Handles default / hover / focus-visible (ring-enterprise-indigo) / prefers-reduced-motion.
- * Enterprise Black: bg-enterprise-surface / border-enterprise-border / indigo ring, mono.
- */
 export type AnnouncementPillProps = React.HTMLAttributes<HTMLSpanElement> & {
   variant?: AnnouncementPillVariant
 }

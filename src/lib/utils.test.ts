@@ -1,6 +1,3 @@
-// Stored gateway-key helpers — sessionStorage-scoped, one flat key per org.
-// Guards the B3 invariants: keys never land in localStorage and removal only
-// drops the one org's slot.
 import { beforeEach, describe, expect, it } from 'vitest'
 import { getStoredApiKey, removeStoredApiKey, safeHttpUrl, setStoredApiKey } from './utils'
 

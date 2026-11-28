@@ -4,12 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Togence — You pick the model, we take it from there.</title>
-    <!-- English entry — served at /en/ (second Vite input; dev/preview via the
-         en-entry-fallback middleware in vite.config.ts, prod via the /en/ locations
-         in nginx.conf). Routes /en/* render the same SPA; language is forced by URL
-         (src/lib/publicLocale.ts — the premise for the hreflang pair below).
-         Copy = published en hero verbatim (src/locales/en.json landing.hero);
-         og:image source file public/brand/og-card-en.html. -->
+
     <meta name="description" content="Paste a ModelScope link — grab a coffee, it’s up and running." />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0b0f" />
@@ -30,9 +25,9 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <!-- 20 暗色启动脚本：读 localStorage theme/matchMedia，在首绘前同步设置 html.dark/light + colorScheme，无闪烁。外链到 /theme-init.js（public/）以满足 CSP script-src 'self'；经典脚本仍在 head 顶部阻塞首绘，语义不变。 -->
+
     <script src="/theme-init.js"></script>
-    <!-- 19 自托管：移除 Google Fonts 运行时依赖，字体由 /fonts/*.woff2 本地提供（见 src/index.css @font-face, 子集 46/58KB） -->
+
   </head>
   <body class="bg-background text-foreground antialiased">
     <div id="root"></div>

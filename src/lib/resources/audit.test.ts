@@ -1,16 +1,3 @@
-// audit resource — the query contract of GET /audit/entries.
-//
-// What is pinned here:
-//  1. the cache key (the repo's [domain, orgId, leaf, ...params] dialect) —
-//     two filter sets must never share a cache entry, and orgId sits at
-//     index 1 so `auditKeys.all(orgId)` prefix-invalidates the domain;
-//  2. the request the resource makes — the filters, the limit and the keyset
-//     cursor reach the wire, and the empty ones do not.
-//
-// The ENVELOPE rule itself (a bare body passes through, a {success,data}
-// layer is consumed and the walk stops there) is owned by transport.ts and
-// pinned in src/lib/transport.contract.test.ts — the resource never branches
-// on the dialect, so it does not re-pin it here.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { auditKeys, fetchAuditEntries } from './audit'
 import { mockFetchJson } from '@/test/fetch-stub'
@@ -28,9 +15,6 @@ const entry = {
 
 describe('resources/audit — key factory', () => {
   it('keeps the repo dialect: orgId sits at index 1 so the domain prefix-invalidates', () => {
-    // The property that matters is the PREFIX: `auditKeys.all(orgId)` must be
-    // a prefix of every entries key, so invalidating the org invalidates
-    // every filter set under it.
     const all = auditKeys.all('org1')
     expect(all[0]).toBe('audit')
     expect(all[1]).toBe('org1')

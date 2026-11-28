@@ -7,45 +7,13 @@ import { AlertTriangle, Info } from 'lucide-react'
 import { Modal } from '@/components/ui/modal'
 import { cn } from '@/lib/utils'
 
-/**
- * The typed tokens the irreversible actions ask for.
- *
- * Locale-INDEPENDENT on purpose: the token is a verb the operator has to
- * MEAN, not a sentence — the same token works in both languages, so the
- * muscle memory survives a locale switch and a runbook screenshot stays
- * valid.
- */
 export const CONFIRM_TOKEN = {
-  /** Revoking a key breaks live traffic immediately; there is no restore. */
   revoke: 'REVOKE',
-  /** Cancelling a training job burns the compute it already spent. */
   cancel: 'CANCEL',
-  /** Releasing an endpoint is terminal: it stops serving, its capacity is
-   *  recycled, and the only way back is a new purchase (gh #79). */
   release: 'RELEASE',
-  /** Soft-deleting a model removes it from every list and picker. The backend
-   *  keeps the row, but the platform publishes no restore route, so from the
-   *  console the only way back is to register the model again. */
   delete: 'DELETE',
 } as const
 
-/**
- * The confirmation tiers — how much friction a blast radius earns.
- *
- *  · TIER 2 (the default): a modal, the resource's name and the consequence.
- *    Bounded blast radius, reversible, or trivially rebuilt.
- *  · TIER 3 (strengthened): the modal PLUS a token the operator must TYPE
- *    (`requirePhrase`). Only for actions that cannot be undone — a revoked
- *    API key breaks live traffic the moment it lands, a cancelled training
- *    job burns the compute it already spent and drops the unsaved progress.
- *    The token gates the confirm button AND the Enter shortcut, and it is
- *    cleared every time the dialog opens.
- *
- * There is deliberately NO tier 1 (one-click delete + undo toast): an undo
- * the platform cannot perform would be a lie. The backend exposes no
- * restore/undo route for the resources this dialog guards, and the Toast
- * primitive has no action slot to hang one on.
- */
 type ConfirmDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -53,18 +21,7 @@ type ConfirmDialogProps = {
   description: string
   confirmText?: string
   cancelText?: string
-  /**
-   * The visual tier: 'destructive' warns (a red triangle + a destructive
-   * button), 'default' stays neutral for actions that are not destructive —
-   * a role change, a purchase. It says nothing about the friction: that is
-   * `requirePhrase`.
-   */
   variant?: 'destructive' | 'default'
-  /**
-   * Tier 3 — the token the operator must type before the confirm unlocks.
-   * An empty token fails CLOSED: the gate never unlocks on a blank phrase,
-   * so a mis-wired caller cannot turn tier 3 into tier 2.
-   */
   requirePhrase?: string
   loading?: boolean
   onConfirm: () => void
@@ -89,13 +46,6 @@ export function ConfirmDialog({
   const phraseRef = useRef<HTMLInputElement>(null)
   const [phrase, setPhrase] = useState('')
 
-  // The token gate resets every time the dialog opens — a phrase typed for
-  // one action must never carry over to the next. The reset happens DURING
-  // the render that opens the dialog (React's "adjust state when a prop
-  // changes" pattern): a passive effect would let the reopen commit once
-  // with the old token still in the field and the confirm button already
-  // enabled. The gate is the token itself, so a different token mid-dialog
-  // resets it too.
   const gate = open ? (requirePhrase ?? '') : null
   const [lastGate, setLastGate] = useState<string | null>(gate)
   if (gate !== lastGate) {
@@ -105,14 +55,9 @@ export function ConfirmDialog({
 
   const tier3 = requirePhrase !== undefined
   const token = (requirePhrase ?? '').trim()
-  // Fail CLOSED: an empty token must never unlock the gate — a blank
-  // `requirePhrase` would otherwise confirm the action without typing
-  // anything at all.
   const phraseOk =
     !tier3 || (token.length > 0 && phrase.trim().toLowerCase() === token.toLowerCase())
   const canConfirm = !loading && phraseOk
-  // The COLOURS follow `variant` (the visual tier), never the friction:
-  // `variant="default"` is a non-destructive action and wears no danger.
   const danger = variant === 'destructive'
 
   const close = () => {
@@ -128,11 +73,6 @@ export function ConfirmDialog({
       describedBy="confirm-desc"
       initialFocusRef={tier3 ? phraseRef : cancelRef}
       onKeyDown={(e, dialog) => {
-        // Enter confirms when focus is inside the dialog (the Tab trap lives
-        // in Modal) — but elements that activate on Enter natively (buttons,
-        // links, summary, submit-type inputs) keep their own click, so a
-        // focused Cancel still cancels. `canConfirm` carries the token gate:
-        // Enter must NOT be a way around typing the phrase.
         if (e.key === 'Enter' && canConfirm && dialog?.contains(document.activeElement)) {
           const active = document.activeElement
           const activatesOnEnter =

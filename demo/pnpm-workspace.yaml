@@ -1,4 +1,4 @@
-# demo/ is a standalone pnpm project — severs the upward workspace lookup to the main app
+
 packages:
   - .
 

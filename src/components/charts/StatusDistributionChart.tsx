@@ -10,7 +10,6 @@ type StatusDistributionChartProps = {
   emptyText?: string
   ariaLabel?: string
   getColor?: (label: string) => string
-  // 状态域 — 人话标签按域分词（deployment/training），未传时回退原始 label
   stateDomain?: StateDomain
 }
 
@@ -22,7 +21,6 @@ function totalCount(items: DistItem[]): number {
 
 function barColorFor(label: string): string {
   const variant = stateBadge(label)
-  // Unknown labels fallback to indigo (info) rather than muted gray, preserving prior semantics
   if (variant === 'secondary') return 'rgb(var(--enterprise-indigo-solid))'
   return stateColorHex(label)
 }
@@ -94,7 +92,6 @@ export function StatusDistributionChart({
                   {item.count} · {pct.toFixed(pct >= 10 ? 0 : 1)}%
                 </span>
               </div>
-              {/* 条长按总量占比归一 — 67% 即填 67% 轨道，不按最大值拉伸 */}
               <div className="h-2.5 w-full overflow-hidden rounded-full bg-enterprise-border" aria-hidden="true">
                 <div
                   className="h-full rounded-full motion-transition"
@@ -110,7 +107,6 @@ export function StatusDistributionChart({
         })}
       </div>
 
-      {/* visible summary mono axes */}
       <p className="font-mono text-xs tabular-nums tracking-wide text-enterprise-muted" aria-hidden="true">
         {t('observability.chart.bottom', { statuses: sorted.length, label: labelFor(sorted[0]!.label), count: sorted[0]!.count })}
       </p>

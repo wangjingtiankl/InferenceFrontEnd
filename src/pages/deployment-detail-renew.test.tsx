@@ -1,15 +1,3 @@
-// A refused renewal is a VERDICT, not a fault (ADR-0052 ticket #56): the
-// platform refused to extend an endpoint whose promised configuration has no
-// current measurement, and the endpoint KEEPS SERVING until its window ends.
-//
-// The console used to render the wire's raw code ("deployment-lifecycle.
-// RESERVED_NO_MEASUREMENT") through formatApiError — which reads as a bug
-// worth retrying. It must render the curated sentence instead: the endpoint
-// is fine, the renewal is not available right now.
-//
-// Rendered through the console's own providers with the resource fetchers
-// stubbed at the network seam and i18n marking keys, so the assertion
-// targets the copy the console picked for the refusal.
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { ReactElement } from 'react'
@@ -50,11 +38,6 @@ const state = vi.hoisted(() => ({
 }))
 
 vi.mock('react-i18next', async () => {
-  // The real module stays real (the locale store calls initReactI18next);
-  // only the hook is stubbed to mark keys («key»), so an assertion names the
-  // copy the console picked for a given key. The mark is not the key itself,
-  // so the taxonomy reads it as a resolved translation — the same convention
-  // src/lib/error-taxonomy.test.ts uses.
   const actual = await vi.importActual<Record<string, unknown>>('react-i18next')
   return {
     ...actual,
@@ -63,7 +46,6 @@ vi.mock('react-i18next', async () => {
 })
 
 vi.mock('@/lib/resources/deployments', async (importOriginal) => {
-  // The key factory stays real — the page builds its query keys with it.
   const actual = await importOriginal<typeof import('@/lib/resources/deployments')>()
   return {
     ...actual,
@@ -169,16 +151,9 @@ describe('DeploymentDetail — a renewal refused for lack of measurement', () =>
     expect(state.renew).toHaveBeenCalledTimes(1)
 
     const shown = document.body.textContent ?? ''
-    // The curated copy for that code. The sentence itself belongs to the
-    // locales (both carry it — src/lib/error-taxonomy.test.ts guards the key);
-    // what the console owes here is picking this key for this code instead
-    // of a generic failure message.
     expect(shown).toContain('«deployments.error.noMeasurement»')
-    // The wire code is a diagnostic, not the tenant's copy.
     expect(shown).not.toContain('RESERVED_NO_MEASUREMENT')
 
-    // The endpoint itself is untouched: it is still serving until its window
-    // ends, so the detail page keeps showing it.
     expect(container.textContent ?? '').toContain('reserved-ep')
 
     await act(async () => {

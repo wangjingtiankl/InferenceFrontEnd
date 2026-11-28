@@ -1,5 +1,3 @@
-// 异步三件套 — 状态位统一 pulsing badge 占位；错误 chip 一律附 retry。
-// Dashboard 各分块共用（原 Dashboard 内联 helper，拆出时提升为共享函数，#37）。
 
 import type { TFunction } from 'i18next'
 import { Badge } from '@/components/ui/badge'

@@ -1,18 +1,18 @@
-// Remotion post-production: turn demo/out/recording.webm + timeline.json into
-//   <repo>/public/media/demo.zh.mp4 and demo.en.mp4
-//
-//   node scripts/render.mjs [--crf 26]
-//
-// Stages:
-// 1. ffmpeg: trim the blank head (TRIM_MS, keeps step mapping trivial) and
-//    transcode the Playwright webm to a CFR-30 h264 intermediate so
-//    OffthreadVideo seeks deterministically; measure exact duration for the
-//    composition length (Playwright webms carry unreliable duration headers).
-// 2. bundle() the Remotion project once, then renderMedia() twice (zh/en) with
-//    the same footage but per-language subtitles/intro/outro.
-// 3. Copy both masters to the main app's public/media/ (committed by the user).
-//
-// Standalone command — `demo:render` (pipeline.mjs) runs record.mjs first.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 import { spawn } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
@@ -23,7 +23,7 @@ import { bundle } from '@remotion/bundler'
 import { renderMedia, selectComposition } from '@remotion/renderer'
 import ffmpegPath from 'ffmpeg-static'
 
-// Keep in sync with src/schema.ts (plain .mjs cannot import the TS module).
+
 const FPS = 30
 const TRIM_MS = 600
 
@@ -47,7 +47,7 @@ function runFfmpeg(args) {
   })
 }
 
-/** Duration of a media file in ms, via ffmpeg decode (no ffprobe dependency). */
+
 function probeDurationMs(file) {
   return new Promise((resolve, reject) => {
     const p = spawn(ffmpegPath, ['-i', file, '-f', 'null', '-'], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] })
@@ -77,7 +77,7 @@ async function main() {
   }
   const timeline = JSON.parse(await readFile(timelinePath, 'utf8'))
 
-  // 1. trim head + CFR transcode + exact duration
+
   await mkdir(PUBLIC_DIR, { recursive: true })
   const footageMp4 = path.join(PUBLIC_DIR, 'recording.mp4')
   console.log('[render] transcoding footage (trim %dms, CFR %dfps)...', TRIM_MS, FPS)
@@ -97,7 +97,7 @@ async function main() {
   const videoDurationMs = await probeDurationMs(footageMp4)
   console.log('[render] footage: %dms -> %s', Math.round(videoDurationMs), footageMp4)
 
-  // 2. bundle once, render per language
+
   console.log('[render] bundling Remotion project...')
   const bundleDir = await mkdtemp(path.join(tmpdir(), 'togence-demo-bundle-'))
   const serveUrl = await bundle({
@@ -115,9 +115,9 @@ async function main() {
   await mkdir(MEDIA_OUT_DIR, { recursive: true })
   const results = []
   for (const lang of langs) {
-    // selectComposition PER LANGUAGE: the returned composition bakes resolved
-    // props, and renderMedia prefers composition.props over its own inputProps —
-    // sharing one zh-resolved composition made the en render byte-identical.
+
+
+
     const inputProps = inputPropsFor(lang)
     const composition = await selectComposition({ serveUrl, id: 'ProductDemo', inputProps })
     console.log(

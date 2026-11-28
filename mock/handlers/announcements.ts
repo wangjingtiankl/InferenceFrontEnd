@@ -1,13 +1,3 @@
-// Platform announcements board — the mock twin of the backend's
-// src/modules/announcements (public GET /announcements + operator
-// /admin/announcements CRUD). Platform-level rows: NO org scoping, the
-// public list serves unauthenticated readers.
-//
-// Operator gating: the real backend 403s non-operators via the global
-// admin-guard roster (admin-guard.NOT_OPERATOR). The mock models that roster
-// now: the declared operators (mock/operators.ts) pass, every other signed-in
-// user is refused with the same 403. The 401 unauthenticated boundary is
-// modeled too.
 
 import { fail, ok, type Ctx, type Route } from '../router'
 import { newId, isoNow } from '../db'
@@ -18,9 +8,6 @@ import { bodyObject, requireFields } from './util'
 const PUBLIC_LIST_LIMIT = 20
 const VALID_KINDS = new Set(['activity', 'announcement'])
 
-/** Same whitelist as src/lib/consolePath.ts — mocks keep zero runtime
- *  imports from src/, so the regex lives here verbatim: leading slash, no
- *  whitespace/backslash, never protocol-relative. */
 function validActionUrl(raw: unknown): raw is string {
   if (raw === undefined || raw === null) return true
   return typeof raw === 'string' && /^\/[^\s\\]*$/.test(raw) && !raw.startsWith('//')
@@ -31,8 +18,6 @@ function toPublic(row: AnnouncementRow): Record<string, unknown> {
   return pub
 }
 
-/** Live-window predicate — mirrors the SQL in the backend service:
- *  startsAt NULL OR <= now AND endsAt NULL OR > now. */
 function isLive(row: AnnouncementRow, now: number): boolean {
   const starts = row.startsAt === null || Date.parse(row.startsAt) <= now
   const ends = row.endsAt === null || Date.parse(row.endsAt) > now
@@ -46,10 +31,6 @@ function parseInstant(raw: unknown): string | null | undefined {
   return Number.isNaN(ms) ? undefined : new Date(ms).toISOString()
 }
 
-/** The gate every /admin/announcements handler runs first — the backend's
- *  admin-guard: an anonymous caller gets 401, a signed-in non-operator gets
- *  403 admin-guard.NOT_OPERATOR, only a roster member proceeds. Returns the
- *  operator, or null once the refusal has been written. */
 function requireOperator(ctx: Ctx): UserRow | null {
   if (!ctx.user) {
     fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
@@ -63,8 +44,6 @@ function requireOperator(ctx: Ctx): UserRow | null {
 }
 
 export const announcementsRoutes: Route[] = [
-  // GET /announcements — the public board: live items, pinned first then
-  // newest, capped at 20. public: true — the landing page reads it pre-auth.
   {
     method: 'GET',
     pattern: '/announcements',
@@ -79,7 +58,6 @@ export const announcementsRoutes: Route[] = [
       ok(ctx, 200, { items })
     },
   },
-  // GET /admin/announcements — the operator board: every row.
   {
     method: 'GET',
     pattern: '/admin/announcements',
@@ -106,8 +84,6 @@ export const announcementsRoutes: Route[] = [
         fail(ctx, 400, 'core.INVALID_ARGUMENT', 'actionUrl must be a console-relative path')
         return
       }
-      // Optional fields: absent → null (live now / permanent); a present
-      // non-instant is a 400.
       const startsAt = b.startsAt === undefined ? null : parseInstant(b.startsAt)
       const endsAt = b.endsAt === undefined ? null : parseInstant(b.endsAt)
       if (startsAt === undefined || endsAt === undefined) {
@@ -161,9 +137,6 @@ export const announcementsRoutes: Route[] = [
         }
         row.actionUrl = b.actionUrl === null ? null : String(b.actionUrl)
       }
-      // Absent field untouched; explicit null clears; a present non-instant
-      // is a 400 (parseInstant returns undefined for both "absent" and
-      // "unparsable" — disambiguate on the field's own presence).
       for (const field of ['startsAt', 'endsAt'] as const) {
         if (b[field] === undefined) continue
         const parsed = parseInstant(b[field])

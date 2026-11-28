@@ -10,9 +10,6 @@ export type TerminalCardProps = React.HTMLAttributes<HTMLDivElement> & {
   padded?: boolean
 }
 
-/**
- * TerminalCard — Enterprise Black: bg-enterprise-surface border-enterprise-border, header bg-enterprise-raised, mono indigo accents.
- */
 export const TerminalCard = React.forwardRef<HTMLDivElement, TerminalCardProps>(
   (
     {
@@ -88,11 +85,6 @@ export const TerminalCard = React.forwardRef<HTMLDivElement, TerminalCardProps>(
 )
 TerminalCard.displayName = 'TerminalCard'
 
-/**
- * Terminal surface variant — dark terminal chrome (bg-enterprise-terminal) for code/stream blocks.
- * Uses bg-enterprise-terminal for header/body when a dark terminal is needed, preserving
- * Enterprise Black TerminalCard default. Provide explicit choice for tickets needing dark fallback.
- */
 export function TerminalCardDark({
   className,
   ...props

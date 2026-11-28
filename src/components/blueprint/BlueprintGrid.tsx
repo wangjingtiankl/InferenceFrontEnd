@@ -5,11 +5,6 @@ export type BlueprintGridProps = React.HTMLAttributes<HTMLDivElement> & {
   cols?: 1 | 2 | 3
 }
 
-/**
- * BlueprintGrid — gap-px bg-enterprise-border grid wrapper.
- * Hairline 1px lines via gap-px + bg-enterprise-border; children cells must set bg-enterprise-surface.
- * No shadow; focus-visible ring-enterprise-indigo when tabbable.
- */
 export const BlueprintGrid = React.forwardRef<HTMLDivElement, BlueprintGridProps>(
   ({ className, children, cols = 1, ...props }, ref) => {
     const colsClass =
@@ -40,9 +35,6 @@ BlueprintGrid.displayName = 'BlueprintGrid'
 
 export type BlueprintGridCellProps = React.HTMLAttributes<HTMLDivElement>
 
-/**
- * BlueprintGridCell — default cell for BlueprintGrid. Use bg-enterprise-surface to reveal hairline.
- */
 export const BlueprintGridCell = React.forwardRef<HTMLDivElement, BlueprintGridCellProps>(
   ({ className, children, ...props }, ref) => {
     return (

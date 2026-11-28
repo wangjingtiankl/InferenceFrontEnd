@@ -1,4 +1,3 @@
-// Injected by vite.config.ts define — seeded demo gateway key when VITE_MOCK is on ('' otherwise).
 declare const __MOCK_DEMO_KEY__: string | undefined
 
 export const MOCK_DEMO_KEY = typeof __MOCK_DEMO_KEY__ === 'string' ? __MOCK_DEMO_KEY__ : ''

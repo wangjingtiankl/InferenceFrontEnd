@@ -1,11 +1,3 @@
-// `?topup=<amount>` — the refill reminder's action (backlog 31's "recurring
-// reminder with a payment link") landing on the console's top-up page.
-//
-// The SAME query param already carries the Alipay return flow's success/cancel
-// sentinels, so this pins the three-way split: a positive number pre-fills the
-// custom amount (clamped to the page's own ¥10..¥50,000 window, and the clamp
-// is stated rather than swallowed), the sentinels keep their flow, and absence
-// leaves the manual form exactly as it was.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import type { ReactElement } from 'react'
@@ -20,9 +12,6 @@ import { fetchBalanceEntries } from '@/lib/resources/contracts'
 import { WalletCard } from './WalletCard'
 
 vi.mock('react-i18next', async () => {
-  // The real module stays real (the locale store calls initReactI18next); only
-  // the hook is stubbed, to echo keys with their interpolated params — so an
-  // assertion can name both the string shown and the figures it was handed.
   const actual = await vi.importActual<Record<string, unknown>>('react-i18next')
   return {
     ...actual,
@@ -37,8 +26,6 @@ const mocks = vi.hoisted(() => ({ toast: vi.fn(), createWalletTopup: vi.fn() }))
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ toast: mocks.toast }) }))
 
 vi.mock('@/lib/resources/billing', async () => {
-  // Only the checkout is stubbed — the balance read belongs to resources/
-  // contracts since the GET /balances convergence (one owner for the answer).
   const actual = await vi.importActual<Record<string, unknown>>('@/lib/resources/billing')
   return {
     ...actual,
@@ -47,10 +34,6 @@ vi.mock('@/lib/resources/billing', async () => {
 })
 
 vi.mock('@/lib/resources/contracts', async () => {
-  // contractsKeys must stay real — the hook builds its balance/entries query
-  // keys with them; only the network reads are stubbed. The balance stub is
-  // the NO-ROW answer on purpose: the wire's {balance:null, grantCents} state
-  // (a valid state, NOT a 404) is what the whole flow below runs against.
   const actual = await vi.importActual<Record<string, unknown>>('@/lib/resources/contracts')
   return {
     ...actual,
@@ -61,7 +44,6 @@ vi.mock('@/lib/resources/contracts', async () => {
 
 const yuan = (cents: number) => formatPrice(cents / 100)
 
-/** Route the hook (or a component) through the console's own providers. */
 function withProviders(entry: string) {
   return (node: ReactElement) => (
     <QueryClientProvider client={makeQueryClient()}>
@@ -74,11 +56,6 @@ function setup(entry: string) {
   return renderHook(() => useWallet(), withProviders(entry))
 }
 
-/**
- * Settle the query layer. `flush()` only drains microtasks, while TanStack
- * batches its observer notifications onto a macrotask, so the balance query of
- * a freshly-rendered component can still be pending after it returns.
- */
 async function settle() {
   await flush()
   await act(async () => {
@@ -100,8 +77,6 @@ async function renderCard(entry: string) {
       </QueryClientProvider>,
     )
   })
-  // The card gates its body on the balance query: the amount field and the
-  // pre-fill note only exist once it has resolved.
   await settle()
   return {
     text: () => container.textContent ?? '',
@@ -115,9 +90,6 @@ let rendered: { unmount: () => void } | null = null
 describe('wallet — ?topup deep link', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    // The checkout stub FAILS on purpose: a resolving checkout would make the
-    // mutation navigate the jsdom window, and this suite wants to observe what
-    // the click requests, not where a redirect would land.
     mocks.createWalletTopup.mockRejectedValue(new Error('checkout not available in this suite'))
     resetOrg()
     seedOrg()
@@ -128,19 +100,12 @@ describe('wallet — ?topup deep link', () => {
     rendered = null
   })
 
-  // The GET /balances convergence (one owner in resources/contracts): the
-  // wire's no-row answer is `{balance:null, grantCents}` — the ROW is null, the
-  // answer object is not. Every truthy gate reads the ROW, or a no-row answer
-  // would fire /balances/undefined/entries — tsc cannot catch that flip.
   it('keeps a no-row balance answer null at the row and never reaches the ledger', async () => {
     const { result } = setup('/billing')
     await settle()
 
-    // No row → no invented figure; the grant field still flows through the answer.
     expect(result.current.balanceCents).toBeNull()
     expect(result.current.grantCents).toBe(0)
-    // The ledger query is gated on the row (`!!balance.data?.balance`) — it
-    // stays shut here, so the fetcher is never handed a nonexistent id.
     expect(fetchBalanceEntries).not.toHaveBeenCalled()
   })
 
@@ -215,8 +180,6 @@ describe('wallet — ?topup deep link', () => {
 
     expect(card.text()).toContain(`billing.wallet.topupPrefillNote(amount=${yuan(1900)})`)
     expect(card.input()?.value).toBe('19')
-    // The amount is inside the window: nothing was adjusted, so nothing claims
-    // it was.
     expect(card.text()).not.toContain('billing.wallet.topupPrefillClamped')
   })
 

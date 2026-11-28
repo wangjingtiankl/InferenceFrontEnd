@@ -34,17 +34,10 @@ import { ChevronDown, ChevronLeft, Plus, X } from 'lucide-react'
 
 const ITEM_KINDS: DeliveryItemKind[] = ['endpoint', 'report', 'version', 'adapter']
 
-/** Wire carries projectId on workloads; the generated schemas have not
- *  backfilled it (same pattern as ContractBalanceEntryView.kind). */
 type Attributed = { projectId?: string | null }
 
 type ItemDraft = { kind: DeliveryItemKind; refId: string }
 
-/**
- * 甲方项目详情（/projects/:projectId）— 元信息、项目账单汇总（结算台账口径）、
- * 交付清单打包与白标导出。usage 数字对账依据 = 各 workload 归属到本项目的
- * drawdown/debit（storage 不入项目汇总）。
- */
 export function ProjectDetail() {
   const { t } = useTranslation()
   const tr: TranslateFn = t
@@ -70,9 +63,6 @@ export function ProjectDetail() {
     (orgId) => fetchDeliveries(orgId, projectId!),
     { enabled: !!projectId },
   )
-  // Packaging pickers: endpoints come from the deployments list, reports from
-  // completed eval runs. Backend still validates every ref (foreign project →
-  // 400, archived project → 409) — the pickers are a convenience, not a gate.
   const deploymentsQ = useOrgQuery(deploymentsKeys.list, (orgId) => fetchDeployments(orgId), {
     enabled: !!projectId && formOpen,
   })
@@ -244,10 +234,8 @@ export function ProjectDetail() {
               <DetailList items={metaItems} />
             </div>
 
-            {/* usage rollup + spend lines + white-label statement (B1) */}
             <UsageCard orgId={activeOrgId!} projectId={projectId} />
 
-            {/* deliveries — package + export */}
             <div className="border-b border-enterprise-border">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
                 <div className="flex items-center gap-2">

@@ -6,7 +6,6 @@ export function useAutoFollow(output: string, isStreaming: boolean) {
   const outputRef = useRef<HTMLPreElement>(null)
   const eventsRef = useRef<HTMLPreElement>(null)
 
-  // auto-follow: scroll output to bottom as tokens arrive unless user scrolled up
   const handleOutputScroll = useCallback(() => {
     const el = outputRef.current
     if (!el) return
@@ -24,8 +23,6 @@ export function useAutoFollow(output: string, isStreaming: boolean) {
     if (!autoFollowRef.current) return
     const el = outputRef.current
     if (!el) return
-    // streaming updates fire rapidly — use instant scroll to avoid queuing smooth animations
-    // respects prefers-reduced-motion by always using instant (no motion)
     el.scrollTop = el.scrollHeight
   }, [output, isStreaming])
 

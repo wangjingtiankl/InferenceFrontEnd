@@ -1,25 +1,3 @@
-// 闭环动画 —— 版本包沿训练 → 评测 → 部署走一圈，线上只留 3 个数，
-// 这 3 个数再飞回训练口，成为下一轮的训练输入。
-//
-// 这一版是**原版移植**：几何、节奏、画面、脚本语义逐条对齐工作区 demo
-// `v3-closedloop/index.html` 里的 `#art4` —— 扫光、辉光、底部读数栏、
-// 薄荷回程轨、三个数（12.4k / 83ms / 0）、评测分（72.4 / 86.1）
-// 全部照搬，不做「落地页风格重画」。
-//
-// **2026-10-23 两处不再照搬（用户点名删）**：
-//   ① 极光底 —— 图里那两团很浅的大色块（`cl-aur-v` / `cl-aur-m`）。它们只做纵深，
-//      但在首屏浅底上是一整片没有信息量的大面，把画面托得发闷；
-//   ② 顶部注脚 —— 图顶那两行字（`footTop` / `footBottom`，zh「从训练到调用」/
-//      「都在你的控制台里」）。删掉后图里只剩机制本身，键也一并从 locale 删除。
-//
-// 只在三处做落地页适配（都不改画面）：
-//   ① 文案走 i18n —— `/` 与 `/en/` 共用同一张 SVG，SVG 里不能写死中文；
-//   ② 颜色走 CSS 变量 —— 落地页主题是 .light / .dark 类驱动，不是媒体查询；
-//   ③ TSX 里不写裸 hex —— token 守卫（scripts/check-tokens.mjs）只扫 .ts/.tsx，
-//      颜色值全部搬到 src/styles/late.css 的闭环动画段。
-//
-// 脚本在 src/components/closedLoop/（geometry / timeline / render / dom / engine），
-// 样式在 src/styles/late.css 的闭环动画段。
 
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -33,7 +11,6 @@ export function ClosedLoopFigure() {
   useEffect(() => {
     const svg = svgRef.current
     if (!svg) return
-    // 底部读数栏是脚本写的（阶段随时间变），所以文案要交给引擎。
     const strings: ClosedLoopStrings = {
       gateFront: t('landing.hero.closedLoop.gateFront'),
       gateBack: t('landing.hero.closedLoop.gateBack'),
@@ -81,12 +58,9 @@ export function ClosedLoopFigure() {
     }
     const handle = mountClosedLoop(svg, { reducedMotion: prefersReducedMotion(), strings })
     return () => handle.destroy()
-    // 图里的文案随语言变，量的字宽也要重量一次 —— 换语言时重挂一次引擎。
   }, [i18n.language, t])
 
   return (
-    // 右栏图位：窄屏不放图（首屏只有一个主张 + 一个 CTA，图会把 CTA 挤出首屏），
-    // 描述由 role=img 的本地化替代文案承担（landing.hero.figureLabel）。
     <div className="closed-loop-figure hidden items-center justify-center lg:flex">
       <svg
         ref={svgRef}
@@ -98,7 +72,6 @@ export function ClosedLoopFigure() {
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
-          {/* 渐变与滤镜的颜色值都在 late.css（token 守卫不许 TSX 里出现裸 hex） */}
           <linearGradient id="closedLoopSheen" x1="0" y1="0" x2="1" y2="0">
             <stop className="cl-stop-sheen-0" offset="0" />
             <stop className="cl-stop-sheen-1" offset=".45" />
@@ -131,7 +104,6 @@ export function ClosedLoopFigure() {
             <circle cx="0" cy="0" r="24" />
           </clipPath>
 
-          {/* 数字擦出用的裁切框 */}
           <clipPath id="closedLoopClipWipeStage">
             <rect id="closedLoopWipeStage" x="22" y="422" width="0" height="28" />
           </clipPath>
@@ -172,7 +144,6 @@ export function ClosedLoopFigure() {
             <rect id="closedLoopWipeArr3" x="106" y="142" width="0" height="20" />
           </clipPath>
 
-          {/* X 光槽遮罩：只有芯片上的那三条槽里能透出版本包 */}
           <mask id="closedLoopSlots" maskUnits="userSpaceOnUse" x="0" y="-8" width="520" height="484">
             <rect className="cl-mask-bg" x="0" y="-8" width="520" height="484" />
             <path className="cl-mask-slot" d="M160 76 L 160 176" />
@@ -181,10 +152,8 @@ export function ClosedLoopFigure() {
           </mask>
         </defs>
 
-        {/* ═══════ 探针：焊盘点（包走过时点亮） ═══════ */}
         <g id="closedLoopPins" aria-hidden="true" />
 
-        {/* ═══════ 轨道：闭合电路 ═══════ */}
         <g>
           <g>
             <path className="cl-rail-halo" d="M160 176 L 160 250" />
@@ -209,7 +178,6 @@ export function ClosedLoopFigure() {
           </g>
         </g>
 
-        {/* ═══════ 三张小票（过闸后从包里裂出来） ═══════ */}
         <g>
           <g id="closedLoopTile0">
             <rect className="cl-tile" x="-14" y="-7" width="28" height="14" rx="3.4" />
@@ -231,37 +199,28 @@ export function ClosedLoopFigure() {
           </g>
         </g>
 
-        {/* ═══════ 版本包（主层，被芯片盖住） ═══════
-            包里装的东西跟着阶段换：训练带数据集 → 评测比 v1/v2 → 部署变成节点。
-            三个载荷都照着对应卡片的图形画，同一套图形语言。
-            同一时刻只留一个载荷 —— 三个叠在一起会糊成一团。 */}
         <g id="closedLoopPacket">
           <g id="closedLoopPkShell">
             <rect className="cl-pk-shell" x="-17" y="-11" width="34" height="22" rx="7.5" />
-            {/* 训练：一份数据集（三行等长，像一张表） */}
             <g className="cl-pk-pay" data-kind="data">
               <rect className="cl-pk-data" x="-9" y="-8.25" width="18" height="3.5" rx="1.75" />
               <rect className="cl-pk-data" x="-9" y="-1.75" width="18" height="3.5" rx="1.75" />
               <rect className="cl-pk-data" x="-9" y="4.75" width="18" height="3.5" rx="1.75" />
             </g>
-            {/* 评测：v1（旧，灰）对 v2（新，紫） */}
             <g className="cl-pk-pay" data-kind="two">
               <rect className="cl-pk-two-old" x="-12" y="-5.5" width="11" height="11" rx="3" />
               <rect className="cl-pk-two-new" x="1" y="-5.5" width="11" height="11" rx="3" />
             </g>
-            {/* 部署：一个已经跑起来的节点（浅紫机身 + 紫色核心） */}
             <g className="cl-pk-pay" data-kind="node">
               <rect className="cl-pk-node" x="-9" y="-8" width="18" height="16" rx="5.5" />
               <rect className="cl-pk-node-core" x="-4.5" y="-3.5" width="9" height="9" rx="3" />
             </g>
           </g>
-          {/* 过闸之后：整包压成一枚薄荷小票（下面三张票从它里面裂出来） */}
           <g className="cl-pk-pay" data-kind="mint" opacity="0">
             <rect className="cl-pk-mint" x="-6" y="-4.4" width="12" height="8.8" rx="3.4" />
           </g>
         </g>
 
-        {/* ══════════════ 训练机 ══════════════ */}
         <g id="closedLoopTrain">
           <rect className="cl-node-glow" id="closedLoopTrainGlow" x="14" y="68" width="172" height="116" rx="24" />
           <g>
@@ -314,7 +273,6 @@ export function ClosedLoopFigure() {
           </g>
         </g>
 
-        {/* ══════════════ 评测机 ══════════════ */}
         <g id="closedLoopEval">
           <rect className="cl-node-glow" id="closedLoopEvalGlow" x="14" y="242" width="172" height="134" rx="24" />
           <g>
@@ -367,7 +325,6 @@ export function ClosedLoopFigure() {
           </g>
         </g>
 
-        {/* ══════════════ 部署机 ══════════════ */}
         <g id="closedLoopDeploy">
           <rect className="cl-node-glow" id="closedLoopDeployGlow" x="328" y="134" width="176" height="128" rx="24" />
           <g>
@@ -391,9 +348,6 @@ export function ClosedLoopFigure() {
               {t('landing.hero.closedLoop.badgeHour')}
             </text>
             <rect className="cl-deploy-plate" x="384" y="174" width="24" height="24" rx="7" />
-            {/* 部署机上「线上只留 3 个数」的一次完整演出：
-                 三个数逐个亮起 → 票起飞时被带走 → 卡片退回空态。
-                 数字是搬家不是复制，所以这一组整体退场。 */}
             <g id="closedLoopDeployLive">
               <rect className="cl-deploy-core" id="closedLoopDeployCore" x="391" y="181" width="10" height="10" rx="3" />
               <rect className="cl-deploy-bar1" id="closedLoopDeployBar1" x="418" y="176" width="0" height="6" rx="3" />
@@ -403,7 +357,6 @@ export function ClosedLoopFigure() {
                   200 OK
                 </text>
               </g>
-              {/* 线上只留 3 个数：真正被测到的三个量 */}
               <text className="cl-node-tag" x="384" y="234">
                 {t('landing.hero.closedLoop.onlineOnly')}
               </text>
@@ -431,10 +384,8 @@ export function ClosedLoopFigure() {
           </g>
         </g>
 
-        {/* ═══════ X 光层：包在芯里时透出来 ═══════ */}
         <use id="closedLoopXray" href="#closedLoopPacket" mask="url(#closedLoopSlots)" />
 
-        {/* ═══════ 闸门：圆环 + 两片开合的叶片 ═══════ */}
         <g id="closedLoopGate">
           <g id="closedLoopGateRotor">
             <circle className="cl-gate-ring2" cx="0" cy="0" r="19" />
@@ -462,16 +413,12 @@ export function ClosedLoopFigure() {
           </g>
         </g>
 
-        {/* ═══════ 冲击波环 ═══════
-            环心由脚本按「包进入该段的位置」设置（见 render.ts 的 ring），
-            这里的 cx/cy 只是首帧占位，不是坐标真值。 */}
         <circle className="cl-ring" id="closedLoopRingT" cx="0" cy="0" r="4" />
         <circle className="cl-ring" id="closedLoopRingE" cx="0" cy="0" r="4" />
         <circle className="cl-ring" id="closedLoopRingD" cx="0" cy="0" r="4" />
         <circle className="cl-ring cl-mint" id="closedLoopRingG" cx="0" cy="0" r="4" />
         <circle className="cl-ring cl-mint" id="closedLoopArrivalRing" cx="0" cy="0" r="4" opacity="0" />
 
-        {/* ══════════════ 底部读数条 ══════════════ */}
         <g id="closedLoopReadout">
           <line className="cl-readout-rule" x1="22" y1="398" x2="498" y2="398" />
           <text className="cl-readout-label" x="22" y="418">

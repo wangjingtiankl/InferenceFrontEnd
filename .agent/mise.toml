@@ -1,4 +1,4 @@
-# Toolchain pins for agent workers (repo itself declares no version).
+
 [tools]
 node = "22"
 pnpm = "11"

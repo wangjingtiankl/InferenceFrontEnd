@@ -1,29 +1,9 @@
-// 对客文案不许说「实测」，除非平台真测过（gh #68，gh #247 复发）。
-//
-// 事故形态：`POST /billing/training/estimate` 回的 `confidence: 'empirical'`
-// 背后是 sizing 表里的**手写吞吐常数**（后端 `training-price.ts` 只看
-// `projected > 0`）—— 平台从未测过这些数（`docs/research/throughput-basis.md`
-// §1.1：内部实测 0 条）。控制台却写「按实测吞吐估算」。
-//
-// 后端 Stage 4（ADR-0076）之后的分工：每个对客数字在构造处带上出处
-// （`priceProvenance: measured|derived|heuristic|quote`），控制台渲染出处，
-// 不手写口径 —— 所以这里把 ban 从 `billing.*` 扩到**两个对客 locale 的全部键**
-// （zh.json / en.json；operator.* 是内部面，不管）。
-//
-// `估算` 刻意不 ban：gh #247 收口后 `heuristic` 的诚实用词就是「估算」
-// （confidenceHeuristic = 「按经验估算」），ban 它会逼文案撒谎。
-// 「实测」也允许**否定句** —— 「还没有实测数据」正是 ADR-0074 要求页面对
-// 「按需报价」行说的话；这类句子进 ALLOWED，一句一个理由。
-//
-// 将来若某句真的成立（后端把 sizing 表的吞吐行标成 `throughputMeasured: true`），
-// 该做的是把它写进 ALLOWED 并说明理由，不是放宽正则。
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const LOCALES = ['zh', 'en'] as const
 
-/** 摊平成 `billing.estimate.confidenceEmpirical` 这样的键路径。 */
 function flatten(node: unknown, prefix = ''): Array<[string, string]> {
   if (typeof node === 'string') return prefix ? [[prefix, node]] : []
   if (Array.isArray(node)) return node.flatMap((item, i) => flatten(item, `${prefix}.${i}`))
@@ -39,14 +19,11 @@ const entries = (locale: (typeof LOCALES)[number]) => {
   return flatten(doc)
 }
 
-// zh：实测；en：measured。
 const PATTERNS: Record<(typeof LOCALES)[number], RegExp> = {
   zh: /实测/,
   en: /\bmeasured\b/i,
 }
 
-/** 例外白名单：键路径 → 理由。只收否定的实测陈述（说「没测过」的话），
- *  或说得出测量依据的真话 —— 一句一个理由。 */
 const ALLOWED: Record<(typeof LOCALES)[number], Record<string, string>> = {
   zh: {
     'deployments.error.noMeasurement':

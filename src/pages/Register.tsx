@@ -15,24 +15,18 @@ export function Register() {
   const { t } = useTranslation()
   const nav = useNavigate()
 
-  // 直接进 /register（没走落地页 CTA）也要完成归因：没有已记录的入口就按 wire
-  // 默认值 unknown 记一条；邀请链接直达 /register?ref= 的码也在此收下，新组织
-  // 落成后由 ReferralBind 绑定一次（ADR-0042）。注册关闭时不记 —— 没有转化可言。
   useEffect(() => {
     if (AUTH_CLOSED || REGISTRATION_CLOSED) return
     ensureAcquisitionEntry()
     captureReferralCode(window.location.search)
   }, [])
 
-  // 注册成功后默认进控制台
   function navigateAfterRegister() {
     nav('/dashboard', { replace: true })
   }
 
-  // 注册/登录临时关闭（VITE_AUTH_CLOSED，构建时烘焙）— 只渲染维护提示，不挂表单。
   if (AUTH_CLOSED) return <AuthClosedNotice />
 
-  // 只关注册关闭（VITE_REGISTRATION_CLOSED）— 登录仍然可用，所以提示里给一条去登录的路。
   if (REGISTRATION_CLOSED) return <AuthClosedNotice scope="registration" />
 
   return (
@@ -47,7 +41,6 @@ export function Register() {
               </h1>
             </div>
 
-            {/* 手机验证码注册（主路径，昵称可选） */}
             <PhoneAuthForm mode="register" onDone={navigateAfterRegister} />
 
             <div className="mt-6 space-y-3 text-center">

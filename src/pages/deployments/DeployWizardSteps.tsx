@@ -27,7 +27,6 @@ export function DeployWizardSteps({ w, list }: { w: DeployWizard; list: Deployme
     create,
   } = w
 
-  // 折叠摘要行的内容 — 每步完成后带在 row 右侧（mono，可截断）
   const modelSummary = modelId.trim()
     ? `${String((selectedModel as unknown as Record<string, unknown> | null)?.name ?? shortId(modelId))} · ${shortId(modelId)}`
     : undefined
@@ -36,15 +35,12 @@ export function DeployWizardSteps({ w, list }: { w: DeployWizard; list: Deployme
     : undefined
   const versionTag = selectedVersion ? String((selectedVersion as unknown as Record<string, unknown>).tag ?? '') : ''
   const versionSummary = versionId.trim() ? `${shortId(versionId)}${versionTag ? ` · ${versionTag}` : ''}` : undefined
-  // The reserved summary is the PROMISE (the rungs), never a topology.
   const reservedSummary = reservedSellable ? formatDeclaredSpec(reservedSellable.echo) : undefined
   const createdName = create.isSuccess
     ? String((create.data as unknown as Record<string, unknown> | undefined)?.name ?? '')
     : ''
   const deploySummary = name.trim() || createdName || undefined
 
-  // 专家模式 — 同一套 StepShell 内容全部展开，去掉折叠交互与步骤门控；
-  // 向导模式 — 标准手风琴，一次只展开当前步。内容模型唯一，交互双态。
   const expandAll = expertMode
 
   return (
@@ -78,9 +74,6 @@ export function DeployWizardSteps({ w, list }: { w: DeployWizard; list: Deployme
         >
           <StepPickVersion w={w} />
         </StepShell>
-        {/* Step 3 is always the DECLARATION (ADR-0052): the buyer states the
-            four usage numbers, the platform prices them. There is no machine
-            to size — the console never enters sizing. */}
         <StepShell
           n={3}
           title={t('deployments.wizard.declare')}

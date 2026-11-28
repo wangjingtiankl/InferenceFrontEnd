@@ -20,7 +20,6 @@ import type { DeploymentsList } from './useDeploymentsList'
 
 type GroupFilter = 'all' | 'servable' | 'working' | 'dormant' | 'failed'
 
-// 状态分组筛选 — 每个部署恰好落入一组（partition）：可调用=ready/idle，进行中=pollable，休眠=scaled_to_zero
 const GROUP_PILLS: { key: GroupFilter; pred: (s: DeploymentState) => boolean }[] = [
   { key: 'all', pred: () => true },
   { key: 'servable', pred: (s) => s === 'ready' || s === 'idle' },
@@ -42,7 +41,6 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
 
   return (
     <>
-      {/* section header — title only; count + live/idle pill + aria-live live in the page header (single indicator/region) */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
         <div>
           <h2 className="text-section text-enterprise-text">{t('deployments.list.title')}</h2>
@@ -50,7 +48,6 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
         </div>
       </div>
 
-      {/* group filter pills */}
       {deployments.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2 border-b border-enterprise-border bg-enterprise-bg px-4 py-3">
           <span className="text-xs text-enterprise-muted">{t('common.filter')}</span>
@@ -125,9 +122,6 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
             const idStr = d.id
             const num = String(idx + 1).padStart(2, '0')
             const h = humanStateLabel(dState, { t, domain: 'deployment' })
-            // ADR-0052: the row shows the PROMISE the tenant bought, never the
-            // machine behind it. A package bought before the promise contract
-            // has none — it gets the 历史包 badge, not an invented promise.
             const legacy = view.kind === 'reserved' && view.legacy
             const promise = view.kind === 'reserved'
               ? view.promise
@@ -161,8 +155,6 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
                     <span className="font-sans">{t('deployments.list.version')}</span>
                     <CopyableId id={d.versionId} />
                   </span>
-                  {/* 预付端点 keepWarm，期内不缩容 —— 支配这行的是包期窗口。
-                      按量行没有包期，也不再有空闲超时（#47：行里不再有机器事实）。 */}
                   {view.kind === 'reserved' && view.prepaid && view.reservedUntil ? (
                     <span className="font-sans">
                       {t('deployments.list.reservedWindow', { date: formatDateLocale(view.reservedUntil, locale) })}

@@ -3,9 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
 import { fetchTrainingEstimate, type TrainingCostEstimate } from '@/lib/resources/billing'
 
-// ADR-0052 §the training face: the tenant declares the JOB (model size,
-// dataset rows, method, epochs) and the platform declares the machine — the
-// request names no card and no card count.
 export type EstimateMethod = 'lora' | 'qlora'
 
 export function useCostEstimate() {

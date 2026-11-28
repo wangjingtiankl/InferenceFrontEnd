@@ -38,8 +38,6 @@ export function ModelDetail() {
 
   const [createdVersionId, setCreatedVersionId] = useState<string | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
-  // gh #79 — the delete dialog. Soft-deleting has no restore route in the
-  // platform, so it sits behind a typed token rather than a plain confirm.
   const [deleteConfirm, setDeleteConfirm] = useState(false)
 
   const modelQ = useOrgQuery(
@@ -54,8 +52,6 @@ export function ModelDetail() {
     { enabled: !!modelId },
   )
 
-  // Polls every 2s while the fetched version is still missing/validating — note
-  // this keeps polling when data is undefined (unlike the other pollWhile sites).
   const polledVersionQ = useOrgQuery(
     modelsKeys.version(modelId ?? '', createdVersionId ?? ''),
     (orgId) => fetchModelVersion(orgId, modelId ?? '', createdVersionId ?? ''),
@@ -66,27 +62,17 @@ export function ModelDetail() {
     },
   )
 
-  // gh #79 — 删除模型. `DELETE /api/models/{modelId}` was on the wire from the
-  // start; the console never wired it, so a wrong or stale registration could
-  // not be taken out of the lists at all. It is a SOFT delete: the row flips
-  // to `deleted`, drops out of the model list and every picker, and nothing
-  // else is touched — a deployment already serving off one of its versions
-  // reads the version row, not the model row, so it keeps running.
   const removeModel = useOrgMutation(
     (orgId) => deleteModel(orgId, modelId ?? ''),
     {
       onSuccess: () => {
         setDeleteConfirm(false)
-        // One prefix invalidates everything the row feeds: the list it drops
-        // out of, this detail, and the versions under it.
         void qc.invalidateQueries({ queryKey: modelsKeys.all(activeOrgId) })
         toast({
           variant: 'success',
           title: t('modelDetail.deletedTitle'),
           description: t('modelDetail.deletedDesc', { name: modelQ.data?.name ?? modelId ?? '' }),
         })
-        // The console has no screen for a deleted model — it appears in no
-        // list — so the honest landing page after a delete is the list.
         navigate('/models')
       },
       onError: (e: unknown) => {
@@ -101,10 +87,6 @@ export function ModelDetail() {
   const validatingStartRef = useRef<number | null>(null)
   const isValidating = polledVersion?.lifecycleState === 'validating' && !!createdVersionId
 
-  // The elapsed clock is derived: it only means something while validating, and
-  // it restarts from zero each time validation starts. Adjusting the state
-  // during render (React's "reset when a source changes" idiom) restarts it in
-  // the same commit instead of a render behind.
   const [prevValidating, setPrevValidating] = useState(isValidating)
   if (isValidating !== prevValidating) {
     setPrevValidating(isValidating)
@@ -123,7 +105,6 @@ export function ModelDetail() {
     return () => window.clearInterval(id)
   }, [isValidating])
 
-  // Zero once validation stops — the counter is only meaningful while it runs.
   const elapsedSeconds = isValidating ? validatingElapsed : 0
 
   const versions: ModelVersion[] = (() => {
@@ -141,11 +122,8 @@ export function ModelDetail() {
     return base
   })()
 
-  // Adapter bases (ADR-0045): this model's available versions carrying a
-  // detectionResult — the backend requires an available, detected parent.
   const baseCandidates = versions.filter((v) => v.lifecycleState === 'available' && v.detectionResult)
 
-  // `|| !activeOrgId` is runtime-dead (ready implies an org) — TS narrowing for the body below.
   if (orgGuard.state !== 'ready' || !activeOrgId)
     return (
       <BlueprintShell>
@@ -175,7 +153,6 @@ export function ModelDetail() {
 
   const model = modelQ.data
   const modelName = model?.name ?? modelId ?? ''
-  // Seeded mock rows carry a "(seeded)" description suffix — never surface it.
   const modelDesc = (model?.description ?? '').replace(/\s*\(seeded\)\s*$/, '').trim()
 
   const metaItems: DetailItem[] = [
@@ -204,7 +181,6 @@ export function ModelDetail() {
   return (
     <BlueprintShell>
       <div className="space-y-0">
-        {/* detail header — single back link + eyebrow + serif h1 + state + id + actions */}
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
           <div className="flex flex-wrap items-center gap-3">
             <Link
@@ -215,8 +191,6 @@ export function ModelDetail() {
               <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
               {t('modelDetail.modelsBreadcrumb')}
             </Link>
-            {/* 无 flex-1：与 DeploymentDetail 同模式 — 标题按内容宽度参与 flex-wrap，
-                手机上整块换行而不是被 shrink-0 的徽章/按钮挤成逐字竖排 */}
             <div className="min-w-0">
               <p className="text-xs font-mono text-enterprise-muted">{t('modelDetail.overview.title')}</p>
               <h1
@@ -248,10 +222,6 @@ export function ModelDetail() {
               {createOpen ? t('modelDetail.adapter.collapse') : t('modelDetail.adapter.expand')}
               <ChevronDown className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${createOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
             </Button>
-            {/* gh #79 — 删除模型. Hidden once the row is already deleted: the
-                delete is idempotent server-side, but offering it again on a row
-                the lists no longer show only invites a second, pointless
-                irreversible click. */}
             {model?.lifecycleState !== 'deleted' ? (
               <Button
                 type="button"
@@ -305,10 +275,6 @@ export function ModelDetail() {
         </div>
       </div>
 
-      {/* gh #79 — tier 3: the backend keeps the row but publishes no restore
-          route, so from the console a delete is final. The description states
-          what the platform actually does (a list/picker removal, no cascade to
-          live deployments) instead of implying the bytes were destroyed. */}
       <ConfirmDialog
         open={deleteConfirm}
         onOpenChange={(open) => {

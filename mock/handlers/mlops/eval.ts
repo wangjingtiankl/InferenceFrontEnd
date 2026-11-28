@@ -1,16 +1,11 @@
-// Eval runs (§6.3/§7.6) — create/list/get/export over the same capped example
-// set; wire helpers + scorer parsing. Split from handlers/mlops.ts (#37).
 
 import { fail, ok, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
 import type { EvalLegSummaryRow, EvalRunRow, EvalScorerRow } from '../../rows'
 import { bodyObject, notFoundInOrg, requireActiveProject, requireFields, resolveOrg } from '../util'
 
-// Eval cap — backend eval.maxExamples default (frontend-contract.md §7.6)
 const EVAL_MAX_EXAMPLES = 200
 
-// The tenant's view of one leg: what it scored and what it was charged (#58).
-// The card, the card-seconds and the formation stay in the mock's own record.
 function legSummaryToWire(s: EvalLegSummaryRow | null) {
   if (!s) return null
   return {
@@ -24,10 +19,6 @@ function legSummaryToWire(s: EvalLegSummaryRow | null) {
   }
 }
 
-// Wire shape mirrors src/modules/eval/service/tenant-view.ts EvalRun (the
-// report lives on the GET response, not the run row — the real backend stores
-// it behind reportUri). The run is a PROMISE and a PRICE: the card it ran on
-// is the platform's business and does not travel (#58).
 function evalRunToWire(r: EvalRunRow) {
   return {
     id: r.id,
@@ -52,9 +43,6 @@ function evalRunToWire(r: EvalRunRow) {
   }
 }
 
-// The legs a run was charged for, and what each cost (#62). A run whose price
-// was locked for the whole run (a tier) has none — the mock sells no tiers,
-// so every run here is leg-billed.
 function settledLegsOf(r: EvalRunRow) {
   return [
     ...(r.candidateSummary?.chargedCny ? [{ leg: 'candidate' as const, chargedCny: r.candidateSummary.chargedCny }] : []),
@@ -62,8 +50,6 @@ function settledLegsOf(r: EvalRunRow) {
   ]
 }
 
-// The tenant's view of a stored report: what was scored and what the legs
-// cost (#58). The card the legs ran on does not travel.
 function evalReportToWire(r: EvalRunRow) {
   const report = r.report
   if (!report) return null
@@ -91,8 +77,6 @@ function evalReportToWire(r: EvalRunRow) {
   }
 }
 
-// 'invalid' = a registered type with bad fields (backend: Zod → INVALID_ARGUMENT);
-// null = unregistered type (backend: UNSUPPORTED_SCORER).
 function parseScorer(b: Record<string, unknown>): EvalScorerRow | 'invalid' | null {
   const raw = (b.scorer ?? {}) as Record<string, unknown>
   const type = String(raw.type ?? 'exact_match')
@@ -117,8 +101,6 @@ function parseScorer(b: Record<string, unknown>): EvalScorerRow | 'invalid' | nu
 }
 
 export const mlopsEvalRoutes: Route[] = [
-  // ── Eval (§6.3/§7.6) — 'paired' scores candidate vs base over the same capped
-  //    example set; 'single' scores one version on its own (ADR-0050 decision 1) ──
   {
     method: 'POST',
     pattern: '/eval/runs',
@@ -127,8 +109,6 @@ export const mlopsEvalRoutes: Route[] = [
       if (!org.ok) return
       const b = bodyObject(ctx)
       if (!requireFields(ctx, b, ['candidateVersionId', 'datasetId'])) return
-      // ADR-0050 decision 1: mode picks the product. 'single' must arrive with NO
-      // baseVersionId, 'paired' (the default) with one that differs from the candidate.
       const mode: 'paired' | 'single' = b.mode === 'single' ? 'single' : 'paired'
       if (mode === 'single' && b.baseVersionId !== undefined) {
         fail(ctx, 400, 'core.INVALID_ARGUMENT', 'baseVersionId must be absent when mode is single')
@@ -177,7 +157,6 @@ export const mlopsEvalRoutes: Route[] = [
       }
       const limit = Number(b.limit)
       const capped = Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : EVAL_MAX_EXAMPLES
-      // gh #199 — optional client-project attribution (404 foreign / 409 archived).
       let projectId: string | null = null
       if (b.projectId !== undefined) {
         const project = requireActiveProject(ctx, org.orgId, b.projectId)
@@ -237,8 +216,6 @@ export const mlopsEvalRoutes: Route[] = [
     },
   },
   {
-    // GET /eval/runs/:runId/export → text/markdown attachment (issue 14 item 4).
-    // Refuses non-completed runs with 409 like the real backend.
     method: 'GET',
     pattern: '/eval/runs/:runId/export',
     handler: (ctx) => {
@@ -251,7 +228,6 @@ export const mlopsEvalRoutes: Route[] = [
         return
       }
       const report = run.report as { comparison?: { winner?: string; delta?: number }; passRateStats?: { passedCount: number; n: number } } | null
-      // A 'single' run has no winner — its export states the rate it scored.
       const result = report?.comparison
         ? `${report.comparison.winner} (delta ${report.comparison.delta})`
         : report?.passRateStats
@@ -266,9 +242,6 @@ export const mlopsEvalRoutes: Route[] = [
         `- Scorer: ${JSON.stringify(run.scorer)}`,
         `- Examples: ${run.examplesCount}`,
         `- Result: ${result}`,
-        // The run's ONE fee slot — what was actually charged (#61). Never the
-        // card, the card-seconds or the price's basis (#58). The same line the
-        // real backend writes, dash when nothing has been charged yet.
         `- **Cost (CNY):** ${run.chargedCny === null ? '—' : run.chargedCny.toFixed(4)}`,
         ``,
         `_Exported ${isoNow(ctx.db.now)}_`,

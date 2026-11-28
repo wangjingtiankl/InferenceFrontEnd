@@ -1,9 +1,3 @@
-// models resource — createAdapterVersion wire contract (ADR-0045): the ONLY
-// tenant blobs path on POST /models/:m/versions. Body must carry
-// {blobs, lineageType:'fine_tune', parentVersionId} (tag optional) and the
-// fetcher digs .version from the peeled payload. Plus deleteModel (gh #79):
-// the soft-delete call, whose {deleted:true} body carries nothing the caller
-// needs — the list refresh is what shows the result.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createAdapterVersion, deleteModel } from '@/lib/resources/models'
 import type { ModelVersion } from '@/types/api'

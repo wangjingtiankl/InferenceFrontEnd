@@ -37,9 +37,6 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
   const [err, setErr] = useState<string | null>(null)
   const [errCode, setErrCode] = useState<string | null>(null)
   const [errStatus, setErrStatus] = useState<number | null>(null)
-  // The ONE classification (src/lib/error-taxonomy.ts) rides the return so the
-  // display components branch on kind instead of re-deriving a category from
-  // rendered strings or the status code.
   const [errKind, setErrKind] = useState<ErrorKind | null>(null)
   const [coldStart, setColdStart] = useState<string | null>(null)
   const [coldStartRemaining, setColdStartRemaining] = useState<number | null>(null)
@@ -47,7 +44,6 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
   const [retryCountdown, setRetryCountdown] = useState<number | null>(null)
   const [loading, setLoading] = useState(false)
   const [showUndo, setShowUndo] = useState(false)
-  // streaming feedback — TTFB / total + cursor + auto-follow scroll
   const [ttfbMs, setTtfbMs] = useState<number | null>(null)
   const [totalMs, setTotalMs] = useState<number | null>(null)
   const [isStreaming, setIsStreaming] = useState(false)
@@ -67,8 +63,6 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
     totalMs: number | null
   } | null>(null)
 
-  // cleanup timers on unmount — abort too, since key-remount on org switch
-  // must cancel any in-flight SSE stream from the previous tenant context.
   useEffect(() => {
     return () => {
       abortRef.current?.abort()
@@ -128,8 +122,6 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
     }
   }
 
-  // Cold + retry display state — reset at run start, on success, and on clear.
-  // Clearing a cold hold mid-run is policy-owned (request-policy onColdStartEnd).
   function resetTransientStates() {
     setColdStart(null)
     clearColdCountdown()
@@ -187,7 +179,6 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
       setErrCode('api-gateway.MODEL_FIELD_MISSING')
       setErrStatus(null)
       setErrKind(classifyCode('api-gateway.MODEL_FIELD_MISSING').kind)
-      // focus failing field next tick
       window.setTimeout(() => deploymentRef.current?.focus(), 0)
       return
     }
@@ -207,7 +198,6 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
     resetTransientStates()
     setOutput('')
     setRawEvents([])
-    // streaming feedback timing init
     // oxlint-disable-next-line react/purity -- request-timeline read, never during render
     startTimeRef.current = performance.now()
     setTtfbMs(null)
@@ -243,10 +233,6 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
     const doFetch = (signal: AbortSignal) => gatewayFetch(path, apiKey.trim(), body, signal)
 
     try {
-      // Request policy (src/lib/request-policy.ts) owns the §4.3 caller-layer
-      // contract: 503 cold-start hold + single abortable retry, 429 countdown
-      // arming, and typed errors for non-OK responses. The hooks below are the
-      // display side of that contract.
       const res = await requestWithPolicy(doFetch, {
         signal: ac.signal,
         onColdStartHold: (seconds) => {
@@ -294,7 +280,6 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
         setTtfbMs(elapsed)
         setTotalMs(elapsed)
       }
-      // success clears transient states
       resetTransientStates()
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') {
@@ -305,31 +290,19 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
         return
       }
       if (e instanceof GatewayApiError || e instanceof ApiError) {
-        // ONE classification (src/lib/error-taxonomy.ts) — exact/prefix on
-        // code, never on rendered strings; message renders with formatApiError
-        // semantics (code: message for ApiError, bare message for gateway) —
-        // this is the error display's ONE code print; StatusPills renders err
-        // as-is and never prefixes errCode. The kind rides the return
-        // (errKind) so StatusPills/OutputTerminal branch on it instead of
-        // re-deriving a category from rendered strings or the status.
         const x = explainError(e)
         setErrCode(e.code)
         setErrStatus(e.status)
         setErrKind(x.kind)
         if (x.kind === 'cold-start') {
-          // if retry already attempted and still 503, surface without second retry
           setErr(`${x.message} ${t('playground.retryAfter', { sec: x.retryAfter ?? 5 })}`)
         } else if (x.kind === 'rate-limit' || x.kind === 'quota') {
-          // the retry countdown carries the wait (request-policy onRateLimited)
           setErr(x.message)
         } else {
           setErr(`${x.message}${x.retryAfter != null ? ` ${t('playground.retryAfter', { sec: x.retryAfter })}` : ''}`)
         }
-        // focus validation fields if applicable
         if (x.action === 'focus-model-field') window.setTimeout(() => deploymentRef.current?.focus(), 0)
         if (x.action === 'focus-api-key') window.setTimeout(() => apiKeyRef.current?.focus(), 0)
-        // Mock 模式下 401 基本是 localStorage 里的历史密钥已随 mock 重启失效 —
-        // 直接换上演示密钥，避免 dogfood 首跑卡死在 AUTH_MISSING。
         if (e instanceof GatewayApiError && e.status === 401 && MOCK_DEMO_KEY && apiKey.trim() !== MOCK_DEMO_KEY) {
           restoreDemoKey()
           setErr(t('playground.errors.demoKeyRestored'))
@@ -359,9 +332,6 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
       }
       const data = frame.data
       setRawEvents((prev) => {
-        // named frames keep their `event:` line so the events panel shows the
-        // wire event type (Anthropic content_block_delta etc.); anonymous
-        // frames stay bare payloads
         const next = [...prev, frame.event === 'message' ? data : `event: ${frame.event}\ndata: ${data}`]
         return next.length > 200 ? next.slice(-200) : next
       })
@@ -389,8 +359,6 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
           acc += `\n[error] ${data}`
           setOutput(acc)
         }
-        // 合法 JSON 但无 delta 的帧（role 预告 / finish_reason / usage）直接跳过，
-        // 不能把原始帧倒进回答面板 —— 那是每个流式回答开头都会显示的一坨 JSON。
       } catch {
         acc += data
         setOutput(acc)

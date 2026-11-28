@@ -1,13 +1,8 @@
-// Guards the empty-list auto-open contract that eight pages share: the panel
-// opens when the condition turns true, and a panel the user closed stays
-// closed while the condition stays true.
 import { describe, it, expect, vi } from 'vitest'
 import { act, useState } from 'react'
 import { renderHook } from '@/test/testkit'
 import { useOpenOn } from '@/lib/use-open-on'
 
-// The probe owns the condition, so flipping it is a state update — a real
-// re-render, not a re-render of an unchanged tree.
 function renderCondition(onOpen: () => void) {
   let setCondition: (next: boolean) => void = () => {}
   renderHook(() => {
@@ -33,8 +28,6 @@ describe('useOpenOn', () => {
   })
 
   it('does not fire again while the condition stays true', () => {
-    // The user closed the panel on an empty list: the panel must stay closed,
-    // otherwise "collapse" is a lie and the entry point is unreachable.
     const onOpen = vi.fn()
     const set = renderCondition(onOpen)
     set(true)

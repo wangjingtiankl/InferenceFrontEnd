@@ -1,5 +1,3 @@
-// 六步工作流卡阵 — 真实任务路径（导入模型 → 数据 → 训练 → 评测 → 部署 → 集成），
-// 与侧栏 workflow 组同序；各卡状态徽/CTA 派生全部自持。从 Dashboard.tsx 拆出（#37）。
 
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -43,10 +41,6 @@ export function WorkflowGrid({
   const evalRuns = evalsQ.data?.runs ?? []
   const deploymentsList = deployments.data?.deployments ?? []
 
-  // ① models —— 生命周期真正的第一步是导入模型（ModelScope 链接导入在模型页完成，ADR-0045）。
-  // 就绪 = 存在训练/部署可用的版本：lifecycleState==='available' 即权重可达
-  // （ADR-0051：hub 权重常驻 hub、部署时直读，没有 Pin 中间态）。
-  // 模型壳（无版本）→ 待上传；其余（校验中/失败/弃用）→ 无可用版本。
   const hasModels = models.length > 0
   const versionsSettled = versionChecks.every((q) => !q.isPending)
   const hasUploadedModel = versionedModels.some((_, i) =>
@@ -77,14 +71,12 @@ export function WorkflowGrid({
     </Link>
   )
 
-  // ② datasets
   const hasDatasets = datasets.length > 0
   const datasetsStatus = datasetsQ.isLoading ? (
     loadingBadge(t)
   ) : datasetsQ.isError ? (
     errorChip(t, datasetsQ.error, () => void datasetsQ.refetch())
   ) : hasDatasets ? (
-    // 状态徽固定位 —— 计数并入下方 meta 行，不再一枚徽同时扛计数+状态
     <Badge variant="success" className="font-mono text-xs">{t('dashboard.datasets.ready', { defaultValue: '已就绪' })}</Badge>
   ) : null
 
@@ -94,7 +86,6 @@ export function WorkflowGrid({
     </Link>
   )
 
-  // ③ training — 训练域状态词（failed → 训练失败），单一本地化徽章，不再文字+徽章+枚举三重表达
   const latestJob = jobs.length ? jobs[0] : null
   const latestJobState = latestJob ? String((latestJob as unknown as Record<string, unknown>).state ?? 'unknown') : null
   const hasJobs = jobs.length > 0
@@ -131,7 +122,6 @@ export function WorkflowGrid({
     </div>
   )
 
-  // ④ eval —— 最新评测运行状态（eval 域分词：failed → 评测失败）
   const latestRun = evalRuns.length ? evalRuns[0] : null
   const latestRunState = latestRun ? String(latestRun.state ?? 'unknown') : null
   const hasRuns = evalRuns.length > 0
@@ -166,7 +156,6 @@ export function WorkflowGrid({
     </Link>
   )
 
-  // ⑤ deployments
   const latestDep = deploymentsList.length ? deploymentsList[0] : null
   const latestDepState = latestDep ? String((latestDep as unknown as Record<string, unknown>).state ?? 'unknown') : null
   const hasDeps = deploymentsList.length > 0
@@ -201,7 +190,6 @@ export function WorkflowGrid({
     </Link>
   )
 
-  // ⑥ playground —— 依赖上游部署：失败时本步是被阻塞（⑤已报警），不再渲染第二个红色失败徽
   const hasReady = deploymentsList.some((d) => {
     const s = String((d as unknown as Record<string, unknown>).state ?? '')
     return s === 'ready' || s === 'idle'
@@ -242,8 +230,6 @@ export function WorkflowGrid({
     </Link>
   )
 
-  // 步骤卡 = 真实任务路径（导入模型 → 数据 → 训练 → 评测 → 部署 → 集成），
-  // 与侧栏 workflow 组同序；lg 三列两行，dashedAfter 只连同行相邻卡（③⑥不收边）。
   return (
   <BlueprintGrid cols={3} className="gap-px bg-enterprise-border border-0 border-b border-enterprise-border motion-list">
     <CapabilityCard

@@ -25,24 +25,11 @@ import { formatRelativeTimeLocale } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import { Link } from 'react-router-dom'
 
-/**
- * Operator surface for the platform announcements board — publishes to
- * /admin/announcements behind the backend's admin-guard roster. Not in the
- * nav manifest: operators reach it by URL; a non-operator session gets the
- * explicit 403 state below, not a redirect maze.
- *
- * Rows are operator-facing (every row incl. scheduled/expired); the live
- * window shown per row is derived client-side for readability only — the
- * backend is the enforcement point.
- */
 
-// datetime-local ↔ ISO wire format. Input values are local wall-clock;
-// the wire carries UTC instants. '' ⇄ null (cleared = unbounded).
 const toLocalInput = (iso: string | null): string => {
   if (!iso) return ''
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
-  // Local wall-clock for <input type="datetime-local"> — shift by the offset, then ISO-truncate.
   return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 }
 const fromLocalInput = (v: string): string | null => (v ? new Date(v).toISOString() : null)
@@ -99,7 +86,6 @@ function formToInput(f: FormState): CreateAnnouncementInput {
   }
 }
 
-/** Label + control + hint — the form's one field row (the form-level error renders below, never per-field). */
 function Field({ label, hint, required, children }: { label: string; hint?: string; required?: boolean; children: ReactNode }) {
   const { t } = useTranslation()
   return (
@@ -218,7 +204,6 @@ function AnnouncementForm({
   )
 }
 
-/** Live-window chip — display-only derivation; the backend enforces. */
 function windowBadge(row: AdminAnnouncement, t: (k: string) => string) {
   const now = Date.now()
   if (row.startsAt && Date.parse(row.startsAt) > now) {

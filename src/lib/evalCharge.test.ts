@@ -1,12 +1,3 @@
-// isPartiallyChargedEvalRun — the eval fee slot's ONE marker (#61; 2026-11-15
-// review: the customer-charged-fee surfaces had zero tests, so a regression
-// here would turn red nowhere). The marker's meaning: a run that FAILED after
-// some of its legs had already drawn was partly charged and the money left
-// the wallet — that is the run the billing ledger carries with id:null +
-// partiallyCharged:true (GET /billing/eval/charges), and it is the badge both
-// eval pages light from this predicate. The boundary pinned hardest below:
-// the predicate is `>` not `>=` — a failed run charged exactly 0 has NO
-// debit, and lighting "partially charged" on it would be a lie about money.
 import { describe, expect, it } from 'vitest'
 import type { EvalRunState } from '@/lib/states'
 import type { EvalRun } from '@/types/api'

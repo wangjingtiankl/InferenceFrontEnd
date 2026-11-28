@@ -9,18 +9,13 @@ export type StepShellProps = {
   current: boolean
   done: boolean
   unlocked: boolean
-  /** 折叠时行尾显示的已选值摘要（mono，可截断） */
   summary?: ReactNode
-  /** 锁定占位行的提示文案，如 t('deployments.wizard.locked') */
   lockedHint: string
   onOpen: () => void
   idPrefix?: string
   children: ReactNode
 }
 
-// Progressive disclosure — 序号/状态圆点就在行头，替代独立进度条：
-// current 展开为卡片，done 折叠成可点回的摘要行，未到达的锁定为占位行。
-// done 优先于 locked — 深链已带值但依赖数据未返回时，仍是「已完成」而非「锁定」。
 export function StepShell({ n, title, desc, current, done, unlocked, summary, lockedHint, onOpen, idPrefix, children }: StepShellProps) {
   const locked = !unlocked && !done && !current
   const interactive = !current && (done || unlocked)

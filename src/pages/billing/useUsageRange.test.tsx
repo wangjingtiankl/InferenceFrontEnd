@@ -1,7 +1,3 @@
-// useUsageRange — draft inputs vs committed range: the three usage queries key
-// on `range`, which only moves via handleFetch/handlePreset. Asserts validation
-// ordering (empty → selectBothDates, inverted → fromBeforeTo), preset flags,
-// and that drafts never leak into the committed key.
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { renderHook, makeQueryClient, withQueryClient, seedOrg, resetOrg, flush } from '@/test/testkit'

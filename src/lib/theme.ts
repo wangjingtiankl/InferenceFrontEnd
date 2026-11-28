@@ -43,10 +43,8 @@ export function useTheme() {
   }, [])
 
   useEffect(() => {
-    // sync on mount (early script already applied, but ensure state matches DOM)
     applyTheme(theme)
 
-    // follow system when in 'system' mode
     const mql = window.matchMedia('(prefers-color-scheme: dark)')
     const onChange = () => {
       if (getStoredTheme() === 'system') {
@@ -57,11 +55,9 @@ export function useTheme() {
         root.style.colorScheme = eff
       }
     }
-    // modern browsers
     if (typeof mql.addEventListener === 'function') mql.addEventListener('change', onChange)
     else mql.addListener(onChange as unknown as (ev: MediaQueryListEvent) => void)
 
-    // sync across tabs
     const onStorage = (e: StorageEvent) => {
       if (e.key === STORAGE_KEY && isTheme(e.newValue)) {
         setThemeState(e.newValue)

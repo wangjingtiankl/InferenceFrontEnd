@@ -1,12 +1,3 @@
-// Acquisition surfaces (/acquisition) — mirrors src/modules/auth-policy +
-// billing-reconcile in F:/InferenceAndTrain (ADR-0042). The launch grant is
-// retired: binding a referral code is now the only acquisition action here —
-// it moves NO money, it writes the once-ever invitee→inviter edge that the
-// backend's referral_rewards aging rows hang off (¥20 a side, released seven
-// days after the invitee's first top-up settles without a refund). A refusal
-// is a 200 decision with a `reason` — never a 5xx, so the signup CTA keeps
-// working. The mock has no top-up flow, so reward rows never advance past
-// what callers see in GET /acquisition/referral (reward stays null).
 
 import { fail, ok, type Route } from '../router'
 import { findOrg, isoNow, newId } from '../db'
@@ -33,7 +24,6 @@ export const acquisitionRoutes: Route[] = [
 
       const held = ctx.db.referralBindings.find((r) => r.orgId === org.orgId)
       if (held) {
-        // Idempotent no-op — NOT a refusal (this org already answered).
         ok(ctx, 200, { orgId: org.orgId, bound: false, inviterOrgId: held.inviterOrgId, reason: 'existing' })
         return
       }
@@ -65,9 +55,6 @@ export const acquisitionRoutes: Route[] = [
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const binding = ctx.db.referralBindings.find((r) => r.orgId === org.orgId)
-      // The mock has no top-up flow, so the invitee reward row never opens —
-      // it stays null. inviterRewardCount counts issued 'referral' grants
-      // addressed to this org (one per distinct invitee that aged out).
       const inviterRewardCount = ctx.db.creditGrants.filter(
         (g) => g.orgId === org.orgId && g.reason === 'referral',
       ).length

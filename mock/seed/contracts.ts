@@ -1,20 +1,13 @@
-// Contract settlement seeds (ADR-0030) — one order per visible state, receipts,
-// pooled balance + entries. Split from seed.ts (#37).
-
 import type { SeedCtx } from './ctx'
 
 export function seedContracts(ctx: SeedCtx): void {
   const { db, t, iso } = ctx
-  // ── Contract settlement (ADR-0030 demo): one order per visible state ──
-  // prepay settled (synthetic 'prepay-confirm' receipt + balance credit), a
-  // confirmed terms order awaiting receipts, a draft negotiable, and one
-  // OVERDUE terms order (created 40d ago on a 30-day interval → overdue badge).
   const ORG = '11111111-1111-4111-8111-111111111111'
   db.contractOrders.push(
     {
       id: 'ord_prepaysettled0000000',
       orgId: ORG,
-      amountCents: 5_000_000, // ¥50,000 prepay — settled at confirm
+      amountCents: 5_000_000,
       settlementPeriodDays: null,
       titleType: 'company',
       title: '杭州某某科技有限公司',
@@ -26,7 +19,7 @@ export function seedContracts(ctx: SeedCtx): void {
     {
       id: 'ord_termsconfirmed000000',
       orgId: ORG,
-      amountCents: 12_000_000, // ¥120,000 on 30-day settlement terms
+      amountCents: 12_000_000,
       settlementPeriodDays: 30,
       titleType: 'company',
       title: '杭州某某科技有限公司',
@@ -44,7 +37,7 @@ export function seedContracts(ctx: SeedCtx): void {
       title: '杭州某某科技有限公司',
       taxId: '91330106MA2H1ABC7X',
       state: 'confirmed',
-      createdAt: iso(t - 40 * 864e5), // past the 30-day interval → overdue
+      createdAt: iso(t - 40 * 864e5),
       updatedAt: iso(t - 40 * 864e5),
     },
     {
@@ -60,8 +53,6 @@ export function seedContracts(ctx: SeedCtx): void {
       updatedAt: iso(t - 2 * 864e5),
     },
   )
-  // Receipts: the prepay order's synthetic full receipt + one partial receipt
-  // against the confirmed terms order. Both drive the pooled balance below.
   db.contractPayments.push(
     {
       id: 'pay_prepayconfirm000000',
@@ -85,7 +76,7 @@ export function seedContracts(ctx: SeedCtx): void {
   db.contractBalances.push({
     id: 'bal_acme00000000000000',
     orgId: ORG,
-    balanceCents: 8_875_000, // 9M credits − 125K inference drawdown
+    balanceCents: 8_875_000,
     remainderMillicents: 0,
     expiresAt: null,
     state: 'active',
@@ -98,7 +89,7 @@ export function seedContracts(ctx: SeedCtx): void {
       orgId: ORG,
       balanceId: 'bal_acme00000000000000',
       direction: 'credit',
-      kind: 'order-payment', // receipt, not a wallet top-up — the ledger labels it 回款
+      kind: 'order-payment',
       amountCents: 5_000_000,
       meterKey: null,
       idempotencyKey: 'order-payment:ord_prepaysettled0000000:prepay-confirm',
@@ -123,7 +114,6 @@ export function seedContracts(ctx: SeedCtx): void {
       amountCents: 125_000,
       meterKey: 'inference_gpu_seconds',
       idempotencyKey: 'inference:org_acme:dep_qwentest:demo-001',
-      // Inside the wallet's 24h burn window — keeps the runway figure visible.
       createdAt: iso(t - 12 * 3600e3),
     },
   )

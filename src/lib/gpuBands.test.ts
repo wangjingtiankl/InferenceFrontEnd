@@ -1,11 +1,3 @@
-// GPU band rates — INVARIANTS only.
-//
-// The numbers are the platform's, not the console's: they arrive in
-// `src/lib/gpuBands.generated.ts`, written by the backend's
-// `scripts/gpu-band-rates.ts` from `DEFAULT_PRICING_TABLE`, and the console's
-// `pnpm check:gpu-bands` fails when the committed artifact drifts from the
-// platform. Pinning the rates here would be a second hand-kept price table, so
-// this suite asserts the shape of the table, never its numbers.
 import { describe, expect, it } from 'vitest'
 import { GPU_BANDS, GPU_BAND_ORDER } from './gpuBands'
 

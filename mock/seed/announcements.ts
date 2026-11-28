@@ -1,14 +1,7 @@
-// Announcements seeds — platform board rows: pinned activity, plain notice,
-// scheduled row invisible until its window. Split from seed.ts (#37).
-
 import type { SeedCtx } from './ctx'
 
 export function seedAnnouncements(ctx: SeedCtx): void {
   const { db, t, iso } = ctx
-  // ── Announcements board (platform-level; the public GET serves live rows
-  //    pinned-first). Three seeds exercise the surface branches: a pinned
-  //    activity with a CTA, a plain announcement, and a SCHEDULED row that
-  //    stays invisible on the public board until its window opens. ──
   db.announcements.push(
     {
       id: 'ann_launchpromo000000000',
@@ -49,7 +42,6 @@ export function seedAnnouncements(ctx: SeedCtx): void {
       titleEn: null,
       bodyEn: null,
       actionUrl: null,
-      // Window opens in a week — invisible on the public board until then.
       startsAt: iso(t + 7 * 864e5),
       endsAt: iso(t + 7 * 864e5 + 3 * 3600e3),
       createdBy: 'usr_test000000000000000000',

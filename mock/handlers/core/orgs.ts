@@ -1,12 +1,8 @@
-// Orgs + members (framework @saaskit/module-org) — orgId rides the PATH on
-// member routes, never ?orgId=. Split from handlers/core.ts (#37).
 
 import { fail, ok, json, type Ctx, type Route } from '../../router'
 import { newId, newOrgId, isoNow } from '../../db'
 import { bodyObject, requireFields, requirePathOrgMembership, slugify } from '../util'
 
-/** orgMemberSchema wire shape (module-org): joinedAt falls back to the org's
- * createdAt for seed rows that never recorded one. */
 export function memberToWire(
   ctx: Ctx,
   orgCreatedAt: string,
@@ -22,7 +18,6 @@ export function memberToWire(
 }
 
 export const coreOrgRoutes: Route[] = [
-  // ── Orgs ──
   {
     method: 'GET',
     pattern: '/orgs',
@@ -58,20 +53,6 @@ export const coreOrgRoutes: Route[] = [
     },
   },
 
-  // ── Org members (framework @saaskit/module-org) — orgId is a PATH param on these
-  // routes (resolveOrg steals :orgId), so the console calls /orgs/{orgId}/members
-  // WITHOUT ?orgId=. TWO gates ride on this path, in this order:
-  //  1. the org-guard's membership gate → 403 org.NOT_A_MEMBER when the CALLER
-  //     is not a member of :orgId (an unknown orgId has no membership row
-  //     either, so it fails closed to the same 403);
-  //  2. the module's own row checks → USER_NOT_FOUND/NOT_A_MEMBER → 404,
-  //     ALREADY_MEMBER → 409, LAST_OWNER → 400.
-  // The 403 and the 404 NOT_A_MEMBER are DIFFERENT facts: the 403 is about the
-  // CALLER ("your session is not in this org"), the 404 about the TARGET user
-  // ("that user is not in this org"). The console separates them by status.
-  //
-  // The mock does NOT enforce the module's requireOrgAdmin on the mutations
-  // (the backend does) — the console gates its affordances on myRole instead.
   {
     method: 'GET',
     pattern: '/orgs/:orgId',
@@ -105,7 +86,6 @@ export const coreOrgRoutes: Route[] = [
       const members = rows
         .slice((page - 1) * pageSize, page * pageSize)
         .map((m) => memberToWire(ctx, org.createdAt, m))
-      // module-org listMembers wraps ok({members}, {page, pageSize, total}) — meta travels
       json(ctx, 200, { success: true, data: { members }, meta: { page, pageSize, total: rows.length } })
     },
   },

@@ -8,22 +8,9 @@ import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/Bluepri
 import { ListSkeleton, ListError } from '@/components/ui/list-row'
 import { useWallet, TOPUP_MIN_CENTS, TOPUP_MAX_CENTS } from './useWallet'
 
-/** Fixed top-up tiers (CNY) — custom amounts ride the same checkout. */
 const TOPUP_TIERS = [50, 100, 500] as const
-/** Below this the card nudges a top-up (¥20). */
 const LOW_BALANCE_CENTS = 2_000
 
-/**
- * 用量钱包（PAYG prepaid）— the org's pooled prepaid balance that metered
- * usage draws down, and the only funding instrument on the customer side
- * (no subscription, no platform fee). The balance IS the spending cap
- * (ADR-0036): consumption stops at zero — no overdraft, no receivables.
- * Fixed tiers + a custom amount both land on the same Alipay cashier.
- *
- * The platform GRANT (ADR-0037) is rendered as its own line beside the paid
- * balance — spent first, lapsing if unused — never blended into it: a single
- * blended figure would hide the expiry.
- */
 export function WalletCard() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { locale } = useLocale()
@@ -33,8 +20,6 @@ export function WalletCard() {
 
   if (!activeOrgId) return null
 
-  // 赠送额度先于充值余额抵扣，所以“余额不足”看的是可用总额 —— 否则手里有赠送
-  // 额度却弹出充值提醒，是把两个账本混在一起误导人。
   const low = balanceCents != null && balanceCents + grantCents < LOW_BALANCE_CENTS
 
   return (
@@ -78,9 +63,6 @@ export function WalletCard() {
                 <span className="text-sm text-enterprise-warning">{t('billing.wallet.lowBalance')}</span>
               ) : null}
             </div>
-            {/* 赠送额度独立一行：它是平台赠予、先用先抵扣、未用完会过期，混进充值
-                余额会把到期这件事藏起来（ADR-0037 决策 6）。到账日期后端不下发，
-                所以这里只说到期、不编日期。 */}
             {grantCents > 0 ? (
               <div className="mt-2 border-t border-enterprise-border pt-2">
                 <div className="flex flex-wrap items-baseline gap-x-2">
@@ -93,10 +75,6 @@ export function WalletCard() {
               </div>
             ) : null}
             <p className="mt-1 text-xs text-enterprise-muted">{t('billing.wallet.description')}</p>
-            {/* §8.1: the low-balance warning is the retention surface — runway
-                is hours-left-at-current-burn off the pooled ledger's debits
-                (covers inference/training/storage/eval alike), paired with the
-                top-up CTA below. No burn in the window → no runway claim. */}
             {runwayHours != null ? (
               <p className="mt-1 text-xs text-enterprise-muted">
                 {runwayHours < 72
@@ -104,9 +82,6 @@ export function WalletCard() {
                   : t('billing.wallet.runwayDays', { days: Math.floor(runwayHours / 24) })}
               </p>
             ) : null}
-            {/* The reminder's action landing here: say where the amount came
-                from and what was done to it, then leave the payment itself to
-                the customer's click — nothing is ever charged from a link. */}
             {topupPrefill ? (
               <div role="status" className="mt-2 text-xs text-enterprise-muted">
                 <span>{t('billing.wallet.topupPrefillNote', { amount: cny(topupPrefill.cents) })}</span>

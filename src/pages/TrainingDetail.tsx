@@ -24,7 +24,6 @@ import { useTranslation } from 'react-i18next'
 import { useJobActions } from './training/useJobActions'
 import { JobErrorHint } from './training/JobErrorHint'
 
-/** A map the UI can actually show: an object, not an array, at least one key. */
 function hasEntries(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0
 }
@@ -35,10 +34,6 @@ export function TrainingDetail() {
   const { id } = useParams<{ id: string }>()
   const orgGuard = useOrgGuard({ titleKey: 'trainingDetail.noOrgTitle', descKey: 'trainingDetail.noOrgDesc', illustration: 'training' })
 
-  // GET /training/jobs/:id answers `{ job }` (the progress face is
-  // GET /observability/training/:jobId). The fetcher returns the payload whole
-  // so the raw viewer below keeps whatever the mock inlines; nothing rendered
-  // reads a sibling — see src/lib/resources/training.ts.
   const q = useOrgQuery(
     trainingKeys.job(id ?? ''),
     (orgId) => fetchTrainingJob(orgId, id ?? ''),
@@ -51,12 +46,6 @@ export function TrainingDetail() {
     },
   )
 
-  // cancel/resume run through the shared actions module — same mutations and
-  // hint classification as the training list: a resume failure renders the
-  // wire's VERDICT through the error taxonomy (quota / non-recoverable / limit /
-  // no-checkpoint), never a client-side guess over `job.error`. The resume
-  // button's own gate is the published budget (job.resume), §6.2. The cancel
-  // confirm dialog follows JobList's confirmCancelId flow.
   const { cancel, resume, err, isQuotaError, isUpstreamUnreachable, confirmCancelId, setConfirmCancelId } = useJobActions()
 
   if (orgGuard.state !== 'ready')
@@ -111,15 +100,6 @@ export function TrainingDetail() {
   }
 
   const detail = q.data
-  // ADR-0052 §the training face: the tenant's wire carries the JOB — the base,
-  // the dataset, the method, the hyperparameters, and the DERIVED resume budget
-  // (`TrainingJob.resume`, required in openapi.yaml): the exact pair POST
-  // /training/jobs/{jobId}/resume admits against and refuses past (409
-  // RESUME_LIMIT_EXCEEDED). The job row has never carried `sourceJobId` or
-  // `resumeCount`, and the cap is the backend's config, not a client-side 3 —
-  // a number the wire does not publish is a number the UI does not own
-  // (ADR-0076). `spec` is the contract's loose map, widened only for the one
-  // nested field the frozen spec view really carries.
   const job = detail?.job as
     | (TrainingJob & { spec?: { hyperparameters?: Record<string, unknown> } })
     | undefined
@@ -140,26 +120,14 @@ export function TrainingDetail() {
       </BlueprintShell>
     )
 
-  // The budget is the wire's derived pair (`job.resume`, ADR-0052 §the training
-  // face), read once and named for what the console does with it. Destructured
-  // rather than spelled `job.resume.count` inside the `t()` options below:
-  // `src/i18n/count-keys.test.ts` treats any bare `count` token in a translation
-  // call as a count-driven key, and this key's numbers are `current`/`max`.
   const { count: resumeSpent, limit: resumeCeiling, resumedFrom } = job.resume
   const detailsPayload = detail
 
-  // The button's gate is the wire pair alone. Whether a failure can be resumed
-  // at all is the backend's verdict, not a guess read out of `job.error`: an
-  // OOM answers the attempt with 409 training-lifecycle.NON_RECOVERABLE_FAILURE
-  // and the error taxonomy turns that code into the "not enough resources"
-  // copy (and 409 RESUME_LIMIT_EXCEEDED / 404 CHECKPOINT_NOT_FOUND into theirs).
   const canResumeNow = job.state === 'failed' && resumeSpent < resumeCeiling
   const resumeTitle = canResumeNow
     ? t('trainingDetail.retryFromCheckpoint')
     : t('trainingDetail.resumeLimit', { current: resumeSpent, max: resumeCeiling })
 
-  // Hyperparameters ride the frozen spec view (`spec.hyperparameters`) or the
-  // job row's own field — nowhere the contract does not already say.
   const specHyper = job.spec?.hyperparameters
   const jobHyper = job.hyperparameters
   const hyper: Record<string, unknown> | null = hasEntries(specHyper)
@@ -214,8 +182,6 @@ export function TrainingDetail() {
     })
   }
 
-  // Layout widens to 1650 at 2xl while BlueprintShell caps at 1280 — stretch the
-  // shell at 2xl so the content column doesn't leave a dead band on the right.
   return (
     <BlueprintShell className="2xl:max-w-none">
       <div className="space-y-0">
@@ -245,7 +211,6 @@ export function TrainingDetail() {
             <span className="text-center">{isPolling ? t('training.polling', { ms: TRAINING_POLL_MS }) : t('training.pollingPaused')}</span>
           </span>
           <span className="sr-only" aria-live="polite" aria-atomic="true">{isPolling ? t('training.polling', { ms: TRAINING_POLL_MS }) : t('training.pollingPaused')}</span>
-          {/* actions — 取消是危险动作，只走 ConfirmDialog；可取消窗口与列表行一致 */}
           <span className="inline-flex flex-wrap items-center gap-2">
             <Button type="button" variant="outline" size="sm" onClick={() => void q.refetch()}>{t('trainingDetail.refresh')}</Button>
             <Button type="button" variant="outline" size="sm" onClick={() => void copyText(idStr)}>{t('trainingDetail.copyJobId')}</Button>
@@ -261,8 +226,6 @@ export function TrainingDetail() {
           </span>
         </div>
 
-        {/* stage — lifecycle first: for an active job the progress/stage area is the
-            headline, so it renders ahead of the ID metadata card */}
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
           <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="space-y-1">
@@ -300,7 +263,6 @@ export function TrainingDetail() {
           </BlueprintGridCell>
         </BlueprintGrid>
 
-        {/* meta — unified DetailList field table (label/value rows, IDs via CopyableId) */}
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
           <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="space-y-1">

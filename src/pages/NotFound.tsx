@@ -2,10 +2,6 @@ import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 
-/**
- * 控制台内 404 — 深链失效/手滑输错时留在控制台上下文里，
- * 提供“上一页 / 回总览”双出口，而不是被踢回公共营销首页。
- */
 export function NotFound() {
   const { t } = useTranslation()
   const navigate = useNavigate()

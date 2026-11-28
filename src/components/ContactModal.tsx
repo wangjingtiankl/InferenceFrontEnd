@@ -5,20 +5,12 @@ import { copyText } from '@/lib/unwrap'
 import { IconButton } from '@/components/ui/icon-button'
 import { Modal } from '@/components/ui/modal'
 
-/**
- * Contact dialog for the landing page's sales-assisted CTAs
- * ("预约演示" / "项目咨询" / footer 联系我们). Shows the WeChat id from
- * `landing.contact.wechatId` — a locale string so ops can swap it without
- * touching markup. Same a11y contract as DemoVideoModal via ui/Modal.
- */
 export function ContactModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation()
   const closeRef = useRef<HTMLButtonElement>(null)
   const [copied, setCopied] = useState(false)
   const wechatId = String(t('landing.contact.wechatId'))
 
-  // Single clipboard entry point (unwrap.copyText) — non-secure contexts get the
-  // textarea fallback instead of a TypeError on the missing navigator.clipboard.
   const handleCopy = async () => {
     if (await copyText(wechatId)) {
       setCopied(true)

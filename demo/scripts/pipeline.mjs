@@ -1,11 +1,11 @@
-// One-command demo rebuild: record -> render (zh + en).
-//
-//   pnpm --dir demo run demo:render
-//
-// Idempotent: aborts the previous dev server on :5173 (repo-owned only),
-// re-records the whole story, re-renders both language masters into
-// <repo>/public/media/. Recording artifacts stay in demo/out/ (gitignored);
-// the two mp4s land in the main app's public/media/ for commit.
+
+
+
+
+
+
+
+
 
 import { spawn } from 'node:child_process'
 import path from 'node:path'

@@ -1,29 +1,3 @@
-// downloadPresignedBlob — the customer egress leg (gh #198).
-//
-// Why this leaf exists at all: the backend (SaasKit 2.4.0) signs no
-// response-content-disposition, so the bucket object's own name is
-// `blobs/{sha256}` and `originalPath` is the only human filename on the wire.
-// A direct <a href> to the presigned URL would land every download as 64 hex
-// chars — so this suite pins the Blob-URL anchor with `a.download = filename`
-// as the CONTRACT, not an implementation detail. Pinned with it:
-//   - credentials:'omit' — the authorization is the signed URL itself; the
-//     session cookie must not ride to the bucket (gatewayFetch's discipline).
-//   - an AbortError passes through as-is, both the pre-aborted check and a
-//     fetch that rejects with one — never wrapped in PresignDownloadError.
-//   - the two failure codes: PRESIGN_NETWORK (fetch threw, no status — CORS
-//     and outage are indistinguishable there) and PRESIGN_STATUS (non-ok,
-//     carrying the status).
-//   - the stream is consumed chunk by chunk and onBytes sees the cumulative
-//     byte count against the declared content-length (0 = unknown).
-//   - remove + revoke wait out the 1000ms handoff window after the click —
-//     0ms reproduces a cancelled download on Chromium (source comment), so
-//     the delay itself is part of the contract.
-//
-// Streaming responses come from sseResponse — the one shared getReader()-body
-// double in src/test/fetch-stub.ts (stubResponse carries no body); its
-// `data: <frame>\n\n` framing just gives the test deterministic chunk sizes.
-// Fake timers run for the whole suite so the module's 1000ms cleanup timer is
-// never a live real timer leaking into a neighbouring test.
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { downloadPresignedBlob, PresignDownloadError } from './presign-download'
 import { mockFetchError, sseResponse } from '@/test/fetch-stub'
@@ -40,15 +14,10 @@ describe('downloadPresignedBlob', () => {
 
   beforeEach(() => {
     document.body.innerHTML = ''
-    // jsdom implements no object-URL registry — these two seams (restored in
-    // afterEach, also when jsdom has nothing there) are the suite's only way
-    // to observe the assembled Blob and the revoke.
     createObjectURL = vi.fn(() => 'blob:presign-test')
     revokeObjectURL = vi.fn()
     URL.createObjectURL = createObjectURL as unknown as typeof URL.createObjectURL
     URL.revokeObjectURL = revokeObjectURL as unknown as typeof URL.revokeObjectURL
-    // Clicking an <a href> is navigation, which jsdom does not implement —
-    // the suite only needs to know the anchor WAS clicked.
     clickSpy = vi.spyOn(HTMLElement.prototype, 'click').mockImplementation(() => {})
     vi.useFakeTimers()
   })
@@ -126,7 +95,6 @@ describe('downloadPresignedBlob', () => {
 
   it('streams chunk by chunk — onBytes sees the cumulative count against content-length (0 = unknown)', async () => {
     stubStream(['alpha', 'beta'])
-    // sseResponse frames each payload as `data: <payload>\n\n`
     const enc = new TextEncoder()
     const first = enc.encode('data: alpha\n\n').byteLength
     const second = enc.encode('data: beta\n\n').byteLength

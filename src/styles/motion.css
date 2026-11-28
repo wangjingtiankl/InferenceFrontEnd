@@ -16,12 +16,12 @@
   to { opacity: 1; }
 }
 
-/* 路由切换 — transform+opacity，非仅颜色 */
+
 .motion-route {
   animation: motion-route-enter var(--motion-duration-base) var(--motion-ease-enter) both;
   will-change: opacity, transform;
 }
-/* 列表进入 — staggered transform+opacity */
+
 .motion-list > * {
   animation: motion-list-enter var(--motion-duration-base) var(--motion-ease-enter) both;
   will-change: opacity, transform;
@@ -35,8 +35,7 @@
 .motion-list > *:nth-child(8) { animation-delay: calc(var(--motion-stagger-step) * 7); }
 .motion-list > *:nth-child(n+9) { animation-delay: calc(var(--motion-stagger-step) * 7); }
 
-/* 表格行入场 — opacity-only：<tr> 上 transform 跨浏览器不稳（Safari 忽略/错位），
-   表格用这组纯透明度阶梯；delay 档位与 motion-list 一致 */
+
 .motion-fade-list > * {
   animation: motion-fade-in var(--motion-duration-base) var(--motion-ease-enter) both;
 }
@@ -49,7 +48,7 @@
 .motion-fade-list > *:nth-child(8) { animation-delay: calc(var(--motion-stagger-step) * 7); }
 .motion-fade-list > *:nth-child(n+9) { animation-delay: calc(var(--motion-stagger-step) * 7); }
 
-/* 状态切换 — crossfade via opacity+scale */
+
 .motion-status {
   animation: motion-status-in var(--motion-duration-fast) var(--motion-ease-default) both;
   will-change: opacity, transform;
@@ -58,7 +57,7 @@
   animation: motion-fade-in var(--motion-duration-base) var(--motion-ease-default) both;
 }
 
-/* 关键过渡覆盖 transform+opacity 而非仅颜色 — 可复用的 transition 档位 */
+
 .motion-transition {
   transition-property: color, background-color, border-color, opacity, transform;
   transition-duration: var(--motion-duration-base);
@@ -70,7 +69,7 @@
   transition-timing-function: var(--motion-ease-default);
 }
 
-/* 全局减弱动效兜底 — 压缩动画与过渡到不可感知，平滑滚动降级 */
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -81,7 +80,7 @@
   html { scroll-behavior: auto !important; }
 }
 
-/* P3: duration-150 ease-out + fadeIn 180ms + translateY(4px) 仅首次 + badge crossfade + clay 进度条 */
+
 @keyframes landing-fade-in {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
@@ -92,7 +91,7 @@
 @media (prefers-reduced-motion: reduce) {
   .landing-fade-once { animation: none !important; }
 }
-/* 顶栏 2px clay 路由进度条 */
+
 @keyframes route-progress { 0% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
 .route-progress-bar {
   position: fixed; top: 0; left: 0; right: 0; height: 2px; background: var(--clay);
@@ -101,9 +100,9 @@
 }
 @media (prefers-reduced-motion: reduce) { .route-progress-bar { animation: none !important; } }
 
-/* — Landing handoff · CommandCode keyframes（--section-gap/rhythm 随节奏分隔移除） — */
 
-/* CommandCode verbatim + extended */
+
+
 @keyframes fade-in { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
 @keyframes stagger-fade { 0% { opacity: 0; transform: translateX(-8px); } 100% { opacity: 1; transform: translateX(0); } }
 @keyframes typewriter { 0% { width: 0; } 100% { width: 100%; } }

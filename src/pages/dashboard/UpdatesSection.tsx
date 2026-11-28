@@ -1,4 +1,3 @@
-// 最新动态 — 平台公告板（公开端点，与 Landing 顶条同源）。从 Dashboard.tsx 拆出（#37）。
 
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -16,8 +15,6 @@ export function UpdatesSection({
 }) {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  // 空列表整区隐藏：公告不是"本该有但为空"的资源，没有空态引导语义；
-  // 错误位走本页 errorChip 惯例。
   return announcementsQ.isLoading ? (
     <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4" aria-busy="true">
       <div className="space-y-2.5">

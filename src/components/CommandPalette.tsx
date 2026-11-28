@@ -20,7 +20,6 @@ type CommandItem = {
   kind: 'route' | 'model' | 'deployment' | 'training'
   keywords: string
   hint?: string
-  // label falls back to a short ID when the entity has no name — keep identity in mono
   monoLabel?: boolean
 }
 
@@ -29,7 +28,6 @@ function matches(query: string, hay: string): boolean {
   if (!q) return true
   const h = hay.toLowerCase()
   if (h.includes(q)) return true
-  // fuzzy: chars in order
   let hi = 0
   for (const ch of q) {
     const idx = h.indexOf(ch, hi)
@@ -45,9 +43,6 @@ const SHORTCUT_LABEL = IS_MAC ? '⌘K' : 'Ctrl+K'
 
 export function CommandPalette() {
   const { t } = useTranslation()
-  /** A type assertion, not a wrapper — `tr === t` at runtime. react-i18next
-   *  rebinds `t` on `languageChanged`, so a memo that depends on `tr` follows
-   *  the language. */
   const tr = t as unknown as (k: string, o?: Record<string, unknown>) => string
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -92,9 +87,6 @@ export function CommandPalette() {
         keywords: n.keywords ?? '',
         hint: n.to,
       })),
-    // `tr` IS `t` at runtime (a type assertion, not a wrapper), and react-i18next
-    // swaps `t` for a new one on `languageChanged` — so `[tr]` is what makes the
-    // labels follow the language. `i18n.language` was redundant on top of it.
     [tr],
   )
 
@@ -121,8 +113,6 @@ export function CommandPalette() {
         sub: t('commandPalette.entityDeployment'),
         to: `/deployments/${d.id}`,
         kind: 'deployment',
-        // ADR-0052 / #47: a deployment row names no machine any more — the
-        // palette searches the identity and the promise, not the card behind it.
         keywords: `${d.name} ${d.id} bushu`,
         hint: `${d.state ?? ''} ${shortId(d.id)}`.trim(),
         monoLabel: !d.name,
@@ -142,9 +132,6 @@ export function CommandPalette() {
       })
     }
     return out
-    // `t` is a new function on every `languageChanged` (react-i18next rebinds it),
-    // so the labels follow the language through `t` alone — `i18n.language` was
-    // a second, redundant trigger for the same recompute.
   }, [modelsQ.data, deploymentsQ.data, trainingQ.data, t])
 
   const allItems = useMemo(() => [...routeItems, ...entityItems], [routeItems, entityItems])
@@ -154,22 +141,14 @@ export function CommandPalette() {
     return allItems.filter((it) => matches(query, [it.label, it.sub, it.keywords, it.hint ?? ''].join(' ')))
   }, [allItems, query])
 
-  // clamp activeIdx — the highlight never points past the filtered list.
-  // Adjusting during render keeps the clamp in the same commit as the list
-  // change, instead of a render where the highlight is briefly out of range.
   if (activeIdx >= filtered.length) setActiveIdx(0)
 
   useEffect(() => {
-    // keep focused option visible
     if (!listRef.current) return
     const el = listRef.current.querySelector<HTMLElement>(`[data-idx="${activeIdx}"]`)
     el?.scrollIntoView({ block: 'nearest' })
   }, [activeIdx])
 
-  // Modal restores focus to the element focused at open; this ref is only its
-  // fallback when that element is gone. It must resolve to whichever trigger is
-  // actually visible at close time (sm+ pill vs <sm icon), so it's a getter
-  // over both refs — Modal only ever reads `.current`, once, at cleanup.
   const visibleTriggerRef = useMemo<RefObject<HTMLElement | null>>(
     () => ({
       get current() {
@@ -194,7 +173,6 @@ export function CommandPalette() {
     setOpen(true)
   }, [])
 
-  // global Cmd/Ctrl+K
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const isK = e.key.toLowerCase() === 'k'
@@ -211,7 +189,6 @@ export function CommandPalette() {
     return () => window.removeEventListener('keydown', onKey)
   }, [open, close, openPalette])
 
-  // focus (initialFocusRef → input) + scroll lock + focus restore all live in ui/Modal
 
   const doNavigate = useCallback(
     (item: CommandItem) => {
@@ -256,7 +233,6 @@ export function CommandPalette() {
           {SHORTCUT_LABEL}
         </span>
       </button>
-      {/* mobile icon trigger — keeps palette reachable without keyboard */}
       <button
         ref={mobileTriggerRef}
         type="button"
@@ -280,7 +256,6 @@ export function CommandPalette() {
         restoreFocusRef={visibleTriggerRef}
         className="palette-panel flex max-h-[min(72vh,560px)] w-full max-w-[640px] flex-col overflow-hidden rounded-none border border-enterprise-border bg-enterprise-surface shadow-none"
       >
-            {/* search input row */}
             <div className="flex items-center gap-3 border-b border-enterprise-border px-4 py-3">
               <Search className="h-5 w-5 shrink-0 text-enterprise-muted" aria-hidden="true" />
               <input
@@ -309,7 +284,6 @@ export function CommandPalette() {
               </span>
             </div>
 
-            {/* list */}
             <div ref={listRef} className="overflow-y-auto p-2" role="listbox" id="palette-listbox" aria-label={t('commandPalette.searchResults')}>
               {isLoading ? (
                 <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-enterprise-muted" role="status" aria-live="polite" aria-busy="true">
@@ -326,7 +300,6 @@ export function CommandPalette() {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {/* routes group */}
                   {(() => {
                     const routes = filtered.filter((f) => f.kind === 'route')
                     const entities = filtered.filter((f) => f.kind !== 'route')
@@ -417,7 +390,6 @@ export function CommandPalette() {
               )}
             </div>
 
-            {/* footer hint */}
             <div className="flex items-center justify-between border-t border-enterprise-border bg-enterprise-raised px-3 py-2 font-mono text-xs text-enterprise-muted">
               <span className="hidden sm:inline">{t('commandPalette.footer')}</span>
               <span className="sm:hidden">{t('commandPalette.footerMobile')}</span>

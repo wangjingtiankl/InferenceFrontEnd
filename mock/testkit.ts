@@ -1,6 +1,3 @@
-// Shared test harness: fabricated Ctx with a capturing fake response, so handlers
-// can be exercised without a listening server.
-
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { seedDb, DEMO } from './seed.js'
 import { allRoutes } from './server.js'
@@ -10,14 +7,9 @@ import { peelEnvelope } from '../src/lib/transport'
 
 export { DEMO }
 
-// What each resource fetcher does under the new contract: peelEnvelope strips
-// {success,data}; the fetcher then digs its endpoint's documented key. Siblings
-// can never flip or drop fields the way the old key-name peeler did.
 export const dig = <T>(body: unknown, key: string): T =>
   (peelEnvelope<Record<string, unknown>>(body))[key] as T
 
-/** The error code of a failed mock answer — the SaasKit error envelope is
- *  `{success:false, error:{code,message}}`, read with a runtime check. */
 export function errorCode(res: FakeRes): string {
   const body = res.json()
   if (typeof body !== 'object' || body === null || !('error' in body)) return ''
@@ -60,9 +52,9 @@ export class FakeRes {
 type CallOptions = {
   body?: unknown
   cookie?: Record<string, string>
-  auth?: string // Authorization header value (gateway)
+  auth?: string
   headers?: Record<string, string>
-  now?: number // advance db clock before the call
+  now?: number
 }
 
 export function makeDb(nowMs = Date.now()): { db: Db; setNow: (t: number) => void } {
@@ -108,10 +100,8 @@ export function call(
     throw new Error(`No mock route for ${method} ${path}`)
   }
   ctx.params = match.params
-  // Handlers are async; tests that need deterministic timing await the returned promise.
   const maybePromise = match.route.handler(ctx) as unknown
   if (maybePromise instanceof Promise) {
-    // Store for awaiting via syncDone
     ;(ctx as Ctx & { __done?: Promise<void> }).__done = maybePromise as Promise<void>
   }
   return { res, ctx: ctx as Ctx & { __done?: Promise<void> } }
@@ -128,7 +118,6 @@ export async function callAsync(
   return { res, ctx }
 }
 
-// Login as the demo user and return the session cookie for authenticated calls.
 export async function demoCookie(db: Db): Promise<Record<string, string>> {
   const { res } = await callAsync(db, 'POST', '/auth/login', { body: { email: DEMO.email, password: DEMO.password } })
   if (res.statusCode !== 200) throw new Error(`demo login failed: ${res.statusCode} ${res.bodyText}`)
@@ -140,9 +129,6 @@ export async function demoCookie(db: Db): Promise<Record<string, string>> {
 
 export const ORG = '11111111-1111-4111-8111-111111111111'
 
-/** Mint a session for any seeded user id and return the cookie — the harness
- *  for a NON-operator session (the demo account is a declared operator, so
- *  demoCookie() can never exercise the roster 403). */
 export function sessionCookie(db: Db, userId: string): Record<string, string> {
   if (!db.users.some((u) => u.id === userId)) throw new Error(`no seeded user ${userId}`)
   const token = `mock-session-${userId}-${Math.random().toString(36).slice(2, 10)}`

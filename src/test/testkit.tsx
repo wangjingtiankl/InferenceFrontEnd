@@ -1,7 +1,3 @@
-// Shared hook-render harness for page-hook specs — the repo has no
-// @testing-library/react, so this is the minimal renderHook equivalent:
-// React 19 `act` + `createRoot` into a jsdom div, exposing the hook's latest
-// return value after every render.
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -26,20 +22,12 @@ export function resetOrg() {
   })
 }
 
-// Flush pending microtasks (query resolution, mutation callbacks) inside act so
-// their state updates don't warn. Several rounds cover TanStack's chained
-// fetch → resolve → effect updates.
 export async function flush() {
   for (let i = 0; i < 4; i++) {
     await act(async () => {})
   }
 }
 
-// Flush one MACROTASK tick inside act. TanStack's fetch → resolve → notify
-// chain ends in a scheduled task, and React commits the resulting update on
-// the next tick — so a query that starts AFTER the first render (a key that
-// changes, a disabled query that becomes enabled) only reaches the component
-// after a macrotask, not after the microtask rounds `flush()` does.
 export async function flushTask() {
   for (let i = 0; i < 3; i++) {
     await act(async () => {

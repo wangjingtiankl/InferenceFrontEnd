@@ -11,15 +11,9 @@ export function useApiKeyField(activeOrgId: string | null) {
   const apiKeyRef = useRef<HTMLInputElement>(null)
   const savedTimeoutRef = useRef<number | null>(null)
 
-  // gh #78: never assert the platform's key prefix — the prefix is the backend's
-  // configuration (prod mints `sk_`), and an `sk-` gate here rejected every real
-  // key the console had just handed over. The floor is what still matters: the
-  // rows show an 8-char public prefix, and a pasted prefix must not pass as a key.
   const isValidSk = /^[A-Za-z0-9_-]{16,}$/.test(apiKey.trim())
   const storedKey = activeOrgId ? getStoredApiKey(activeOrgId) : null
 
-  // cleanup timers on unmount — key-remount on org switch must not leak the
-  // saved-pill timeout into the next tenant context.
   useEffect(() => {
     return () => {
       if (savedTimeoutRef.current !== null) window.clearTimeout(savedTimeoutRef.current)

@@ -1,7 +1,3 @@
-// useJobForm — ADR-0045 training-scope narrowing: the method picker offers
-// LoRA/QLoRA only (lora default), and base-version options admit only
-// `available` versions whose detection states a parameterCount ≤16 (wire unit
-// is BILLIONS — a 16.5B base hides, a hub-imported detected base selects).
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { MemoryRouter } from 'react-router-dom'
@@ -29,27 +25,23 @@ const versions: ModelVersion[] = [
     createdAt: '', updatedAt: '',
   },
   {
-    // 16.5B — one over the ADR-0071 ceiling (wire unit billions)
     id: 'v_big', orgId: 'org-1', modelId: 'm1', versionNumber: 2, lifecycleState: 'available',
     visibility: 'private', manifestUri: 'm/2', lineageType: 'upload',
     detectionResult: { family: 'llama', parameterCount: 16.5, confidence: 'high' },
     createdAt: '', updatedAt: '',
   },
   {
-    // available but never detected — hidden, never guessed
     id: 'v_nodetect', orgId: 'org-1', modelId: 'm1', versionNumber: 3, lifecycleState: 'available',
     visibility: 'private', manifestUri: 'm/3', lineageType: 'upload', detectionResult: null,
     createdAt: '', updatedAt: '',
   },
   {
-    // exactly at the 16B boundary — admitted
     id: 'v_boundary', orgId: 'org-1', modelId: 'm1', versionNumber: 4, lifecycleState: 'available',
     visibility: 'private', manifestUri: 'm/4', lineageType: 'upload',
     detectionResult: { family: 'qwen', parameterCount: 16, confidence: 'medium' },
     createdAt: '', updatedAt: '',
   },
   {
-    // detected and in-scope but still validating — not a base until available
     id: 'v_validating', orgId: 'org-1', modelId: 'm1', versionNumber: 5, lifecycleState: 'validating',
     visibility: 'private', manifestUri: 'm/5', lineageType: 'upload',
     detectionResult: { family: 'qwen', parameterCount: 7, confidence: 'high' },
@@ -97,7 +89,6 @@ describe('useJobForm ADR-0045 narrowing', () => {
 
     expect(result.current.availableVersionCount).toBe(4)
     expect(result.current.versionOptions.map((v) => v.id)).toEqual(['v_ok', 'v_boundary'])
-    // the hub-imported, detected base is selectable
     expect(result.current.versionOptions[0]?.source).toBe('hub')
   })
 

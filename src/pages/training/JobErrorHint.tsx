@@ -1,5 +1,3 @@
-// Failure-hint block shared by the create form and the job detail page — one
-// markup so the quota/dead-hub-base guidance can't drift between callers.
 import { Link } from 'react-router-dom'
 import { ListError } from '@/components/ui/list-row'
 import { useTranslation } from 'react-i18next'

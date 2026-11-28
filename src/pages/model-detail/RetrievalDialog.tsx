@@ -1,7 +1,3 @@
-// 版本文件取回弹层 —— gh #198 那条租户侧出口的 UI。清单一次拉取，逐文件另存。
-// 为什么不是「一行直链」：a[download] 只在同源 Blob URL 上生效，而 originalPath（上传时
-// 的路径名）是这条出口唯一的可读文件名 —— 后端签不出 response-content-disposition，对象
-// 本体叫 blobs/{sha256}。所以这里必须走 @/lib/presign-download，文件名才算真的落对。
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatApiError } from '@/lib/api'
@@ -36,12 +32,8 @@ export function RetrievalDialog({
   const [allRunning, setAllRunning] = useState(false)
   const [done, setDone] = useState(0)
 
-  // 调用方按需挂载本组件（`retrievalFor &&` 才渲染），所以这里不写 open 分支：清单一次拉，
-  // 关掉即卸载。
   const filesQ = useOrgQuery(artifactsKeys.manifestFiles(modelId, versionId), (orgId) => fetchManifestFiles(orgId, modelId, versionId))
 
-  // 卸载即掐掉在飞的下载：GB 级对象继续在后台读，用户既看不见也停不下来。不复位 busy ——
-  // saveFile 的 finally 在 AbortError 分支同样会清。
   useEffect(() => {
     return () => {
       abortRef.current?.abort()
@@ -53,7 +45,6 @@ export function RetrievalDialog({
     return formatApiError(e, t('modelDetail.versions.retrieve.failed'))
   }
 
-  /** 取回一个文件；返回是否成功 —— 「全部下载」的循环要在第一次失败时停下。 */
   async function saveFile(f: VersionFile): Promise<boolean> {
     const controller = new AbortController()
     abortRef.current = controller

@@ -1,10 +1,6 @@
-// OpenAPI 3.1 薄类型 + 运行时解析（deref/fieldRows/collectOperations/groupByTag）
-// 与端点参考的标签/徽变映射 —— 公共规范字段瘦弱，全部防御式渲染，缺席字段不渲染。
-// 从 Docs.tsx 拆出（#37）。
 
 import type { BadgeVariant } from '@/components/ui/badge'
 
-// ─── OpenAPI 3.1 薄类型（公共规范字段瘦弱，全部可选）──────────────────────────
 export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete' | 'head' | 'options'
 export const HTTP_METHODS: readonly HttpMethod[] = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options']
 
@@ -73,10 +69,8 @@ export interface FieldRow {
   depth: number
 }
 
-/** 请求体字段表递归上限 —— ≤2 层（根属性 + 一层嵌套）。 */
 export const FIELD_MAX_DEPTH = 2
 
-// 平台级非 org 键 —— plain as const 元组（不带 org 段）。
 export const SPEC_KEY = ['docs', 'openapi-spec'] as const
 
 export async function fetchSpec(): Promise<OpenApiDoc> {
@@ -85,10 +79,6 @@ export async function fetchSpec(): Promise<OpenApiDoc> {
   return (await res.json()) as OpenApiDoc
 }
 
-/**
- * 解析 `#/components/(schemas|parameters|responses)/X` 本地引用；解不动
- * （外部 ref / 缺失目标）时返回节点本身 —— 字段照常渲染，$ref 名就是类型名。
- */
 export function deref<T extends { $ref?: string }>(
   doc: OpenApiDoc | undefined,
   node: T | undefined | null,
@@ -116,7 +106,6 @@ export function schemaTypeLabel(s: OpenApiSchema | undefined): string {
   return s.type ?? 'any'
 }
 
-/** 请求体字段行：object.properties 展开一层（数组项为对象时以 `name[].x` 展开）。 */
 export function fieldRows(doc: OpenApiDoc | undefined, schema: OpenApiSchema | undefined, prefix = '', depth = 0): FieldRow[] {
   const resolved = deref<OpenApiSchema>(doc, schema)
   if (!resolved?.properties) return []
@@ -156,7 +145,6 @@ export function collectOperations(doc: OpenApiDoc | undefined): OperationEntry[]
   return out
 }
 
-/** 按 op.tags[0] 分组（保持首见顺序）；无 tag 归 'other'。 */
 export function groupByTag(ops: OperationEntry[]): Array<{ tag: string; ops: OperationEntry[] }> {
   const groups = new Map<string, OperationEntry[]>()
   for (const e of ops) {
@@ -168,7 +156,6 @@ export function groupByTag(ops: OperationEntry[]): Array<{ tag: string; ops: Ope
   return [...groups.entries()].map(([tag, g]) => ({ tag, ops: g }))
 }
 
-/** 已知 tag 的组名键；未知 tag 原样显示（规范数据）。 */
 export const GROUP_LABEL_KEYS: Record<string, string> = {
   gateway: 'docs.reference.groups.gateway',
   system: 'docs.reference.groups.system',

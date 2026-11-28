@@ -29,9 +29,6 @@ const withRouter =
     <MemoryRouter initialEntries={[entry]}>{node}</MemoryRouter>
   )
 
-// Mounted roots stay subscribed to the org store — leftover instances from
-// earlier specs would keep reconciling against their own routers and fight the
-// store. Track and unmount every mount between tests.
 const mounted: Array<() => void> = []
 
 function mountHook(entry: string) {

@@ -1,7 +1,3 @@
-// ADR-0041 / ADR-0052 — one classification for the two products sharing the
-// deployment row shape. The list, the glance and the detail all read this, so
-// the precedence (`billingMode` wins; a window without a mode is a legacy
-// package) is pinned here instead of being re-derived per surface.
 import { describe, expect, it } from 'vitest'
 import { resolveColdStartWait, toDeploymentView } from './deploymentView'
 import type { DeclaredSpec, Deployment } from '@/types/api'
@@ -76,10 +72,6 @@ describe('toDeploymentView', () => {
   })
 })
 
-// gh #278 — the warming wait. Two wire shapes and the UI must not blur them:
-// the P90 branch carries a point ETA, the measured branch carries only an
-// interval and never a "ready by" time. Off the warming states (or with no
-// measurement) nothing resolves, so nothing renders.
 describe('resolveColdStartWait', () => {
   const DERIVED = { samples: 42, p90Ms: 45000, observedMinMs: 12000, observedMaxMs: 60000, estimatedReadyAt: '2026-11-01T00:01:00Z', provenance: 'derived' as const }
   const MEASURED = { samples: 6, p90Ms: null, observedMinMs: 12400, observedMaxMs: 58900, estimatedReadyAt: null, provenance: 'measured' as const }

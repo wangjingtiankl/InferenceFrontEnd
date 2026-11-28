@@ -50,15 +50,11 @@ export function Datasets() {
   const [q, setQ] = useState('')
   const [formatFilter, setFormatFilter] = useState<Dataset['format'] | 'all'>('all')
   const [formOpen, setFormOpen] = useState(false)
-  // gh #199 — optional client-project attribution; '' means unattributed and
-  // the field is omitted from the create body (never sent as empty string).
   const [projectId, setProjectId] = useState('')
   const [deleteTarget, setDeleteTarget] = useState<Dataset | null>(null)
 
   const list = useOrgQuery(datasetsKeys.list, (orgId) => fetchDatasets(orgId))
 
-  // 列表为主任务：创建表单默认收起；空列表时自动展开给出明显入口
-  // 空列表自动展开：按 React 的「来源变化时调整状态」写法在渲染期调整，同一次提交即展开（用户仍可手动收起）。
   const listEmpty = list.isSuccess && (list.data?.datasets.length ?? 0) === 0
   useOpenOn(listEmpty, () => setFormOpen(true))
 
@@ -66,9 +62,6 @@ export function Datasets() {
     async (orgId) => {
       let manifestUri = source.trim() || `s3://manual/${name || 'dataset'}/manifest.json`
       if (file) {
-        // 与模型上传同一 wire contract（§7.1）：sha256 内容寻址 blob。
-        // manifestUri 记为存储 key blobs/{sha256} —— 后端训练/eval 直接以它
-        // getFile，不是 s3:// 外部地址。
         const controller = new AbortController()
         uploadAbortRef.current = controller
         setUploadPct(0)
@@ -202,7 +195,6 @@ export function Datasets() {
   return (
     <BlueprintShell>
       <div className="space-y-0">
-        {/* header — title + count + live indicator reserved without shift */}
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
           <PageHeader
             titleKey="datasets.title"
@@ -235,7 +227,6 @@ export function Datasets() {
           />
         </div>
 
-        {/* create form — collapsible panel，列表为主区 */}
         {formOpen ? (
         <BlueprintGrid id="datasets-create-panel" cols={1} className="gap-px bg-enterprise-border">
           <BlueprintGridCell className="bg-enterprise-surface p-4">
@@ -334,7 +325,6 @@ export function Datasets() {
                     <ProjectSelect id="ds-project" value={projectId} onChange={setProjectId} />
                   </div>
                 </div>
-                {/* 固定字段说明 — 单行 muted 陈述，避免被误认为可输入框 */}
                 <p className="text-xs leading-5 text-enterprise-muted">
                   {t('datasets.form.fixedFields')}
                 </p>
@@ -368,7 +358,6 @@ export function Datasets() {
         </BlueprintGrid>
         ) : null}
 
-        {/* search / filter — blueprint cell with hairline */}
         <div className="border-y border-enterprise-border bg-enterprise-surface px-4 py-3">
           <div className="flex flex-wrap items-center gap-2">
             <Input
@@ -407,7 +396,6 @@ export function Datasets() {
           </div>
         </div>
 
-        {/* list — blueprint grid with PricingRow/NumberedRow density */}
         {list.isLoading ? (
           <ListSkeleton count={3} className="m-4" />
         ) : list.isError ? (

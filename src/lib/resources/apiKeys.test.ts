@@ -1,8 +1,3 @@
-// gh #78 — the one-time secret dig. The console used to demand an `sk-` prefix,
-// while the platform's own prefix is configuration (`@saaskit/module-api-keys`
-// defaults it to `sk_`), so every real secret was dropped and the page still
-// toasted success. The dig asserts no prefix; it only asks whether the response
-// carries something the row does not already show.
 import { describe, expect, it } from 'vitest'
 import { apiKeysKeys, createdSecret } from './apiKeys'
 import type { CreatedApiKey } from '@/types/api'

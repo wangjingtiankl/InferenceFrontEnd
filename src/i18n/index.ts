@@ -5,8 +5,6 @@ import en from '@/locales/en.json'
 import { resolveInitialLocale, FALLBACK_LOCALE, SUPPORTED_LOCALES } from './config'
 import { urlLocale } from '@/lib/publicLocale'
 
-// URL 声明的语言优先（/en/* 强制 en — hreflang/OG 语义，见 src/lib/publicLocale.ts），
-// 否则用户偏好（localStorage → navigator）。控制台/zh 公开页不在此改写。
 export const initialLocale =
   typeof window !== 'undefined'
     ? (urlLocale(window.location.pathname) ?? resolveInitialLocale())

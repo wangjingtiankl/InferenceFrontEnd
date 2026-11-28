@@ -11,25 +11,7 @@ export type NumberedRowProps = {
   children?: React.ReactNode
 }
 
-/**
- * NumberedRow — mono numeral 01 tabular-nums + title/desc, hover/focus states.
- * With href the row stays a <div> and the title becomes the real anchor — react-router <Link> for internal
- * paths, <a> for external — stretched over the row via an inset-0 overlay
- * (positioned relative on the row). The children band stays static (below the
- * overlay, so every non-control pixel — gaps, blank space — still navigates);
- * only interactive descendants (a/button/input/select/textarea/summary,
- * [role=button|link]) are individually elevated via `relative` so they receive
- * their own clicks. Nested controls are siblings of the row link, never
- * descendants (no interactive-inside-interactive DOM).
- * Handles default / hover / focus-visible (ring-enterprise-indigo) and
- * prefers-reduced-motion (crossfade/instant via motion-reduce).
- * Enterprise Black: bg-enterprise-surface border-enterprise-border hover:bg-enterprise-raised ring indigo.
- */
 
-// Controls inside a linked row's children must paint above the stretched-link
-// overlay to be clickable — `relative` lifts them into the positioned layer
-// (later in DOM order than the overlay ⇒ on top). The wrapper stays
-// unpositioned so non-control pixels fall through to the row link.
 const CHILD_CONTROL_ELEVATION =
   '[&_a]:relative [&_button]:relative [&_input]:relative [&_select]:relative [&_textarea]:relative [&_summary]:relative [&_[role=button]]:relative [&_[role=link]]:relative'
 
@@ -46,7 +28,6 @@ export function NumberedRow({
   const baseClasses = cn(
     'group flex w-full items-center gap-4 bg-enterprise-surface px-4 py-3 text-left shadow-none',
     'border-b border-enterprise-border last:border-b-0',
-    // motion: crossfade colors only, instant when reduced
     'transition-colors duration-fast motion-reduce:transition-none',
     isInteractive
       ? 'hover:bg-enterprise-raised hover:border-enterprise-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset cursor-pointer'
@@ -86,10 +67,6 @@ export function NumberedRow({
   )
 
   if (href) {
-    // Stretched link: title anchor is the row's real link; its aria-hidden
-    // overlay spans the whole row (row is `relative`), so the full row is
-    // clickable without wrapping children — nested controls stay valid DOM.
-    // Focus ring lands on the overlay (inset ring == row outline).
     const stretchOverlay = (
       <span
         aria-hidden="true"

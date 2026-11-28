@@ -1,8 +1,3 @@
-// Vite plugin: full in-process backend mock. Enable with VITE_MOCK=true in .env
-// (or the environment) — `pnpm dev` and `pnpm preview` then run with zero backend:
-// auth cookie sessions, org isolation, upload flow, deployment/training state
-// machines, billing, observability, and /v1/* SSE inference all work offline.
-
 import type { Plugin, PreviewServer, ViteDevServer } from 'vite'
 import { createMockMiddleware, allRoutes } from './server.js'
 import { seedDb, DEMO } from './seed.js'

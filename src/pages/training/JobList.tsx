@@ -41,7 +41,6 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
 
   return (
     <>
-      {/* state filter — chip group (client-side) + count badges */}
       <div className="flex flex-wrap items-center gap-2 border-b border-enterprise-border bg-enterprise-bg px-4 py-3">
         <span className="text-xs text-enterprise-muted">{t('common.filter')}</span>
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('training.filterGroupAria')}>
@@ -74,7 +73,6 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
 
       {children}
 
-      {/* list states */}
       {list.isLoading ? (
         <ListSkeleton count={3} />
       ) : list.isError ? (
@@ -119,8 +117,6 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
             const jState = String(jr.state ?? 'unknown')
             const jMethod = String(jr.method ?? '—')
             const title = t(`training.methods.${jMethod}`, { defaultValue: jMethod })
-            // ADR-0052 §the training face: the row carries the tenant's own
-            // number (the locked price), never the card the platform picked.
             const quote = jr.quote as { priceCents?: number } | null | undefined
             const priceText = quote && typeof quote.priceCents === 'number'
               ? formatPrice(quote.priceCents / 100, { locale })
@@ -132,7 +128,6 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
               <NumberedRow key={jId} num={num} title={title} description={priceText ? `${jMethod} · ${priceText}` : jMethod} href={`/training/${jId}`}>
                 <span className="flex flex-wrap items-center gap-1.5">
                   {(() => {
-                    // 训练域状态词（failed → 训练失败，与部署域「未就绪」区分）；错误原因已在行尾展示
                     const h = humanStateLabel(jState, { t, domain: 'training' })
                     return (
                       <Badge variant={stateBadge(jState)} className="font-mono text-xs tabular-nums" title={jState}>{h.label}</Badge>

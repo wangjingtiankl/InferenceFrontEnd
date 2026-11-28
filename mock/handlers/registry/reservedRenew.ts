@@ -1,9 +1,3 @@
-// The RENEWAL surface of a bought reserved endpoint (ADR-0052 / #47) —
-// extend the window, and read the tier table the extension would buy.
-//
-// The renewal CAS base IS the idempotency key: the request carries
-// `expectedReservedUntil` and a stale base answers 409, so a replayed
-// renewal refuses BEFORE its debit and the same order is never billed twice.
 
 import { fail, ok, type Route } from '../../router'
 import { isoNow } from '../../db'
@@ -12,10 +6,6 @@ import { bodyObject, notFoundInOrg, requireFields, resolveOrg, toWireDeployment 
 import { RESERVED_TIER_WINDOWS, debitReservedEndpoint, rowTierPrice } from './reservedBasis'
 
 export const registryReservedRenewRoutes: Route[] = [
-  // GET /deployments/:deploymentId/reserved-price — the tier table of a BOUGHT
-  // endpoint, read from the quote the row was bought from: the same prices
-  // the quote showed, so preview ≡ bill holds inside the mock too. 404 when
-  // the deployment is unknown, 409 when it is not a prepaid reserved endpoint.
   {
     method: 'GET',
     pattern: '/deployments/:deploymentId/reserved-price',
@@ -36,10 +26,6 @@ export const registryReservedRenewRoutes: Route[] = [
       ok(ctx, 200, { tiers: quote.tiers })
     },
   },
-  // POST /deployments/:deploymentId/renew — CAS on expectedReservedUntil;
-  // a stale base answers 409 (already-renewed / refetch), never double-extends.
-  // The CAS base IS the idempotency key (ADR-0052 #47) — there is no
-  // `idempotencyKey` field.
   {
     method: 'POST',
     pattern: '/deployments/:deploymentId/renew',
@@ -64,10 +50,6 @@ export const registryReservedRenewRoutes: Route[] = [
         return
       }
       const paidCents = rowTierPrice(ctx.db, d, duration)
-      // STRICT DEBIT FIRST: the wallet pays before the window moves, so a
-      // refusal leaves the endpoint on its CURRENT window — no free
-      // extension. The CAS base is the idempotency key, so a replayed renewal
-      // refuses above, before its debit.
       const debit = debitReservedEndpoint(
         ctx,
         org.orgId,

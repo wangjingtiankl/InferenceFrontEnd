@@ -1,4 +1,3 @@
-// Training lifecycle — jobs CRUD, limits, cancel/resume. Split (#37).
 
 import { fail, ok, type Route } from '../../router'
 import { newId, isoNow, PROGRESS_TOTAL } from '../../db'
@@ -9,18 +8,7 @@ import { bodyObject, notFoundInOrg, requireActiveProject, requireFields, resolve
 const TRAINING_STATES: TrainingJobRow['state'][] = ['queued', 'provisioning', 'initializing', 'running', 'checkpointing', 'finalizing', 'completed', 'failed', 'cancelling', 'cancelled']
 const TRAINING_METHODS: TrainingJobRow['method'][] = ['sft', 'dpo', 'lora', 'qlora', 'full_ft', 'ppo']
 
-// ADR-0052 §the training face: the tenant declares the JOB, the platform
-// declares the MACHINE. The row keeps the card (the mock meters the job against
-// it); the wire never names it.
-//
-// The mirror of the backend's `trainingJobView` — an EXPLICIT ALLOW-LIST, not a
-// rest-spread deny-list: the row also carries `oom`, `progressStep`,
-// `stateChangedAt` and `spec.framework`/`spec.maxSteps`, and the next internal
-// key added to the row must not ride out by default. The resume bookkeeping
-// (`resumeCount`) leaves as the DERIVED `resume` block — the same pair the
-// resume route admits against — because the tenant spends that budget and the
-// console shows it (frontend-contract: a UI claim needs a wire keeper, ADR-0076).
-const MAX_AUTO_RESUMES = 3 // mirrors the backend's config.maxAutoResumes (frozen §4.5)
+const MAX_AUTO_RESUMES = 3
 
 export type TrainingJobWireView = {
   id: string
@@ -40,10 +28,6 @@ export type TrainingJobWireView = {
   updatedAt: string
 }
 
-/** The tenant's spec — the backend's `trainingSpecView` fields the mock holds a
- *  fact for. The row's `spec.framework`/`spec.maxSteps` are runner bookkeeping
- *  and stay inside the row; `outputTarget` has no mock-side source, so nothing
- *  is invented for it. */
 function specView(job: TrainingJobRow): Record<string, unknown> {
   const dataset = typeof job.spec?.dataset === 'string' ? job.spec.dataset : undefined
   return {
@@ -68,9 +52,6 @@ function jobView(job: TrainingJobRow): TrainingJobWireView {
     resume: {
       count: job.resumeCount,
       limit: MAX_AUTO_RESUMES,
-      // The mock has no eviction-continuation path, so no job here is a
-      // continuation; the backend fills this from the stored
-      // `spec.resumedFromJobId` (internal) and publishes it as a derived field.
       resumedFrom: null,
     },
     outputVersionId: job.outputVersionId,
@@ -81,12 +62,6 @@ function jobView(job: TrainingJobRow): TrainingJobWireView {
   }
 }
 
-/**
- * The machine the platform would pick: the base's own footprint decides the
- * card class, the fewest-card rule decides the count. The mock's arithmetic is
- * its own simplification (the platform's plan is authoritative) — what matters
- * here is that the CONSOLE never sees the answer.
- */
 function deriveTrainingMachine(
   ctx: { db: { gpuTypes: { id: string; vramMb: number }[]; versions: ModelVersionRow[] } },
   versionId: string,
@@ -94,8 +69,6 @@ function deriveTrainingMachine(
 ): { gpuType: string; gpuCount: number } {
   const version = ctx.db.versions.find((v) => v.id === versionId)
   const paramB = version?.detectionResult?.parameterCount ?? 0
-  // bf16 base = 2 bytes/param (lora), 4-bit base = 0.5 (qlora) + an 8 GB
-  // activation allowance — the same shape the platform's model uses.
   const bytesPerParam = method === 'qlora' ? 0.5 : 2
   const requiredMb = Math.ceil((paramB * 1e9 * bytesPerParam) / (1024 * 1024)) + 8192
   const fits = ctx.db.gpuTypes
@@ -105,7 +78,6 @@ function deriveTrainingMachine(
 }
 
 export const mlopsTrainingRoutes: Route[] = [
-  // ── Training ──
   {
     method: 'GET',
     pattern: '/training/jobs',
@@ -121,7 +93,6 @@ export const mlopsTrainingRoutes: Route[] = [
       const rows = ctx.db.jobs
         .filter((j) => j.orgId === org.orgId && (!stateFilter || j.state === stateFilter))
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      // total counts the same filtered set, independent of limit.
       const jobs = rows.slice(0, limit).map((j) => ({ ...jobView(j), progress: trainingProgress(j) }))
       ok(ctx, 200, { jobs, total: rows.length })
     },
@@ -139,8 +110,6 @@ export const mlopsTrainingRoutes: Route[] = [
         fail(ctx, 400, 'core.INVALID_ARGUMENT', `method must be one of ${TRAINING_METHODS.join('|')}`)
         return
       }
-      // ADR-0045 scope: the server accepts lora|qlora only — the other enum
-      // values are a refusal, not a job.
       if (method !== 'lora' && method !== 'qlora') {
         fail(ctx, 400, 'training-lifecycle.METHOD_OUT_OF_SCOPE', `method ${method} is outside the ADR-0045 training scope — lora|qlora only`)
         return
@@ -149,25 +118,17 @@ export const mlopsTrainingRoutes: Route[] = [
       if (!dataset) return void notFoundInOrg(ctx, 'training-lifecycle.DATASET_NOT_FOUND', 'Dataset')
       const version = ctx.db.versions.find((v) => v.id === b.baseVersionId && v.orgId === org.orgId)
       if (!version) return void notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
-      // ADR-0071 scope: the base is ≤16e9 parameters AND carries a detection
-      // result (the platform sizes from it). `parameterCount` is in BILLIONS
-      // here, like the platform's own row.
       const paramB = version.detectionResult?.parameterCount ?? 0
       if (version.detectionResult == null || paramB > 16) {
         fail(ctx, 400, 'training-lifecycle.BASE_MODEL_OUT_OF_SCOPE', 'base model is outside the ADR-0071 scope — ≤16B parameters and a detection result')
         return
       }
-      // gh #199 — optional client-project attribution (404 foreign / 409 archived).
       let projectId: string | null = null
       if (b.projectId !== undefined) {
         const project = requireActiveProject(ctx, org.orgId, b.projectId)
         if (!project) return
         projectId = project.id
       }
-      // gh #198: an unstaged hub base trains directly (the node pulls the
-      // weights from the live upstream at launch), so there is no pin-to-storage
-      // precondition here — only a genuinely dead upstream link is refused, and
-      // that lives on the real backend (`training-lifecycle.UPSTREAM_MODEL_UNREACHABLE`).
       const now = isoNow(ctx.db.now)
       const job: TrainingJobRow = {
         id: newId('job'),
@@ -177,7 +138,6 @@ export const mlopsTrainingRoutes: Route[] = [
         datasetId: String(b.datasetId),
         method,
         hyperparameters: (b.hyperparameters as Record<string, unknown> | undefined) ?? {},
-        // The machine is the platform's — a card in the body is ignored.
         ...deriveTrainingMachine(ctx, String(b.baseVersionId), method),
         state: 'queued',
         projectId,
@@ -196,10 +156,6 @@ export const mlopsTrainingRoutes: Route[] = [
     },
   },
   {
-    // GET /training/limits — mirrors backend: the single platform concurrency
-    // ceiling (TRAINING_CONCURRENCY_LIMIT), running = active-state jobs (same
-    // set as mappers.ts ACTIVE_JOB_STATES). The per-plan tier map and the
-    // entitlement flags this used to carry are retired (ADR-0036).
     method: 'GET',
     pattern: '/training/limits',
     handler: (ctx) => {
@@ -223,12 +179,6 @@ export const mlopsTrainingRoutes: Route[] = [
       const job = ctx.db.jobs.find((j) => j.id === ctx.params.jobId && j.orgId === org.orgId)
       if (!job) return void notFoundInOrg(ctx, 'training-lifecycle.JOB_NOT_FOUND', 'Job')
       const progress = trainingProgress(job)
-      // The live route answers `{ job }` and nothing else — the progress face is
-      // GET /observability/training/:jobId. `progress`/`status` here are
-      // mock-side surplus for the console's raw JSON viewer (src/lib/resources/
-      // training.ts documents why no rendered field may read them); `jobView`
-      // stays the exact allow-list projection, so nothing internal rides in
-      // through this spread.
       ok(ctx, 200, {
         job: { ...jobView(job), progress, progressPercent: progress.percent },
         progress,
@@ -274,21 +224,6 @@ export const mlopsTrainingRoutes: Route[] = [
         fail(ctx, 409, 'training-lifecycle.RESUME_LIMIT_EXCEEDED', `maxAutoResumes (${MAX_AUTO_RESUMES}) reached`)
         return
       }
-      // The resume comes back to a SAVED checkpoint; a job that failed before
-      // its first save has nothing to come back to (404, not a retryable fault).
-      // The mock's saved progress is `progressStep`, its stand-in for a
-      // checkpoint row. The order mirrors the backend's `autoResume` (edge-launch.ts:926-947)
-      // but WITHOUT its first leg: the backend re-admits the spend (`admitOnPath` path
-      // `'training-resume'`) and answers `429 training-lifecycle.QUOTA_EXCEEDED` +
-      // retryAfter when the org's drawable balance no longer covers the job's LOCKED quote
-      // (ADR-0049: the resume re-gates on `quote.priceCents`, so a wallet drained after
-      // submit cannot buy the next cycle) OR its GPU footprint is saturated. The mock
-      // publishes no `quote` on the job at all — the outcome price is the platform's
-      // calculator, not something this file duplicates — so there is no spend to re-admit
-      // and the quota panel cannot be exercised in mock-mode. (SUBMIT is the asymmetric
-      // one, and why the cap is NOT a missing refusal THERE: `'training-submit'` runs the
-      // balance leg only, the cap gates the LAUNCH path, and an over-cap job stays
-      // `queued` for the next sweep — `GET /training/limits` only reports it.)
       if (job.progressStep <= 0) {
         fail(ctx, 404, 'training-lifecycle.CHECKPOINT_NOT_FOUND', 'no checkpoint saved for this job')
         return

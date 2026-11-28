@@ -1,34 +1,3 @@
-/**
- * /calculator — 公开「算账」页（GH #189，原落地页 06 节）：读者声明一个负载（模型规模 ·
- * 上下文 · 并发）与时长档，并可填自己那套的每月成本 → 该负载的四档发布价 + 自建月成本
- * （六项明细）+ 迁移工作量。
- * **算式纯前端、不取业务数据** —— 控制面的价格端点（`POST /deployments/reserved/quote`）
- * 挂 `requireUser`，未登录的获客面调不到，
- * 发布价因此由后端生成成静态产物（`@/lib/publicRateCard.generated`，真源见
- * `scripts/public-rate-card.ts`）。两处网络例外都不参与任何数字：会话探测
- * （决定 CTA 是「注册」还是「控制台」，与落地页同款）和一次匿名浏览计数
- * （`reportFunnelStep`，读法见 `docs/landing-calculator.md` §5）。
- *
- * 纪律（GH #189 定价裁决 + 2026-10-18 三票裁定 + 2026-10-21 公开面切流）：
- * · 对照基准是**用户自己拼链路的成本**，不是竞品价目表 —— 本页只有「自建」与「我们」两列；
- * · 成本论证只作佐证，不作主张 —— 结论句落在「省心 / 全流程」，不落在「最便宜」；
- * · **倍数句是有条件的**（`MonthlyComparison.ratio` 为 null 就不出现）：自建现金合计低于
- *   同一负载包月发布价的格子上没有这句，也不代之以任何反向陈述；六项明细永远显示，它是这条
- *   条件唯一可核的凭据。判定绑读者当前填的月成本，作用域行随之换写法；
- * · **自建侧不带机器形态**（2026-10-24 裁定）：读者只填**他自己那套每月要花多少钱**一个数
- *   （默认留空 = 自建侧还没有合计，也没有倍数），没有卡型、没有卡数、没有每卡月租 ——
- *   公开面因此不出现任何机器词汇（显存 / 卡型 / 卡数 / 卡时 / GPU）；
- * · **本页不做容量判定**（参数量 / 并发 / 常驻小时三条推导已退役）：「装得下吗」是控制台
- *   预留向导的活（声明需求 → 平台报价），匿名页给不出可核的证；
- * · 价格只走 @/lib/publicRateCard（发布价），内部卡时费率绝不出现；公开面也不出现我们的
- *   档位、卡数与卡型 —— 机器对读者隐身，发布价是**起价**，控制台的报价才是承诺。
- * 假设与口径全在 @/lib/tcoCalculator（唯一复核面）；依据与代价见 `docs/landing-calculator.md`。
- *
- * 公开路由（PUBLIC_PATHS），不进 ROUTE_MANIFEST，不带控制台 Layout。chrome 与 /docs 同款
- * 精简（Logo + 语言/主题 + 一个 CTA，单行页脚），不复刻落地页的公告条与分节导航轨；内容位
- * 顶部给一个「返回落地页」—— 带落地页入口标记时是真回退（navigate(-1)，滚动位置跟着回来），
- * 否则是普通链接。保留 `landing-shell` 坐标纸底色，因为这页的版面是在落地页同一套色板里调出来的。
- */
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -69,9 +38,6 @@ export function Calculator() {
   const navigate = useNavigate()
   const location = useLocation()
 
-  // 公开路径不走 AuthGate 的 refresh()（见 App.tsx:AuthGate），本页自己验一次会话 ——
-  // 否则登录用户直连 /calculator 只会看到「注册」而不是「控制台」，页内 CTA 也会错向。
-  // 同一个 effect 里记一次浏览：这是本页唯一的上报，纯计数、不参与下面任何数字。
   useEffect(() => {
     void refresh()
     reportFunnelStep('calculator_view')
@@ -82,19 +48,10 @@ export function Calculator() {
   }, [t])
 
   const [stack, setStack] = useState<StackOption>('cloud-self')
-  // 读者声明的负载 —— 三条阶梯就是发布价的量化档（向上取整）。
-  //
-  // 默认值落在平台**背得动**的一档上：13B · 8K · 8 并发（发布价目表里这一档有价）。
-  // 之前默认的 7B 落在一个平台还没有实测的规格档上，那一档的发布价是空的 ——
-  // 计算器的第一屏会直接写「按需报价」（ADR-0074：没有实测就不发布价）。
   const [modelSizeB, setModelSizeB] = useState<number>(13)
   const [contextTokens, setContextTokens] = useState<number>(8192)
   const [peakConcurrency, setPeakConcurrency] = useState<number>(8)
   const [tier, setTier] = useState<PublicTier>('month')
-  // 自建侧只有**一个数**：读者自己那套每月要花多少钱。公开面不带机器形态 ——
-  // 没有卡型、没有卡数、没有每卡月租（那四个显存桶恰好就是平台自己的档位阶梯，
-  // 印在公开页上等于把我们的能力表发了出去）。默认留空：读者填了自己的数，
-  // 自建侧才有合计、才有倍数。
   const [machineCostRaw, setMachineCostRaw] = useState('')
 
   const input: CalculatorInput = {
@@ -104,22 +61,16 @@ export function Calculator() {
     tier,
   }
 
-  // 纯算术、无副作用 —— 每次渲染直接算（比 useMemo 更简单，也没有依赖数组可漂移）。
   const { selfHost, packageCents: monthlyCents, tierCents, tierPrices, ratio } = monthlyComparison(input)
   const migration = estimateMigration(stack)
 
-  // 归因：渠道仍是 `landing`（ACQUISITION_CHANNELS 是后端枚举，见 ADR-0042 —— 前端不能
-  // 自己加一个 'calculator'），用 source slug 把入口面区分出来。
   const onSignupCta = () => {
     if (!user) markAcquisitionEntry('landing', 'calculator')
   }
 
-  // 金额显示一律取整到「元」：分项之和 == 合计、差额 == 合计 − 包价，屏上算术自洽。
-  // 取整口径在 @/lib/format（与落地页算账钩子同一函数）。
   const yuan = (cny: number) => formatCnyWhole(cny, { locale })
   const days = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1))
 
-  // 六项明细的口径，逐行取自 CALC_ASSUMPTIONS（假设块是唯一口径来源，读者可复算）。
   const a = CALC_ASSUMPTIONS
   const num = (n: number) => formatCount(n, locale)
   const shDetail: Record<string, string> = {
@@ -131,25 +82,18 @@ export function Calculator() {
     coldStart: t('calculator.shDetail.coldStart', { starts: a.coldStartsPerDay, minutes: a.coldStartMinutes }),
   }
 
-  // 屏上自洽：闲置行是设备月成本的拆解（derived），不参与合计；合计 = 各分项取整后之和，
-  // 差额 = 显示合计 − 显示包价 —— 两个数都由这里产出，读者按屏幕数字即可复算。
-  // 读者还没填设备月成本 ⇒ 自建侧没有合计（屏上是「—」，不是 ¥0）。
   const selfHostDisplayTotal =
     selfHost.cashTotalCny === null
       ? null
       : selfHost.lines.reduce((sum, line) => (line.derived || line.cny === null ? sum : sum + Math.round(line.cny)), 0)
   const ourDisplayPrice = monthlyCents != null ? Math.round(monthlyCents / 100) : 0
   const differenceCny = selfHostDisplayTotal === null ? null : selfHostDisplayTotal - ourDisplayPrice
-  // 明细顺序：设备月成本 → 其拆解（闲置，缩进子行，不参与合计）→ 其余四项。
   const breakdownLines = [
     ...selfHost.lines.filter((l) => l.key === 'machine'),
     ...selfHost.lines.filter((l) => l.key === 'idle'),
     ...selfHost.lines.filter((l) => l.key !== 'machine' && l.key !== 'idle'),
   ]
 
-  // 返回位：从落地页入口进来 → 真回退。历史 traversal 自带浏览器滚动复原，落回离开时的
-  // 位置；push 一条新条目只会落在页首。直链/新标签/书签没有这条历史（state 里没标记）
-  // → 退回普通链接。页脚那一行保持 <Link>：它是清单（条款/隐私/落地页），href 要能中键新开。
   const cameFromLanding = (location.state as { from?: string } | null)?.from === 'landing'
   const backCls =
     'inline-flex items-center gap-1 font-mono text-xs tracking-wide text-enterprise-subtle hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
@@ -181,8 +125,6 @@ export function Calculator() {
         <main id="calculator" aria-labelledby="calc-title" className={sectionShellPapered}>
           <div className="landing-paper" aria-hidden="true" />
           <div className="px-4 sm:px-6">
-            {/* 返回位 —— 页头 logo 也指向落地页，但那是个图形不是 affordance；
-                本页是从落地页拆出去的，回去的路要写明。吃的是既有 key（页脚同款）。 */}
             <div className="mb-6 sm:mb-8">
               {cameFromLanding ? (
                 <button type="button" onClick={() => navigate(-1)} className={backCls}>
@@ -203,7 +145,6 @@ export function Calculator() {
           </div>
 
           <div className="mt-14 grid gap-6 px-4 sm:px-6 lg:grid-cols-[4fr_8fr]">
-            {/* 输入 — 左栏 */}
             <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-5 sm:p-6">
               <p className={eyebrowLabel}>{t('calculator.inputsTitle')}</p>
               <div className="mt-5 flex flex-col gap-5">
@@ -302,10 +243,7 @@ export function Calculator() {
               </p>
             </div>
 
-            {/* 输出 — 右栏 */}
             <div className="flex min-w-0 flex-col gap-6">
-              {/* 形状与它的四档价 — 时长档由读者自选（页面不再按用量替读者推荐档），
-                  所以四档价并列给出，比较面就是这张表。 */}
               <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-5 sm:p-6">
                 <p className={eyebrowLabel}>{t('calculator.resTitle')}</p>
                 <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-2">
@@ -314,8 +252,6 @@ export function Calculator() {
                     {t(`calculator.tier.${tier}`)}
                   </span>
                   <span className="font-mono text-sm text-enterprise-muted">
-                    {/* 装不下的负载不给数，也不写破折号 —— 破折号是死数，读者看不出是装不下
-                        还是页面坏了。公开面不猜价：回落「按需报价」，控制台按读者声明的负载报价。 */}
                     {tierCents != null ? (
                       <>
                         {t('calculator.priceLabel')} {yuan(tierCents / 100)}
@@ -329,7 +265,6 @@ export function Calculator() {
                   {tierCents != null ? t('calculator.priceNote') : t('calculator.priceUnavailableNote')}
                 </p>
 
-                {/* 四档价表只在该负载有发布价时出现 —— 装不下时它是一张空表，留着只是空框。 */}
                 {tierPrices.length > 0 ? (
                   <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-enterprise-border pt-4 text-sm sm:grid-cols-4">
                     {tierPrices.map((p) => (
@@ -347,7 +282,6 @@ export function Calculator() {
                 ) : null}
               </div>
 
-              {/* 迁移工作量 */}
               <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-5 sm:p-6">
                 <p className={eyebrowLabel}>{t('calculator.migTitle')}</p>
                 <ul className="mt-4 flex flex-col gap-2 text-sm">
@@ -368,8 +302,6 @@ export function Calculator() {
                 </ul>
               </div>
 
-              {/* 自建 vs 我们（同一负载、同一段时长）—— 读者那一侧永远算得出来；
-                  我们这一侧没有发布价时写「按需报价」，不写数（破折号是死数）。 */}
               <div className="rounded-none border border-enterprise-border bg-enterprise-bg p-5 sm:p-6">
                 <p className={eyebrowLabel}>{t('calculator.shTitle')}</p>
                 <div className="mt-4 grid grid-cols-2 gap-4 border-b border-enterprise-border pb-4">
@@ -387,17 +319,11 @@ export function Calculator() {
                   </div>
                 </div>
 
-                {/* 倍数句只在自建现金 ≥ 同负载包月发布价时出现；破线格子不代之以反向陈述 ——
-                    两个合计与六项明细都在屏上，读者自己看得到谁贵。作用域行常驻，它说清
-                    这句为什么会没有、以及它跟着哪个租金走。 */}
                 {ratio != null ? (
                   <p className="mt-3 text-sm leading-7 text-enterprise-muted">
                     {t('calculator.ratioNote', { x: ratio.toFixed(1) })}
                   </p>
                 ) : null}
-                {/* 没有发布价就没有「这个负载的包月发布价」可谈，作用域行（它谈的是那句话
-                    为什么会撤下）也就无处可指 —— 那一栏写「按需报价」，理由在上面的发布价卡。
-                    读者还没填设备月成本时，这句话还没到能发的时候：作用域行改成告诉他填什么。 */}
                 {monthlyCents != null ? (
                   <p className="mt-3 font-mono text-xs leading-5 text-enterprise-subtle">
                     {selfHostDisplayTotal === null
@@ -406,8 +332,6 @@ export function Calculator() {
                   </p>
                 ) : null}
 
-                {/* 差额随倍数句一起出现：它与倍数是同一条声称的两个形式，
-                    破线时印出来就成了「自建更便宜」的反向陈述。 */}
                 {ratio != null && differenceCny !== null ? (
                   <p className="mt-3 flex items-baseline justify-between gap-4 border-t border-enterprise-border pt-3 text-sm">
                     <span className="text-enterprise-muted">{t('calculator.differenceLabel')}</span>
@@ -415,7 +339,6 @@ export function Calculator() {
                   </p>
                 ) : null}
 
-                {/* 六项明细与口径脚注收进折叠区（默认收起）：要复算的读者再展开。 */}
                 <details className="group mt-4 border-t border-enterprise-border pt-4">
                   <summary className="flex cursor-pointer list-none items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
                     <span className={eyebrowLabel}>
@@ -455,8 +378,6 @@ export function Calculator() {
                 </details>
               </div>
 
-              {/* 全页单一目标：下一步只有「按这个形状去部署 / 注册」一条。容量够不够由
-                  注册后的向导判断（那里有显存拆解可核），本页不再给「超出自助容量」的分流。 */}
               {user || !(AUTH_CLOSED || REGISTRATION_CLOSED) ? (
                 <PublicLink
                   to={user ? '/deployments?new=1' : '/register'}

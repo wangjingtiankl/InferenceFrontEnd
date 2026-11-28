@@ -1,8 +1,3 @@
-// Shared client-project picker (gh #199 slice 1) — the optional attribution
-// field on every workload create form (datasets / training / eval / reserved
-// purchase). Only ACTIVE projects are offered: an archived project refuses
-// new attribution server-side (409 projects.PROJECT_ARCHIVED), and the empty
-// choice is "unattributed" (the backend's absent-projectId default).
 import { useTranslation } from 'react-i18next'
 import { useOrgQuery } from '@/lib/queries'
 import { fetchProjects, projectsKeys } from '@/lib/resources/projects'
@@ -15,7 +10,6 @@ export function ProjectSelect({
   disabled,
 }: {
   id: string
-  /** Selected project id; '' = unattributed. */
   value: string
   onChange: (projectId: string) => void
   disabled?: boolean

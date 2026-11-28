@@ -93,7 +93,6 @@ export function StepPickModel({ w }: { w: DeployWizard }) {
         </div>
       )}
       {modelsQ.isError ? <ListError message={formatApiError(modelsQ.error, t('deployments.error.loadModelsFailed'))} onRetry={() => modelsQ.refetch()} /> : null}
-      {/* Expert hidden original controls */}
       <details className="rounded-none border border-enterprise-border bg-enterprise-bg px-3 py-2">
         <summary className="cursor-pointer list-none text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.pickModel.expert')}</summary>
         <div className="mt-3 flex gap-2">

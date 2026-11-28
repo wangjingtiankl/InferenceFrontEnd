@@ -43,23 +43,13 @@ export function DeploymentDetail() {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const { activeOrgId } = useOrg()
-  // Hook-order safety: useOrgGuard runs unconditionally and its node renders
-  // only after ALL hooks below — a deep link arriving before the org store
-  // rehydrates used to short-circuit past useOrgMutation, and the hook count
-  // grew on the next render ("Rendered more hooks than during the previous
-  // render", caught by RouteErrorBoundary). Same pattern as ModelDetail.
   const orgGuard = useOrgGuard({ titleKey: 'deploymentDetail.selectOrg', illustration: 'deployments' })
   const qc = useQueryClient()
   const { toast } = useToast()
-  // Track B renewal state — a renew debits the wallet up front (ConfirmDialog).
   const [renewDuration, setRenewDuration] = useState<ReservedDuration>('week')
   const [renewConfirm, setRenewConfirm] = useState(false)
-  // gh #79 — the release dialog. Releasing is terminal, so it sits behind a
-  // typed token rather than a plain confirm.
   const [releaseConfirm, setReleaseConfirm] = useState(false)
 
-  // GET /deployments/:id → { deployment } — the peeler's 'deployment' singleton
-  // (id-guarded) returns the row for both the mock and the real backend.
   const q = useOrgQuery(
     deploymentsKeys.detail(id ?? ''),
     (orgId) => fetchDeployment(orgId, id ?? ''),
@@ -73,8 +63,6 @@ export function DeploymentDetail() {
     },
   )
 
-  // The row may be hard-deleted while its durable analytics fact survives. Only
-  // a detail 404 opens this read face; auth/server failures keep their own error.
   const detailNotFound =
     q.isError && q.error instanceof ApiError && q.error.status === 404
   const failureQ = useOrgQuery(
@@ -83,8 +71,6 @@ export function DeploymentDetail() {
     { enabled: !!id && detailNotFound },
   )
 
-  // GET /deployments/:id/timeline — event-level bring-up/failure record. Polls on
-  // the same cadence while the deployment is in a non-terminal state.
   const timelineQ = useOrgQuery(
     deploymentsKeys.timeline(id ?? ''),
     (orgId) => fetchDeploymentTimeline(orgId, id ?? ''),
@@ -97,10 +83,6 @@ export function DeploymentDetail() {
 
   const d: Deployment | undefined = q.data as Deployment | undefined
   const view = d ? toDeploymentView(d) : null
-  // The tier table of a bought package (ADR-0052): what each window costs
-  // and whether it can be opened right now. It names a duration, a price and
-  // an availability — never the machine behind it. Only a prepaid reserved
-  // endpoint has one (the endpoint answers 409 on anything else).
   const isPrepaid = view?.kind === 'reserved' && view.prepaid
   const reservedPriceQ = useOrgQuery(
     deploymentsKeys.reservedPrice(id ?? ''),
@@ -109,11 +91,8 @@ export function DeploymentDetail() {
   )
   const renewTiers = reservedPriceQ.data?.tiers ?? []
   const renewTier = renewTiers.find((tier) => tier.duration === renewDuration) ?? null
-  // A window the platform will not open is not offered for renewal.
   const renewUnavailable = renewTier?.availability === 'unavailable'
   const renew = useOrgMutation(
-    // Track B renew is CAS on reservedUntil — pass the observed expiry so a
-    // stale view answers 409 (refetch) instead of silently double-extending.
     (orgId, duration: ReservedDuration) =>
       renewReservedDeployment(orgId, id ?? '', duration, view?.kind === 'reserved' ? (view.reservedUntil ?? '') : ''),
     {
@@ -124,25 +103,17 @@ export function DeploymentDetail() {
       },
       onError: (e: unknown) => {
         setRenewConfirm(false)
-        // The taxonomy owns the copy: a renewal refused for lack of
-        // measurement (ADR-0052 #56) is a VERDICT, not a fault, and it says
-        // so — no retry, the endpoint keeps serving until its window ends.
         const msg = explainError(e, { scope: 'deployments', fallback: t('deploymentDetail.reserved.renewFailed'), t }).message
         toast({ variant: 'error', title: t('deploymentDetail.reserved.renewFailed'), description: msg })
       },
     },
   )
 
-  // gh #79 — 释放端点. `DELETE /deployments/:id` existed on the wire from the
-  // start; the console never wired it, so a paid endpoint could only end by
-  // expiry and a wrong purchase could not be corrected.
   const release = useOrgMutation(
     (orgId) => deleteDeployment(orgId, id ?? ''),
     {
       onSuccess: () => {
         setReleaseConfirm(false)
-        // One prefix invalidates everything the row feeds: the detail, the
-        // timeline and the list it drops out of.
         void qc.invalidateQueries({ queryKey: deploymentsKeys.all(activeOrgId) })
         toast({ variant: 'success', title: t('deploymentDetail.releasedTitle'), description: t('deploymentDetail.releasedDesc') })
       },
@@ -238,37 +209,22 @@ export function DeploymentDetail() {
 
   const isPolling = isDeploymentPollable(d.state)
   const activeState = d.state
-  // gh #278 — the warming wait, resolved once by the view layer. Null off the
-  // warming states and when the slice has no measurement, so nothing renders.
   const coldStartWait = resolveColdStartWait(d)
 
-  // formatApiError-style "code: message" from the timeline failure record, when
-  // present — except the ADR-0045 dead-upstream-link code, which renders the
-  // remediation copy (fix the repo on ModelScope or re-import) instead.
   const failure = timelineQ.data?.failure
   const failureText = failure
     ? isUpstreamUnreachableCode(failure.code ?? '')
       ? t('deployments.error.upstreamUnreachable')
       : [failure.code, failure.cause].filter(Boolean).join(': ')
     : ''
-  // ADR-0052 / #47: the row is a purchase PROMISE — the declared spec the
-  // quote was solved for, not a machine. A package bought before the promise
-  // contract carries none and is labelled 历史包 instead of getting an
-  // invented promise.
   const declaredSpec = view?.kind === 'reserved' ? view.promise : null
   const legacyPackage = view?.kind === 'reserved' && view.legacy
   const durationLabel = view?.kind === 'reserved' && view.reservedDuration
     ? t(`deploymentDetail.reserved.duration${view.reservedDuration.charAt(0).toUpperCase()}${view.reservedDuration.slice(1)}`)
     : '—'
 
-  // REACT-URL-001 (security spec): endpointUrl is server data that becomes a
-  // navigation target — only http(s) may render as a link; any other scheme
-  // (javascript:, data:, …) degrades to inert muted text at the same spot.
   const endpointHref = d.endpointUrl ? safeHttpUrl(d.endpointUrl) : null
 
-  // Poll-status pill — deliberately NOT a second state display: the badge in
-  // the header is the deployment lifecycle, this pill only says whether the
-  // 5s poll loop is live. Copy + tooltip keep the two apart (#8 dogfood note).
   const pollPill = (
     <span
       className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 text-xs tabular-nums text-enterprise-muted"
@@ -283,7 +239,6 @@ export function DeploymentDetail() {
   return (
     <BlueprintShell>
       <div className="space-y-0">
-        {/* header — single back link + eyebrow + name + state badge + live poll pill */}
         <div className="flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-4" aria-live="polite" aria-atomic="true">
           <Link to="/deployments" aria-label={t('deploymentDetail.backAria')} className={backLinkCls}>
             <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -310,7 +265,6 @@ export function DeploymentDetail() {
         </div>
 
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
-          {/* details */}
           <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="space-y-1">
               <h2 className="text-sm font-semibold text-enterprise-text">{t('deploymentDetail.details.title')}</h2>
@@ -438,9 +392,6 @@ export function DeploymentDetail() {
               >
                 {t('deploymentDetail.refresh')}
               </Button>
-              {/* gh #79 — the release path. A `failed` row has nothing left to
-                  release (that is what a release turns the row into), so the
-                  control is not offered there. */}
               {d.state !== 'failed' ? (
                 <Button
                   type="button"
@@ -479,8 +430,6 @@ export function DeploymentDetail() {
                 >
                   {t('deploymentDetail.reserved.renew')}
                 </Button>
-                {/* What the renewal will debit — the tier price of the chosen
-                    window, quoted by the platform (preview ≡ bill). */}
                 {renewTier ? (
                   <span className="pb-2 font-mono text-xs leading-4 tabular-nums text-enterprise-text">
                     {t('deploymentDetail.reserved.renewPrice', { price: formatPrice(renewTier.priceCents / 100, { locale }) })}
@@ -491,7 +440,6 @@ export function DeploymentDetail() {
             ) : null}
           </BlueprintGridCell>
 
-          {/* progress */}
           <ProgressGrid activeState={activeState} pollPill={pollPill} />
 
           <TimelineGrid timelineQ={timelineQ} />
@@ -525,11 +473,6 @@ export function DeploymentDetail() {
         onConfirm={() => renew.mutate(renewDuration)}
       />
 
-      {/* gh #79 — tier 3: what a release takes away cannot be given back. The
-          money sentence follows ADR-0065 and the row's OWN state — a reserved
-          endpoint deleted before delivery has its window reversed, one that
-          already served does not. The console states the platform's rule; it
-          quotes no amount, because the reversal is the platform's to compute. */}
       <ConfirmDialog
         open={releaseConfirm}
         onOpenChange={(open) => {

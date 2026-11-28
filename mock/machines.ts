@@ -1,7 +1,3 @@
-// Deployment (§6.1), training (§6.2) and eval (§6.3) state machines as pure tick
-// functions. tick(db, now) advances every entity whose dwell time elapsed; called
-// on a 1s interval by the middleware and directly by tests with a synthetic clock.
-
 import { TIMINGS, PROGRESS_TOTAL, GPU_CATALOG } from './db'
 import type { Db, DeploymentRow, TrainingJobRow, EvalRunRow, EvalExampleScoreRow, EvalLegSummaryRow, EvalReportRow } from './rows'
 import { detectFromName, hashInt } from './handlers/util'
@@ -17,16 +13,12 @@ function advanceDeployment(db: Db, d: DeploymentRow, now: number): void {
       break
     case 'loading':
       if (held >= TIMINGS.deployment.loading) {
-        // endpointUrl set before the transition so the `.ready` timeline event
-        // carries it as cause (mirror of the real event payload's `endpoint`).
         d.endpointUrl = `https://mock-gateway.local/deployments/${d.id}`
         setDeploymentState(db, d, 'ready', now)
       }
       break
     case 'cold_starting':
       if (held >= TIMINGS.coldStartMs) {
-        // Warm-pool fast path: reattach + load completes within the Retry-After
-        // window so the Playground's single automatic retry succeeds.
         d.endpointUrl = `https://mock-gateway.local/deployments/${d.id}`
         setDeploymentState(db, d, 'ready', now)
       }
@@ -35,8 +27,6 @@ function advanceDeployment(db: Db, d: DeploymentRow, now: number): void {
       if (held >= TIMINGS.idleAfterMs) setDeploymentState(db, d, 'idle', now)
       break
     case 'idle':
-      // prod: 30s drain after idleTimeout; compressed so the cold-start demo
-      // repeats (~2min after going idle, a warm deployment scales back to zero).
       if (held >= 30_000) setDeploymentState(db, d, 'scaling_down', now)
       break
     case 'scaling_down':
@@ -47,10 +37,6 @@ function advanceDeployment(db: Db, d: DeploymentRow, now: number): void {
   }
 }
 
-// States whose transition emits a `deployments.deployment.*` outbox event in
-// the real backend (module layer). Transient states (provisioning/loading/
-// cold_starting/scaling_down) never produce rows — the timeline reads only
-// what the outbox persisted.
 const DEPLOYMENT_EVENT_KINDS: Partial<Record<DeploymentRow['state'], string>> = {
   ready: 'deployments.deployment.ready',
   idle: 'deployments.deployment.idle',
@@ -64,8 +50,6 @@ export function setDeploymentState(db: Db, d: DeploymentRow, state: DeploymentRo
   d.updatedAt = new Date(now).toISOString()
   const kind = DEPLOYMENT_EVENT_KINDS[state]
   if (kind) {
-    // Cause mirror: ready → endpoint payload, failed → error text (the real
-    // route derives these in timelineEventCause).
     const cause = state === 'ready' ? d.endpointUrl ?? undefined : state === 'failed' ? d.failure?.cause : undefined
     d.events.push(cause !== undefined ? { kind, cause, at: d.updatedAt } : { kind, at: d.updatedAt })
   }
@@ -123,8 +107,6 @@ function registerDerivedVersion(db: Db, j: TrainingJobRow, now: number): ModelVe
     visibility: 'private' as const,
     manifestUri: `models/${j.orgId}/${j.baseModelId}/${nextNumber}/manifest.json`,
     detectionResult: base?.detectionResult ?? null,
-    // The derived version inherits the base's fact — and its DATE (a copy never
-    // stamps the copy time).
     detectedAt: base?.detectedAt ?? null,
     lineageType: 'fine_tune' as const,
     parentModelId: j.baseModelId,
@@ -148,9 +130,6 @@ export function setJobState(db: Db, j: TrainingJobRow, state: TrainingJobRow['st
   void db
 }
 
-// ── Eval run (§6.3) ──
-// Both legs run over the SAME capped example set so the summaries are directly
-// comparable (mirror of src/modules/eval/service.ts semantics, deterministic).
 
 const EVAL_QA_POOL: Array<{ input: string; expected: string }> = [
   { input: 'What is the capital of France?', expected: 'Paris' },
@@ -174,8 +153,6 @@ const EVAL_DISTRACTOR: Record<string, string> = {
   '1969': '1972',
 }
 
-// Same normalization/score rule as the backend scorer so the report's
-// actual/expected/score triple stays self-consistent (contract §7.6).
 function normalizeScorerText(text: string, scorer: EvalRunRow['scorer']): string {
   let out = text
   if (scorer.trimWhitespace) out = out.trim()
@@ -192,8 +169,6 @@ function scoreEvalExample(expected: string, actual: string, scorer: EvalRunRow['
       : { score: 0, detail: 'output does not equal the expected answer' }
   }
   if (scorer.type === 'judge') {
-    // Mock grader: PASS when the output carries the expected answer —
-    // detail mirrors the real judge's `judge verdict: PASS|FAIL` contract.
     const pass = exp.length > 0 && act.includes(exp)
     return { score: pass ? 1 : 0, detail: `judge verdict: ${pass ? 'PASS' : 'FAIL'}` }
   }
@@ -221,8 +196,6 @@ function buildLegSummary(leg: 'candidate' | 'base', versionId: string, run: Eval
     gpuSeconds,
     gpuCount: 1,
     costCny,
-    // The mock has no tiered runs, so a leg's charge IS its measured cost —
-    // one number, frozen when the leg drew (#61).
     chargedCny: costCny,
     avgScore,
     passRate: avgScore,
@@ -231,8 +204,6 @@ function buildLegSummary(leg: 'candidate' | 'base', versionId: string, run: Eval
   }
 }
 
-/** Wilson score interval (z=1.96) — the same estimator the backend's
- *  eval/service/statistics applies to a single-version pass rate. */
 function wilsonInterval(passed: number, n: number): [number, number] {
   if (n <= 0) return [0, 0]
   const z = 1.96
@@ -243,9 +214,6 @@ function wilsonInterval(passed: number, n: number): [number, number] {
   return [Number((centre - half).toFixed(4)), Number((centre + half).toFixed(4))]
 }
 
-/** Deterministic report for a completed run — 'paired' scores both legs and
- *  states a winner; 'single' scores one leg and states a rate with its spread
- *  (ADR-0050 decision 1). */
 export function buildEvalReport(run: EvalRunRow): EvalReportRow {
   const gpu = GPU_CATALOG.find((g) => g.id === run.gpuType) ?? GPU_CATALOG[0]!
   const count = Math.max(1, run.examplesCount)
@@ -254,13 +222,13 @@ export function buildEvalReport(run: EvalRunRow): EvalReportRow {
   for (let i = 0; i < count; i++) {
     const qa = EVAL_QA_POOL[i % EVAL_QA_POOL.length]!
     const h = hashInt(`${run.id}:${i}`)
-    const candidatePass = h % 100 < 85 // ~0.85 pass rate
+    const candidatePass = h % 100 < 85
     const scorer = run.scorer
     const cActual = legActual(qa.expected, candidatePass, scorer)
     const cScore = scoreEvalExample(qa.expected, cActual, scorer)
     candidateExamples.push({ index: i, input: qa.input, expected: qa.expected, actual: cActual, score: cScore.score, detail: cScore.detail })
     if (run.mode === 'paired') {
-      const basePass = h % 100 < 65 // ~0.65 — candidate improves over base
+      const basePass = h % 100 < 65
       const bActual = legActual(qa.expected, basePass, scorer)
       const bScore = scoreEvalExample(qa.expected, bActual, scorer)
       baseExamples.push({ index: i, input: qa.input, expected: qa.expected, actual: bActual, score: bScore.score, detail: bScore.detail })
@@ -285,8 +253,6 @@ export function buildEvalReport(run: EvalRunRow): EvalReportRow {
       },
     }
   }
-  // Paired runs carry a baseVersionId by construction — the POST handler enforces
-  // the same equivalence the backend's column CHECK does.
   const baseVersionId = run.baseVersionId as string
   const baseSummary = buildLegSummary('base', baseVersionId, run, baseExamples, gpu.pricePerSecondCny)
   const delta = Number((candidateSummary.avgScore - baseSummary.avgScore).toFixed(4))
@@ -325,7 +291,6 @@ function advanceEvalRun(db: Db, r: EvalRunRow, now: number): void {
     r.candidateSummary = r.report.candidate.summary
     r.baseSummary = r.report.base?.summary ?? null
     r.examplesCount = r.report.candidate.summary.totalCount
-    // The run's ONE fee slot (#61): the sum of what its legs were charged.
     r.chargedCny = Number(((r.candidateSummary.chargedCny ?? 0) + (r.baseSummary?.chargedCny ?? 0)).toFixed(4))
     r.reportUri = `models/${r.orgId}/eval-runs/${r.id}/report.json`
     setEvalRunState(db, r, 'completed', now)
@@ -336,8 +301,6 @@ export function tick(db: Db, now: number): void {
   for (const d of db.deployments) advanceDeployment(db, d, now)
   for (const j of db.jobs) advanceJob(db, j, now)
   for (const r of db.evalRuns) advanceEvalRun(db, r, now)
-  // model-detection completes during validation: fill detectionResult if the
-  // version reaches `available` without one (model-detection 5-level fallback).
   for (const v of db.versions) {
     if (v.lifecycleState === 'validating' && now - new Date(v.createdAt).getTime() >= TIMINGS.versionValidationMs) {
       v.lifecycleState = 'available'
@@ -347,7 +310,6 @@ export function tick(db: Db, now: number): void {
       if (model && !model.defaultVersionId) model.defaultVersionId = v.id
     }
   }
-  // expire sessions lazily
   for (const [token, s] of db.sessions) {
     if (s.expiresAt <= now) db.sessions.delete(token)
   }

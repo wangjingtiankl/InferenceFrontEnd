@@ -1,0 +1,36 @@
+---
+status: accepted
+date: 2026-11-28
+---
+
+# Frontend ADR-0437: Playground advanced preferences use best-effort browser storage
+
+## Context
+
+ConfigCard and useJobForm persist disclosure or control preferences locally.
+
+## Decision
+
+Treat localStorage writes as best-effort: catch storage failures and continue with in-memory defaults because privacy modes or quota limits can make persistence unavailable.
+
+## Consequences
+
+A blocked storage API does not break the form or Playground; the preference simply is not retained.
+
+## Source comments
+
+Line numbers and verbatim comments refer to the pre-cleanup tree at
+
+`005d5f7ae46e25cffee9bc90bdc0f65b28ff82e5`.
+
+### `src/pages/playground/ConfigCard.tsx:121`
+
+```text
+// ignore quota
+```
+
+### `src/pages/training/useJobForm.ts:39`
+
+```text
+// ignore
+```

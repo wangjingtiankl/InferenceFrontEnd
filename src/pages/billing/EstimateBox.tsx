@@ -30,7 +30,6 @@ export function EstimateBox() {
     handleNumber,
   } = useCostEstimate()
 
-  // One number: the platform's price for the job the tenant described.
   const costText = result != null ? formatPrice(result.priceCents / 100, { locale }) : null
   const confidenceText = result != null
     ? t(result.confidence === 'empirical' ? 'billing.estimate.confidenceEmpirical' : 'billing.estimate.confidenceHeuristic')

@@ -1,26 +1,3 @@
-// useDeployWizard — the deploy wizard's step machine and its orchestration:
-// searchParams-seeded initial step, select→step transitions that drop a
-// stale quote, the declaration→quote→purchase chain, and the ONE request
-// the purchase makes.
-//
-// ADR-0052 decision 2: the RESERVED path buys with a QUOTE HANDLE and never
-// with a plan. The tests below pin that: the reserved purchase body carries
-// a handle and no machine field, and a declaration change invalidates the
-// quote so a stale handle can never be bought.
-//
-// ADR-0052 §#51: the MENU is the source of the rungs — the console draws
-// its three lists from it and snaps the declaration onto them — and the
-// quote is LIVE: it re-solves on every change of the declaration, so the
-// console never asks for a price and never holds a stale one.
-//
-// 付款即启动 (map #50 / #48): the purchase STARTS the endpoint. The wizard
-// issues exactly one request — there is no second PATCH {action:'start'}.
-//
-// The quote is a discriminated union on `sellable` (ADR-0052): a sellable
-// quote carries the handle, the promise (`echo` — the ladder-normalized
-// numbers the platform priced) and the four tiers; a refusal carries the
-// named reasons and the counterfactuals that would sell. A refusal is never
-// purchasable.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { MemoryRouter } from 'react-router-dom'
@@ -69,9 +46,6 @@ async function setup(entry = '/deployments') {
   return hook
 }
 
-/** The MENU (ADR-0052 §#51) — what the platform can back for this model
- *  version. It is a MATRIX: the concurrency depends on the speed AND on the
- *  context, so the console must narrow the lists as the buyer moves. */
 const MENU = {
   sellable: true,
   speeds: [
@@ -88,9 +62,6 @@ const MENU = {
   ],
 } as const
 
-/** A sellable quote: the handle, the promise the platform priced (`echo` —
- *  the ladder-normalized rungs) and the four tiers. No machine fact appears —
- *  the wire has no field for one (ADR-0052 decision 2). */
 const QUOTE = {
   sellable: true,
   handle: 'quote-handle-1',
@@ -105,8 +76,6 @@ const QUOTE = {
   warnings: [],
 } as const
 
-/** A refusal: the named reason plus the counterfactual that would sell. The
- *  alternative's params are a COMPLETE declaration of their own. */
 const REFUSAL = {
   sellable: false,
   reasons: [{ code: 'over_limit', detail: 'beyond the sellable range' }],
@@ -118,8 +87,6 @@ const REFUSAL = {
   ],
 } as const
 
-/** The RESERVED path's step 4: model + version + a sellable quote. No plan is
- *  involved — the reserved path never sizes a machine. */
 async function reachReservedStep4(entry = '/deployments') {
   vi.mocked(quoteReservedEndpoint).mockResolvedValue(QUOTE as never)
   const hook = await setup(entry)
@@ -127,8 +94,6 @@ async function reachReservedStep4(entry = '/deployments') {
     hook.result.current.handleModelSelect('m1')
     hook.result.current.handleVersionSelect('v1')
   })
-  // The quote is LIVE (§#51): the menu lands, the declaration snaps onto it
-  // and the quote re-solves without the buyer pressing anything.
   await flush()
   await flushTask()
   act(() => {
@@ -137,8 +102,6 @@ async function reachReservedStep4(entry = '/deployments') {
   return hook
 }
 
-/** The RESERVED path refused: the reasons and the counterfactuals are in the
- *  quote body, and the buyer stays on the declaration step. */
 async function reachRefusal(entry = '/deployments') {
   vi.mocked(quoteReservedEndpoint).mockResolvedValue(REFUSAL as never)
   const hook = await setup(entry)
@@ -201,9 +164,6 @@ describe('useDeployWizard', () => {
       await result.current.create.mutateAsync()
     })
 
-    // ADR-0052 decision 2: the body carries the OPAQUE HANDLE and no plan.
-    // A machine fact on this body would put the card back in front of the
-    // buyer.
     expect(purchaseReservedDeployment).toHaveBeenCalledTimes(1)
     expect(purchaseReservedDeployment).toHaveBeenCalledWith(
       ORG.id,
@@ -213,14 +173,9 @@ describe('useDeployWizard', () => {
     expect(body).not.toHaveProperty('plan')
     expect(body).not.toHaveProperty('gpuType')
     expect(body).not.toHaveProperty('gpuCount')
-    // The handle IS the idempotency key — a client key would break the
-    // server-side replay, so none is sent.
     expect(body).not.toHaveProperty('idempotencyKey')
-    // The handle carries the model and the version; the body must not.
     expect(body).not.toHaveProperty('modelId')
     expect(body).not.toHaveProperty('versionId')
-    // 付款即启动: the purchase brings the endpoint up — the console never
-    // sends a second PATCH {action:'start'}.
     expect(startDeployment).not.toHaveBeenCalled()
     expect(result.current.deployErr).toBeNull()
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'success', title: 'deployments.toast.deployCreatedTitle' }))
@@ -254,8 +209,6 @@ describe('useDeployWizard', () => {
     await flush()
     await flushTask()
 
-    // The quote is LIVE (§#51): it re-solves on every change, so the LAST
-    // call is the declaration the console ended on.
     const last = vi.mocked(quoteReservedEndpoint).mock.calls.at(-1)!
     expect(last[0]).toBe(ORG.id)
     expect(last[1]).toEqual({
@@ -269,12 +222,8 @@ describe('useDeployWizard', () => {
     expect(body).not.toHaveProperty('gpuType')
     expect(body).not.toHaveProperty('gpuCount')
     expect(body).not.toHaveProperty('plan')
-    // The served arithmetic is the platform's choice (ADR-0052 decision 6) —
-    // the buyer never names it.
     expect(body).not.toHaveProperty('quantization')
     expect(result.current.reservedSellable?.handle).toBe(QUOTE.handle)
-    // The live quote never moves the buyer on its own: the purchase step
-    // opens when the buyer asks for it.
     expect(result.current.step).toBe(3)
     expect(result.current.canShowStep4).toBe(true)
   })
@@ -288,20 +237,15 @@ describe('useDeployWizard', () => {
     await flush()
     await flushTask()
 
-    // The default declaration (64 tok/s · 8192 ctx · 8×) is a rung the menu
-    // publishes, so it is priced as it stands.
     expect(result.current.reservedSpeedTps).toBe(64)
     expect(result.current.reservedContextLength).toBe(8192)
     expect(result.current.reservedConcurrency).toBe(8)
 
-    // A rung the menu does NOT publish is snapped onto the one it does:
-    // 32768 ctx is not offered at 64 tok/s — 8192 is.
     act(() => {
       result.current.setReservedContextLength(32_768)
     })
     await flush()
     expect(result.current.reservedContextLength).toBe(8192)
-    // The concurrency follows the context it was priced with.
     expect(result.current.reservedConcurrency).toBe(8)
     const last = vi.mocked(quoteReservedEndpoint).mock.calls.at(-1)!
     expect(last[1]).toMatchObject({ speedTps: 64, contextLength: 8192, peakConcurrency: 8 })
@@ -323,18 +267,14 @@ describe('useDeployWizard', () => {
     await flush()
     await flushTask()
 
-    // A second quote was solved — the console never asks for a price, the
-    // price follows the declaration.
     expect(vi.mocked(quoteReservedEndpoint).mock.calls.length).toBe(before + 1)
     const last = vi.mocked(quoteReservedEndpoint).mock.calls.at(-1)!
-    // 256 tok/s publishes 16384 ctx and 16 concurrent streams.
     expect(last[1]).toMatchObject({ speedTps: 256, contextLength: 16_384, peakConcurrency: 16 })
   })
 
   it("the quote's echo is the promise the wizard carries — the platform's normalized rungs", async () => {
     const { result } = await reachReservedStep4()
     expect(result.current.reservedSellable?.echo).toEqual(QUOTE.echo)
-    // The tiers come from the quote, one row per purchasable window.
     expect(result.current.reservedSellable?.tiers.map((tier) => tier.duration)).toEqual(['day', 'week', 'month', 'quarter'])
   })
 
@@ -343,7 +283,6 @@ describe('useDeployWizard', () => {
     expect(result.current.reservedSellable).toBeNull()
     expect(result.current.reservedRefusal?.reasons).toEqual(REFUSAL.reasons)
     expect(result.current.reservedRefusal?.alternatives).toEqual(REFUSAL.alternatives)
-    // Nothing to buy: the purchase step stays shut.
     expect(result.current.canShowStep4).toBe(false)
     expect(result.current.step).toBe(3)
   })
@@ -359,8 +298,6 @@ describe('useDeployWizard', () => {
     await flushTask()
 
     expect(quoteReservedEndpoint).toHaveBeenCalledWith(ORG.id, REFUSAL.alternatives[0].params)
-    // The declaration now IS the alternative's — a counterfactual replaces it
-    // wholesale, it is not a client-side tweak of the typed numbers.
     expect(result.current.reservedSpeedTps).toBe(32)
     expect(result.current.reservedContextLength).toBe(4096)
     expect(result.current.reservedConcurrency).toBe(4)
@@ -375,7 +312,6 @@ describe('useDeployWizard', () => {
     })
 
     expect(result.current.reservedQuote).toBeNull()
-    // And the purchase refuses rather than buying the old promise.
     vi.mocked(purchaseReservedDeployment).mockResolvedValue({ deployment: { id: 'dep-1', state: 'provisioning' } } as never)
     await act(async () => {
       await result.current.create.mutateAsync().catch(() => {})

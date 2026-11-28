@@ -17,10 +17,6 @@ import { ReceiptText } from 'lucide-react'
 import type { Invoice, InvoiceStatus } from '@/lib/resources/invoices'
 import { useInvoiceRequest } from './useInvoiceRequest'
 
-// ── 发票（invoice requests）— product invoicing module /billing/invoice-requests ──
-// v1 是「粘贴订单号」UX：支付宝账单里的商户订单号（out_trade_no）是唯一凭据 — 后端没有
-// 交易历史端点。amountCents/invoiceNumber 由后台人工开具时回填，开具前显示 —。
-// Status badge palette — existing Badge variants only (no new state colors).
 
 const INVOICE_STATUS_VARIANT: Record<InvoiceStatus, 'info' | 'success' | 'secondary'> = {
   requested: 'info',
@@ -74,8 +70,6 @@ export function InvoicesCard() {
     {
       id: 'outTradeNo',
       header: t('invoices.table.outTradeNo'),
-      // outTradeNo/orderId are XOR on the wire — the column shows whichever
-      // obligation the invoice was requested against.
       cell: (inv) => {
         const obligation = inv.outTradeNo ?? inv.orderId
         return obligation ? <CopyableId id={obligation} middle /> : <span className="text-enterprise-muted">—</span>
@@ -113,7 +107,6 @@ export function InvoicesCard() {
 
   return (
     <div className="space-y-6">
-      {/* Invoice request list */}
       <BlueprintGrid className="gap-px bg-enterprise-border">
         <BlueprintGridCell className="p-0">
           <div className="flex flex-wrap items-center gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
@@ -161,7 +154,6 @@ export function InvoicesCard() {
         </BlueprintGridCell>
       </BlueprintGrid>
 
-      {/* Request form — paste-the-order-number UX (out_trade_no from the Alipay bill) */}
       <TerminalCard title={t('invoices.formTitle')} subtitle={t('invoices.formSubtitle')} padded={true}>
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="space-y-1.5">

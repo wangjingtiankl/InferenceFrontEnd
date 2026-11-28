@@ -1,18 +1,18 @@
 #!/usr/bin/env node
-// DESIGN.md ↔ src/index.css 的镜像闸门。
-//
-// 背景：DESIGN.md 的 token 块自称「restates src/index.css」，但 check:tokens 只扫
-// src/**/*.ts(x) —— CSS 与文档都不在射程内。于是 2026-10-24 之前的 AA 对比度改版
-// 把 --enterprise-subtle / --enterprise-dim / --enterprise-indigo 换了值，DESIGN.md
-// 的块没跟上（三个值各自漂了），`pnpm verify` 一路绿灯 —— 没有闸门能看见文档漂移。
-//
-// 口径（单向）：**DESIGN.md 里的每个镜像 token，必须在 index.css 里存在同值的声明。**
-// 反向不查 —— 块是精选镜像，不必复制 index.css 的全部 94 个 token（shadcn 别名、
-// 动效档位、闭环路私有 token 都不镜像）。
-//
-// 作用域：只查 `colors:` 块（企业色阶）与 `rounded:` 块里那四个具名半径。
-// typography/spacing 的值不是 CSS 变量的一对一镜像（是 Tailwind 刻度与字体栈），
-// 硬映射只会造出假失败，所以不查。
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,10 +23,7 @@ const ROOT = path.resolve(__dirname, '..');
 const DESIGN_PATH = path.join(ROOT, 'DESIGN.md');
 const CSS_PATH = path.join(ROOT, 'src', 'index.css');
 
-/**
- * `rounded:` 块里的具名半径 → index.css 的变量名。Tailwind 默认刻度
- * （sm/md/lg/xl）与 `pill`（9999px = rounded-full）没有 CSS 变量，不进这张表。
- */
+
 const RADIUS_VARS = {
   control: '--radius-control',
   card: '--radius-card',
@@ -34,11 +31,7 @@ const RADIUS_VARS = {
   DEFAULT: '--radius',
 };
 
-/**
- * 块的键 → index.css 的变量名。默认 `--${key}`；找不到时按「首段相同 + 末段相同」回退
- * （`enterprise-raised` → `--enterprise-surface-raised` —— 这个块是 Tailwind 工具名的一面，
- * 工具名与 CSS 变量名不同名的地方就在这儿）。
- */
+
 function candidateVars(cssVars, key, explicit) {
   const exact = explicit || `--${key}`;
   if (cssVars.has(exact)) return [exact];
@@ -51,7 +44,7 @@ function candidateVars(cssVars, key, explicit) {
     .sort();
 }
 
-/** 归一化一个色值，让 hex / RGB 三元组 / oklch 能互相比较。 */
+
 function canon(raw) {
   const s = raw.trim().replace(/\s+/g, ' ');
   const hex3 = s.match(/^#([0-9a-fA-F]{3})$/);
@@ -71,7 +64,7 @@ function canon(raw) {
   return s.toLowerCase();
 }
 
-/** 解析 index.css 的全部 `--x: value` 声明 → Map<var, values[]>。 */
+
 function parseCss(css) {
   const vars = new Map();
   for (const m of css.matchAll(/(--[a-zA-Z0-9-]+)\s*:\s*([^;]+);/g)) {
@@ -83,10 +76,7 @@ function parseCss(css) {
   return vars;
 }
 
-/**
- * 解析 DESIGN.md 的 YAML 块 → { section: { key: value } }。
- * 顶层键（无缩进）开启一节，节内两空格缩进的 `key: value` 是条目。
- */
+
 function parseDesign(md) {
   const sections = {};
   let section = null;
@@ -105,7 +95,7 @@ function parseDesign(md) {
   return sections;
 }
 
-/** 展开 `var(--x)` 间接引用，返回该变量在 CSS 里能落到的所有字面值。 */
+
 function resolveValues(cssVars, name, depth = 0) {
   if (depth > 6) return [];
   const out = [];
@@ -126,7 +116,7 @@ function main() {
   const cssVars = parseCss(css);
   const sections = parseDesign(md);
 
-  /** @type {{section:string,key:string,doc:string,css:string,reason:string}[]} */
+
   const drift = [];
   let checked = 0;
 

@@ -1,16 +1,3 @@
-// 文档↔代码的键漂移守卫（docs/landing-copy.md / docs/landing-calculator.md 的键名是契约，不是索引）。
-//
-// 事故形态：落地页的文案真源是 locale，但**主张分配表与批次记录钉的是键名** ——
-// 文档里写着 `landing.pricing.tierNote`，实现里那个键改名或删了，文档不会报错：
-// 那行字看着还是对的，主张映射却指空了，谁也看不出来。
-// `docs/key-files.md` 是「部分索引」，故意不全；这两份落地页文档里的键名不是索引，是**契约**。
-//
-// 三条纪律：
-// ① 文档点名的键必须在 locale 里找得到（简写 `mechanism.uc1Foot` 与通配 `landing.*` 按
-//    **按顺序的子路径**解析；文件名 `hero.tsx` 与控制台的键 `deployments.desc` 不是这里的键，排除）。
-// ② **退役的键**写进 RETIRED 名单，并断言它**确实不存在** —— 名单不是垃圾桶：
-//    键复活了（有人加回来）或条目过期了（文档不再提它）都要红。
-// ③ 只管**公开面**（`landing.*` / `calculator.*`）。控制台与法务页的键不在范围内 —— 那两页的文档是另一套。
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -18,13 +5,11 @@ import { join } from 'node:path'
 const LOCALES = ['zh', 'en'] as const
 const DOCS = ['landing-copy.md', 'landing-calculator.md'] as const
 
-/** 文档目录（src/pages → ../../docs）。 */
 const docPath = (name: string) => join(import.meta.dirname, '..', '..', 'docs', name)
 
 const loadLocale = (locale: (typeof LOCALES)[number]) =>
   JSON.parse(readFileSync(join(import.meta.dirname, '../locales', `${locale}.json`), 'utf8')) as Record<string, unknown>
 
-/** 全部键路径（含容器与数组下标），例如 `landing.pricing.perUse.training.spec.0.k`。 */
 function paths(node: unknown, prefix = ''): string[] {
   if (typeof node === 'string') return [prefix]
   if (Array.isArray(node)) return node.flatMap((item, i) => paths(item, `${prefix}.${i}`))
@@ -39,23 +24,16 @@ function paths(node: unknown, prefix = ''): string[] {
   return []
 }
 
-/** 公开面的键路径集合（landing.* 与 calculator.*）。 */
 const publicPaths = (locale: (typeof LOCALES)[number]): string[] => {
   const doc = loadLocale(locale)
   return [...paths(doc['landing'], 'landing'), ...paths(doc['calculator'], 'calculator')]
 }
 
-/** 路径里出现过的每一段（用于排除控制台的键与后端错误码）。 */
 const publicSegments = (locale: (typeof LOCALES)[number]): Set<string> =>
   new Set(publicPaths(locale).flatMap((p) => p.split('.')))
 
-/** 文件扩展名：文档里的 `hero.tsx` / `late.css` 是文件，不是键。 */
 const FILE_EXTENSIONS = ['ts', 'tsx', 'js', 'mjs', 'css', 'json', 'yaml', 'yml', 'html', 'md', 'svg']
 
-/**
- * 退役的键：文档提到它，是为了说明它已经退场（历史裁决）。
- * 键名 → 为什么退役。
- */
 const RETIRED: Record<string, string> = {
   'self.idle': '2026-10-18 块 03 的自建列改轴：idle → ops（`self.ops`）',
   'ours.idle': '同上：ours.idle → ours.ops',
@@ -85,11 +63,6 @@ const RETIRED: Record<string, string> = {
   'calculator.stack.cloud-gpu': '2026-10-24 公开面不出现 GPU：键改名 cloud-self',
 }
 
-/**
- * 一个键名是不是真的存在：它的各段必须在某个公开键路径里**按顺序**出现。
- * 顺序而不是相邻：文档里 `perUse.spec` 指的是 `perUse.training.spec` 与 `perUse.eval.spec`
- * 两处（中间隔着 training / eval）—— 文档的简写本来就允许中间跳段，但顺序不能乱。
- */
 const resolves = (token: string, allPaths: string[]): boolean => {
   const parts = token.split('.')
   return allPaths.some((path) => {
@@ -104,7 +77,6 @@ const resolves = (token: string, allPaths: string[]): boolean => {
   })
 }
 
-/** 从文档里抽出候选键名：反引号里的点分标识符，去掉文件名与控制台/后端的键。 */
 const extract = (text: string, segments: Set<string>): string[] => {
   const found = new Set<string>()
   for (const match of text.matchAll(/`([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9*]+)+)`/g)) {
@@ -113,7 +85,6 @@ const extract = (text: string, segments: Set<string>): string[] => {
     const last = parts[parts.length - 1] ?? ''
     if (FILE_EXTENSIONS.includes(last)) continue
     if (!segments.has(parts[0] ?? '')) continue
-    // 通配：`landing.*` / `mechanism.curlCard.*` —— 取前缀
     found.add(parts[parts.length - 1]?.endsWith('*') ? parts.slice(0, -1).join('.') : raw)
   }
   return [...found]

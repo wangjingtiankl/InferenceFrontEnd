@@ -15,14 +15,6 @@ type OrgState = {
   createOrg: (name: string) => Promise<Org>
 }
 
-/** Rehydrate the persisted active org — only if it can legally be sent.
- *
- * `orgId` is a uuid column and the org-guard mounted on every declared route
- * checks the shape BEFORE anything else (src/lib/org-id.ts), so a stale or
- * corrupted key is not "an org you cannot see" — it is a 400 on every
- * org-scoped call the console makes. Drop it here rather than let it ride,
- * and remove the key so it cannot come back on the next reload; `refresh()`
- * then repairs the value from the real `GET /orgs` list. */
 function readStored(): string | null {
   try {
     const v = localStorage.getItem(ACTIVE_ORG_KEY)

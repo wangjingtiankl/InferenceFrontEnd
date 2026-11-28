@@ -1,6 +1,3 @@
-// API keys (plaintext returned once on create) + notifications inbox — the
-// framework surfaces whose org scope resolves via ?orgId=/body, not the path.
-// Split from handlers/core.ts (#37).
 
 import { fail, ok, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
@@ -8,7 +5,6 @@ import type { ApiKeyRow } from '../../rows'
 import { bodyObject, requireFields, resolveOrg } from '../util'
 
 export const coreKeyNotifyRoutes: Route[] = [
-  // ── API keys (plaintext returned once on create; list never carries it) ──
   {
     method: 'GET',
     pattern: '/api-keys',
@@ -16,9 +12,6 @@ export const coreKeyNotifyRoutes: Route[] = [
       const g = resolveOrg(ctx)
       if (!g.ok) return
       const org = g.orgId
-      // Wire parity with @saaskit/module-api-keys: the row carries keyPrefix
-      // (no `prefix` alias) and null lastUsedAt/revokedAt — the console type
-      // reads keyPrefix.
       const keys = ctx.db.apiKeys
         .filter((k) => k.orgId === org && !k.revoked)
         .map((k) => ({
@@ -46,10 +39,6 @@ export const coreKeyNotifyRoutes: Route[] = [
       const b = bodyObject(ctx)
       if (!requireFields(ctx, b, ['name'])) return
       const random = () => Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)] ?? '0').join('')
-      // Backend parity (@saaskit/module-api-keys): the prefix is configuration and
-      // defaults to `sk_`, and the stored `keyPrefix` is `key.slice(0, 8)`. The mock
-      // used to mint `sk-` with a 7-char prefix, so gh #78's dropped secret — a console
-      // that demanded `sk-` — could never show up in dev.
       const plaintext = `sk_${random()}`
       const row: ApiKeyRow = {
         id: newId('key'),
@@ -57,16 +46,10 @@ export const coreKeyNotifyRoutes: Route[] = [
         name: String(b.name),
         prefix: plaintext.slice(0, 8),
         key: plaintext,
-        // gh #106: a create that leaves scopes unspecified (absent, or the
-        // legacy empty list) is stamped with the explicit unrestricted marker —
-        // the backend's `scopesOrUnrestrictedDefault`. The mock used to write
-        // ['inference'], a scope the platform never issues, so a key copied out
-        // of the mock would 403 on every /v1/* call in prod.
         scopes: Array.isArray(b.scopes) && b.scopes.length > 0 ? (b.scopes as unknown[]).map(String) : ['**'],
         createdAt: isoNow(ctx.db.now),
       }
       ctx.db.apiKeys.push(row)
-      // Backend shape exactly: {key, keyId, keyPrefix} — plaintext shown once.
       ok(ctx, 201, { key: row.key, keyId: row.id, keyPrefix: row.prefix })
     },
   },
@@ -84,12 +67,6 @@ export const coreKeyNotifyRoutes: Route[] = [
     },
   },
 
-  // ── Notifications — the hub's in-app inbox (GET /notifications/inbox +
-  //    POST /notifications/inbox/:notificationId/read) plus the two product-side
-  //    write routes (read-all + archive). All are per-user AND per-org, exactly
-  //    like the vendored hub: the recipient comes from the session, never from
-  //    the caller. `status`/`limit`/`cursor` are honored the way listInbox
-  //    honors them (newest first, cursor = last id of the page). ──
   {
     method: 'GET',
     pattern: '/notifications/inbox',
@@ -113,8 +90,6 @@ export const coreKeyNotifyRoutes: Route[] = [
       const start = cursor ? filtered.findIndex((n) => n.id === cursor) + 1 : 0
       const page = filtered.slice(start, start + limit)
       const nextCursor = start + limit < filtered.length ? (page[page.length - 1]?.id ?? null) : null
-      // unreadTotal = this user's unread count for the org (read_at IS NULL AND
-      // archived_at IS NULL) — a badge number, unaffected by ?status= or ?cursor=.
       const unreadTotal = all.filter((n) => n.readAt === null && n.archivedAt === null).length
       ok(ctx, 200, { inbox: page, nextCursor, unreadTotal })
     },
@@ -130,8 +105,6 @@ export const coreKeyNotifyRoutes: Route[] = [
       const row = ctx.db.notifications.find(
         (n) => n.id === ctx.params.notificationId && n.orgId === org && n.userId === ctx.user!.id,
       )
-      // Another user's notification is a 404, indistinguishable from a
-      // nonexistent one — same no-existence-leak rule as the hub.
       if (!row) return void fail(ctx, 404, 'notifications.NOT_FOUND', 'Notification not found')
       row.readAt ??= new Date(ctx.db.now()).toISOString()
       ok(ctx, 200, { read: true })

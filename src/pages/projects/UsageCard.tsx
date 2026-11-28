@@ -12,11 +12,6 @@ import { Table } from '@/components/ui/table'
 import { useToast } from '@/components/ui/toast'
 import { ListError, ListSkeleton } from '@/components/ui/list-row'
 
-/**
- * gh #199 slice B1 — the project bill card: rollup rollup + the spend lines
- * behind it + the white-label statement export (the reconciliation doc the
- * studio hands its client; lines always foot to the rollup numbers).
- */
 export function UsageCard({ orgId, projectId }: { orgId: string; projectId: string }) {
   const { t } = useTranslation()
   const { locale } = useLocale()
@@ -91,7 +86,6 @@ export function UsageCard({ orgId, projectId }: { orgId: string; projectId: stri
           </dl>
         ) : null}
       </div>
-      {/* spend lines — the reconciliation rows behind the rollup */}
       {linesQ.isLoading ? (
         <ListSkeleton count={2} />
       ) : (linesQ.data?.length ?? 0) > 0 ? (

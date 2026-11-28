@@ -1,0 +1,30 @@
+---
+status: accepted
+date: 2026-11-28
+---
+
+# Frontend ADR-0546: Fallback detection budgets FP16 weights plus activation headroom
+
+## Context
+
+Uploaded versions without manifests need deterministic detection and VRAM facts for mock deployment planning.
+
+## Decision
+
+Use 2240 MiB per billion parameters for the fallback FP16-weight and activation budget; planFromDetection adds further planning headroom.
+
+## Consequences
+
+Mock planning remains deterministic and plausible without presenting the estimate as a backend measurement.
+
+## Source comments
+
+Line numbers and verbatim comments refer to the pre-cleanup tree at
+
+`005d5f7ae46e25cffee9bc90bdc0f65b28ff82e5`.
+
+### `mock/handlers/util.ts:150`
+
+```text
+// FP16 weights + activations headroom
+```

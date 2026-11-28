@@ -33,17 +33,10 @@ import { formatRelativeTimeLocale, shortIdMiddle } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import { useOrg } from '@/stores/org'
 
-/** One page of the trail. The backend caps a page at 200; 50 keeps the list
- *  readable and the keyset walk honest. */
 const PAGE_SIZE = 50
 
-/** The empty appended-pages list — a module-level constant so the memo over
- *  the rows below actually holds (an inline `[]` is a new identity every
- *  render). */
 const NO_EXTRA: AuditEntry[] = []
 
-/** The filter set the URL carries — `from`/`to` are calendar days, the wire
- *  wants instants, so the page converts at the edge. */
 type FilterDraft = {
   action: string
   resourceType: string
@@ -52,23 +45,6 @@ type FilterDraft = {
   to: string
 }
 
-/**
- * The org's audit trail (`GET /audit/entries`).
- *
- * It is a READ surface: one row per mutating request plus the framework's own
- * org/member/subscription events, newest first. Nothing here mutates anything
- * — the rows are the platform's own record of who changed what.
- *
- * The filter set lives in the URL (action / resource family / actor / date
- * range) so a trail can be linked, reloaded and bookmarked. The wire's
- * `after`/`before` are instants; the page carries calendar days and converts.
- *
- * Pagination is the backend's keyset (`?cursor=` = the last id of the
- * previous page), walked with a "load more" button — the same shape the
- * notifications inbox and the billing lines use. `total` is only meaningful on
- * the FIRST page: the backend counts with the cursor condition applied, so it
- * shrinks page by page.
- */
 export function Audit() {
   const { t } = useTranslation()
   const locale = useLocale((s) => s.locale)
@@ -108,16 +84,6 @@ export function Audit() {
     fetchAuditEntries(orgId, filters, { limit: PAGE_SIZE }),
   )
 
-  // "Load more" walk state: page 1 is the query; the appended pages live in
-  // the walk's own state.
-  //
-  // A walk is identified by the org + the filter set it belongs to, and the
-  // state CARRIES that identity. A page that lands after the walk moved on (an
-  // org switch, a filter change) therefore belongs to a trail that is no longer
-  // on screen: it is never rendered, never appended to the current walk, and
-  // never advances the current cursor. No ref, no reset race — the identity
-  // decides what is visible. The identity and the guarded transitions live in
-  // @/lib/keyset-walk (one owner; the inbox and the billing lines share it).
   const sig = walkSig(activeOrgId, action, resourceType, actorId, from, to)
   const [walk, setWalk] = useState<WalkState<AuditEntry>>(startWalk<AuditEntry>(sig))
 
@@ -127,7 +93,6 @@ export function Audit() {
     setWalk(startWalk<AuditEntry>(sig, firstData?.nextCursor ?? null))
   }, [firstData, sig])
 
-  // Only the CURRENT walk's state reaches the screen.
   const isCurrent = isCurrentWalk(walk, sig)
   const extra = isCurrent ? walk.extra : NO_EXTRA
   const walkCursor = isCurrent ? walk.cursor : (firstData?.nextCursor ?? null)
@@ -163,8 +128,6 @@ export function Audit() {
 
   const loadMore = async () => {
     if (!activeOrgId || !walkCursor) return
-    // The walk this page belongs to — captured at the click, so a response
-    // that arrives after the walk moved on knows which trail it serves.
     const responseSig = sig
     const cursor = walkCursor
     setWalk((prev) => beginWalkLoad(prev, responseSig))
@@ -173,10 +136,6 @@ export function Audit() {
         limit: PAGE_SIZE,
         cursor,
       })
-      // The walk moved on under us (an org switch or a filter change): this
-      // page belongs to a trail that is no longer on screen. Dropping it keeps
-      // ONE org's ledger under ONE header and keeps the cursor from advancing
-      // a walk that no longer exists.
       setWalk((prev) => appendWalkPage(prev, responseSig, next.entries, next.nextCursor))
     } catch (e) {
       setWalk((prev) => failWalkLoad(prev, responseSig, formatApiError(e, t('audit.loadMoreFailed'))))

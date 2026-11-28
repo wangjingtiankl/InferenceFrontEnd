@@ -12,7 +12,6 @@ import { shortId } from '@/lib/unwrap'
 import { useToast } from '@/components/ui/toast'
 import type { EvalRun, ModelVersion } from '@/types/api'
 
-// Backend eval.maxExamples default (frontend-contract.md §7.6)
 export const EVAL_MAX_EXAMPLES = 200
 
 export function useEvalCreate() {
@@ -36,15 +35,11 @@ export function useEvalCreate() {
   const [rubric, setRubric] = useState('')
   const [limit, setLimit] = useState('')
   const [datasetSearch, setDatasetSearch] = useState('')
-  // gh #199 — optional client-project attribution; '' = unattributed (field
-  // omitted from the submit body).
   const [projectId, setProjectId] = useState('')
   const [err, setErr] = useState<string | null>(null)
-  // 发起评测表单收进可折叠面板 — 评测列表上移为主区；空态 CTA / 页头按钮展开；深链预选时默认展开
   const [formOpen, setFormOpen] = useState(
     () => !!(searchParams.get('candidateVersionId') || searchParams.get('baseVersionId') || searchParams.get('datasetId')),
   )
-  // 步骤手风琴（与部署页 StepShell 同一模式）— 深链预选时落在第一个未完成步
   const [step, setStep] = useState<number>(() => {
     const cv = searchParams.get('candidateVersionId')
     const bv = searchParams.get('baseVersionId')
@@ -56,7 +51,6 @@ export function useEvalCreate() {
   })
   const openForm = () => {
     setFormOpen(true)
-    // 展开时落在第一个未完成步，而不是总回第 1 步
     const next = !candidateVersionId ? 1 : !baseVersionId ? 2 : !datasetId ? 3 : 4
     setStep(next)
     requestAnimationFrame(() => {
@@ -65,7 +59,6 @@ export function useEvalCreate() {
     })
   }
 
-  // 数据集行/模型详情深链：/eval?candidateVersionId=…&baseVersionId=…&datasetId=… 预选
   useEffect(() => {
     const cv = searchParams.get('candidateVersionId')
     const bv = searchParams.get('baseVersionId')
@@ -74,7 +67,6 @@ export function useEvalCreate() {
     if (cv) setCandidateVersionId(cv)
     if (bv) setBaseVersionId(bv)
     if (ds) setDatasetId(ds)
-    // 深链预选同步步进 — 只向前挪，不抢用户已走到的更后面步骤
     if (cv && bv && ds) setStep((s) => (s < 4 ? 4 : s))
     else if (cv && bv) setStep((s) => (s < 3 ? 3 : s))
     else if (cv) setStep((s) => (s < 2 ? 2 : s))
@@ -134,7 +126,6 @@ export function useEvalCreate() {
 
   const datasetOptions = datasetsQ.data?.datasets ?? []
   const modelOptions = modelsQ.data?.models ?? []
-  // 评测集只接受 jsonl（§7.6）— 其余格式禁选并提示
   const jsonlDatasets = datasetOptions.filter((d) => (d as unknown as Record<string, unknown>).format === 'jsonl')
   const candidateVersionOptions = ((candidateVersionsQ.data as unknown as ModelVersion[] | undefined) ?? []).filter(
     (v) => (v as unknown as Record<string, unknown>).lifecycleState === 'available',
@@ -162,7 +153,6 @@ export function useEvalCreate() {
   const limitInvalid = limit !== '' && (!Number.isInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > EVAL_MAX_EXAMPLES)
   const judgeIncomplete = scorerType === 'judge' && (!judgeVersionId || rubric.trim() === '')
   const canSubmit = !!candidateVersionId && !!baseVersionId && !!datasetId && !sameVersion && !limitInvalid && !judgeIncomplete && !submit.isPending
-  // disabled 原因 — 第一个未过的门控即提示文案，不再笼统说「三项没选齐」
   const submitBlockReason = !candidateVersionId || !baseVersionId || !datasetId
     ? t('eval.submit.requiredHint')
     : sameVersion
@@ -173,12 +163,10 @@ export function useEvalCreate() {
           ? t('eval.submit.judgeRequiredHint')
           : null
 
-  // 步骤解锁链 — 每步的 done 谓词即下一步的解锁条件（与部署向导 canShow* 一致）
   const canShowStep2 = !!candidateVersionId
   const canShowStep3 = canShowStep2 && !!baseVersionId
   const canShowStep4 = canShowStep3 && !!datasetId
 
-  // 折叠行摘要（mono，行尾可截断）— 模型名 · 版本短 id；深链只带版本 id 时退化为短 id
   const candidateModel = modelOptions.find((m) => String((m as unknown as Record<string, unknown>).id ?? '') === candidateModelId)
   const baseModel = modelOptions.find((m) => String((m as unknown as Record<string, unknown>).id ?? '') === baseModelId)
   const selectedDataset = datasetOptions.find((d) => String((d as unknown as Record<string, unknown>).id ?? '') === datasetId)
@@ -192,8 +180,6 @@ export function useEvalCreate() {
     ? `${selectedDataset ? `${String((selectedDataset as unknown as Record<string, unknown>).name ?? shortId(datasetId))} · ` : ''}${shortId(datasetId)}`
     : undefined
 
-  // 选完版本/数据集即前进；改模型只清版本（沿用原 onChange 逻辑），后续步因解锁谓词失效自动重锁 —
-  // 模型 Select 只在自己的当前步渲染，用户不会停在刚被重锁的步上
   const pickCandidateVersion = (id: string) => {
     setCandidateVersionId(id)
     if (id) setStep(2)

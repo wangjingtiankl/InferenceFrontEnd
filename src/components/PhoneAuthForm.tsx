@@ -6,16 +6,6 @@ import { Input, Label } from '@/components/ui/input'
 import { ApiError } from '@/lib/api'
 import { explainError } from '@/lib/error-taxonomy'
 
-/**
- * Shared SMS-OTP form behind /login (mode="login") and /register
- * (mode="register"). Wire: POST /auth/phone/send-code → POST
- * /auth/phone/login|register — the backend consumes the OTP on every
- * verify, so a wrong-surface attempt burns the code; the two pages pick
- * the right surface up front instead of guessing (see frontend-contract
- * §2.1 and the USER_NOT_FOUND handling in error-taxonomy). In VITE_MOCK mode
- * send-code returns `devCode` (the mock has no SMS channel) and the form
- * surfaces it for dev runs.
- */
 export function PhoneAuthForm({ mode, onDone }: { mode: 'login' | 'register'; onDone: () => void }) {
   const { t } = useTranslation()
   const { sendPhoneCode, loginWithPhone, registerWithPhone } = useAuth()
@@ -40,9 +30,7 @@ export function PhoneAuthForm({ mode, onDone }: { mode: 'login' | 'register'; on
     if (err) errorRef.current?.focus()
   }, [err])
 
-  // normalizePhone accepts E.164 or an 11-digit mainland number (+86 prepended)
   const validPhone = /^\+?[1-9]\d{7,14}$/.test(phone.trim())
-  // mirrors the input's pattern="\d{4,8}" so the primary CTA stays disabled until valid
   const validCode = /^\d{4,8}$/.test(code.trim())
 
   async function sendCode(e: React.MouseEvent) {

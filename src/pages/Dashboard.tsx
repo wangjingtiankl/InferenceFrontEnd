@@ -36,8 +36,6 @@ export function Dashboard() {
   )
 
   const activeOrgId = useOrg((s) => s.activeOrgId)
-  // 版本就绪 = lifecycleState==='available'（ADR-0051：hub 权重常驻 hub，没有 Pin 中间态）——
-  // 模型列表行没有版本字段，只能对已有版本的模型逐个读 versions（≤ 列表上限 20，与详情页共享缓存）。
   const versionedModels = (modelsQ.data?.models ?? []).filter((m) => m.defaultVersionId != null)
   const versionChecks = useQueries({
     queries: versionedModels.map((m) => ({
@@ -61,7 +59,6 @@ export function Dashboard() {
     { retry: 1, refetchOnWindowFocus: false },
   )
 
-  // 评测卡在仪表板也要轮询 —— Eval 页卸载后该 key 没有别的观察者，active 徽会停在旧状态
   const evalsQ = useOrgQuery(
     evalsKeys.runs,
     (orgId) => fetchEvalRuns(orgId),
@@ -73,14 +70,12 @@ export function Dashboard() {
     },
   )
 
-  // 计量条数据源：训练并发上限（后端 /training/limits 与 launch 同一解析路径）
   const limitsQ = useOrgQuery(
     trainingKeys.limits,
     (orgId) => fetchTrainingLimits(orgId),
     { retry: 1, refetchOnWindowFocus: false },
   )
 
-  // 一览的额度条数据源 — 仅 committed org 有余额行；分录用来还原累计充值（Contracts.tsx 同款两段查询）
   const balanceQ = useOrgQuery(
     contractsKeys.balance,
     (orgId) => fetchBalance(orgId),
@@ -92,8 +87,6 @@ export function Dashboard() {
     { enabled: !!balanceQ.data?.balance, retry: 1, refetchOnWindowFocus: false },
   )
 
-  // 平台公告板 — 非 org 资源：plain tuple key + 裸 useQuery，
-  // 登录态下与 Landing 共享同一缓存。天级内容，staleTime 给足不轮询。
   const announcementsQ = useQuery({
     queryKey: announcementsKeys.public,
     queryFn: fetchPublicAnnouncements,
@@ -117,7 +110,6 @@ export function Dashboard() {
 
   const completedJob = jobs.find((j) => String((j as unknown as Record<string, unknown>).state) === 'completed') as unknown as Record<string, unknown> | undefined
   const incrementVisible = !!completedJob
-  // derive metrics if present (TrainingJob may carry metrics/evaluation; fallback to no fake data)
   const completedMetrics = (() => {
     if (!completedJob) return null
     const r = completedJob as Record<string, unknown>
@@ -136,7 +128,6 @@ export function Dashboard() {
   return (
     <BlueprintShell>
       <div className="space-y-0">
-      {/* 全局健康探针由 Layout 顶栏 HealthProbe 承担 —— 页内不再重复渲染 */}
       <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
         <PageHeader titleKey="dashboard.title" />
       </div>
@@ -157,8 +148,6 @@ export function Dashboard() {
         <span className="h-px flex-1 border-t border-dashed border-enterprise-border" aria-hidden="true" />
       </div>
 
-      {/* 步骤卡 = 真实任务路径（导入模型 → 数据 → 训练 → 评测 → 部署 → 集成），
-          与侧栏 workflow 组同序；lg 三列两行，dashedAfter 只连同行相邻卡（③⑥不收边）。 */}
       <WorkflowGrid
         modelsQ={modelsQ}
         datasetsQ={datasetsQ}

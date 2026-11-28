@@ -39,10 +39,6 @@ import { OrderActions } from './contracts/OrderActions'
 import { ListError, ListSkeleton, ListEmpty } from '@/components/ui/list-row'
 import { ChevronDown } from 'lucide-react'
 
-/** Yuan string → integer cents (>=1) or null when empty/invalid. */
-// State pills: semantic color on the TEXT inside an outline badge — keeps the
-// stateBadge() meaning but drops the saturated fill (audit: 描边变体优先).
-// Nested span (not a className override) so the color wins regardless of CSS order.
 const STATE_PILL_TEXT: Record<BadgeVariant, string> = {
   default: 'text-enterprise-indigo',
   secondary: '',
@@ -57,13 +53,6 @@ function statePillTextClass(state: string, domain?: Parameters<typeof stateBadge
   return STATE_PILL_TEXT[stateBadge(state, domain)]
 }
 
-/**
- * 合同结算（/contracts）— 订单列表/创建/取消 + 预付余额池台账。
- * ADR-0030 的 contract → order → prepaid balance → drawdown 资金路径的控制台
- * 视图；确认/收款/签发许可是 operator-only `/admin` 路由（从不经边缘代理），
- * 不是租户契约 —— draft 订单由运营确认并登记到账后生效（RC blocker
- * 2026-09-27）。发票请求属于 invoicing 模块，在 Billing 页 —— 本页不重复。
- */
 export function Contracts() {
   const { t } = useTranslation()
   const tr: TranslateFn = t
@@ -73,16 +62,10 @@ export function Contracts() {
   const qc = useQueryClient()
   const { toast } = useToast()
 
-  // ── Create-order form ──
-  // 创建表单默认收起 — 空订单列表时自动展开
   const [formOpen, setFormOpen] = useState(false)
 
   const [confirmCancel, setConfirmCancel] = useState<ContractOrder | null>(null)
 
-  // gh #199 — PREPAY self-serve checkout return flow. The cashier lands back
-  // on /contracts?checkout=success|cancel; the orders query already polls
-  // while any order is non-terminal, so success only needs a refresh nudge —
-  // the sweep turns draft → settled when the trade confirms.
   const [searchParams, setSearchParams] = useSearchParams()
   const checkoutFlow = searchParams.get('checkout')
   useEffect(() => {
@@ -109,8 +92,6 @@ export function Contracts() {
       }),
     {
       onSuccess: (checkout) => {
-        // REACT-REDIRECT-001 — same target allowlist as wallet topup before
-        // a money flow navigates the page away.
         const target = safeCheckoutTarget(checkout.url)
         if (!target) {
           toast({ variant: 'error', title: t('contracts.checkout.failed') })
@@ -125,10 +106,6 @@ export function Contracts() {
     },
   )
 
-  // gh #199 — invoice application on the contract-order path (13-S4): an
-  // order in confirmed|settled is an invoiceable obligation; the contract's
-  // recorded invoicing details are authoritative so the request is one field
-  // ({orderId}), no title re-keying.
   const invoices = useOrgQuery(invoicesKeys.list, (orgId) => fetchInvoices(orgId))
   const invoicedOrderIds = new Set((invoices.data ?? []).map((i) => i.orderId).filter(Boolean))
   const invoiceOrder = useOrgMutation((orgId, orderId: string) => requestInvoice(orgId, { orderId }), {
@@ -146,11 +123,7 @@ export function Contracts() {
     pollWhile: (data) => (data ?? []).some((o) => !isOrderTerminal(o.state)),
     pollMs: CONTRACTS_POLL_MS,
   })
-  // 非终态订单 = 运营动作（确认/登记到账/签发）在路上 —— 余额与台账可能
-  // 不经本会话的任何租户写操作而变更，跟着订单一起轮询。
   const hasPendingOrders = (orders.data ?? []).some((o) => !isOrderTerminal(o.state))
-  // 余额还可能被钱包充值/用量扣款独立改动（与是否有待处理订单无关）——
-  // 不常开轮询，回到标签页时刷新（全局 refetchOnWindowFocus 关闭，此处显式打开）。
   const balance = useOrgQuery(contractsKeys.balance, (orgId) => fetchBalance(orgId), {
     pollWhile: () => hasPendingOrders,
     pollMs: CONTRACTS_POLL_MS,
@@ -162,9 +135,6 @@ export function Contracts() {
     { enabled: !!balance.data?.balance, pollWhile: () => hasPendingOrders, pollMs: CONTRACTS_POLL_MS, refetchOnWindowFocus: true },
   )
 
-  // 轮询观察到订单状态变化时刷新 'balance' 前缀 —— entries 键嵌在其下，
-  // 一次 invalidation 同刷余额与台账；兜底三个查询计时器错开时最后一拍
-  // （prepay 确认即结算在同一事务提交）的一致性。
   const orderStateSig = (orders.data ?? []).map((o) => `${o.id}:${o.state}`).join(',')
   const seenOrderStates = useRef<string | null>(null)
   useEffect(() => {
@@ -174,8 +144,6 @@ export function Contracts() {
     seenOrderStates.current = orderStateSig
   }, [orderStateSig, activeOrgId, qc])
 
-  // 空订单列表自动展开创建面板，给出明显入口（canonical 列表为主区）
-  // 空列表自动展开：按 React 的「来源变化时调整状态」写法在渲染期调整，同一次提交即展开（用户仍可手动收起）。
   const listEmpty = orders.isSuccess && (orders.data ?? []).length === 0
   useOpenOn(listEmpty, () => setFormOpen(true))
 
@@ -303,10 +271,7 @@ export function Contracts() {
     {
       id: 'direction',
       header: t('contracts.entries.direction'),
-      // nowrap — td 自带 break-words 会把 auto 列宽压到 1ch，CJK 方向词被竖排
       cellClassName: 'whitespace-nowrap',
-      // Credit 三分：赠送 (grant) / 合同回款 (order-payment) / 充值 (topup)。
-      // kind 缺席（旧后端未下发）时保持原充值标签，不得把回款/赠送读成充值。
       cell: (en) => (
         <span className="text-enterprise-text">
           {en.direction === 'credit'
@@ -336,7 +301,6 @@ export function Contracts() {
     {
       id: 'at',
       header: t('contracts.entries.at'),
-      // 时间是 zh 长格式（2026年10月5日 08:00），<sm 与计量项一并收起保两列零滚动
       headerClassName: 'hidden sm:table-cell',
       cellClassName: 'hidden whitespace-nowrap sm:table-cell',
       cell: (en) => <span className="font-mono text-enterprise-muted">{formatDateLocale(en.createdAt, locale)}</span>,
@@ -346,7 +310,6 @@ export function Contracts() {
   return (
     <BlueprintShell>
       <div className="space-y-0">
-        {/* header — title + order count + create CTA */}
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
           <PageHeader
             titleKey="contracts.title"
@@ -376,10 +339,8 @@ export function Contracts() {
           />
         </div>
 
-        {/* create order — collapsible panel；空订单列表时自动展开 */}
         <CreateOrderPanel open={formOpen} onClose={() => setFormOpen(false)} />
 
-        {/* prepaid balance pool */}
         <div className="border-b border-enterprise-border bg-enterprise-surface p-4">
           <div className="space-y-1">
             <h2 className="text-section text-enterprise-text">{t('contracts.balanceTitle')}</h2>
@@ -425,7 +386,6 @@ export function Contracts() {
           </div>
         </div>
 
-        {/* orders list */}
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
             <div className="flex items-center gap-2">

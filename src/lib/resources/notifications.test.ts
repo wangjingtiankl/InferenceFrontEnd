@@ -1,6 +1,3 @@
-// `data.actionUrl` is free-form JSON written by whichever backend module
-// produced the notice — the inbox renders it as a real link, so this pins the
-// ONE boundary that keeps a row from becoming a redirect to another origin.
 import { describe, expect, it } from 'vitest'
 import { notificationActionPath, type Notification } from './notifications'
 
@@ -52,7 +49,6 @@ describe('notificationActionPath', () => {
     expect(notificationActionPath(item({}))).toBeNull()
     expect(notificationActionPath(item({ actionUrl: 42 }))).toBeNull()
     expect(notificationActionPath(item({ actionUrl: '   ' }))).toBeNull()
-    // Other data keys are not an action.
     expect(notificationActionPath(item({ shortfallCents: 1900 }))).toBeNull()
   })
 })

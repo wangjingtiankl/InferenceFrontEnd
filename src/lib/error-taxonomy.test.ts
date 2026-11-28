@@ -1,6 +1,3 @@
-// error-taxonomy.spec — one row per known code family asserting kind/action/
-// retryAfter + message selection, the cross-family substring/namespace traps,
-// and the single rendering convention (formatApiError semantics).
 import { describe, expect, it } from 'vitest'
 import { ApiError, GatewayApiError, parseErrorInner, type TranslateFn } from '@/lib/api'
 import { classifyCode, explainError, isUpstreamUnreachableCode } from '@/lib/error-taxonomy'
@@ -9,7 +6,6 @@ import en from '@/locales/en.json'
 import zh from '@/locales/zh.json'
 import { stubResponse } from '@/test/fetch-stub'
 
-// marker translator — never returns the key itself, so tr() keeps it verbatim
 const t: TranslateFn = (key) => `«${key}»`
 
 const api = (code: string, status: number, message = 'boom', retryAfter?: number) =>
@@ -17,12 +13,7 @@ const api = (code: string, status: number, message = 'boom', retryAfter?: number
 const gw = (code: string, status: number, message = 'boom', retryAfter?: number) =>
   new GatewayApiError({ type: 'api_error', code, message, param: null, retry_after: retryAfter ?? null }, status, retryAfter ?? null)
 
-// transport-shaped response stub — exactly the surface parseErrorInner /
-// classifyErrorBody read (status, statusText, headers, one body read), so the
-// typed error is the one the wire would have produced. The shape lives in
-// src/test/fetch-stub.ts — one implementation for every suite (#38).
 
-// parseErrorInner only throws — capture the typed error it builds
 const transportError = (res: Response): Promise<unknown> => parseErrorInner(res).catch((e: unknown) => e)
 
 describe('error taxonomy — auth family', () => {
@@ -49,11 +40,9 @@ describe('error taxonomy — auth family', () => {
     const x = explainError(locked, { scope: 'auth', fallback: 'fb', t: spy })
     expect(x.message).toBe('«auth.errors.accountLockedUntil»')
     expect(seen[0]?.time).toMatch(/^\d{2}[-/]\d{2},? \d{2}:\d{2}$/)
-    // Retry-After fallback when the body carries no unlockAt
     const retry = explainError(api('auth.ACCOUNT_LOCKED', 423, 'Account locked', 5.4), { scope: 'auth', fallback: 'fb', t: spy })
     expect(retry.message).toBe('«auth.errors.accountLockedRetry»')
     expect(seen[1]).toEqual({ count: 6 })
-    // neither timestamp nor header → copy that states the fact without a time
     expect(explainError(api('auth.ACCOUNT_LOCKED', 423), { scope: 'auth', fallback: 'fb', t }).message).toBe('«auth.errors.accountLocked»')
   })
 
@@ -86,11 +75,7 @@ describe('error taxonomy — auth family', () => {
       return `«${key}»`
     }
     explainError(api('auth.OTP_RATE_LIMITED', 429, 'x', 5.4), { scope: 'auth', fallback: 'fb', t: spy })
-    // i18next v23 pluralization: the count drives the _one / _other variant —
-    // the old `plural` option hand-glued an "s" onto the number
     expect(seen[0]).toEqual({ count: 6 })
-    // i18next returns the key itself for a missing key — the taxonomy must not
-    // show it, and it must not fall back to a second English table either
     const missing = (key: string) => key
     expect(explainError(api('auth.INVALID_OTP', 401), { scope: 'auth', fallback: 'fb', t: missing }).message).toBe('fb')
     expect(explainError(api('deployment-lifecycle.OPERATOR_ONLY', 403), { scope: 'deployments', fallback: 'fb', t: missing }).message).toBe('fb')
@@ -105,12 +90,9 @@ describe('error taxonomy — auth family', () => {
   it('malformed wire codes normalize — a null-code flat response displays instead of throwing', async () => {
     const e = await transportError(stubResponse('{"code":null,"message":"Bad input"}', { status: 400, contentType: 'application/json' }))
     expect(e).toBeInstanceOf(ApiError)
-    // the auth form path shows its validation copy via the status rows —
-    // classifyCode's toUpperCase() never sees the non-string code
     const x = explainError(e, { scope: 'auth', fallback: 'fb', t })
     expect(x.kind).toBe('validation')
     expect(x.message).toBe('«auth.errors.checkEmailPassword»')
-    // plain rendering keeps the raw message — no `null: …` prefix
     expect(explainError(e, { fallback: 'fb' }).message).toBe('Bad input')
   })
 
@@ -133,33 +115,24 @@ describe('error taxonomy — members family', () => {
   })
 
   it('org.NOT_A_MEMBER is TWO facts — the 403 names the caller, the 404 names the target', () => {
-    // 403 = the org-guard's membership gate: YOUR session does not belong to
-    // that org (fail-closed, an unknown orgId included)
     const forbidden = explainError(api('org.NOT_A_MEMBER', 403), { scope: 'members', t })
     expect(forbidden.kind).toBe('forbidden')
     expect(forbidden.message).toBe('«members.errors.sessionNotInOrg»')
-    // 404 = module-org's row check: THAT user is not in the org
     const missing = explainError(api('org.NOT_A_MEMBER', 404), { scope: 'members', t })
     expect(missing.kind).toBe('not-found')
     expect(missing.message).toBe('«members.errors.notAMember»')
-    // the code alone cannot tell them apart, so classifyCode (code-only)
-    // leaves the leaf to the status rows
     expect(classifyCode('org.NOT_A_MEMBER').kind).toBe('unknown')
   })
 
   it('an unmapped 403 is forbidden, not unknown and not not-found', () => {
     expect(explainError(api('admin-guard.NOT_OPERATOR', 403)).kind).toBe('forbidden')
     expect(explainError(api('other.OPERATOR_ONLY', 403)).kind).toBe('forbidden')
-    // the other status rows are untouched
     expect(explainError(api('mystery.GONE', 404)).kind).toBe('not-found')
   })
 })
 
 describe('error taxonomy — contracts family', () => {
   it('contract-settlement.* codes map to contracts copy — the REAL backend dialect', () => {
-    // The backend's settlement domain is hyphenated
-    // (src/modules/contract-settlement/errors.ts); the camelCase form is the
-    // legacy mock dialect and must keep mapping too.
     expect(explainError(api('contract-settlement.ORDER_INVALID_STATE', 409), { scope: 'contracts', t }).message).toBe('«contracts.errors.invalidState»')
     expect(explainError(api('contract-settlement.PAYMENT_OVERPAYS_ORDER', 409), { scope: 'contracts', t }).message).toBe('«contracts.errors.overpays»')
     const missing = explainError(api('contract-settlement.ORDER_NOT_FOUND', 404), { scope: 'contracts', t })
@@ -181,7 +154,6 @@ describe('error taxonomy — the prepaid balance on the purchase path', () => {
     const refused = explainError(api('contract-settlement.BALANCE_INSUFFICIENT', 409), { scope: 'deployments', t })
     expect(refused.kind).toBe('quota')
     expect(refused.message).toBe('«deployments.error.balanceInsufficient»')
-    // A missing balance row is the same remedy (top up) and never a 404 hunt.
     const missing = explainError(api('contract-settlement.BALANCE_NOT_FOUND', 404), { scope: 'deployments', t })
     expect(missing.message).toBe('«deployments.error.balanceNotFound»')
   })
@@ -203,10 +175,6 @@ describe('error taxonomy — deployments family', () => {
   it('deployment-lifecycle.OPERATOR_ONLY maps to the ADR-0041 operator-gate guidance copy', () => {
     const x = explainError(api('deployment-lifecycle.OPERATOR_ONLY', 403), { scope: 'deployments', fallback: 'fb', t })
     expect(x.message).toBe('«deployments.error.operatorOnly»')
-    // the option is hidden for non-operators, so the 403 only reaches a stale
-    // session — no retry semantics, just the guidance copy
-    // a foreign namespace cannot borrow it; unmapped deployment codes keep
-    // formatApiError rendering
     expect(explainError(api('other.OPERATOR_ONLY', 403), { scope: 'deployments', fallback: 'fb', t }).message).toBe('other.OPERATOR_ONLY: boom')
     expect(explainError(api('deployment-lifecycle.DEPLOYMENT_NAME_TAKEN', 409), { scope: 'deployments', fallback: 'fb', t }).message).toBe(
       'deployment-lifecycle.DEPLOYMENT_NAME_TAKEN: boom',
@@ -214,12 +182,8 @@ describe('error taxonomy — deployments family', () => {
   })
 
   it('deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE maps to the ADR-0045 remediation copy', () => {
-    // ADR-0045: weights live on ModelScope — a dead link is terminal and
-    // user-fixable, so the copy names the remediation, never a retry.
     const x = explainError(api('deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE', 502), { scope: 'deployments', fallback: 'fb', t })
     expect(x.message).toBe('«deployments.error.upstreamUnreachable»')
-    // the timeline predicate matches the same leaf contract — full code, bare
-    // leaf, case-insensitive — and nothing else
     expect(isUpstreamUnreachableCode('deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE')).toBe(true)
     expect(isUpstreamUnreachableCode('upstream_model_unreachable')).toBe(true)
     expect(isUpstreamUnreachableCode('deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE_SOON')).toBe(false)
@@ -228,34 +192,21 @@ describe('error taxonomy — deployments family', () => {
   })
 
   it('deployment-lifecycle.RESERVED_NO_MEASUREMENT maps to the ADR-0052 #56 renewal-refusal copy', () => {
-    // A renewal re-reads the basis on the endpoint's own slice; a slice with
-    // no current measurement has nothing to renew a promise on. The endpoint
-    // keeps serving until its window ends — so the copy states that, and
-    // offers no retry.
     const x = explainError(api('deployment-lifecycle.RESERVED_NO_MEASUREMENT', 409), { scope: 'deployments', fallback: 'fb', t })
     expect(x.message).toBe('«deployments.error.noMeasurement»')
-    // a foreign namespace cannot borrow it
     expect(explainError(api('other.RESERVED_NO_MEASUREMENT', 409), { scope: 'deployments', fallback: 'fb', t }).message).toBe('other.RESERVED_NO_MEASUREMENT: boom')
   })
 
   it('deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE maps to the ADR-0069/0070 scope copy', () => {
-    // A model above the platform's serving scope is a PRODUCT boundary, not a
-    // fault: the copy names both ways out — a smaller model, or the
-    // licence/delivery line — and never a retry.
     const x = explainError(api('deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE', 422), { scope: 'deployments', fallback: 'fb', t })
     expect(x.message).toBe('«deployments.error.modelOutOfScope»')
-    // a foreign namespace cannot borrow it
     expect(explainError(api('other.RESERVED_MODEL_OUT_OF_SCOPE', 422), { scope: 'deployments', fallback: 'fb', t }).message).toBe('other.RESERVED_MODEL_OUT_OF_SCOPE: boom')
   })
 
   it('deployment-lifecycle.DEPLOYMENT_NOT_FOUND maps to the "not found" copy, not the wire leaf', () => {
-    // a deleted (or never-existed) deployment is terminal: the copy says it in
-    // words, so the page never shows `deployment-lifecycle.DEPLOYMENT_NOT_FOUND: …`
     const x = explainError(api('deployment-lifecycle.DEPLOYMENT_NOT_FOUND', 404), { scope: 'deployments', fallback: 'fb', t })
     expect(x.kind).toBe('not-found')
     expect(x.message).toBe('«deploymentDetail.notFound404»')
-    // the namespace guard still holds — a foreign namespace keeps the
-    // formatApiError rendering, and so does every unmapped deployment leaf
     expect(explainError(api('other.DEPLOYMENT_NOT_FOUND', 404), { scope: 'deployments', fallback: 'fb', t }).message).toBe('other.DEPLOYMENT_NOT_FOUND: boom')
     expect(explainError(api('deployment-lifecycle.DEPLOYMENT_NAME_TAKEN', 409), { scope: 'deployments', fallback: 'fb', t }).message).toBe(
       'deployment-lifecycle.DEPLOYMENT_NAME_TAKEN: boom',
@@ -292,30 +243,21 @@ describe('error taxonomy — training family', () => {
     expect(explainError(api('training-lifecycle.QUOTA_EXCEEDED', 429)).kind).toBe('quota')
     expect(explainError(api('eval.QUOTA_EXCEEDED', 429)).kind).toBe('quota')
     expect(classifyCode('NO_CAPACITY').kind).toBe('quota')
-    // gh #198 retires the pin-first training precondition — an unstaged hub base
-    // is refused only when its upstream is definitively dead, under the same leaf
-    // the deployment row uses (the matcher is namespace-agnostic, so
-    // training-lifecycle hits it too). No pin action is left to classify.
     expect(isUpstreamUnreachableCode('training-lifecycle.UPSTREAM_MODEL_UNREACHABLE')).toBe(true)
     expect(classifyCode('training-lifecycle.BASE_VERSION_NOT_STAGED').action).toBeUndefined()
   })
 
   it('codeless raw errors fall back to documented wording (useJobActions contract)', () => {
     expect(explainError(new Error('NO_CAPACITY for this gpuType')).kind).toBe('quota')
-    // gh #198: the pin-first wording no longer maps to any action.
     expect(explainError(new Error('BASE_VERSION_NOT_STAGED — pin first')).action).toBeUndefined()
-    // wording is ignored when a code is present — the code rules decide
     expect(explainError(api('mystery.OTHER', 500, 'NO_CAPACITY mentioned')).kind).toBe('unknown')
   })
 
   it('transport fallback: raw-text 429 quota wording keeps the quota hint (http.429 is codeless)', async () => {
     const e = await transportError(stubResponse('NO_CAPACITY for this gpuType', { status: 429, contentType: 'text/plain' }))
     expect(e).toBeInstanceOf(ApiError)
-    expect((e as ApiError).code).toBe('http.429') // synthetic — the wire sent no code
-    // useFailureHints reads kind === 'quota' for JobErrorHint's quota guidance;
-    // the status rows alone would have said rate-limit
+    expect((e as ApiError).code).toBe('http.429')
     expect(explainError(e).kind).toBe('quota')
-    // …while a synthetic code without quota wording keeps the status fallback
     expect(explainError(await transportError(stubResponse('slow down', { status: 429, contentType: 'text/plain' }))).kind).toBe('rate-limit')
   })
 })
@@ -330,13 +272,9 @@ describe('error taxonomy — cross-family traps', () => {
   })
 
   it('namespaced codes cannot borrow another family’s copy', () => {
-    // auth.USER_NOT_FOUND must not resolve as the member "user not found" copy
     const x = explainError(api('auth.USER_NOT_FOUND', 404), { scope: 'members', fallback: 'fb', t })
     expect(x.message).toBe('auth.USER_NOT_FOUND: boom')
-    // …and a foreign namespace cannot borrow the contracts rows
     expect(explainError(api('other.ORDER_NOT_FOUND', 404), { scope: 'contracts', fallback: 'fb', t }).message).toBe('other.ORDER_NOT_FOUND: boom')
-    // …and the auth scope guards its rows the same way: org.USER_NOT_FOUND
-    // must not become the phone-registration copy
     expect(explainError(api('org.USER_NOT_FOUND', 404), { scope: 'auth', fallback: 'fb', t }).message).toBe('fb')
   })
 
@@ -360,9 +298,6 @@ describe('error taxonomy — one rendering convention (formatApiError semantics)
 })
 
 describe('error taxonomy — the retry copy is a real plural (real i18n instance)', () => {
-  // 旧写法把词缀当参数传（{ s, plural }），中文渲染成「5 秒s后重试」。
-  // 这里过真的 i18n 实例：i18next v23 按 count 选 _one / _other 变体，
-  // 数字必须真的印出来，count=1 与 count=2 必须读得出差别。
   const realT = i18n.t as unknown as TranslateFn
 
   it('zh renders the retry seconds without a Latin letter glued to 秒', async () => {
@@ -393,15 +328,10 @@ describe('error taxonomy — training family', () => {
     const x = explainError(api('training-lifecycle.JOB_NOT_FOUND', 404), { scope: 'training', fallback: 'fb', t })
     expect(x.kind).toBe('not-found')
     expect(x.message).toBe('«trainingDetail.notFoundTitle»')
-    // the namespace guard holds — a foreign namespace keeps the raw rendering
     expect(explainError(api('other.JOB_NOT_FOUND', 404), { scope: 'training', fallback: 'fb', t }).message).toBe('other.JOB_NOT_FOUND: boom')
   })
 
   it('each resume verdict maps to its own copy — one sentence per fact', () => {
-    // POST /training/jobs/{jobId}/resume answers with a VERDICT, and the four
-    // refusals have four different remedies. The page used to paste one
-    // blanket "not enough resources" suffix on every resume ApiError, which
-    // asserted an OOM the wire never claimed (ADR-0076).
     const cases: readonly [string, number, string][] = [
       ['training-lifecycle.NON_RECOVERABLE_FAILURE', 409, 'trainingDetail.oomNonRecoverable'],
       ['training-lifecycle.RESUME_LIMIT_EXCEEDED', 409, 'trainingDetail.resumeLimitReached'],
@@ -414,15 +344,11 @@ describe('error taxonomy — training family', () => {
       expect(x.message, code).toBe(`«${key}»`)
       seen.add(x.message)
     }
-    // Four codes, four sentences — no two verdicts collapse onto the same copy.
     expect(seen.size).toBe(cases.length)
-    // The 404 is a missing thing; the 409s are refusals, not faults.
     expect(explainError(api('training-lifecycle.CHECKPOINT_NOT_FOUND', 404)).kind).toBe('not-found')
   })
 
   it('an unmapped training code keeps the raw rendering, with no resource wording', () => {
-    // The dead-hub-base leaf has no training copy row (the deployments family
-    // owns it) — resume must not dress it up as an out-of-resources refusal.
     const x = explainError(api('training-lifecycle.UPSTREAM_MODEL_UNREACHABLE', 422), { scope: 'training', fallback: 'fb', t })
     expect(x.message).toBe('training-lifecycle.UPSTREAM_MODEL_UNREACHABLE: boom')
     expect(x.message).not.toContain('oomNonRecoverable')

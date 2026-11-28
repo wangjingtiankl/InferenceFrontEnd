@@ -8,7 +8,6 @@ export function KeysTab({ keysData }: { keysData: ApiKey[] | undefined }) {
 
   return (
     <div className="space-y-4">
-      {/* 密钥管理 = /api-keys 同一份组件（创建/列表/吊销），不再是原始 JSON dump */}
       <ApiKeys embedded />
       {keysData != null ? (
         <details className="rounded-none border border-enterprise-border bg-enterprise-bg">

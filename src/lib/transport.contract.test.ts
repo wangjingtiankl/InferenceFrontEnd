@@ -1,15 +1,3 @@
-// Contract tests — transport adapter peels the standard {success,data}/{data}
-// envelope ONLY; keyed wrappers and multi-part payloads survive intact so each
-// resource fetcher digs its own documented keys (a new backend sibling can no
-// longer change a return type or be silently dropped).
-// The peel stops AT the envelope boundary: a `{success,data}` layer is the last
-// layer peeled, so everything below it is domain payload — a domain field
-// named `data` (Notification.data, the notice's `actionUrl` carrier) survives
-// with its siblings. The legacy bare `{data:…}` form (no `success`) keeps
-// peeling exactly as before.
-// Mocks fetch for apiFetch (the exact path production takes) and asserts
-// peelEnvelope / resource-module GPU canonicalization directly.
-// No page mounting — pure transport function tests.
 
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { apiFetch, gatewayFetch, ApiError, GatewayApiError } from '@/lib/api'
@@ -122,9 +110,6 @@ describe('transport contract — apiFetch peels the standard envelope only', () 
   })
 
   it('a domain field named `data` survives the envelope — the notification read keeps its id/title', async () => {
-    // The notification read answers {success, data:{id,title,data:{actionUrl}}}:
-    // `data` here is Notification.data (the notice's action carrier), NOT an
-    // envelope layer — peeling past {success,data} would drop id/title.
     const payload = { success: true, data: { id: 'n1', title: 't', data: { actionUrl: '/billing' } } }
     globalThis.fetch = mockFetchJson(payload) as unknown as typeof fetch
     const res = await apiFetch<{ id: string; title: string; data: { actionUrl: string } }>('/notifications/inbox/n1/read')
@@ -152,8 +137,6 @@ describe('transport contract — peelEnvelope direct', () => {
   })
 
   it('a domain field named `data` survives the envelope', () => {
-    // {success,data} is the last layer peeled — below it everything is domain
-    // payload, so a domain field named `data` keeps its value AND its siblings.
     const peeled = peelEnvelope<{ id: string; title: string; data: { actionUrl: string } }>({
       success: true,
       data: { id: 'n1', title: 't', data: { actionUrl: '/billing' } },
@@ -164,8 +147,6 @@ describe('transport contract — peelEnvelope direct', () => {
   })
 
   it('a domain field named `data` survives a deeper bare-{data} wrapper too', () => {
-    // The legacy bare form still peels its wrapper layers, then stops at the
-    // {success,data} envelope — the domain `data` below it is never peeled.
     const peeled = peelEnvelope<{ id: string; data: { actionUrl: string } }>({
       data: { success: true, data: { id: 'n2', data: { actionUrl: '/contracts' } } },
     })
@@ -173,10 +154,6 @@ describe('transport contract — peelEnvelope direct', () => {
   })
 
   it('a null payload does NOT peel: the walk stops and returns the ENVELOPE object (current wire contract)', () => {
-    // `data: null` breaks the walk — apiFetch hands back the envelope itself,
-    // never `null`. No mounted handler answers ok(null) today; if one ever
-    // does, this pin forces the decision here first (returning null would
-    // also need a guard in mock/testkit dig, which reads peelEnvelope(body)[key]).
     const envelope = { success: true, data: null }
     expect(peelEnvelope(envelope)).toBe(envelope)
     const legacy = { data: null }
@@ -269,9 +246,6 @@ describe('transport contract — parseError envelope discrimination', () => {
   })
 
   it('a caller-supplied /api prefix is refused before any fetch — the join owns the namespace', async () => {
-    // apiFetch('/api/models') would hit the wire as /api/api/models — a silent
-    // 404 today, so buildUrl refuses it loudly instead. The gateway path and a
-    // bare '/api' throw too.
     const fetchSpy = vi.fn()
     globalThis.fetch = fetchSpy as unknown as typeof fetch
     await expect(apiFetch('/api/models')).rejects.toThrow(/already carries the \/api namespace/)
@@ -281,8 +255,6 @@ describe('transport contract — parseError envelope discrimination', () => {
   })
 
   it('/api-keys (the legitimate near-miss) and the root probes pass the guard untouched', async () => {
-    // The guard is boundary-exact `(\/|$)`, never `\b`: the `-` in /api-keys is
-    // a word boundary too, so a \b guard would break the api-keys resource.
     globalThis.fetch = mockFetchJson({ ok: true }) as unknown as typeof fetch
     await expect(apiFetch('/api-keys/key-1')).resolves.toEqual({ ok: true })
     await expect(apiFetch('/health')).resolves.toEqual({ ok: true })

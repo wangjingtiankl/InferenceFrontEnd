@@ -1,8 +1,3 @@
-// Mock API middleware — mounted inside Vite's dev/preview server before the
-// proxy, so with VITE_MOCK=true /api/* (plus the root /health /ready probes)
-// never reach :3000. No console page path collides with /api, so there is no
-// Accept-header disambiguation here — the route registry below stays unprefixed.
-
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { matchRoute, parseCookies, readBody, fail, json, type Ctx, type Route } from './router.js'
 import { startTicker } from './machines.js'
@@ -32,8 +27,6 @@ const BLOB_PART_PREFIX = '/__mock/blob-part/'
 
 function isApiPath(pathname: string): boolean {
   if (pathname.startsWith(BLOB_PREFIX) || pathname.startsWith(BLOB_PART_PREFIX)) return true
-  // All CP API lives under /api (backend basePath); /health /ready are the
-  // core probes left at root.
   return pathname === '/api' || pathname.startsWith('/api/') || pathname === '/health' || pathname === '/ready'
 }
 
@@ -53,30 +46,19 @@ export function createMockMiddleware(db: Db, routes: Route[] = allRoutes()): Moc
     }
 
     try {
-      // Blob sink for the presigned-PUT leg of the upload flow (any method).
       if (pathname.startsWith(BLOB_PREFIX)) {
         await handleBlob(db, req, res, pathname)
         return
       }
-      // Multipart part-PUT sink — stores the etag list-parts/complete read back.
       if (pathname.startsWith(BLOB_PART_PREFIX)) {
         await handleBlobPart(db, req, res, pathname)
         return
       }
 
       const method = (req.method ?? 'GET').toUpperCase()
-      // Strip the /api namespace — the route registry mirrors the backend's
-      // unprefixed module paths; /health /ready arrive already at root.
       const routePath = pathname === '/api' ? '/' : pathname.startsWith('/api/') ? pathname.slice('/api'.length) : pathname
       const match = matchRoute(routes, method, routePath)
       if (!match) {
-        // A mock-specific code, NOT `core.NOT_FOUND`: the backend's 404 means
-        // "this resource does not exist", and a developer who sees one has to
-        // tell the two apart — was the route refused, or does the mock simply
-        // not have it? The mock is a hand-written stand-in, so a missing route
-        // is usually MOCK DRIFT (the backend added it and the mock has not
-        // caught up), not a backend answer. The code says so; the message says
-        // what to do about it.
         json(resToCtx(req, res, url), 404, {
           success: false,
           error: {
@@ -96,20 +78,11 @@ export function createMockMiddleware(db: Db, routes: Route[] = allRoutes()): Moc
       const session = cookies['session'] ? db.sessions.get(cookies['session']) : undefined
       const user = session && session.expiresAt > db.now() ? (db.users.find((u) => u.id === session.userId) ?? null) : null
 
-      // Session gate (frontend-contract §2 parity): every non-public route
-      // requires a live session — an anonymous curl used to read /models or
-      // /api-keys straight off the mock, where the real backend answers
-      // 401 auth.UNAUTHENTICATED. Routes flagged `public` opt out: /ready
-      // /health, /auth/*, the announcements board, and /v1/* (gateway routes
-      // do their own Bearer sk-* auth). The blob sinks above stay cookie-less
-      // by design — they are the presigned-PUT legs.
       if (!match.route.public && !user) {
         fail({ req, res } as Ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
         return
       }
 
-      // requestIdMiddleware parity: every /v1/* response carries x-request-id,
-      // and gateway errors echo it back as error.request_id.
       const requestId = routePath.startsWith('/v1/')
         ? `req_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`
         : undefined
@@ -170,7 +143,6 @@ export function allRoutes(): Route[] {
 async function handleBlob(db: Db, req: IncomingMessage, res: ServerResponse, pathname: string): Promise<void> {
   const sha256 = pathname.slice(BLOB_PREFIX.length)
   if (req.method === 'PUT') {
-    // Consume the body (model weights in the real flow); record size for complete/.
     let size = 0
     for await (const chunk of req) size += (chunk as Buffer).length
     const existing = db.blobs.get(sha256)
@@ -198,9 +170,6 @@ async function handleBlob(db: Db, req: IncomingMessage, res: ServerResponse, pat
   res.end()
 }
 
-// PUT /__mock/blob-part/{uploadId}/{partNumber} — presigned part sink for the
-// multipart flow. Records {partNumber, etag, size} under `${uploadId}:${n}` and
-// returns the etag verbatim in the ETag response header like S3 does.
 async function handleBlobPart(db: Db, req: IncomingMessage, res: ServerResponse, pathname: string): Promise<void> {
   const rest = pathname.slice(BLOB_PART_PREFIX.length)
   const slash = rest.indexOf('/')
@@ -220,7 +189,6 @@ async function handleBlobPart(db: Db, req: IncomingMessage, res: ServerResponse,
   res.end()
 }
 
-// Minimal ctx for error paths that never touch body/query handlers.
 function resToCtx(req: IncomingMessage, res: ServerResponse, url: URL): Ctx {
   return {
     req,

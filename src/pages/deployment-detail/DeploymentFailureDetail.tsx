@@ -6,8 +6,6 @@ import { formatDateLocale } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import type { DeploymentFailure } from '@/types/api'
 
-/** The read face for a deployment whose row is already gone: code/message and
- *  timestamps come from the durable fact, never from a live container. */
 export function DeploymentFailureDetail({
   failureQ,
 }: {

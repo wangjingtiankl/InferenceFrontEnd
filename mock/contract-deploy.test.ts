@@ -1,7 +1,3 @@
-// Contract tests (deployment slice — split from contract.test.ts, #37): every
-// mock response must survive the frontend's own standard envelope peel, then
-// yield the documented key the matching resource fetcher digs.
-
 import { beforeEach, describe, expect, it } from 'vitest'
 import { peelEnvelope } from '../src/lib/transport'
 import { callAsync, makeDb, demoCookie, sessionCookie, ORG, dig, errorCode, DEMO } from './testkit'
@@ -23,7 +19,7 @@ describe('serverless (ADR-0041)', () => {
     })
     expect(res.statusCode).toBe(200)
     const est = dig<{ estimatedTps: number; ttftTier: string; tokenPriceCnyPerMTokens: number; status: string; warnings: string[] }>(res.json(), 'estimate')
-    expect(est.estimatedTps).toBe(100) // ~800/8B tokens/s single-stream
+    expect(est.estimatedTps).toBe(100)
     expect(est.ttftTier).toBe('low-latency')
     expect(est.tokenPriceCnyPerMTokens).toBeGreaterThan(0)
     expect(est.status).toBe('ready')
@@ -36,12 +32,10 @@ describe('serverless (ADR-0041)', () => {
       body: { modelId: 'mdl_qwentest000000000000000', versionId: 'ver_qwenv10000000000000000', name: 'sl-wizard' },
     })
     expect(created.res.statusCode).toBe(200)
-    // Flat ServerlessDeployResponse — no wrapper key.
     const okRes = peelEnvelope<{ deploymentId: string; estimatedTps: number; ttftTier: string; tokenPriceCnyPerMTokens: number; status: string; warnings: string[] }>(created.res.json())
     expect(okRes.status).toBe('ready')
     expect(okRes.estimatedTps).toBeGreaterThan(0)
     expect(okRes.deploymentId).not.toBe('pending')
-    // The created row is pollable and carries the ADR-0041 billing surface.
     const list = await callAsync(db, 'GET', `/deployments?orgId=${ORG}`, { cookie })
     const rows = dig<{ name: string; billingMode: string; keepWarm: boolean; reservedUntil: string | null }[]>(list.res.json(), 'deployments')
     const row = rows.find((d) => d.name === 'sl-wizard')!
@@ -58,10 +52,6 @@ describe('serverless (ADR-0041)', () => {
     expect(pending.deploymentId).toBe('pending')
     expect(pending.status).toBe('needs_attention')
 
-    // Demo trigger: a model named *soldout* maps NO_CAPACITY to queuing — no row.
-    // ADR-0051: a base weight enters as a hub link, and the IMPORT route is
-    // what creates a model together with its detected version (the version
-    // route only accepts a fine_tune adapter on an existing base).
     const importRes = await callAsync(db, 'POST', `/hub-import/models?orgId=${ORG}`, {
       cookie,
       body: { source: 'Qwen/Qwen3.8-0.6B-Instruct', name: 'qwen-soldout-demo' },
@@ -78,10 +68,6 @@ describe('serverless (ADR-0041)', () => {
   }, 10_000)
 
   it('a metered create is operator-only: a plain member gets 403 deployment-lifecycle.OPERATOR_ONLY', async () => {
-    // ADR-0041: the metered creates (POST /deployments and the serverless one)
-    // sit behind `requireMeteredOperator`. The mock used to let any tenant
-    // session create one — so a client could ship a metered-deploy path that
-    // prod refuses with 403.
     const member = sessionCookie(db, 'usr_member000000000000000')
     const create = await callAsync(db, 'POST', `/deployments?orgId=${ORG}`, {
       cookie: member,
@@ -101,7 +87,6 @@ describe('serverless (ADR-0041)', () => {
   it('GET /deployments/metered-eligibility answers {meteredCreateAllowed:true} — the demo session IS on the platform-wide operator roster (ADR-0041)', async () => {
     const { res } = await callAsync(db, 'GET', `/deployments/metered-eligibility?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
-    // Bare boolean wrapper — no keyed dig; fetchMeteredEligibility reads the field directly.
     const elig = peelEnvelope<{ meteredCreateAllowed: boolean }>(res.json())
     expect(elig.meteredCreateAllowed).toBe(true)
   })
@@ -128,8 +113,6 @@ describe('cold-start estimate (gh #278)', () => {
       res.json(),
       'deployments',
     )
-    // The provisioning row carries the slice's P90 and a recomputed ETA that is
-    // in the FUTURE (updatedAt + p90Ms at read time, not a seeded past date).
     const warming = rows.find((d) => d.name === 'warming-demo')!
     expect(warming.state).toBe('provisioning')
     expect(warming.coldStartEstimate).not.toBeNull()
@@ -137,8 +120,6 @@ describe('cold-start estimate (gh #278)', () => {
     expect(warming.coldStartEstimate!.p90Ms).toBe(45000)
     expect(Date.parse(warming.coldStartEstimate!.estimatedReadyAt!)).toBeGreaterThan(db.now())
 
-    // A ready row is not warming — the field is null even though the shape is
-    // required, so the console renders nothing.
     const ready = rows.find((d) => d.name === 'qwen-test')!
     expect(ready.state).toBe('ready')
     expect(ready.coldStartEstimate).toBeNull()
@@ -146,8 +127,6 @@ describe('cold-start estimate (gh #278)', () => {
 
   it('the below-floor wake row publishes a measured interval with NO percentile and NO ETA', async () => {
     const detail0 = await callAsync(db, 'GET', `/deployments/dep_llamacold000000000000?orgId=${ORG}`, { cookie })
-    // It is scaled_to_zero now, so the read carries null — waking is what makes
-    // the read publish. One gateway call flips it into cold_starting (§4.3).
     expect(dig<{ state: string; coldStartEstimate: unknown }>(detail0.res.json(), 'deployment').coldStartEstimate).toBeNull()
     const wake = await callAsync(db, 'POST', '/v1/chat/completions', {
       auth: `Bearer ${DEMO.apiKey}`,
@@ -173,8 +152,6 @@ describe('durable deployment failure (gh #303)', () => {
     const deleted = await callAsync(db, 'DELETE', `/deployments/${id}?orgId=${ORG}`, { cookie })
     expect(deleted.res.statusCode).toBe(200)
 
-    // The real DELETE hard-deletes the row; the mock keeps its failed row for
-    // the lifecycle demo, so remove it here to prove the fact has its own store.
     const index = db.deployments.findIndex((d) => d.id === id)
     expect(index).toBeGreaterThanOrEqual(0)
     db.deployments.splice(index, 1)
@@ -229,8 +206,6 @@ describe('deployment timeline', () => {
   it('GET /deployments/:id/timeline peels to {state, events[]} with deployments.deployment.* kinds', async () => {
     const { res } = await callAsync(db, 'GET', `/deployments/dep_qwentest0000000000000/timeline?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
-    // apiFetch peels {success,data:{state,…,events}} → the whole bare object
-    // (multi-field payload passes the envelope peel through verbatim).
     const tl = peelEnvelope<{ state: string; createdAt: string; updatedAt: string; events: { kind: string; at: string; cause?: string }[] }>(res.json())
     expect(tl.state).toBe('ready')
     expect(Array.isArray(tl.events)).toBe(true)

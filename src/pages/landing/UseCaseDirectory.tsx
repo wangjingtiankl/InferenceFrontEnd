@@ -1,36 +1,23 @@
-// 用例目录（块 02 的证明位）— 左目录右详情的自动轮替（替代六张同构卡）：
-// 自动切换、悬停暂停、鼠标点击即停、可点击，reduced-motion 只留点击。从 Landing.tsx 拆出（#37）。
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { USE_CASES } from './content'
 import { cardCls } from './shared'
 
-// 用例目录（块 02 的证明位）自动轮替周期 — 进度线动画 .landing-uc-progress（index.css）与此同周期。
-// 9s：详情卡最长一条配方句 176 个汉字，中文默读约 5–7 字/秒，读完要 25–35s，9s 是
-// 「读不完但能抓住主张」的折中（此前 5s 连主张都抓不住）。完全读完需要手动点击切换。
 export const UC_ROTATE_MS = 9000
 
-// 用例目录 — 左目录右详情的轮替形态（替代六张同构卡）：目录项 = 行业标签（uc*Tag）+
-// serif 任务名（uc*Title），详情卡 = 标签/任务名/一句配方（uc*Desc）/「示例输入 → 示例
-// 输出」（uc*In/uc*Out）/mono 产物行（uc*Foot）+ 月档起价行。编号收敛到节号一处：
-// 目录项序号与卡内大图号水印均已删除（选中态由 tab 的 aria-selected/进度线表达）。
-// 自动轮替：悬停/聚焦暂停、滚出视口停摆、鼠标点击即切并停掉本轮挂载的自动轮替（进度线同停）；
-// prefers-reduced-motion 停用自动轮换与进度线，只留点击。ARIA tabs：roving tabindex + 方向键/Home/End 换项。
 export function UseCaseDirectory() {
   const { t } = useTranslation()
   const [active, setActive] = useState(0)
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const [inView, setInView] = useState(false)
-  // 鼠标点击过任一目录项即置位：本轮挂载内不再自动轮替（悬停/聚焦/离屏之外的持久暂停）
   const [userPaused, setUserPaused] = useState(false)
   const [prefersReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const rootRef = useRef<HTMLDivElement | null>(null)
   const tablistRef = useRef<HTMLDivElement | null>(null)
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
 
-  // 滚出视口即停摆 — 轮替只在用户看着的时候走
   useEffect(() => {
     const el = rootRef.current
     if (!el || typeof IntersectionObserver === 'undefined') {
@@ -42,7 +29,6 @@ export function UseCaseDirectory() {
     return () => io.disconnect()
   }, [])
 
-  // 激活项变化时把横滑目录滚回中间（窄屏胶囊行；lg+ 竖排无横向溢出，守卫短路）
   useEffect(() => {
     const box = tablistRef.current
     const el = tabRefs.current[active]
@@ -53,7 +39,6 @@ export function UseCaseDirectory() {
 
   const timerPaused = hovered || focused || !inView || userPaused
 
-  // 自动轮替 — 计时器挂在 active 上：鼠标点击会置位 userPaused，此后本轮挂载不再重新计时
   useEffect(() => {
     if (prefersReduced || timerPaused) return
     const id = window.setTimeout(() => setActive((a) => (a + 1) % USE_CASES.length), UC_ROTATE_MS)
@@ -84,7 +69,6 @@ export function UseCaseDirectory() {
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
     >
-      {/* 目录 — 窄屏横滑胶囊行（两侧出血，与 compare 的滑动暗示同语言），lg+ 竖排图纸目录 */}
       <div
         ref={tablistRef}
         role="tablist"
@@ -108,8 +92,6 @@ export function UseCaseDirectory() {
               tabIndex={selected ? 0 : -1}
               onClick={(e) => {
                 setActive(i)
-                // 鼠标点击（detail>0）：置位 userPaused，本轮挂载内自动轮替与进度线一并停住，
-                // 并 blur 掉焦点（不留点击产生的 focus ring）；键盘激活（detail===0）不暂停、保留焦点
                 if (e.detail > 0) {
                   setUserPaused(true)
                   e.currentTarget.blur()
@@ -129,7 +111,6 @@ export function UseCaseDirectory() {
               >
                 {t(`landing.mechanism.${item.titleKey}`)}
               </span>
-              {/* 激活项的轮替进度线 — key=active 重挂重启；悬停/聚焦/离屏/点击后与计时器同停 */}
               {selected && !prefersReduced ? (
                 <span
                   key={active}
@@ -142,7 +123,6 @@ export function UseCaseDirectory() {
         })}
       </div>
 
-      {/* 详情卡 — 当前项 场景名/配方/「示例输入 → 示例输出」/产物/月档起价 */}
       <div
         id="uc-panel"
         role="tabpanel"
@@ -153,7 +133,6 @@ export function UseCaseDirectory() {
           <p className="font-mono text-eyebrow uppercase text-enterprise-subtle">{t(`landing.mechanism.${uc.tagKey}`)}</p>
           <h3 className="mt-3 font-serif font-medium text-2xl leading-tight tracking-tight text-enterprise-text sm:text-3xl">{t(`landing.mechanism.${uc.titleKey}`)}</h3>
           <p className="mt-4 max-w-[60ch] text-sm leading-6 text-enterprise-muted sm:text-base sm:leading-7">{t(`landing.mechanism.${uc.descKey}`)}</p>
-          {/* 示例输入 → 示例输出 — 两行同框，只演示行为口径（不带指标），输入行以底边线分隔 */}
           <div className="mt-5 overflow-hidden rounded-control border border-enterprise-border bg-enterprise-bg">
             <div className="border-b border-enterprise-border px-4 py-2.5">
               <p className="font-mono text-eyebrow uppercase text-enterprise-subtle">{t('landing.mechanism.useCase.ioIn')}</p>

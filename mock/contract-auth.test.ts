@@ -1,8 +1,3 @@
-// Contract tests (auth/org slice — split from contract.test.ts, #37): every mock
-// response must survive the frontend's own standard envelope peel (the exact
-// function apiFetch runs), then yield the documented key the matching resource
-// fetcher digs — the shape console pages consume.
-
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { peelEnvelope } from '../src/lib/transport'
@@ -74,8 +69,6 @@ describe('orgs & api keys', () => {
     const keys = dig<{ prefix?: string; keyPrefix?: string; lastUsedAt?: string | null; revokedAt?: string | null; name: string }[]>(res.json(), 'keys')
     expect(keys.length).toBeGreaterThan(0)
     expect(keys[0]!.keyPrefix).toBeTruthy()
-    // No `prefix` alias — the mock must not paper over a shape the console
-    // got wrong against the real backend.
     expect(keys[0]).not.toHaveProperty('prefix')
     expect(keys[0]).toHaveProperty('lastUsedAt')
     expect(keys[0]).toHaveProperty('revokedAt')
@@ -84,10 +77,7 @@ describe('orgs & api keys', () => {
   it('POST /api-keys answers exactly {key,keyId,keyPrefix} — plaintext sk_… once (ApiKeys.tsx stores data.key)', async () => {
     const { res } = await callAsync(db, 'POST', `/api-keys?orgId=${ORG}`, { cookie, body: { name: 'ci-key' } })
     expect(res.statusCode).toBe(201)
-    // apiFetch peels {success,data} → the flat object passes through.
-    const data = peelEnvelope<{ key: string; keyId: string; keyPrefix: string }>(res.json())
-    // gh #78: the mock mints the backend's own shape — `sk_` prefix, keyPrefix = the
-    // first 8 chars — so a console that hardcodes a prefix fails here, not in prod.
+      const data = peelEnvelope<{ key: string; keyId: string; keyPrefix: string }>(res.json())
     expect(data.key.startsWith('sk_')).toBe(true)
     expect(data.keyPrefix).toBe(data.key.slice(0, 8))
     expect(data.keyId).toBeTruthy()
@@ -103,45 +93,34 @@ describe('orgs & api keys', () => {
 
 describe('org isolation', () => {
   it('claiming an org you do not belong to is 403 org.NOT_A_MEMBER (the backend org-guard)', async () => {
-    // create a second user+org
     const reg = await callAsync(db, 'POST', '/auth/register', { body: { email: 'other@example.com', password: 'Password1!', name: 'Other' } })
     const otherCookie = { session: /session=([^;]+)/.exec(reg.res.header('set-cookie') ?? '')?.[1] ?? '' }
     const { res: orgsRes } = await callAsync(db, 'GET', '/orgs', { cookie: otherCookie })
     const otherOrg = dig<{ id: string }[]>(orgsRes.json(), 'orgs')[0]!.id
 
-    // The demo session is not a member of that org → the guard refuses the
-    // claim with 403 (fail closed). It never reaches the resource, so no row
-    // of that org leaks.
     const { res } = await callAsync(db, 'GET', `/models/mdl_qwentest000000000000000?orgId=${otherOrg}`, { cookie })
     expect(res.statusCode).toBe(403)
     expect((res.json() as { error: { code: string } }).error.code).toBe('org.NOT_A_MEMBER')
   })
 
   it('a row of another org, read inside an org you DO belong to, is 404 (no existence leak)', async () => {
-    // The demo session claims its OWN org, but names a model id that is not in
-    // it: the membership gate passes, the resource filter answers 404 — the
-    // same code a missing model gets.
     const { res } = await callAsync(db, 'GET', `/models/mdl_notintheart0000000000?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(404)
     expect((res.json() as { error: { code: string } }).error.code).toBe('model-registry.MODEL_NOT_FOUND')
   })
 
   it('path-scoped org routes carry the SAME gate — the org-guard resolves the org from the PATH', async () => {
-    // create a second user+org
     const reg = await callAsync(db, 'POST', '/auth/register', { body: { email: 'other@example.com', password: 'Password1!', name: 'Other' } })
     const otherCookie = { session: /session=([^;]+)/.exec(reg.res.header('set-cookie') ?? '')?.[1] ?? '' }
     const { res: orgsRes } = await callAsync(db, 'GET', '/orgs', { cookie: otherCookie })
     const otherOrg = dig<{ id: string }[]>(orgsRes.json(), 'orgs')[0]!.id
 
-    // the outsider is refused BEFORE the org is read — no member list, no org
-    // summary, no member row leaks
     for (const path of [`/orgs/${otherOrg}`, `/orgs/${otherOrg}/members`]) {
       const { res } = await callAsync(db, 'GET', path, { cookie })
       expect(res.statusCode, path).toBe(403)
       expect((res.json() as { error: { code: string } }).error.code, path).toBe('org.NOT_A_MEMBER')
     }
-    // the mutations carry the same gate
-    const { res: invited } = await callAsync(db, 'POST', `/orgs/${otherOrg}/members`, {
+      const { res: invited } = await callAsync(db, 'POST', `/orgs/${otherOrg}/members`, {
       cookie,
       body: { userId: 'usr_test000000000000000000' },
     })
@@ -150,18 +129,12 @@ describe('org isolation', () => {
   })
 
   it('an UNKNOWN orgId on a path-scoped route is 403 too (fail closed — no membership row)', async () => {
-    // uuid-shaped so it clears the guard's SHAPE admission and reaches the
-    // membership query, where it fails closed exactly like the backend.
     const { res } = await callAsync(db, 'GET', '/orgs/9e10f2a3-4b5c-4d6e-8f70-a1b2c3d4e5f6/members', { cookie })
     expect(res.statusCode).toBe(403)
     expect((res.json() as { error: { code: string } }).error.code).toBe('org.NOT_A_MEMBER')
   })
 
   it('a non-uuid orgId on a path-scoped route is 400 before the membership query', async () => {
-    // The org id is a uuid column: `org_nosuchorg…` cannot name an org, and the
-    // guard's shape admission (src/modules/org-guard/service.ts:131-138) says
-    // so with the boundary's own verdict — even though the same caller would
-    // have been told 403 a uuid-shaped unknown id.
     const { res } = await callAsync(db, 'GET', '/orgs/org_nosuchorg00000000000/members', { cookie })
     expect(res.statusCode).toBe(400)
     expect((res.json() as { error: { code: string } }).error.code).toBe('core.INVALID_ARGUMENT')
@@ -177,9 +150,6 @@ describe('org isolation', () => {
 })
 
 describe('session enforcement (mock middleware — dogfood #5)', () => {
-  /** Drives the REAL middleware — testkit's call() builds ctx directly and
-   *  would bypass the gate. The fake req is an empty async-iterable so
-   *  readBody() terminates on the POST legs. */
   async function mwCall(db: Db, method: string, path: string, opts: { cookie?: Record<string, string> } = {}) {
     const res = new FakeRes()
     const headers: Record<string, string> = {}
@@ -219,8 +189,6 @@ describe('session enforcement (mock middleware — dogfood #5)', () => {
       const { res } = await mwCall(db, 'GET', path)
       expect(res.statusCode, path).toBe(200)
     }
-    // /v1/* is public at the gate — the gateway enforces its own Bearer sk-*
-    // auth and answers in its own dialect (SaasKit envelope, api-keys.* code).
     const gw = await mwCall(db, 'POST', '/api/v1/chat/completions')
     expect(gw.res.statusCode).toBe(401)
     expect((gw.res.json() as { error?: { code?: string } }).error?.code).toBe('api-keys.KEY_MISSING')

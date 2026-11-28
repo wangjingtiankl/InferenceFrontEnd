@@ -5,14 +5,6 @@ const LETTERS_D =
 
 const ACCENT_D = 'M1145.29 313.25C1158.66 313.25 1172.04 313.25 1185.41 313.25C1185.41 326.72 1185.41 340.19 1185.41 353.66C1172.04 353.66 1158.66 353.66 1145.29 353.66C1145.29 340.19 1145.29 326.72 1145.29 313.25Z'
 
-/**
- * Togence wordmark — vectorized from the approved artwork (lowercase engineered
- * mono letterforms; t's crossbar extends as a rail terminating in an indigo
- * block above the final e). Letters use currentColor (follows
- * text-enterprise-*); accent uses var(--enterprise-indigo), so it adapts to
- * dark / light surfaces.
- * Source assets: public/brand/ (logo.svg, logo-light.svg, logo-mono.svg).
- */
 export function Logo({ className }: LogoProps) {
   return (
     <svg
@@ -29,11 +21,6 @@ export function Logo({ className }: LogoProps) {
   )
 }
 
-/**
- * Togence mark — square token-cell ring with an indigo cursor block plugging
- * its bottom-right corner (the sampled token). 1:1 mark for headers, avatars,
- * favicon-derived contexts.
- */
 export function LogoMark({ className }: LogoProps) {
   return (
     <svg

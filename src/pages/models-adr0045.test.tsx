@@ -1,8 +1,3 @@
-// ADR-0045 model surfaces — the Models page's only create path is the
-// ModelScope import (no weight-upload affordance remains), and ModelDetail
-// renders the upload-adapter panel seam plus the version lineage badge
-// (adapter rows name their parent base version). Rendered through the console's
-// own providers, resources stubbed at the network seam, i18n echoing keys.
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { ReactElement } from 'react'
@@ -27,7 +22,6 @@ vi.mock('react-i18next', async () => {
   }
 })
 
-// The serverless estimate panel fetches on its own — out of scope here.
 vi.mock('@/components/ServerlessEstimatePanel', () => ({ ServerlessEstimatePanel: () => null }))
 
 const MODEL: Model = {
@@ -110,11 +104,9 @@ describe('Models page (ADR-0045)', () => {
     const { container } = mount(<Models />, ['/models'])
     await settle()
 
-    // open the import panel (collapsed by default; auto-opens only on an empty list)
     const toggle = Array.from(container.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('models.importModel'),
     )
-    // the header toggle speaks import language, not create/upload language
     expect(toggle).toBeDefined()
     expect(container.textContent).not.toContain('models.createModel')
     act(() => {
@@ -122,9 +114,7 @@ describe('Models page (ADR-0045)', () => {
     })
     await settle()
 
-    // the import input is present…
     expect(container.querySelector('#hub-source')).not.toBeNull()
-    // …and no upload UI remains: no file input anywhere, no manifest field.
     expect(container.querySelector('input[type="file"]')).toBeNull()
     expect(container.querySelector('#manifest-uri')).toBeNull()
   })
@@ -140,7 +130,6 @@ describe('ModelDetail (ADR-0045)', () => {
     )
     await settle()
 
-    // open the adapter panel
     const toggle = Array.from(container.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('modelDetail.adapter.expand'),
     )
@@ -152,12 +141,8 @@ describe('ModelDetail (ADR-0045)', () => {
 
     expect(container.querySelector('#adapter-file')).not.toBeNull()
     expect(container.querySelector('#adapter-base')).not.toBeNull()
-    // weight upload + manifest affordances are gone
     expect(container.querySelector('#manifest-uri')).toBeNull()
     expect(container.textContent).not.toContain('modelDetail.createVersion.')
-    // base picker offers this model's available, detected versions (backend
-    // T1.2 admission rule — adapter versions inherit detection, so they qualify
-    // as parents exactly as the backend would admit them)
     const select = container.querySelector('#adapter-base') as HTMLSelectElement
     const options = Array.from(select.options).map((o) => o.value)
     expect(options).toContain('ver_base00000000000000')

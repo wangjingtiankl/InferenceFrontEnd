@@ -7,9 +7,6 @@ import type { TrainingJob, ModelVersion, Dataset, Model } from '@/types/api'
 import { isTrainableBase } from './constants'
 import { SK } from '@/lib/storageKeys'
 
-/** The empty lists are CONSTANTS, not a fresh `[]` per render — an inline literal
- *  gives the array a new identity every render and defeats the `useMemo`s that
- *  depend on it (the lint flags exactly that). */
 const NO_DATASETS: Dataset[] = []
 const NO_MODELS: Model[] = []
 
@@ -18,7 +15,6 @@ export function useJobForm() {
   const [baseModelId, setBaseModelId] = useState('')
   const [baseVersionId, setBaseVersionId] = useState('')
   const [datasetId, setDatasetId] = useState('')
-  // ADR-0045: the picker offers LoRA/QLoRA only — lora is the default method.
   const [method, setMethod] = useState<TrainingJob['method']>('lora')
   const [advancedOpen, setAdvancedOpen] = useState<boolean>(() => {
     try {
@@ -28,19 +24,15 @@ export function useJobForm() {
     }
   })
   const [datasetSearch, setDatasetSearch] = useState('')
-  // gh #199 — optional client-project attribution; '' = unattributed (field
-  // omitted from the submit payload).
   const [projectId, setProjectId] = useState('')
 
   useEffect(() => {
     try {
       localStorage.setItem(SK.trainingAdvanced, String(advancedOpen))
     } catch {
-      // ignore
     }
   }, [advancedOpen])
 
-  // 数据集行「用于训练」深链：/training?datasetId=… 预选数据集
   useEffect(() => {
     const ds = searchParams.get('datasetId')
     // oxlint-disable-next-line react/set-state-in-effect -- the URL is an external system; an effect is the documented way to sync it
@@ -62,11 +54,6 @@ export function useJobForm() {
   const availableVersions = ((versionsQ.data as unknown as ModelVersion[] | undefined) ?? []).filter(
     (v) => (v as unknown as Record<string, unknown>).lifecycleState === 'available',
   )
-  // ADR-0045 base admission, bound ADR-0071: available AND detected ≤16B —
-  // missing detection
-  // hides the version (never guess). availableVersionCount keeps the raw
-  // available count so the form can distinguish "no versions at all" from
-  // "versions exist but none in training scope".
   const versionOptions = availableVersions.filter((v) => isTrainableBase((v as unknown as Record<string, unknown>).detectionResult))
 
   const filteredDatasets = useMemo(() => {

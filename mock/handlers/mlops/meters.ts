@@ -1,6 +1,3 @@
-// Usage-meter computation shared by billing + observability slices — window
-// parsing, rollup records, aggregate wire objects, per-domain GPU-second math.
-// Split from handlers/mlops.ts (#37).
 
 import { type Ctx } from '../../router'
 
@@ -20,14 +17,6 @@ export function usageRecords(db: Ctx['db'], start: Date, end: Date): { periodSta
   })
 }
 
-// Real wire shape (metering.queryUsage): {usage: {value, periodStart, periodEnd,
-// aggregation, source, rollupLag}} — one aggregate object, no record list.
-//
-// ADR-0060: the card-seconds are the platform's internal cost ledger — the
-// customer-facing faces publish MONEY plus the customer's own count. `unit`
-// is therefore always 'cny' on a tenant face, and `count` carries the
-// customer's own units (requests / jobs; null when the product is not
-// counted).
 export function meteredUsage(value: number, start: Date, end: Date, unit?: string, count?: number | null) {
   return {
     value: Number(value.toFixed(4)),
@@ -41,9 +30,6 @@ export function meteredUsage(value: number, start: Date, end: Date, unit?: strin
   }
 }
 
-// What the org was CHARGED for inference in the window (CNY) — the mock's
-// settled money, the same figure the platform reads from its settlement
-// ledger.
 export function inferenceChargedCny(ctx: Ctx, orgId: string, start: Date, end: Date): number {
   return ctx.db.billingLines
     .filter((l) => l.orgId === orgId)
@@ -54,7 +40,6 @@ export function inferenceChargedCny(ctx: Ctx, orgId: string, start: Date, end: D
     .reduce((s, l) => s + l.costCny, 0)
 }
 
-// The customer's own traffic in the window — how many requests it served.
 export function inferenceRequestCount(ctx: Ctx, orgId: string, start: Date, end: Date): number {
   return ctx.db.billingLines
     .filter((l) => l.orgId === orgId && l.kind === 'request')
@@ -64,8 +49,6 @@ export function inferenceRequestCount(ctx: Ctx, orgId: string, start: Date, end:
     }).length
 }
 
-// What the org was CHARGED for training in the window (CNY) — the mock prices
-// each job's elapsed card time at the card's own rate.
 export function trainingChargedCny(ctx: Ctx, orgId: string, start: Date, end: Date): number {
   return ctx.db.jobs
     .filter((j) => j.orgId === orgId)
@@ -79,7 +62,6 @@ export function trainingChargedCny(ctx: Ctx, orgId: string, start: Date, end: Da
     .reduce((s, c) => s + c, 0)
 }
 
-// The customer's own jobs in the window.
 export function trainingJobCount(ctx: Ctx, orgId: string, start: Date, end: Date): number {
   return ctx.db.jobs
     .filter((j) => j.orgId === orgId)
@@ -89,7 +71,6 @@ export function trainingJobCount(ctx: Ctx, orgId: string, start: Date, end: Date
     }).length
 }
 
-// Storage charge (CNY) for the window — ~10% of the seeded inference cost basis.
 export function storageCostCny(ctx: Ctx, start: Date, end: Date): number {
   return usageRecords(ctx.db, start, end).reduce((s, r) => s + r.costCny * 0.1, 0)
 }

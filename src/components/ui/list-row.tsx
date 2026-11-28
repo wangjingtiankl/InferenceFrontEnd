@@ -83,6 +83,5 @@ export function ListError({
   )
 }
 
-// Re-export unified empty state for direct use
 export { EmptyStateBase as EmptyState }
 export type { EmptyStateVariant, EmptyStateIllustrationKind }

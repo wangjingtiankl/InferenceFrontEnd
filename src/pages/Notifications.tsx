@@ -34,29 +34,10 @@ import { formatRelativeTimeLocale } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import { useOrg } from '@/stores/org'
 
-/** One page of the inbox. The hub caps a page at 100; 50 is one screen of
- *  notices and keeps the console's single-shot read honest. Page 1 rides
- *  useOrgQuery per status filter; "load more" continues the SAME keyset walk
- *  by echoing nextCursor back (the hub's cursor is the last notification id,
- *  stable across pages) — same pattern as billing's inference lines. */
 const INBOX_PAGE_SIZE = 50
 
-/** The empty appended-pages list — a module-level constant so the memo over
- *  the items below actually holds (an inline `[]` is a new identity every
- *  render). */
 const NO_EXTRA: Notification[] = []
 
-/**
- * In-app notifications inbox — the console's read surface for the notifications
- * hub (`GET /notifications/inbox`).
- *
- * It is an inbox of NOTICES: alerts, billing reminders and operational events
- * the platform sent this org, per-user. Opening one does nothing; an item that
- * carries an action (`data.actionUrl`) links to the console page that fixes the
- * condition — that is the whole point of the refill reminder, whose link lands
- * on `/billing?topup=<shortfall>` already pre-filled. Nothing here pays, tops
- * up or collects anything: the link only navigates.
- */
 export function Notifications() {
   const { t } = useTranslation()
   const locale = useLocale((s) => s.locale)
@@ -74,17 +55,6 @@ export function Notifications() {
     fetchInbox(orgId, { status, limit: INBOX_PAGE_SIZE }),
   )
 
-  // "Load more" walk state: page 1 is the query; the appended pages live in
-  // the walk's own state.
-  //
-  // A walk is identified by the org + the status filter it belongs to, and the
-  // state CARRIES that identity. A page that lands after the walk moved on (an
-  // org switch, a status change) therefore belongs to an inbox that is no
-  // longer on screen: it is never rendered, never appended to the current
-  // walk, and never advances the current cursor. No ref, no reset race — the
-  // identity decides what is visible. The identity and the guarded transitions
-  // live in @/lib/keyset-walk (one owner; the audit trail and the billing
-  // lines share it).
   const sig = walkSig(activeOrgId, status)
   const [walk, setWalk] = useState<WalkState<Notification>>(startWalk<Notification>(sig))
 
@@ -94,7 +64,6 @@ export function Notifications() {
     setWalk(startWalk<Notification>(sig, firstData?.nextCursor ?? null))
   }, [firstData, sig])
 
-  // Only the CURRENT walk's state reaches the screen.
   const isCurrent = isCurrentWalk(walk, sig)
   const extraItems = isCurrent ? walk.extra : NO_EXTRA
   const walkCursor = isCurrent ? walk.cursor : (firstData?.nextCursor ?? null)
@@ -109,8 +78,6 @@ export function Notifications() {
 
   const loadMore = async () => {
     if (!activeOrgId || !walkCursor) return
-    // The walk this page belongs to — captured at the click, so a response
-    // that arrives after the walk moved on knows which inbox it serves.
     const responseSig = sig
     const cursor = walkCursor
     setWalk((prev) => beginWalkLoad(prev, responseSig))
@@ -121,10 +88,6 @@ export function Notifications() {
         cursor,
       })
       setWalk((prev) => {
-        // The walk moved on under us (an org switch or a status change): this
-        // page belongs to an inbox that is no longer on screen. Dropping it
-        // keeps ONE org's notices under ONE header and keeps the cursor from
-        // advancing a walk that no longer exists.
         return appendWalkPage(prev, responseSig, next.inbox, next.nextCursor)
       })
     } catch (e) {

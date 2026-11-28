@@ -1,8 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { countFileRows } from './dataset-rows'
 
-// Regression guard for the dogfood finding: a dataset created with no data
-// must not claim rows it doesn't have (the form used to hardcode 100).
 describe('countFileRows', () => {
   it('counts non-empty jsonl lines', async () => {
     const f = new File(['{"a":1}\n{"a":2}\n\n{"a":3}\n'], 'd.jsonl')

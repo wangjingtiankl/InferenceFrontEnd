@@ -1,6 +1,3 @@
-// State-machine tests with a fake clock — deployment §6.1, training §6.2,
-// version validation.
-
 import { describe, expect, it } from 'vitest'
 import { tick } from './machines'
 import { callAsync, makeDb, demoCookie, ORG } from './testkit'
@@ -63,12 +60,11 @@ describe('training state machine (§6.2)', () => {
     setNow(T0 + 9000); tick(db, db.now())
     expect(db.jobs.find((j) => j.id === id)!.state).toBe('running')
 
-    // run phase advances progress; each tick advances one state transition
-    setNow(T0 + 9000 + 45_000); tick(db, db.now()) // run done → checkpointing
+    setNow(T0 + 9000 + 45_000); tick(db, db.now())
     expect(db.jobs.find((j) => j.id === id)!.state).toBe('checkpointing')
-    setNow(T0 + 9000 + 45_000 + 2500); tick(db, db.now()) // → finalizing
+    setNow(T0 + 9000 + 45_000 + 2500); tick(db, db.now())
     expect(db.jobs.find((j) => j.id === id)!.state).toBe('finalizing')
-    setNow(T0 + 9000 + 45_000 + 2500 + 3000); tick(db, db.now()) // → completed + derived version
+    setNow(T0 + 9000 + 45_000 + 2500 + 3000); tick(db, db.now())
     const done = db.jobs.find((j) => j.id === id)!
     expect(done.state).toBe('completed')
     expect(done.outputVersionId).toBeTruthy()
@@ -80,7 +76,7 @@ describe('training state machine (§6.2)', () => {
   it('cancel from running → cancelling → cancelled', async () => {
     const { db, setNow } = makeDb(T0)
     const cookie = await demoCookie(db)
-    setNow(T0 + 60_000) // push seeded running job into the run phase
+    setNow(T0 + 60_000)
     tick(db, db.now())
     const seeded = db.jobs.find((j) => j.id === 'job_running00000000000000')!
     const { res } = await callAsync(db, 'POST', `/training/jobs/${seeded.id}/cancel?orgId=${ORG}`, { cookie, body: { orgId: ORG } })
@@ -128,7 +124,7 @@ describe('version validation', () => {
   it('deployment idle drift: ready → idle (10min) → scaling_down → scaled_to_zero', () => {
     const { db, setNow } = makeDb(T0)
     const dep = db.deployments.find((d) => d.id === 'dep_qwentest0000000000000')!
-    dep.stateChangedAt = T0 // pretend it just turned ready
+    dep.stateChangedAt = T0
     setNow(T0 + 600_000)
     tick(db, db.now())
     expect(dep.state).toBe('idle')

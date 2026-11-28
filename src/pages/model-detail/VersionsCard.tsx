@@ -20,8 +20,6 @@ import type { TFunction } from 'i18next'
 import type { ModelVersion, DetectionResult } from '@/types/api'
 import { RetrievalDialog } from './RetrievalDialog'
 
-// 'failed' has no version-domain mapping — humanStateLabel would fall back to
-// the deployment-domain wording ('Deploy failed'), so label it explicitly.
 export function versionStateLabel(s: string, t: TFunction): string {
   return s === 'failed' ? t('modelDetail.versions.stateFailed') : humanStateLabel(s, { t }).label
 }
@@ -40,7 +38,6 @@ export function VersionsCard({
   const { t } = useTranslation()
   const { locale } = useLocale()
   const [tagFilter, setTagFilter] = useState('')
-  // 一次只开一行的取回弹层（形状照 projects 导出位的 exportingId）
   const [retrievalFor, setRetrievalFor] = useState<ModelVersion | null>(null)
 
   const filteredVersions = versions.filter((v) => !tagFilter || (v.tag || '').toLowerCase().includes(tagFilter.toLowerCase()))
@@ -49,7 +46,6 @@ export function VersionsCard({
     {
       id: 'number',
       header: t('modelDetail.versions.table.number'),
-      // 手机端隐藏序号列 — 标签足以定位版本，给「部署」操作列让出首屏宽度
       headerClassName: 'hidden sm:table-cell',
       cellClassName: 'hidden whitespace-nowrap sm:table-cell',
       cell: (v) => <span className="font-mono text-xs tabular-nums">#{v.versionNumber ?? '—'}</span>,
@@ -57,7 +53,6 @@ export function VersionsCard({
     {
       id: 'tag',
       header: t('modelDetail.versions.table.tag'),
-      // 7rem 下限 — hub 徽章内容可换行；9rem 会把「部署」操作列挤出手机首屏
       cellClassName: 'min-w-[7rem]',
       cell: (v) => (
         <div className="font-mono text-xs tabular-nums">
@@ -76,7 +71,6 @@ export function VersionsCard({
     {
       id: 'state',
       header: t('modelDetail.versions.table.state'),
-      // <sm 收起 — 操作列本身编码了状态（可用→部署 / 校验中→脉冲），给徽章行让宽
       headerClassName: 'hidden sm:table-cell',
       cellClassName: 'hidden whitespace-nowrap sm:table-cell',
       cell: (v) => (
@@ -97,8 +91,6 @@ export function VersionsCard({
       header: t('modelDetail.versions.table.lineage'),
       headerClassName: 'hidden lg:table-cell',
       cellClassName: 'hidden whitespace-nowrap font-mono lg:table-cell',
-      // ADR-0045 lineage badge — fine_tune rows are BYO adapters mounted on a
-      // base version (tooltip names the parent), everything else is base weights.
       cell: (v) =>
         v.lineageType === 'fine_tune' ? (
           <Badge
@@ -130,7 +122,6 @@ export function VersionsCard({
       header: t('modelDetail.versions.table.action'),
       cellClassName: 'whitespace-nowrap',
       cell: (v) =>
-        // ADR-0051：hub 权重常驻 hub、可直接部署 —— 没有 Pin 中间态，available 即能部署也能取字节。
         v.lifecycleState === 'available' ? (
           <div className="flex items-center gap-2">
             <Link
@@ -139,9 +130,6 @@ export function VersionsCard({
             >
               {t('modelDetail.versions.deploy')}
             </Link>
-            {/* 取回出口（gh #198）：available 行既能部署也能取字节 —— 可点条件即
-                「manifest 里有我们托管的字节」（hub 行的元数据/适配器字节在库里，
-                权重走 hub 直读，所以不按任何自托管标记再筛一遍，那样会把适配器漏掉）。 */}
             {modelId ? (
               <Button size="sm" variant="outline" className="h-8 rounded-full px-3 text-xs tabular-nums" onClick={() => setRetrievalFor(v)}>
                 {t('modelDetail.versions.retrieve.button')}
@@ -251,26 +239,12 @@ export function VersionsCard({
   )
 }
 
-/**
- * 事实的来源标注 —— 适配器版本的那一格事实**说的是基础版本的形状**，不是它自己的。
- *
- * 后端两条路都复制 base 的 `detectionResult`（手动上传的 `createVersionFromBlobs`、
- * 训练派生的 `detectTrainedOutput`），所以「继承」是事实而不是推断；来源必须标在事实
- * 旁边 —— 只在 lineage 列写「适配器」不够：那一列讲的是这个版本的来路，读者读到的
- * 却是「识别为 llama · 24 GB」这样的数，会当成适配器自己的。基础版本自己的事实没有
- * 歧义，不标（噪音）。
- */
 function inheritedBaseLabel(v: ModelVersion, versions: ModelVersion[]): string | null {
   if (v.lineageType !== 'fine_tune' || !v.parentVersionId) return null
   const parent = versions.find((p) => p.id === v.parentVersionId)
   return parent?.versionNumber != null ? `#${parent.versionNumber}` : shortId(v.parentVersionId)
 }
 
-/**
- * 事实的日期 —— 只到日（`YYYY-MM-DD`），时区跟本文件已有的日期渲染一致（用户本地时区，
- * 不是把 ISO 串按 UTC 裸切：那是**另一个**日历日）。事实本身没有日期（legacy 行、没有
- * 缓存事实的行）就什么都不显示 —— 不留空位、不写「—」。
- */
 function factDay(iso: string | null | undefined): string | null {
   if (!iso) return null
   const d = new Date(iso)

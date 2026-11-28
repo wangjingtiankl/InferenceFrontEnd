@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    /* 02 纸张 — pure white, commandcode sharp neutrals (no warm cream) */
+
     --background: oklch(1 0 0);
     --foreground: oklch(0.17 0.005 250);
     --card: oklch(1 0 0);
@@ -27,12 +27,11 @@
     --radius-row: 12px;
     --radius-card: 16px;
     --radius-container: 24px;
-    /* 控件统一高度 — button/input/select 同一个数，整页对齐（对齐纪律参考 Vercel 36px） */
+
     --control-h: 2.25rem;
-    /* hairline 微影 — Vercel --ds-shadow-border-small 同款：1px 半透明描边 + 2px 微阴影，
-       浮层/卡片的纸感来自描边而非投影 */
+
     --shadow-hairline: 0 0 0 1px rgb(0 0 0 / 0.08), 0 2px 2px rgb(0 0 0 / 0.04);
-    /* 02 semantic aliases — Paper×Clay×Sage (additive; zero visual change) */
+
     --ink: var(--foreground);
     --ink-muted: var(--muted-foreground);
     --ink-subtle: oklch(0.42 0.015 55);
@@ -43,7 +42,7 @@
     --surface-sunken: oklch(0.97 0.003 250);
     --clay: var(--primary);
     --sage: var(--accent);
-    /* 01 Paper Blueprint — hairline grid now visible (commandcode 1px #e6e6eb on white) */
+
     --surface-blueprint: oklch(1 0 0);
     --surface-terminal: oklch(0.16 0.02 260);
     --border-blueprint: oklch(0.86 0.005 250);
@@ -52,7 +51,7 @@
     --shadow-paper: 0 4px 16px oklch(0 0 0 / 0.04);
     --shadow-paper-lg: 0 8px 24px oklch(0 0 0 / 0.04);
     --shadow-clay-glow: 0 2px 8px oklch(0.58 0.14 35 / 0.25);
-    /* Enterprise Black — Landing philosophy single source (hardcode mirror) */
+
     --enterprise-bg: #000000;
     --enterprise-surface: #16161a;
     --enterprise-surface-raised: #1e1e23;
@@ -69,29 +68,24 @@
     --enterprise-success: #22c55e;
     --enterprise-warning: #f59e0b;
     --enterprise-danger: #ef4444;
-    /* Accent role tokens — RGB channel triplets so Tailwind `/NN` alpha modifiers compile
-       (var() colors can't take modifiers; rgb(var(--x) / <alpha-value>) can).
-       text-enterprise-* → -ink (readable on dark surfaces AND its own tints);
-       bg-/border-enterprise-* → -solid (AA ≥4.5:1 vs --enterprise-on-accent white text);
-       ring-enterprise-* → base hue (max-visibility focus signal). */
-    --enterprise-indigo-ink: 129 140 248;    /* #818CF8 */
-    --enterprise-indigo-solid: 79 70 229;    /* #4F46E5 */
-    --enterprise-success-ink: 34 197 94;     /* #22c55e */
-    --enterprise-success-solid: 21 128 61;   /* #15803d */
-    --enterprise-warning-ink: 245 158 11;    /* #f59e0b */
-    --enterprise-warning-solid: 180 83 9;    /* #b45309 */
-    --enterprise-danger-ink: 248 113 113;    /* #f87171 */
-    --enterprise-danger-solid: 220 38 38;    /* #dc2626 */
-    --enterprise-danger-strong: 185 28 28;   /* #b91c1c */
-    /* theme-invariant: text color that is AA-safe on every -solid/-strong fill */
+
+    --enterprise-indigo-ink: 129 140 248;
+    --enterprise-indigo-solid: 79 70 229;
+    --enterprise-success-ink: 34 197 94;
+    --enterprise-success-solid: 21 128 61;
+    --enterprise-warning-ink: 245 158 11;
+    --enterprise-warning-solid: 180 83 9;
+    --enterprise-danger-ink: 248 113 113;
+    --enterprise-danger-solid: 220 38 38;
+    --enterprise-danger-strong: 185 28 28;
+
     --enterprise-on-accent: 255 255 255;
     --enterprise-inverse-bg: #FAFAFA;
     --enterprise-inverse-text: #000000;
     color-scheme: light;
   }
 
-  /* 浅色主题重映射 — 控制台、Landing 与登录/注册页均跟随 .light（卡片含在内）。
-     终端面板 --enterprise-terminal 在浅色下保持深色（与 index.css「代码块暗色基底」先例一致）。 */
+
   .light {
     --enterprise-bg: #fafafa;
     --enterprise-surface: #ffffff;
@@ -108,23 +102,22 @@
     --enterprise-success: #15803d;
     --enterprise-warning: #b45309;
     --enterprise-danger: #dc2626;
-    /* Accent role tokens（light）— -ink 需要更深档以在自身 /15 淡色底上 ≥4.5:1；
-       -solid 与 dark 同值（浅色 accent 步本身就是 AA 填充级）。 */
-    --enterprise-indigo-ink: 79 70 229;      /* #4f46e5 */
-    --enterprise-indigo-solid: 79 70 229;    /* #4f46e5 */
-    --enterprise-success-ink: 22 101 52;     /* #166534 */
-    --enterprise-success-solid: 21 128 61;   /* #15803d */
-    --enterprise-warning-ink: 146 64 14;     /* #92400e */
-    --enterprise-warning-solid: 180 83 9;    /* #b45309 */
-    --enterprise-danger-ink: 153 27 27;      /* #991b1b */
-    --enterprise-danger-solid: 220 38 38;    /* #dc2626 */
-    --enterprise-danger-strong: 185 28 28;   /* #b91c1c */
+
+    --enterprise-indigo-ink: 79 70 229;
+    --enterprise-indigo-solid: 79 70 229;
+    --enterprise-success-ink: 22 101 52;
+    --enterprise-success-solid: 21 128 61;
+    --enterprise-warning-ink: 146 64 14;
+    --enterprise-warning-solid: 180 83 9;
+    --enterprise-danger-ink: 153 27 27;
+    --enterprise-danger-solid: 220 38 38;
+    --enterprise-danger-strong: 185 28 28;
     --enterprise-inverse-bg: #17171b;
     --enterprise-inverse-text: #ffffff;
     color-scheme: light;
   }
 
-  /* 20 暗色 — 全部语义 token 有暗色对应，阴影改为边框/亮度层级，无裸色 */
+
   .dark {
     --background: oklch(0.16 0.015 55);
     --foreground: oklch(0.95 0.012 75);
@@ -143,7 +136,7 @@
     --border: oklch(0.30 0.012 75);
     --input: oklch(0.30 0.012 75);
     --ring: oklch(0.62 0.15 35);
-    /* 暗色语义别名 — ink 系列在暗色下为浅色正文，line/surface 适配暗基底 */
+
     --ink: var(--foreground);
     --ink-muted: var(--muted-foreground);
     --ink-subtle: oklch(0.68 0.015 55);
@@ -153,18 +146,18 @@
     --surface-sunken: oklch(0.23 0.012 75);
     --clay: var(--primary);
     --sage: var(--accent);
-    /* 01 Paper Blueprint — dark additive */
+
     --surface-blueprint: oklch(0.19 0.015 260);
     --surface-terminal: oklch(0.14 0.015 260);
     --border-blueprint: oklch(0.32 0.02 260);
     --venom: oklch(0.55 0.18 145);
     --goat: oklch(0.48 0.24 276);
-    /* 暗色下阴影不可见，改用边框与微弱外发光区分层级 */
+
     --shadow-paper: 0 0 0 1px oklch(0.30 0.012 75 / 0.9), 0 1px 2px oklch(0 0 0 / 0.35);
     --shadow-paper-lg: 0 0 0 1px oklch(0.32 0.012 75 / 0.9), 0 4px 16px oklch(0 0 0 / 0.45);
     --shadow-clay-glow: 0 0 0 1px oklch(0.58 0.14 35 / 0.35), 0 2px 8px oklch(0 0 0 / 0.4);
     --shadow-hairline: 0 0 0 1px rgb(255 255 255 / 0.08), 0 2px 4px rgb(0 0 0 / 0.4);
-    /* Enterprise Black — same in dark */
+
     --enterprise-bg: #000000;
     --enterprise-surface: #111113;
     --enterprise-surface-raised: #0a0a0a;
@@ -195,7 +188,7 @@
     color-scheme: dark;
   }
 
-  /* 显式 .light 与无 JS 时的 prefers-color-scheme 回退 */
+
   .light {
     color-scheme: light;
   }
@@ -228,7 +221,7 @@
       --surface-sunken: oklch(0.23 0.012 75);
       --clay: var(--primary);
       --sage: var(--accent);
-      /* 01 Paper Blueprint — dark fallback */
+
       --surface-blueprint: oklch(0.19 0.015 260);
       --surface-terminal: oklch(0.14 0.015 260);
       --border-blueprint: oklch(0.32 0.02 260);
@@ -279,28 +272,24 @@
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
   }
-  /* 衬线仅用于标题与强调，保持纸张的“档案”感（en）；zh 由下方 :lang(zh) 无层规则统一切 sans —— 衬线子集不全，避免逐字混排 */
+
   h1, h2, h3 { font-family: "Source Serif 4","Noto Serif SC","Songti SC","Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif; letter-spacing: -0.02em; }
   code, pre, .font-mono { font-family: "JetBrains Mono","SF Mono","Microsoft YaHei",monospace; }
-  /* 大标题展示栈 — Geist（latin 展示体）后显式接 CJK：zh 字形不再落到无配对的
-     system-ui（中英混排字重跳变），与下方 :lang(zh) 的标题配对同族。
-     真源只有这一处：Tailwind 的 font-head 工具类（tailwind.config.js fontFamily.head）
-     与落地页 HEAD_FONT（pages/landing/content.ts，行内样式要用字符串）都只引用它，
-     三处不会再各写各的字体栈。 */
+
   :root { --font-head: Geist, "Public Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; }
 
-  /* 20 暗色全局适配 — 滚动条、选中、代码块与图表在暗色下可读 */
+
   .dark {
-    /* 暗色下纸张阴影改为描边，层级靠亮度与边框区分 */
+
   }
 
-  /* 代码块在暗色下保持深色基底与浅色文字，对比度 > 7:1 */
+
   .dark pre,
   .dark code {
-    /* 依赖 bg-ink/text-white 的代码块已在组件层处理；此处兜底保证可读 */
+
   }
 
-  /* 20 硬编码 bg-white 在暗色下的兜底 — 无需逐文件改，统一降为语义 surface */
+
   .dark .bg-white {
     background-color: var(--surface) !important;
   }
@@ -320,25 +309,21 @@
     background-color: color-mix(in oklch, var(--surface) 15%, transparent) !important;
   }
 
-  /* 20 代码与反色块在暗色下保持深色可读（不随 --ink 变浅），按钮等显式 dark:bg-white 仍可覆盖 */
+
   .dark .bg-ink {
     background-color: oklch(0.16 0.015 55);
   }
   .dark .bg-ink\/90 {
     background-color: color-mix(in oklch, oklch(0.16 0.015 55) 90%, transparent);
   }
-  /* 暗色下纸张阴影已改为描边，避免在深色基底上不可见 */
+
   .dark .shadow-paper,
   .dark .shadow-paper-lg {
     border-color: var(--line);
   }
 }
 
-/* zh 标题一族一栈 — Noto Serif SC 子集仅 ~331 字，控制台标题（评测 / 合同结算 / 调优效果增量等）
-   超出即衬线与回退逐字混排；i18n 同步 <html lang>（i18n/index.ts 初始 + stores/locale.ts 切换），
-   故按 :lang(zh) 把 h1-h3 与 .font-serif 统一切到 sans 栈。无层规则可压过 utilities 层的 .font-serif；
-   :not(.font-mono) 豁免显式等宽的机器标识标题（详情页 id/name-as-id），拉丁字形仍走 JetBrains Mono；
-   en 标题保持 Source Serif 4 衬线不变。 */
+
 :lang(zh) h1:not(.font-mono),
 :lang(zh) h2:not(.font-mono),
 :lang(zh) h3:not(.font-mono),
@@ -346,57 +331,43 @@
   font-family: "Public Sans","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
 }
 
-/* 公开页首屏大标题例外 — 回到衬线栈，与 en 同族。上面那条 sans 回落是为防子集缺字
-   逐字混排：Noto Serif SC 只有 331 字子集（2026-10-18 为 h1「模型你选，剩下的我们跑。」逐字核过，
-   选/剩/下/我/们/跑 均在子集内；此前为「模型你带来，…」补的 带 现已不在 h1），而 zh 落地页**其余**标题（块 01–05 的章节题与用例目录）
-   用到的汉字远多于此，整段放开会变成衬线与黑体混排。hero h1 的字形逐个核过、全在子集内，
-   故只放开它；其余标题继续走 sans。守卫：src/pages/landing-serif-coverage.test.tsx
-   从 woff2 的 cmap 直接比对，改 hero 标题文案即会红。 */
+
 :lang(zh) .landing-shell h1:not(.font-mono) {
   font-family: "Source Serif 4","Noto Serif SC","Songti SC","Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;
 }
 
-/* 17 动效体系 — 复用档位 + 场景化动效 + 减弱动效兜底 */
+
 @layer base {
   :root {
-    /* 时长档位 — fast/base/slow，覆盖所有场景，避免各处自定数值 */
+
     --motion-duration-fast: 150ms;
     --motion-duration-base: 220ms;
     --motion-duration-slow: 360ms;
-    /* 进场族时长 — 上浮(reveal) / 格子群(reveal-cells) / 淡入(fade) / 擦入(grid) / 错落淡入(stagger-fade)。
-       reveal 与徽标高光扫过的**延迟**同值：光是跟着徽标浮起之后才扫的，那 0.55s 不是另调的数；
-       reveal-cells 比 reveal 短 50ms —— 8 格 × 70ms 已把最后一格拉到 ~1s，rise 再长整段收不住。 */
+
     --motion-duration-reveal: 550ms;
     --motion-duration-reveal-cells: 500ms;
     --motion-duration-fade: 500ms;
     --motion-duration-grid: 600ms;
     --motion-duration-stagger-fade: 320ms;
-    /* sheen — 章节头徽标高光与 skeleton 同参：同一条 32% 宽光条、同一个 -120%→320% 位移，
-       1.6s 是「扫完一趟又不抢戏」的时长；两处不同速会读成两个层。 */
+
     --motion-duration-sheen: 1600ms;
-    /* ambient — 状态呼吸环与落地页扫描点同周期：两者同屏时不同步会读成两次心跳。 */
+
     --motion-duration-ambient: 2000ms;
-    /* 缓动档位 — default/enter/exit + 三档补齐 */
+
     --motion-ease-default: cubic-bezier(0.25, 0.1, 0.25, 1);
     --motion-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
     --motion-ease-exit: cubic-bezier(0.4, 0, 1, 1);
-    /* deck — 落地页进场主曲线（easeOutExpo 族）。进场/擦入/淡入/角标/盖章全走它，
-       是这一页的默认手感：它是第四种曲线，不能并进 enter/exit 假装同族。 */
+
     --motion-ease-deck: cubic-bezier(0.22, 1, 0.36, 1);
-    /* in-out 只给无限循环的环境动效：加速—减速必须对称，否则每圈接缝处能看见速度跳变。
-       linear 只给「恒速」的进度线与跑马灯：进度线一旦缓动就变成「在减速」，读错语义。 */
+
     --motion-ease-in-out: ease-in-out;
     --motion-ease-linear: linear;
-    /* 错落步进 — 通用 50ms 之外的另三档：档位是阶梯形状、乘数是位置（calc(step * n)），
-       改步进只动这四个 token，格子数变化不必重落数字。 */
+
     --motion-stagger-step: 50ms;
     --motion-stagger-step-list: 60ms;
     --motion-stagger-step-head: 90ms;
     --motion-stagger-step-cells: 70ms;
-    /* Hero 渐变标题三档 — 每主题独立取值，保证 72px 大字 ≥3:1 且三档互不相同。
-       dark  #0b0b0f 上 4.11 / 3.12 / 6.59
-       light #fafafa 上 7.57 / 6.02 / 4.28
-       通道三元组（非裸 hex）→ 走 /NN 透明度修饰符，不进 check:tokens 的 hex 计数。 */
+
     --enterprise-hero-grad-a: 67 56 202;
     --enterprise-hero-grad-b: 79 70 229;
     --enterprise-hero-grad-c: 99 102 241;

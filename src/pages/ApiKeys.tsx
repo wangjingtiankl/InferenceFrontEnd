@@ -22,10 +22,6 @@ import { useTranslation } from 'react-i18next'
 import { KeyListSection } from './api-keys/KeyListSection'
 import type { ApiKey } from '@/types/api'
 
-/**
- * 密钥管理（创建 / 列表 / 吊销）。`embedded` 时省略 PageHeader 并压缩纵向间距，
- * 供演练场「密钥」页签内嵌复用 — 密钥管理只有这一份实现。
- */
 export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
   const { t } = useTranslation()
   const { activeOrgId } = useOrg()
@@ -40,7 +36,6 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
   const [copied, setCopied] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [storedKey, setStoredKey] = useState<string | null>(null)
-  // 创建表单默认收起 — 空列表或 ?return= 深链（引导建钥）时自动展开
   const [formOpen, setFormOpen] = useState(() => !!searchParams.get('return'))
 
   useEffect(() => {
@@ -57,12 +52,9 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
   const isDuplicate = trimmed.length > 0 && keys.some((k) => k.name === trimmed)
   const isNameEmpty = !trimmed
 
-  // 空列表自动展开创建面板，给出明显入口（canonical 列表为主区）
-  // 空列表自动展开：按 React 的「来源变化时调整状态」写法在渲染期调整，同一次提交即展开（用户仍可手动收起）。
   const listEmpty = list.isSuccess && keys.length === 0
   useOpenOn(listEmpty, () => setFormOpen(true))
 
-  // ?return= 深链在已挂载页面上变化时也要展开（组件随 searchParams 复用）
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- the URL is an external system; an effect is the documented way to sync it
     if (searchParams.get('return')) setFormOpen(true)
@@ -72,7 +64,6 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
     (orgId) => createApiKey(orgId, trimmed),
     {
       onSuccess: (data) => {
-        // Create response is flat {key, keyId, keyPrefix, …} — plaintext shown once.
         const key = createdSecret(data)
         if (key) {
           setLastKey(key)
@@ -84,8 +75,6 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
           }
           toast({ variant: 'success', title: t('keys.apiKeyCreatedTitle'), description: t('keys.apiKeyCreatedDesc') })
         } else {
-          // gh #78: a create that answers without the secret is NOT a usable key —
-          // the row exists but its plaintext is gone, so this must not read as success.
           toast({ variant: 'error', title: t('keys.secretMissingTitle'), description: t('keys.secretMissingDesc') })
         }
         setErr(null)
@@ -103,7 +92,6 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
               !decoded.includes('\\') &&
               !decoded.includes('\0')
             if (isInternalPath) {
-              // Validate via URL parsing against dummy origin to reject protocol/host tricks; allow : for query values like ?filter=state:running
               const url = new URL(decoded, 'http://dummy.local')
               safe = url.host === 'dummy.local' && url.pathname.startsWith('/')
               if (safe) decodedTarget = decoded
@@ -138,9 +126,6 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
     )
   }
 
-  // Single clipboard entry point (unwrap.copyText) — a copy the platform could
-  // not perform (missing navigator.clipboard, rejected write) stays silent-safe:
-  // no copied badge, no success toast, and never an unhandled rejection.
   const handleCopy = async () => {
     if (!lastKey) return
     if (!(await copyText(lastKey))) return
@@ -166,7 +151,6 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
     requestAnimationFrame(() => document.getElementById('apikey-name')?.focus())
   }
 
-  // ── shared fragments (embedded / standalone) ─────────────────────────────
   const createForm = (
     <form onSubmit={handleCreateSubmit} className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
@@ -201,8 +185,6 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
     </form>
   )
 
-  // One-time plaintext reveal — deliberate flow, kept visible outside the
-  // collapsible create panel so dismissing the form never hides the secret.
   const secretPanel = lastKey ? (
     <div className="overflow-hidden border border-enterprise-border bg-enterprise-surface">
       <div className="border-b border-enterprise-border bg-enterprise-indigo/5 px-3 py-2 text-sm font-semibold tabular-nums text-enterprise-indigo">{t('keys.copyNow')}</div>
@@ -289,7 +271,6 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
   return (
     <BlueprintShell>
       <div className="space-y-0">
-        {/* header — title + count + create CTA */}
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
           <PageHeader
             titleKey="keys.title"
@@ -319,7 +300,6 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
           />
         </div>
 
-        {/* create form — collapsible panel；自动展开条件 = 空列表或 ?return= 深链 */}
         {formOpen ? (
           <div id="apikeys-create-panel" className="border-b border-enterprise-border bg-enterprise-surface p-4">
             <div className="space-y-1">
@@ -330,14 +310,12 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
           </div>
         ) : null}
 
-        {/* one-time secret reveal — stays visible after the form collapses */}
         {secretPanel ? (
           <div className="border-b border-enterprise-border bg-enterprise-surface p-4">
             {secretPanel}
           </div>
         ) : null}
 
-        {/* stored-key status strip */}
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
           {storedLine}
         </div>

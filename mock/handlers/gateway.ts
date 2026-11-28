@@ -1,6 +1,3 @@
-// Inference gateway /v1/* — Bearer sk-* only (cookie ignored), OpenAI-compatible
-// SSE for stream:true, Appendix-C error envelope + Retry-After, cold-start flow.
-// Token accounting appends to the same hourly usage rollups Billing reads.
 
 import { fail, gatewayError, SseWriter, sleep, type Ctx, type Route } from '../router'
 import type { DeploymentRow } from '../rows'
@@ -24,12 +21,6 @@ function resolveKey(ctx: Ctx): { orgId: string; keyId: string; scopes: string[] 
   return { orgId: row.orgId, keyId: row.id, scopes: row.scopes }
 }
 
-/**
- * The scope vocabulary the api-keys module uses (gh #106): `inference:read`,
- * the `inference:*` and `**` wildcards — and nothing else. An EMPTY list means
- * DENY-ALL (the framework's matchScope semantics, which the backend's
- * `requireInferenceScope` calls).
- */
 function admitsInferenceRead(scopes: readonly string[]): boolean {
   return scopes.some((s) => s === '**' || s === 'inference:*' || s === 'inference:read')
 }
@@ -65,7 +56,6 @@ function mockReply(ctx: Ctx, deployment: DeploymentRow): string {
 }
 
 function tokenize(text: string): string[] {
-  // Rough BPE-ish split: words keep their trailing space so joins reconstruct the text.
   return text.match(/\S+\s*/g) ?? [text]
 }
 
@@ -80,7 +70,6 @@ function accountUsage(ctx: Ctx, deployment: DeploymentRow, tokens: number): void
     ctx.db.usage.push(record)
   }
   record.qty += tokens
-  // Pricing tiers panel: ¥0.02 / 1k tokens
   record.costCny = Number((record.costCny + (tokens / 1000) * 0.02).toFixed(4))
   void deployment
 }
@@ -88,16 +77,12 @@ function accountUsage(ctx: Ctx, deployment: DeploymentRow, tokens: number): void
 function trigger429(ctx: Ctx, deployment: DeploymentRow): boolean {
   void deployment
   const prompt = lastUserText(bodyObject(ctx))
-  // Deterministic demo triggers: prompt containing /429 or /quota forces the
-  // rate-limit path so the UI's Retry-After countdown can be exercised on demand.
   const code = prompt.includes('/quota') ? 'api-gateway.QUOTA_EXCEEDED' : prompt.includes('/429') ? 'api-gateway.TOKEN_RATE_LIMITED' : null
   if (!code) return false
   gatewayError(ctx, 429, 'rate_limit_error', code, `Token rate limit exceeded for this deployment — retry after 8s (mock trigger)`, 8)
   return true
 }
 
-// Cold-start routing per §4.3/§6.1: scaled_to_zero → 503 + transition; other
-// non-serving states → 503; failed → 503 DEPLOYMENT_UNHEALTHY.
 function coldStartOrReady(ctx: Ctx, deployment: DeploymentRow): boolean {
   if (deployment.state === 'ready' || deployment.state === 'idle') return true
   if (deployment.state === 'scaled_to_zero') {
@@ -155,7 +140,7 @@ export const gatewayRoutes: Route[] = [
   {
     method: 'POST',
     pattern: '/v1/chat/completions',
-    public: true, // bearer-auth handled below (cookie never consulted)
+    public: true,
     handler: (ctx) => handleChat(ctx),
   },
   {
@@ -181,18 +166,11 @@ export const gatewayRoutes: Route[] = [
 async function authorize(ctx: Ctx): Promise<{ orgId: string; deployment: DeploymentRow } | null> {
   const key = resolveKey(ctx)
   if (!key) {
-    // Backend parity (@saaskit/module-api-keys requireApiKey): the 401 throws
-    // into the framework's onError, so it leaves in the SaasKit envelope with
-    // the api-keys.* codes — NOT the Appendix-C gateway error shape.
     const bearer = bearerToken(ctx)
     if (!bearer) fail(ctx, 401, 'api-keys.KEY_MISSING', 'API key required')
     else fail(ctx, 401, 'api-keys.KEY_INVALID', 'Invalid or revoked API key')
     return null
   }
-  // gh #106 scope gate: the key's scopes must admit the attempted operation
-  // (`inference:read`, or the `inference:*` / `**` wildcards). An absent/empty
-  // scope list is DENIED — fail closed — and the refusal rides the gateway's
-  // own Appendix-C shape (permission_error / auth.FORBIDDEN), like the backend.
   if (!admitsInferenceRead(key.scopes)) {
     gatewayError(ctx, 403, 'permission_error', 'auth.FORBIDDEN', 'Forbidden: read on inference')
     return null
@@ -230,7 +208,6 @@ async function handleChat(ctx: Ctx): Promise<void> {
 
   const sse = new SseWriter(ctx)
   accountUsage(ctx, deployment, Math.round(text.length / 4))
-  // role preamble chunk, then content deltas, finish chunk, usage chunk, [DONE]
   sse.event(chunkFrame(ctx, deployment, { role: 'assistant', content: '' }, null))
   for (const tok of tokenize(text)) {
     if (!sse.isOpen) return
@@ -306,7 +283,6 @@ async function handleEmbeddings(ctx: Ctx): Promise<void> {
   )
 }
 
-// Deterministic 64-dim embedding from a string hash — stable across calls.
 function embed(text: string): number[] {
   const dim = 64
   const out: number[] = Array.from({ length: dim })
@@ -351,10 +327,6 @@ async function handleMessages(ctx: Ctx): Promise<void> {
     )
     return
   }
-  // Stream leg: the backend forwards the runtime's OpenAI-compatible chunks
-  // verbatim (translateResponse only runs on the non-stream leg), so the mock
-  // emits the same chat.chunk frames as /v1/chat/completions — the Anthropic
-  // message_start/content_block_delta event names exist nowhere upstream.
   const sse = new SseWriter(ctx)
   accountUsage(ctx, deployment, usage.output_tokens)
   sse.event(chunkFrame(ctx, deployment, { role: 'assistant', content: '' }, null))

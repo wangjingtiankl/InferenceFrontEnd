@@ -15,13 +15,11 @@ export function Login() {
   const location = useLocation() as { state?: { from?: string } }
 
   function navigateAfterAuth() {
-    // 未认证被 Protected 送来时带 state.from — 登录后跳回原上下文
     const candidate = (location.state as { from?: string } | null)?.from || ''
     const target = candidate.startsWith('/') && !candidate.startsWith('//') && !candidate.includes('\\') ? candidate : '/dashboard'
     nav(target, { replace: true })
   }
 
-  // 注册/登录临时关闭（VITE_AUTH_CLOSED，构建时烘焙）— 只渲染维护提示，不挂表单。
   if (AUTH_CLOSED) return <AuthClosedNotice />
 
   return (
@@ -36,13 +34,10 @@ export function Login() {
               </h1>
             </div>
 
-            {/* 手机验证码登录（主路径） */}
             <PhoneAuthForm mode="login" onDone={navigateAfterAuth} />
 
             <div className="mt-6 space-y-3 text-center">
               {REGISTRATION_CLOSED ? (
-                // 注册关闭时不给「创建账户」这个出口 —— 点了只会撞上一堵墙。
-                // 一行说明为什么没有这扇门，登录照常。
                 <p className="text-sm text-enterprise-muted">{t('auth.registrationClosedHint')}</p>
               ) : (
                 <p className="text-sm text-enterprise-muted">

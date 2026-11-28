@@ -16,30 +16,6 @@ import { reservedRefusalVerdict, resolveReservedStartupWait } from '@/lib/resour
 import type { ReservedAlternative, ReservedRefusal } from '@/lib/resources/reservedEndpoints'
 import type { DeployWizard } from './useDeployWizard'
 
-/**
- * Step 3 for the RESERVED path (ADR-0052 decision 1, §#51).
- *
- * The buyer declares THREE USAGE NUMBERS and nothing else. There is no card
- * picker, no card count, no topology, no VRAM — the machine is invisible
- * here by construction, and the platform answers with the four
- * all-inclusive tiers it will sell.
- *
- * The three lists come from the PLATFORM: the menu (ADR-0052 §#51) is
- * solved by the same inverse the quote runs, so a rung this panel offers is
- * a rung the quote can price. The menu is a MATRIX, not three lists — the
- * concurrency a version can carry depends on the speed and on the context,
- * so each list narrows the next one.
- *
- * The quote is LIVE: it re-solves on every change of the declaration (§#51),
- * so this panel never asks for a price and never holds a stale one. The
- * promise shown is the quote's ECHO — the ladder-normalized rungs the
- * platform priced, which are what the tenant is promised.
- *
- * A refusal is not a dead end. The platform names the reason and offers the
- * counterfactuals that would sell; adopting one REPLACES the whole
- * declaration and re-quotes — it is never a client-side tweak of the
- * numbers above.
- */
 export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
   const { t } = useTranslation()
   const { locale } = useLocale()
@@ -70,10 +46,6 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
     return <p className="text-xs text-enterprise-subtle">{t('deployments.sizingPreview.pickFirst')}</p>
   }
 
-  // The TWO ARMS (ADR-0084) draw different declarations: the token arm's
-  // (speed, context, concurrency) matrix, or the speech arm's (RTF,
-  // concurrency) with no context axis. The arm is the menu's wire shape;
-  // `null` is a loading or empty menu, and neither has rungs to declare.
   const speeds = reservedMenu && reservedArm === 'llm' ? menuSpeeds(reservedMenu) : []
   const contexts = reservedMenu && reservedArm === 'llm' ? menuContexts(reservedMenu, reservedSpeedTps) : []
   const concurrencies =
@@ -83,9 +55,6 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
         ? menuSpeechConcurrency(reservedMenu, reservedSpeedRtf)
         : []
   const rtfSpeeds = reservedMenu && reservedArm === 'speech' ? menuSpeechSpeeds(reservedMenu) : []
-  // ADR-0082 decisions 7/8 — the first load's delivery class and its measured
-  // band window. The quote has no anchor instant, so neither branch carries a
-  // ready time.
   const startupWait = reservedSellable ? resolveReservedStartupWait(reservedSellable.startupEstimate) : null
 
   const concurrencyField = (
@@ -196,8 +165,6 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
 
       {reservedQuoteErr ? <ListError message={reservedQuoteErr} /> : null}
 
-      {/* The promise the platform priced — the ladder-normalized rungs, not
-          the raw input. */}
       {reservedSellable ? (
         <div className="flex flex-wrap items-center gap-2 rounded-none border border-enterprise-border bg-enterprise-surface p-3 text-sm text-enterprise-text">
           <span className="text-enterprise-muted">{t('deployments.reserved.promiseLabel')}</span>
@@ -205,12 +172,6 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
         </div>
       ) : null}
 
-      {/* ADR-0082 decisions 7/8 — what the FIRST load will cost, before the
-          buyer commits. `hot` promises only that the load does not cross the
-          hub (not a shorter init); the estimate is the version band's measured
-          window. A quote has no anchor instant, so neither shape invents a
-          ready time, and `null` means the band has no samples — never a
-          console constant or the mixed-card figure. */}
       {reservedSellable ? (
         <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-3" role="status" aria-live="polite">
           <p className="text-xs font-medium text-enterprise-text">{t('deployments.reserved.startup.title')}</p>
@@ -241,8 +202,6 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
         </div>
       ) : null}
 
-      {/* A named refusal is actionable: each reason names what to change, and
-          the platform hands over the counterfactuals that would sell. */}
       {reservedRefusal ? (
         <RefusalBlock
           reasons={reservedRefusal.reasons}
@@ -252,10 +211,6 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
         />
       ) : null}
 
-      {/* An EMPTY menu is the same refusal, from the platform's own menu face
-          (ADR-0052 §#60): there was no rung to declare, so nothing was
-          quoted — the packet names the reasons and hands over the
-          counterfactuals. */}
       {reservedMenuRefusal ? (
         <RefusalBlock
           reasons={reservedMenuRefusal.reasons}
@@ -268,16 +223,6 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
   )
 }
 
-/**
- * A refusal, drawn the same way wherever it came from.
- *
- * The quote's refusal and the empty menu's refusal are the SAME packet
- * (ADR-0052 §#60): the platform renders both, so the console draws them the
- * same way and never composes a refusal of its own. Where the platform CAN
- * name a counterfactual, the buttons are one-click: adopting one REPLACES the
- * whole declaration and re-quotes. A capacity refusal offers none — no cheaper
- * declaration buys back a card that cannot be delivered (gh #74).
- */
 function RefusalBlock({
   reasons,
   alternatives,
@@ -294,10 +239,6 @@ function RefusalBlock({
     <div className="space-y-3" role="status" aria-live="polite">
       <ul className="space-y-2">
         {reasons.map((reason) => {
-          // The wire carries one over-limit code for two different refusals; a
-          // capacity refusal must not tell the buyer to shrink a declaration the
-          // platform already accepts (gh #74). The verdict, not the code, picks
-          // the badge and the advice.
           const verdict = reservedRefusalVerdict(reason)
           return (
             <li
@@ -308,9 +249,6 @@ function RefusalBlock({
                 {t(`deployments.reserved.refusal.${verdict}`)}
               </Badge>
               <span className="align-middle leading-6">{t(`deployments.reserved.refusalHint.${verdict}`)}</span>
-              {/* 平台自己的细判（`refusal.detail`）：wire 上的 code 粗，
-                  「为什么」在 detail 里（没测 vs 算不出来是两种拒绝，反事实不同）。
-                  控制台不另编一句理由 —— 平台说它的，这里只把这句话摆出来。 */}
               {reason.detail ? (
                 <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">{reason.detail}</p>
               ) : null}
@@ -324,8 +262,6 @@ function RefusalBlock({
           <ul className="space-y-2">
             {alternatives.map((alternative) => {
               const p = alternative.params
-              // The params are arm-shaped (ADR-0084): a speech counterfactual
-              // has no context rung to key on.
               const key =
                 'speedTps' in p
                   ? `${alternative.kind}:${p.modelId}:${p.versionId}:${p.speedTps}:${p.contextLength}:${p.peakConcurrency}`

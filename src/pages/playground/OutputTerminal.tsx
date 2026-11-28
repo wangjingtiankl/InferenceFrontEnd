@@ -55,8 +55,6 @@ export function OutputTerminal({
   onAbort,
 }: OutputTerminalProps) {
   const { t } = useTranslation()
-  // empty answer pane reads as a light placeholder; the dark terminal surface
-  // appears only once tokens (or a live stream) give it something to show.
   const outputActive = output.length > 0 || isStreaming
 
   return (
@@ -83,9 +81,7 @@ export function OutputTerminal({
         }
         loading={loading}
       >
-        {/* Token stream renders in terminal cell — gatewayFetch/readSSE */}
         <div className="space-y-3">
-          {/* cold start and rate limited pills inside terminal */}
           {coldStart && (
             <div className="flex flex-wrap items-center gap-2">
               <AnnouncementPill variant="warning">{t('playground.coldStartWarming')} {t('playground.retryAfter', { sec: coldStartRemaining ?? 5 })}</AnnouncementPill>
@@ -93,11 +89,6 @@ export function OutputTerminal({
               <Button size="sm" variant="ghost" onClick={onAbort} type="button" className="h-7 text-xs focus-visible:ring-enterprise-indigo">{t('playground.abort')}</Button>
             </div>
           )}
-          {/* Both arms branch on the runner's ONE classification (errKind,
-              src/lib/error-taxonomy.ts) — no status/code-substring sniffing.
-              QUOTA_EXCEEDED answers 429 as a balance refusal (frontend-contract
-              §4.2), so it wears the quota label here too, never the token-
-              rate-limit one (2026-11-15 mislabel). */}
           {errKind === 'rate-limit' && (
             <div className="flex flex-wrap items-center gap-2">
               <AnnouncementPill variant="danger">429 {t('playground.retryAfter', { sec: retryAfter ?? '?' })} — TOKEN_RATE_LIMITED</AnnouncementPill>
@@ -155,8 +146,6 @@ export function OutputTerminal({
         </div>
       </TerminalCard>
 
-      {/* raw SSE frames are diagnostic detail, not the answer — collapsed by
-          default so they stop competing with the completion output */}
       <details className="group rounded-none border border-enterprise-border bg-enterprise-bg">
         <summary className="flex min-h-10 cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-2 text-xs font-medium text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
           <span className="text-enterprise-text">{t('playground.eventsTitle')}</span>

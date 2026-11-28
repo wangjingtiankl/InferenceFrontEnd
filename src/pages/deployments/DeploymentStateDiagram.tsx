@@ -17,7 +17,6 @@ export function DeploymentStateDiagram({ stateCounts, glossaryOpen, setGlossaryO
 
   return (
     <>
-      {/* 部署状态说明 — 折叠文档：状态机图/辅助状态/词汇表收进 details，不再占据首屏；原始枚举仅在此展示 */}
       <details className="border-t border-enterprise-border bg-enterprise-bg">
       <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 px-4 py-2 text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
         <span>{t('deployments.stateMachine.detailsSummary')}</span>
@@ -26,7 +25,6 @@ export function DeploymentStateDiagram({ stateCounts, glossaryOpen, setGlossaryO
       <div className="space-y-3 border-t border-enterprise-border p-4">
         <p className="text-sm font-semibold text-enterprise-text">{t('deployments.stateMachine.title')}</p>
 
-        {/* Main flow row: 4 cells in single row, highlighted when count>0 */}
         <div className="grid grid-cols-4 gap-px bg-enterprise-border border border-enterprise-border rounded-none overflow-hidden">
           {DEPLOYMENT_MAIN_FLOW.map((s) => {
             const cnt = stateCounts[s] ?? 0
@@ -51,7 +49,6 @@ export function DeploymentStateDiagram({ stateCounts, glossaryOpen, setGlossaryO
           })}
         </div>
 
-        {/* Idle branch row: muted secondary */}
         <div className="border border-enterprise-border bg-enterprise-bg p-2">
           <div className="flex items-center gap-2 text-xs text-enterprise-subtle">
             <span aria-hidden="true">└─</span>
@@ -80,7 +77,6 @@ export function DeploymentStateDiagram({ stateCounts, glossaryOpen, setGlossaryO
           </div>
         </div>
 
-        {/* AUX states: pills + glossary */}
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-enterprise-subtle">{t('deployments.stateMachine.aux')}</span>
           {DEPLOYMENT_AUX_STATES.map((s) => {

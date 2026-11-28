@@ -9,19 +9,8 @@ import { Button } from '@/components/ui/button'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { acquisitionKeys, fetchReferralState } from '@/lib/resources/acquisition'
 
-/** ¥20 — the per-side referral reward (ADR-0042 decision 3). The amount is a
- *  programme constant, not a wire figure: the API reports STATE (pending /
- *  issued / voided + a count), the copy carries the price. */
 const REFERRAL_REWARD_CENTS = 2_000
 
-/**
- * 邀请奖励 — the org's own invite link plus its referral state (ADR-0042):
- * the invitee binds at signup, and once its first top-up has sat seven days
- * without a refund both sides get ¥20 of grant credit. The same block also
- * states the first-top-up match (up to ¥50, 90-day validity) so the wallet
- * page carries the whole deposit-gated offer in one place — grant credit is
- * never cash, never refundable, and lapses.
- */
 export function ReferralCard() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { locale } = useLocale()
@@ -31,12 +20,8 @@ export function ReferralCard() {
 
   if (!activeOrgId) return null
 
-  // The invite code IS this org's id — the link is all the user ever shares.
   const inviteLink = `${window.location.origin}/?ref=${activeOrgId}`
 
-  // Single clipboard entry point (unwrap.copyText) — the copied badge is set by
-  // the copy's actual result, so a non-secure context (no navigator.clipboard)
-  // falls back instead of failing silently behind the catch.
   const copyInvite = async () => {
     if (await copyText(inviteLink)) {
       setCopied(true)

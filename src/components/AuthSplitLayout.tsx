@@ -6,7 +6,6 @@ import { Logo } from '@/components/Logo'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { prefersReducedMotion } from '@/lib/motion'
 
-// 部署生命周期演示环 — 状态名与 src/lib/states.ts 一致（不含 failed）
 const LIFECYCLE_DEMO = [
   { state: 'creating', holdMs: 700 },
   { state: 'provisioning', holdMs: 1200 },
@@ -21,18 +20,11 @@ const LIFECYCLE_DEMO = [
 
 const IN_FLIGHT = new Set(['creating', 'provisioning', 'loading', 'scaling_down', 'cold_starting'])
 
-/**
- * AuthSplitLayout — 登录/注册共享的左右分屏外壳。
- * ≥lg：左侧固定黑品牌栏（蓝图网格氛围 + 一句主张 + 生命周期推进条），右侧表单卡片。
- * <lg：只渲染表单栏（与旧版居中卡片一致）。文案全部复用 landing.* locale key。
- * 页面与表单卡片均跟随主题（浅色 = Paper Blueprint 纸面，深色 = Enterprise Black）。
- */
 export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation()
 
   return (
     <div className="flex min-h-screen bg-enterprise-bg">
-      {/* 品牌栏 — 桌面端独占；氛围重于信息，视觉重心留给表单 */}
       <aside
         className="hidden min-h-screen w-1/2 flex-col overflow-y-auto border-r border-enterprise-border bg-enterprise-raised lg:flex"
         style={{
@@ -43,19 +35,15 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
       >
         <div className="landing-data-bar shrink-0" aria-hidden="true" />
         <div className="flex flex-1 flex-col px-10 pb-10 pt-8 xl:px-14">
-          {/* 品牌头 */}
           <Link
             to="/"
             className="flex items-center gap-3 self-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
           >
-            {/* Logo 就是品牌名 —— 旁挂的文字副本（`landing.brand.enterprise`）随落地页
-                重写一并删掉：同一句话在四个文件里各有一份副本，改品牌名要改四处。 */}
             <span className="flex items-center gap-2.5 font-mono text-xs tracking-wide text-enterprise-text">
               <Logo className="h-10 w-auto" />
             </span>
           </Link>
 
-          {/* 主张 — 居中，一句说完 */}
           <div className="flex flex-1 flex-col justify-center">
             <div className="landing-fade-in">
               <h1
@@ -72,7 +60,6 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          {/* 底部 — 生命周期推进条 + 一行徽章 */}
           <div className="mt-10 space-y-4">
             <LifecycleStrip />
             <div className="flex flex-wrap gap-x-4 gap-y-2 font-mono text-xs text-enterprise-muted">
@@ -84,7 +71,6 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      {/* 表单栏 — 顶部控件条 + 原有居中卡片；pane 用 surface 让卡片在浅色下浮起 */}
       <main className="flex min-h-screen flex-1 flex-col bg-enterprise-surface">
         <div className="flex items-center justify-end gap-2 px-4 pt-4 sm:px-6 sm:pt-5">
           <LanguageSwitch compact />
@@ -98,14 +84,11 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
   )
 }
 
-/** LifecycleStrip — 部署状态机推进演示：creating → ready → idle → scaled_to_zero → cold_starting → ready 循环。
- *  fill 用 scaleX transform（不碰布局）；reduce-motion 定格在 ready。 */
 function LifecycleStrip() {
   const [step, setStep] = useState(0)
   const reduced = prefersReducedMotion()
 
   useEffect(() => {
-    // Reduced motion freezes the strip on `ready`: no timer to run.
     if (reduced) return
     const id = window.setTimeout(
       () => setStep((s) => (s + 1) % LIFECYCLE_DEMO.length),
@@ -114,7 +97,6 @@ function LifecycleStrip() {
     return () => window.clearTimeout(id)
   }, [step, reduced])
 
-  // Reduced motion shows the frozen step; the timer never advances it.
   const shown = reduced ? 3 : step
   const current = LIFECYCLE_DEMO[shown] ?? LIFECYCLE_DEMO[0]
   const isReady = current.state === 'ready'

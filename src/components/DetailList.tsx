@@ -12,11 +12,6 @@ export type DetailListProps = {
   className?: string
 }
 
-/**
- * DetailList — <dl> 描述列表，详情页统一词汇。
- * 桌面（sm+）label 左 / value 右两列；移动端 label 上 / value 下堆叠。
- * label 列 6–10rem 自适应，value min-w-0 允许截断/换行（长 ID 用 <CopyableId> 作 value）。
- */
 export function DetailList({ items, className }: DetailListProps) {
   return (
     <dl className={cn('divide-y divide-enterprise-border', className)}>
