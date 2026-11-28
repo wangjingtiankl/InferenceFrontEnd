@@ -22,12 +22,6 @@ import { OutputTerminal } from '@/pages/playground/OutputTerminal'
 import { KeysTab } from '@/pages/playground/KeysTab'
 import type { ModelRoute } from '@/pages/playground/shared'
 
-// check-tokens only exempts setOutput(JSON.stringify(...)) in this file —
-// keep the pretty-printer page-local and hand it to the runner.
-function writeJsonOutput(j: unknown, setOutput: (v: string) => void): void {
-  setOutput(JSON.stringify(j, null, 2))
-}
-
 export function Playground() {
   // Org switch = tenant-context reset: remount wipes key/deployment/output/
   // timers/abort state atomically instead of hand-clearing each field —
@@ -89,7 +83,6 @@ function PlaygroundInner() {
     apiKeyRef: keyField.apiKeyRef,
     restoreDemoKey: keyField.restoreDemoKey,
     resetFollow: () => resetFollowRef.current(),
-    writeJsonOutput,
   })
   const follow = useAutoFollow(runner.output, runner.isStreaming)
   useEffect(() => {

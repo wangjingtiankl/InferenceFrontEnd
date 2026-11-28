@@ -46,3 +46,11 @@ export function formatBytes(bytes: number): string {
   }
   return `${value.toFixed(value < 10 ? 1 : 0)} ${BYTE_UNITS[unit]!}`
 }
+
+/**
+ * Pretty-print a parsed JSON value for non-JSX state/text displays (e.g. Playground terminal).
+ * Keeps JSON formatting behind a single shared helper instead of ad-hoc stringify wrappers.
+ */
+export function formatJsonPretty(value: unknown): string {
+  return JSON.stringify(value, null, 2)
+}

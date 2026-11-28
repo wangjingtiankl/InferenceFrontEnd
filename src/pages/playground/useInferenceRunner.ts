@@ -5,6 +5,7 @@ import { gatewayFetch, readSSE, GatewayApiError, ApiError } from '@/lib/api'
 import { requestWithPolicy } from '@/lib/request-policy'
 import { useOrg } from '@/stores/org'
 import { classifyCode, explainError } from '@/lib/error-taxonomy'
+import { formatJsonPretty } from '@/lib/format'
 import type { ErrorKind } from '@/lib/error-taxonomy'
 import { MOCK_DEMO_KEY, clamp } from './shared'
 import type { ModelRoute } from './shared'
@@ -24,13 +25,12 @@ export type InferenceRunnerOptions = {
   apiKeyRef: RefObject<HTMLInputElement | null>
   restoreDemoKey: () => void
   resetFollow: () => void
-  writeJsonOutput: (j: unknown, setOutput: (v: string) => void) => void
 }
 
 export function useInferenceRunner(opts: InferenceRunnerOptions) {
   const { t } = useTranslation()
   const activeOrgId = useOrg((s) => s.activeOrgId)
-  const { deploymentRef, apiKeyRef, restoreDemoKey, resetFollow, writeJsonOutput } = opts
+  const { deploymentRef, apiKeyRef, restoreDemoKey, resetFollow } = opts
 
   const [output, setOutput] = useState('')
   const [rawEvents, setRawEvents] = useState<string[]>([])
@@ -283,7 +283,7 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
         }
         try {
           const j = JSON.parse(text) as unknown
-          writeJsonOutput(j, setOutput)
+          setOutput(formatJsonPretty(j))
           setRawEvents([text])
         } catch {
           setOutput(text)

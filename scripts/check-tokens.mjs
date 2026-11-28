@@ -20,25 +20,18 @@ const CATEGORY_KEYS = ['bareRounded', 'oklch', 'tailwind', 'jsonStringify', 'hex
  */
 const GENERATED = ['src/types/openapi.d.ts'];
 
-const PATTERNS = {
+const LINE_PATTERNS = {
   bareRounded: /\brounded(?![-\w[])/g,
   oklch: /oklch\(/g,
   tailwind: /\b(zinc|emerald|amber|red|blue|slate|gray)-(50|100|200|300|400|500|600|700|800|900|950)\b/g,
   jsonStringify: /JSON\.stringify/g,
-  // 裸 hex — 不跟随明暗主题（.light 重映射救不了它），也不被对比度工具看见；只许减不许增
-  //
-  // 形状判定（一条命中必须真的长得像颜色，而不是散文里的 issue 号）：
-  //   ① 引号/`[` 紧邻 → 一定是颜色字面量：'#fff' / "#1a2b3c" / bg-[#123]
-  //   ② 裸露 → 6/8 位一定是颜色；3/4 位必须含字母（#fff 算，#199 不算）
-  // 尾部必须是整个 token 的边界（`(?!\w)`），否则 DOM 选择器 '#adapter-base' 会
-  // 被切成 '#ada' 误判成颜色。
-  // 已知缺口：裸露的 3 位纯数字色（'linear-gradient(#fff, #000)' 里的 #000）不命中 ——
-  // 它与 issue 号 '#199' 在形状上不可分，要分开就必须放弃引号/括号邻接这条更强的信号。
-  // 早期版本用 /#[0-9a-fA-F]{3,8}\b/ —— 它把散落在注释与测试标题里的 issue 引用
-  // （gh #199 / (#198)）全当成颜色，基线 41 里 41 条都是这种噪音，真债是 0。
-  // 这样的基线让棘轮失效：新增一个真颜色也只是 42，护栏看不见。
-  hex: /(['"`[]#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?!\w))|(#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|(?=[0-9a-fA-F]*[a-fA-F])[0-9a-fA-F]{3,4})(?!\w))/g,
 };
+
+const HEX_CANDIDATE_RE = /#([0-9a-fA-F]{3,8})(?![\w-])/g;
+const SELECTOR_CALL_RE = /\b(?:querySelector|querySelectorAll|closest|matches|getElementById)\s*\(\s*$/;
+const ISSUE_PREFIX_RE = /(?:^|[\s([{"'`])(?:gh|issue|pr|bug|ticket|no\.?|version|ver\.?|v|版本|第)\s*$/i;
+const CSS_FUNC_RE = /\b(?:linear-gradient|radial-gradient|conic-gradient|repeating-linear-gradient|repeating-radial-gradient|drop-shadow|box-shadow|text-shadow|color-mix|var|light-dark)\s*\([^)]*$/i;
+const CSS_DECL_OR_SHORTHAND_RE = /(?:(?:color|background|background-color|border|border-color|border-top|border-right|border-bottom|border-left|outline|fill|stroke|stop-color|box-shadow|text-shadow|caret-color|accent-color)\s*:\s*[^;]*$|(?:\d+(?:\.\d+)?(?:px|rem|em|vh|vw|%|deg|turn)\s+|\b(?:solid|dashed|dotted|double|groove|ridge|inset|outset|none|transparent|from|to|via)\s+))$/i;
 
 /**
  * Per-category exemptions — a hit on such a line is legal for that category.
@@ -49,39 +42,309 @@ const EXEMPT = {
   jsonStringify: (rel, line) =>
     // canonical viewer itself
     rel === 'src/components/JsonViewer.tsx' ||
+    // shared pure formatting helper (formatJsonPretty)
+    rel === 'src/lib/format.ts' ||
     // api payload serialization: body: JSON.stringify(...)
     (line.includes('body:') && line.includes('JSON.stringify')) ||
     // localStorage persistence
-    (line.includes('localStorage') && line.includes('JSON.stringify')) ||
-    // Playground output pretty (non-JSX, via state) — allowed; display via <pre>{output}</pre> not direct JSX stringify
-    (rel === 'src/pages/Playground.tsx' && line.includes('setOutput') && line.includes('JSON.stringify')),
+    (line.includes('localStorage') && line.includes('JSON.stringify')),
 };
 
-function scan() {
+/**
+ * Extract non-comment string/template/code segments from TS/TSX source while
+ * preserving exact 1-based line and column positions.
+ */
+function tokenizeForHex(content) {
+  const segments = [];
+  const len = content.length;
+  let i = 0;
+  let line = 1;
+  let col = 1;
+
+  const advance = (count = 1) => {
+    for (let k = 0; k < count && i < len; k++) {
+      if (content[i] === '\n') {
+        line++;
+        col = 1;
+      } else {
+        col++;
+      }
+      i++;
+    }
+  };
+
+  while (i < len) {
+    const ch = content[i];
+    const next = content[i + 1];
+
+    // Single-line comment — skip completely
+    if (ch === '/' && next === '/') {
+      while (i < len && content[i] !== '\n') advance();
+      continue;
+    }
+
+    // Block comment — skip completely
+    if (ch === '/' && next === '*') {
+      advance(2);
+      while (i < len && !(content[i] === '*' && content[i + 1] === '/')) advance();
+      if (i < len) advance(2);
+      continue;
+    }
+
+    // Ignore English apostrophes in JSX text like Don't / it's
+    if (ch === "'" && i > 0 && /[a-zA-Z]/.test(content[i - 1]) && /[a-zA-Z]/.test(content[i + 1] ?? '')) {
+      advance();
+      continue;
+    }
+
+    // String or template literal
+    if (ch === "'" || ch === '"' || ch === '`') {
+      const quote = ch;
+      const openIndex = i;
+      const startLine = line;
+      const startCol = col;
+      advance(); // consume opening quote
+      const valueStart = i;
+      const valueStartLine = line;
+      const valueStartCol = col;
+
+      if (quote === '`') {
+        // Template literal: emit each literal chunk, letting ${...} expressions be scanned normally
+        let chunkStart = i;
+        let chunkLine = line;
+        let chunkCol = col;
+        while (i < len) {
+          if (content[i] === '\\') {
+            advance(2);
+            continue;
+          }
+          if (content[i] === '$' && content[i + 1] === '{') {
+            segments.push({
+              kind: 'string',
+              quote,
+              text: content.slice(chunkStart, i),
+              line: chunkLine,
+              col: chunkCol,
+              openIndex,
+              startLine,
+              startCol,
+            });
+            advance(2);
+            let depth = 1;
+            const exprStart = i;
+            const exprLine = line;
+            const exprCol = col;
+            while (i < len && depth > 0) {
+              const ec = content[i];
+              const en = content[i + 1];
+              if (ec === '/' && en === '/') {
+                while (i < len && content[i] !== '\n') advance();
+              } else if (ec === '/' && en === '*') {
+                advance(2);
+                while (i < len && !(content[i] === '*' && content[i + 1] === '/')) advance();
+                if (i < len) advance(2);
+              } else if (ec === "'" || ec === '"' || ec === '`') {
+                const sq = ec;
+                advance();
+                while (i < len && content[i] !== sq) {
+                  if (content[i] === '\\') advance(2);
+                  else advance();
+                }
+                if (i < len) advance();
+              } else {
+                if (ec === '{') depth++;
+                else if (ec === '}') depth--;
+                if (depth > 0) advance();
+              }
+            }
+            const exprSlice = content.slice(exprStart, i);
+            if (exprSlice) {
+              for (const sub of tokenizeForHex(exprSlice)) {
+                segments.push({
+                  ...sub,
+                  line: sub.line === 1 ? exprLine : exprLine + sub.line - 1,
+                  col: sub.line === 1 ? exprCol + sub.col - 1 : sub.col,
+                  openIndex: exprStart + sub.openIndex,
+                });
+              }
+            }
+            if (i < len && content[i] === '}') advance();
+            chunkStart = i;
+            chunkLine = line;
+            chunkCol = col;
+            continue;
+          }
+          if (content[i] === '`') {
+            segments.push({
+              kind: 'string',
+              quote,
+              text: content.slice(chunkStart, i),
+              line: chunkLine,
+              col: chunkCol,
+              openIndex,
+              startLine,
+              startCol,
+            });
+            advance();
+            break;
+          }
+          advance();
+        }
+        continue;
+      }
+
+      // Single or double quoted string
+      while (i < len && content[i] !== quote && content[i] !== '\n') {
+        if (content[i] === '\\') {
+          advance(2);
+          continue;
+        }
+        advance();
+      }
+      segments.push({
+        kind: 'string',
+        quote,
+        text: content.slice(valueStart, i),
+        line: valueStartLine,
+        col: valueStartCol,
+        openIndex,
+        startLine,
+        startCol,
+      });
+      if (i < len && content[i] === quote) advance();
+      continue;
+    }
+
+    advance();
+  }
+
+  return segments;
+}
+
+function getLineAndColAtOffset(baseLine, baseCol, text, offset) {
+  let line = baseLine;
+  let col = baseCol;
+  for (let i = 0; i < offset; i++) {
+    if (text[i] === '\n') {
+      line++;
+      col = 1;
+    } else {
+      col++;
+    }
+  }
+  return { line, col };
+}
+
+function isCssHexColor(seg, matchIndex, digits, sourceBeforeQuote) {
+  const len = digits.length;
+  if (len !== 3 && len !== 4 && len !== 6 && len !== 8) return false;
+
+  const fullLen = len + 1;
+  const before = seg.text.slice(0, matchIndex);
+  const after = seg.text.slice(matchIndex + fullLen);
+  const prevChar = matchIndex > 0 ? seg.text[matchIndex - 1] : '';
+
+  // Exclude URL hash fragments like '/docs#199' or 'index.html#000'
+  if (prevChar && /[/?&=.\w-]/.test(prevChar)) return false;
+
+  // Exclude DOM selector queries like querySelector('#123')
+  if (before.trim() === '' && SELECTOR_CALL_RE.test(sourceBeforeQuote)) return false;
+
+  // Exclude explicit issue/PR/version references like 'gh #199', 'issue #404'
+  if (ISSUE_PREFIX_RE.test(before)) return false;
+
+  // Exclude parenthesized numeric issue references like '(#198)' when not in a CSS function
+  const isAllDigits = /^\d+$/.test(digits);
+  if (isAllDigits && /\(\s*$/.test(before) && /^\s*\)/.test(after) && !CSS_FUNC_RE.test(before)) {
+    return false;
+  }
+
+  // 6-digit and 8-digit hex codes are always colors once non-color contexts above are excluded
+  if (len === 6 || len === 8) return true;
+
+  // 3-digit / 4-digit hex:
+  // 1) Tailwind arbitrary value bracket: bg-[#000], text-[#123]/80
+  if (prevChar === '[') return true;
+
+  // 2) Standalone hex string literal: '#000', "#fff", `#123`
+  if (before.trim() === '' && after.trim() === '') return true;
+
+  // 3) CSS function or declaration/shorthand context:
+  //    'linear-gradient(#fff, #000)', '1px solid #000', 'color: #000', 'var(--bg, #000)'
+  if (CSS_FUNC_RE.test(before) || CSS_DECL_OR_SHORTHAND_RE.test(before)) return true;
+
+  // 4) Non-numeric 3/4-digit hex (contains a-f/A-F) in CSS-like separators (e.g. '#fff, #abc')
+  if (!isAllDigits) return true;
+
+  return false;
+}
+
+export function scanContent(rel, content) {
+  const counts = Object.fromEntries(CATEGORY_KEYS.map((k) => [k, 0]));
+  const violations = Object.fromEntries(CATEGORY_KEYS.map((k) => [k, []]));
+  const lines = content.split(/\r?\n/);
+
+  lines.forEach((line, idx) => {
+    const lineNo = idx + 1;
+    for (const category of Object.keys(LINE_PATTERNS)) {
+      const re = new RegExp(LINE_PATTERNS[category].source, 'g');
+      let m;
+      while ((m = re.exec(line)) !== null) {
+        if (EXEMPT[category]?.(rel, line)) continue;
+        counts[category]++;
+        violations[category].push({
+          file: rel,
+          line: lineNo,
+          col: m.index + 1,
+          text: line.trim().slice(0, 160),
+        });
+      }
+    }
+  });
+
+  // Context-aware hex detection on non-comment string/template literals
+  const segments = tokenizeForHex(content);
+  for (const seg of segments) {
+    const lineStartIdx = content.lastIndexOf('\n', Math.max(0, seg.openIndex - 1)) + 1;
+    const sourceBeforeQuote = content.slice(lineStartIdx, seg.openIndex);
+    const re = new RegExp(HEX_CANDIDATE_RE.source, 'g');
+    let m;
+    while ((m = re.exec(seg.text)) !== null) {
+      const digits = m[1];
+      if (!isCssHexColor(seg, m.index, digits, sourceBeforeQuote)) continue;
+      const pos = getLineAndColAtOffset(seg.line, seg.col, seg.text, m.index);
+      const rawLine = lines[pos.line - 1] ?? '';
+      counts.hex++;
+      violations.hex.push({
+        file: rel,
+        line: pos.line,
+        col: pos.col,
+        text: rawLine.trim().slice(0, 160),
+      });
+    }
+  }
+
+  return { counts, violations };
+}
+
+export function scan(rootDir = ROOT) {
+  const srcDir = path.join(rootDir, 'src');
   const files = fs
-    .readdirSync(SRC_DIR, { recursive: true, withFileTypes: true })
+    .readdirSync(srcDir, { recursive: true, withFileTypes: true })
     .filter((ent) => ent.isFile() && (ent.name.endsWith('.ts') || ent.name.endsWith('.tsx')))
     .map((ent) => path.join(ent.parentPath, ent.name));
   const counts = Object.fromEntries(CATEGORY_KEYS.map((k) => [k, 0]));
   const violations = Object.fromEntries(CATEGORY_KEYS.map((k) => [k, []]));
 
   for (const file of files) {
-    const rel = path.relative(ROOT, file).replaceAll(path.sep, '/');
+    const rel = path.relative(rootDir, file).replaceAll(path.sep, '/');
     if (GENERATED.includes(rel)) continue;
     const content = fs.readFileSync(file, 'utf8');
-    const lines = content.split(/\r?\n/);
-    lines.forEach((line, idx) => {
-      const lineNo = idx + 1;
-      for (const category of CATEGORY_KEYS) {
-        const re = new RegExp(PATTERNS[category].source, 'g');
-        let m;
-        while ((m = re.exec(line)) !== null) {
-          if (EXEMPT[category]?.(rel, line)) continue;
-          counts[category]++;
-          violations[category].push({ file: rel, line: lineNo, col: m.index + 1, text: line.trim().slice(0, 160) });
-        }
-      }
-    });
+    const res = scanContent(rel, content);
+    for (const k of CATEGORY_KEYS) {
+      counts[k] += res.counts[k];
+      violations[k].push(...res.violations[k]);
+    }
   }
   return { counts, violations };
 }
@@ -172,4 +435,6 @@ function main() {
   process.exit(1);
 }
 
-main();
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  main();
+}

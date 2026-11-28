@@ -9,6 +9,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { gatewayFetch, GatewayApiError } from '@/lib/api'
+import { formatJsonPretty } from '@/lib/format'
 import { renderHook, seedOrg, resetOrg } from '@/test/testkit'
 import { sseResponse, stubResponse } from '@/test/fetch-stub'
 import { useInferenceRunner } from './useInferenceRunner'
@@ -40,7 +41,6 @@ function setup() {
       apiKeyRef: { current: null },
       restoreDemoKey: vi.fn(),
       resetFollow: vi.fn(),
-      writeJsonOutput: (_j: unknown, setOutput: (v: string) => void) => setOutput('[json]'),
     }),
   )
 }
@@ -82,7 +82,7 @@ describe('useInferenceRunner', () => {
     expect(gatewayFetch).not.toHaveBeenCalled()
   })
 
-  it('non-stream success: writeJsonOutput renders, timings set, loading settles', async () => {
+  it('non-stream success: formats JSON output, timings set, loading settles', async () => {
     vi.mocked(gatewayFetch).mockResolvedValue(stubResponse('{"choices":[{"message":{"content":"hi"}}]}'))
     const { result } = setup()
 
@@ -90,7 +90,7 @@ describe('useInferenceRunner', () => {
       await result.current.run(PARAMS)
     })
 
-    expect(result.current.output).toBe('[json]')
+    expect(result.current.output).toBe(formatJsonPretty({ choices: [{ message: { content: 'hi' } }] }))
     expect(result.current.loading).toBe(false)
     expect(result.current.ttfbMs).not.toBeNull()
     expect(result.current.totalMs).not.toBeNull()
@@ -127,7 +127,7 @@ describe('useInferenceRunner', () => {
     expect(gatewayFetch).toHaveBeenCalledTimes(2)
     expect(result.current.coldStart).toBeNull()
     expect(result.current.coldStartRemaining).toBeNull()
-    expect(result.current.output).toBe('[json]')
+    expect(result.current.output).toBe(formatJsonPretty({ ok: true }))
     expect(result.current.loading).toBe(false)
   })
 
