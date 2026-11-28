@@ -3,6 +3,7 @@
 // Split from handlers/mlops.ts (#37).
 
 import { type Ctx } from '../../router'
+import type { StorageUsageRow } from '../../rows'
 
 export function windowFrom(ctx: Ctx): { start: Date; end: Date } {
   const q = ctx.query
@@ -17,6 +18,16 @@ export function usageRecords(db: Ctx['db'], start: Date, end: Date): { periodSta
   return db.usage.filter((r) => {
     const t = new Date(r.periodStart).getTime()
     return t >= start.getTime() && t <= end.getTime()
+  })
+}
+
+export function storageUsageRecords(db: Ctx['db'], orgId: string, start: Date, end: Date): StorageUsageRow[] {
+  const startMs = start.getTime()
+  const endMs = end.getTime()
+  return db.storageUsage.filter((r) => {
+    if (r.orgId !== orgId) return false
+    const t = new Date(r.periodStart).getTime()
+    return t >= startMs && t <= endMs
   })
 }
 
@@ -89,7 +100,8 @@ export function trainingJobCount(ctx: Ctx, orgId: string, start: Date, end: Date
     }).length
 }
 
-// Storage charge (CNY) for the window — ~10% of the seeded inference cost basis.
-export function storageCostCny(ctx: Ctx, start: Date, end: Date): number {
-  return usageRecords(ctx.db, start, end).reduce((s, r) => s + r.costCny * 0.1, 0)
+// Storage charge (CNY) for the window — aggregated strictly from storage usage
+// records for the org, independent of inference usage.
+export function storageCostCny(ctx: Ctx, orgId: string, start: Date, end: Date): number {
+  return storageUsageRecords(ctx.db, orgId, start, end).reduce((s, r) => s + r.costCny, 0)
 }

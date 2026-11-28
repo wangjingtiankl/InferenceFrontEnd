@@ -24,6 +24,7 @@ export function seedTraining(ctx: SeedCtx): void {
       resumeCount: 0,
       oom: false,
       progressStep: 500,
+      lockedResumePriceCents: 2400,
       stateChangedAt: t - 3 * 864e5,
       createdAt: iso(t - 3 * 864e5 - 600_000),
       updatedAt: iso(t - 3 * 864e5),
@@ -44,6 +45,7 @@ export function seedTraining(ctx: SeedCtx): void {
       resumeCount: 0,
       oom: false,
       progressStep: 0,
+      lockedResumePriceCents: 1800,
       stateChangedAt: t - 4_000, // flows queued→…→running shortly after boot; completes in ~1min
       createdAt: iso(t - 60_000),
       updatedAt: iso(t - 4_000),
@@ -65,6 +67,7 @@ export function seedTraining(ctx: SeedCtx): void {
       resumeCount: 0,
       oom: true, // OOM → non-recoverable, resume must 409 (§6.2)
       progressStep: 180,
+      lockedResumePriceCents: 1200,
       stateChangedAt: t - 2 * 864e5,
       createdAt: iso(t - 2 * 864e5 - 600_000),
       updatedAt: iso(t - 2 * 864e5),
@@ -87,6 +90,7 @@ export function seedTraining(ctx: SeedCtx): void {
       resumeCount: 0,
       oom: false,
       progressStep: 500,
+      lockedResumePriceCents: 4800,
       stateChangedAt: t - 4 * 864e5,
       createdAt: iso(t - 4 * 864e5 - 600_000),
       updatedAt: iso(t - 4 * 864e5),

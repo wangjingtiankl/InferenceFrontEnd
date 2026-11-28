@@ -257,6 +257,8 @@ export type TrainingJobRow = {
   resumeCount: number
   oom: boolean
   progressStep: number // 0..PROGRESS_TOTAL
+  /** Immutable locked resume price (CNY cents, ADR-0049) persisted at submit. */
+  readonly lockedResumePriceCents: number
   stateChangedAt: number
   createdAt: string
   updatedAt: string
@@ -358,6 +360,14 @@ type UsageRecordRow = {
   periodStart: string
   periodEnd: string
   qty: number
+  costCny: number
+}
+
+export type StorageUsageRow = {
+  orgId: string
+  periodStart: string
+  periodEnd: string
+  gbHours: number
   costCny: number
 }
 
@@ -631,6 +641,7 @@ export type Db = {
   mpuUploads: Map<string, MpuUploadRow>
   mpuParts: Map<string, MpuPartRow>
   usage: UsageRecordRow[]
+  storageUsage: StorageUsageRow[]
   billingLines: InferenceBillingLineRow[]
   trades: TradeRow[]
   invoices: InvoiceRow[]

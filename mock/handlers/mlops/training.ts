@@ -1,13 +1,16 @@
 // Training lifecycle — jobs CRUD, limits, cancel/resume. Split (#37).
 
-import { fail, ok, type Route } from '../../router'
+import { fail, ok, type Ctx, type Route } from '../../router'
 import { newId, isoNow, PROGRESS_TOTAL } from '../../db'
-import type { ModelVersionRow, TrainingJobRow } from '../../rows'
+import type { DatasetRow, Db, ModelVersionRow, TrainingJobRow } from '../../rows'
 import { setJobState, trainingProgress } from '../../machines'
 import { bodyObject, notFoundInOrg, requireActiveProject, requireFields, resolveOrg } from '../util'
 
 const TRAINING_STATES: TrainingJobRow['state'][] = ['queued', 'provisioning', 'initializing', 'running', 'checkpointing', 'finalizing', 'completed', 'failed', 'cancelling', 'cancelled']
 const TRAINING_METHODS: TrainingJobRow['method'][] = ['sft', 'dpo', 'lora', 'qlora', 'full_ft', 'ppo']
+const ACTIVE_JOB_STATES: readonly TrainingJobRow['state'][] = ['provisioning', 'initializing', 'running', 'checkpointing', 'finalizing']
+const TRAINING_CONCURRENCY_LIMIT = 5
+const QUOTA_RETRY_AFTER_SECONDS = 30
 
 // ADR-0052 §the training face: the tenant declares the JOB, the platform
 // declares the MACHINE. The row keeps the card (the mock meters the job against
@@ -15,11 +18,12 @@ const TRAINING_METHODS: TrainingJobRow['method'][] = ['sft', 'dpo', 'lora', 'qlo
 //
 // The mirror of the backend's `trainingJobView` — an EXPLICIT ALLOW-LIST, not a
 // rest-spread deny-list: the row also carries `oom`, `progressStep`,
-// `stateChangedAt` and `spec.framework`/`spec.maxSteps`, and the next internal
-// key added to the row must not ride out by default. The resume bookkeeping
-// (`resumeCount`) leaves as the DERIVED `resume` block — the same pair the
-// resume route admits against — because the tenant spends that budget and the
-// console shows it (frontend-contract: a UI claim needs a wire keeper, ADR-0076).
+// `stateChangedAt`, `lockedResumePriceCents` and `spec.framework`/`spec.maxSteps`,
+// and the next internal key added to the row must not ride out by default. The
+// resume bookkeeping (`resumeCount`) leaves as the DERIVED `resume` block — the
+// same pair the resume route admits against — because the tenant spends that
+// budget and the console shows it (frontend-contract: a UI claim needs a wire
+// keeper, ADR-0076).
 const MAX_AUTO_RESUMES = 3 // mirrors the backend's config.maxAutoResumes (frozen §4.5)
 
 export type TrainingJobWireView = {
@@ -104,6 +108,74 @@ function deriveTrainingMachine(
   return { gpuType: fits?.id ?? ctx.db.gpuTypes[0]!.id, gpuCount: 1 }
 }
 
+/** Compute the immutable locked quote (CNY cents, ADR-0049) persisted on the
+ *  job row at submit time so resume admission always gates against the locked
+ *  price rather than drifting with later catalog updates. */
+function lockTrainingPriceCents(
+  db: Db,
+  version: ModelVersionRow,
+  dataset: DatasetRow,
+  hyperparameters: Record<string, unknown>,
+  gpuType: string,
+  gpuCount: number,
+): number {
+  const modelSizeB = version.detectionResult?.parameterCount ?? 7
+  const datasetRows = dataset.rowCount > 0 ? dataset.rowCount : 1000
+  const rawEpochs = Number(hyperparameters.epochs ?? 3)
+  const epochs = Number.isFinite(rawEpochs) && rawEpochs > 0 ? rawEpochs : 3
+  const rate = db.gpuTypes.find((g) => g.id === gpuType)?.pricePerSecondCny ?? 0.0061
+  const tokens = datasetRows * 512 * epochs
+  const gpuSeconds = Math.round((6 * modelSizeB * tokens) / 1e6)
+  const costCny = gpuSeconds * rate * gpuCount
+  return Math.max(200, Math.ceil(costCny * 1.6 * 100))
+}
+
+function drawableBalanceCents(db: Db, orgId: string): number {
+  const balance = db.contractBalances.find((b) => b.orgId === orgId)
+  const paidCents = balance && balance.state === 'active' ? Math.max(0, balance.balanceCents) : 0
+  const grantCents = db.creditGrants
+    .filter((g) => g.orgId === orgId)
+    .reduce((sum, g) => sum + Math.max(0, g.amountCents), 0)
+  return paidCents + grantCents
+}
+
+type AdmissionPath = 'training-submit' | 'training-resume'
+type AdmissionVerdict =
+  | { allowed: true }
+  | { allowed: false; reason: 'insufficient_balance' | 'gpu_capacity_saturated'; retryAfter: number; message: string }
+
+/** Mirrors backend `admitOnPath`:
+ *  - `'training-submit'`: balance leg only (over-cap jobs stay `queued`).
+ *  - `'training-resume'`: locked-quote balance leg + GPU capacity leg. */
+function admitOnPath(
+  ctx: Ctx,
+  path: AdmissionPath,
+  req: { orgId: string; priceCents: number; gpuCount: number },
+): AdmissionVerdict {
+  const availableCents = drawableBalanceCents(ctx.db, req.orgId)
+  if (availableCents < req.priceCents) {
+    return {
+      allowed: false,
+      reason: 'insufficient_balance',
+      retryAfter: QUOTA_RETRY_AFTER_SECONDS,
+      message: `Insufficient balance (${availableCents}c available, ${req.priceCents}c required for ${path})`,
+    }
+  }
+  if (path === 'training-resume') {
+    const activeJobs = ctx.db.jobs.filter((j) => j.orgId === req.orgId && ACTIVE_JOB_STATES.includes(j.state))
+    const activeGpus = activeJobs.reduce((sum, j) => sum + j.gpuCount, 0)
+    if (activeJobs.length >= TRAINING_CONCURRENCY_LIMIT || activeGpus + req.gpuCount > TRAINING_CONCURRENCY_LIMIT) {
+      return {
+        allowed: false,
+        reason: 'gpu_capacity_saturated',
+        retryAfter: QUOTA_RETRY_AFTER_SECONDS,
+        message: 'GPU capacity is saturated for this organization — retry after active training jobs finish',
+      }
+    }
+  }
+  return { allowed: true }
+}
+
 export const mlopsTrainingRoutes: Route[] = [
   // ── Training ──
   {
@@ -164,6 +236,27 @@ export const mlopsTrainingRoutes: Route[] = [
         if (!project) return
         projectId = project.id
       }
+      const hyperparameters = (b.hyperparameters as Record<string, unknown> | undefined) ?? {}
+      // The machine is the platform's — a card in the body is ignored.
+      const machine = deriveTrainingMachine(ctx, String(b.baseVersionId), method)
+      const lockedResumePriceCents = lockTrainingPriceCents(ctx.db, version, dataset, hyperparameters, machine.gpuType, machine.gpuCount)
+      // Submit runs balance-only admission; over-cap jobs still queue.
+      const admission = admitOnPath(ctx, 'training-submit', {
+        orgId: org.orgId,
+        priceCents: lockedResumePriceCents,
+        gpuCount: machine.gpuCount,
+      })
+      if (!admission.allowed) {
+        fail(
+          ctx,
+          429,
+          'training-lifecycle.QUOTA_EXCEEDED',
+          admission.message,
+          { retryAfter: admission.retryAfter, reason: admission.reason },
+          { 'Retry-After': String(admission.retryAfter) },
+        )
+        return
+      }
       // gh #198: an unstaged hub base trains directly (the node pulls the
       // weights from the live upstream at launch), so there is no pin-to-storage
       // precondition here — only a genuinely dead upstream link is refused, and
@@ -176,9 +269,8 @@ export const mlopsTrainingRoutes: Route[] = [
         baseVersionId: String(b.baseVersionId),
         datasetId: String(b.datasetId),
         method,
-        hyperparameters: (b.hyperparameters as Record<string, unknown> | undefined) ?? {},
-        // The machine is the platform's — a card in the body is ignored.
-        ...deriveTrainingMachine(ctx, String(b.baseVersionId), method),
+        hyperparameters,
+        ...machine,
         state: 'queued',
         projectId,
         spec: { framework: 'llama_factory', maxSteps: PROGRESS_TOTAL, dataset: dataset.name },
@@ -187,10 +279,17 @@ export const mlopsTrainingRoutes: Route[] = [
         resumeCount: 0,
         oom: false,
         progressStep: 0,
+        lockedResumePriceCents,
         stateChangedAt: ctx.db.now(),
         createdAt: now,
         updatedAt: now,
       }
+      Object.defineProperty(job, 'lockedResumePriceCents', {
+        value: lockedResumePriceCents,
+        writable: false,
+        enumerable: true,
+        configurable: false,
+      })
       ctx.db.jobs.push(job)
       ok(ctx, 200, { job: jobView(job) })
     },
@@ -205,11 +304,10 @@ export const mlopsTrainingRoutes: Route[] = [
     handler: (ctx) => {
       const org = resolveOrg(ctx)
       if (!org.ok) return
-      const ACTIVE = ['provisioning', 'initializing', 'running', 'checkpointing', 'finalizing']
-      const running = ctx.db.jobs.filter((j) => j.orgId === org.orgId && ACTIVE.includes(j.state)).length
+      const running = ctx.db.jobs.filter((j) => j.orgId === org.orgId && ACTIVE_JOB_STATES.includes(j.state)).length
       ok(ctx, 200, {
         limits: {
-          concurrency: { limit: 5, running },
+          concurrency: { limit: TRAINING_CONCURRENCY_LIMIT, running },
         },
       })
     },
@@ -276,21 +374,26 @@ export const mlopsTrainingRoutes: Route[] = [
       }
       // The resume comes back to a SAVED checkpoint; a job that failed before
       // its first save has nothing to come back to (404, not a retryable fault).
-      // The mock's saved progress is `progressStep`, its stand-in for a
-      // checkpoint row. The order mirrors the backend's `autoResume` (edge-launch.ts:926-947)
-      // but WITHOUT its first leg: the backend re-admits the spend (`admitOnPath` path
-      // `'training-resume'`) and answers `429 training-lifecycle.QUOTA_EXCEEDED` +
-      // retryAfter when the org's drawable balance no longer covers the job's LOCKED quote
-      // (ADR-0049: the resume re-gates on `quote.priceCents`, so a wallet drained after
-      // submit cannot buy the next cycle) OR its GPU footprint is saturated. The mock
-      // publishes no `quote` on the job at all — the outcome price is the platform's
-      // calculator, not something this file duplicates — so there is no spend to re-admit
-      // and the quota panel cannot be exercised in mock-mode. (SUBMIT is the asymmetric
-      // one, and why the cap is NOT a missing refusal THERE: `'training-submit'` runs the
-      // balance leg only, the cap gates the LAUNCH path, and an over-cap job stays
-      // `queued` for the next sweep — `GET /training/limits` only reports it.)
       if (job.progressStep <= 0) {
         fail(ctx, 404, 'training-lifecycle.CHECKPOINT_NOT_FOUND', 'no checkpoint saved for this job')
+        return
+      }
+      // Re-admit spend against the job's immutable locked quote and verify GPU
+      // capacity before mutating state or resumeCount (ADR-0049 / #93).
+      const admission = admitOnPath(ctx, 'training-resume', {
+        orgId: org.orgId,
+        priceCents: job.lockedResumePriceCents,
+        gpuCount: job.gpuCount,
+      })
+      if (!admission.allowed) {
+        fail(
+          ctx,
+          429,
+          'training-lifecycle.QUOTA_EXCEEDED',
+          admission.message,
+          { retryAfter: admission.retryAfter, reason: admission.reason },
+          { 'Retry-After': String(admission.retryAfter) },
+        )
         return
       }
       job.resumeCount += 1

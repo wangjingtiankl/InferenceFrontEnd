@@ -23,7 +23,7 @@ export const mlopsObservabilityRoutes: Route[] = [
           // count. The card-seconds stay on the meters.
           inference: meteredUsage(inferenceChargedCny(ctx, org.orgId, start, end), start, end, 'cny', inferenceRequestCount(ctx, org.orgId, start, end)),
           training: meteredUsage(trainingChargedCny(ctx, org.orgId, start, end), start, end, 'cny', trainingJobCount(ctx, org.orgId, start, end)),
-          storage: meteredUsage(storageCostCny(ctx, start, end), start, end, 'cny', null),
+          storage: meteredUsage(storageCostCny(ctx, org.orgId, start, end), start, end, 'cny', null),
         },
         advancedAccess: { granted: true },
       })

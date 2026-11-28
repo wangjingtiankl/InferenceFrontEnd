@@ -80,6 +80,7 @@ export function createDb(now: () => number = Date.now): Db {
     mpuUploads: new Map(),
     mpuParts: new Map(),
     usage: [],
+    storageUsage: [],
     billingLines: [],
     trades: [],
     invoices: [],

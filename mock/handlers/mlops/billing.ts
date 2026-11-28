@@ -108,7 +108,7 @@ export const mlopsBillingRoutes: Route[] = [
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const { start, end } = windowFrom(ctx)
-      ok(ctx, 200, { usage: meteredUsage(storageCostCny(ctx, start, end), start, end) })
+      ok(ctx, 200, { usage: meteredUsage(storageCostCny(ctx, org.orgId, start, end), start, end) })
     },
   },
   {

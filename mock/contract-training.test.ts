@@ -127,7 +127,7 @@ describe('training face (ADR-0052 §the training face)', () => {
 /** The row facts the runner keeps for itself. `sourceJobId` is listed because
  *  the console used to read it off the job as if it were wire — it never was;
  *  the continuation ships as `resume.resumedFrom`. */
-const INTERNAL_KEYS = ['resumeCount', 'resumedFromJobId', 'oom', 'progressStep', 'stateChangedAt', 'sourceJobId']
+const INTERNAL_KEYS = ['resumeCount', 'resumedFromJobId', 'oom', 'progressStep', 'stateChangedAt', 'sourceJobId', 'lockedResumePriceCents']
 
 describe('training job view: allow-list projection + resume verdicts', () => {
   /** A job parked in `failed`, with whatever row facts the verdict under test
@@ -240,5 +240,137 @@ describe('training job view: allow-list projection + resume verdicts', () => {
       expect(res.statusCode, `anonymous ?orgId=${orgId}`).toBe(401)
       expect(code(res)).toBe('auth.UNAUTHENTICATED')
     }
+  })
+})
+
+describe('training resume admission & locked quote (#93)', () => {
+  async function failedJob(over: Partial<TrainingJobRow> = {}): Promise<string> {
+    const { res } = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, { cookie, body: BASE })
+    expect(res.statusCode).toBe(200)
+    const id = dig<{ id: string }>(res.json(), 'job').id
+    const row = db.jobs.find((j) => j.id === id)!
+    Object.assign(row, { state: 'failed', error: 'runner exited 1', progressStep: 5 }, over)
+    return id
+  }
+
+  function drainWallet(remainingCents = 0): void {
+    const bal = db.contractBalances.find((b) => b.orgId === ORG)!
+    bal.balanceCents = remainingCents
+    db.creditGrants = db.creditGrants.filter((g) => g.orgId !== ORG)
+  }
+
+  function saturateGpuCapacity(): void {
+    const activeCount = db.jobs.filter(
+      (j) => j.orgId === ORG && ['provisioning', 'initializing', 'running', 'checkpointing', 'finalizing'].includes(j.state),
+    ).length
+    const needed = Math.max(0, 5 - activeCount)
+    for (let i = 0; i < needed; i++) {
+      const now = new Date(db.now()).toISOString()
+      db.jobs.push({
+        id: `job_sat_${i}`,
+        orgId: ORG,
+        baseModelId: BASE.baseModelId,
+        baseVersionId: BASE.baseVersionId,
+        datasetId: BASE.datasetId,
+        method: 'lora',
+        gpuType: 'L20-48G',
+        gpuCount: 1,
+        state: 'running',
+        outputVersionId: null,
+        resumeCount: 0,
+        oom: false,
+        progressStep: 50,
+        lockedResumePriceCents: 200,
+        stateChangedAt: db.now(),
+        createdAt: now,
+        updatedAt: now,
+      })
+    }
+  }
+
+  it('persists an immutable locked resume price at submit that stays hidden from the wire and unaffected by later catalog rate changes', async () => {
+    const { res } = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, { cookie, body: BASE })
+    expect(res.statusCode).toBe(200)
+    const wireJob = dig<Record<string, unknown>>(res.json(), 'job')
+    expect(Object.prototype.hasOwnProperty.call(wireJob, 'lockedResumePriceCents')).toBe(false)
+
+    const row = db.jobs.find((j) => j.id === wireJob['id'])!
+    const locked = row.lockedResumePriceCents
+    expect(locked).toBeGreaterThan(0)
+    expect(Object.getOwnPropertyDescriptor(row, 'lockedResumePriceCents')?.writable).toBe(false)
+
+    // Catalog price spike after submit must not change the job's locked resume quote.
+    for (const gpu of db.gpuTypes) gpu.pricePerSecondCny *= 100
+    expect(row.lockedResumePriceCents).toBe(locked)
+  })
+
+  it('a drained wallet returns 429 training-lifecycle.QUOTA_EXCEEDED with retryAfter and leaves state/resumeCount unchanged', async () => {
+    const jobId = await failedJob({ resumeCount: 1 })
+    const row = db.jobs.find((j) => j.id === jobId)!
+    drainWallet(row.lockedResumePriceCents - 1)
+
+    const { res } = await callAsync(db, 'POST', `/training/jobs/${jobId}/resume?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(429)
+    expect(code(res)).toBe('training-lifecycle.QUOTA_EXCEEDED')
+    expect(Number(res.header('retry-after'))).toBeGreaterThan(0)
+    const details = (res.json() as { error: { details?: { retryAfter?: number } } }).error.details
+    expect(details?.retryAfter).toBeGreaterThan(0)
+
+    expect(row.state).toBe('failed')
+    expect(row.resumeCount).toBe(1)
+  })
+
+  it('saturated GPU capacity returns 429 training-lifecycle.QUOTA_EXCEEDED with retryAfter and leaves state/resumeCount unchanged', async () => {
+    const jobId = await failedJob({ resumeCount: 1 })
+    const row = db.jobs.find((j) => j.id === jobId)!
+    saturateGpuCapacity()
+
+    const { res } = await callAsync(db, 'POST', `/training/jobs/${jobId}/resume?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(429)
+    expect(code(res)).toBe('training-lifecycle.QUOTA_EXCEEDED')
+    expect(Number(res.header('retry-after'))).toBeGreaterThan(0)
+    const details = (res.json() as { error: { details?: { retryAfter?: number } } }).error.details
+    expect(details?.retryAfter).toBeGreaterThan(0)
+
+    expect(row.state).toBe('failed')
+    expect(row.resumeCount).toBe(1)
+  })
+
+  it('funded wallet with available capacity resumes once and transitions to initializing', async () => {
+    const jobId = await failedJob()
+    const row = db.jobs.find((j) => j.id === jobId)!
+    drainWallet(row.lockedResumePriceCents)
+
+    const { res } = await callAsync(db, 'POST', `/training/jobs/${jobId}/resume?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(200)
+    const resumed = dig<{ state: string; resume: { count: number; limit: number; resumedFrom: string | null } }>(res.json(), 'job')
+    expect(resumed.state).toBe('initializing')
+    expect(resumed.resume).toEqual({ count: 1, limit: 3, resumedFrom: null })
+    expect(row.state).toBe('initializing')
+    expect(row.resumeCount).toBe(1)
+
+    // Calling resume again while initializing is rejected as invalid transition (resumes once).
+    const second = await callAsync(db, 'POST', `/training/jobs/${jobId}/resume?orgId=${ORG}`, { cookie })
+    expect(second.res.statusCode).toBe(409)
+    expect(code(second.res)).toBe('training-lifecycle.INVALID_STATE_TRANSITION')
+    expect(row.resumeCount).toBe(1)
+  })
+
+  it('submit stays balance-only: over-cap jobs queue when funded, and drained wallets receive 429 QUOTA_EXCEEDED', async () => {
+    saturateGpuCapacity()
+
+    // Funded wallet + saturated GPU → submit still succeeds and queues.
+    const queued = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, { cookie, body: BASE })
+    expect(queued.res.statusCode).toBe(200)
+    expect(dig<{ state: string }>(queued.res.json(), 'job').state).toBe('queued')
+
+    // Drained wallet → submit refuses with 429 QUOTA_EXCEEDED + retryAfter and creates no job.
+    const countBefore = db.jobs.length
+    drainWallet(0)
+    const refused = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, { cookie, body: BASE })
+    expect(refused.res.statusCode).toBe(429)
+    expect(code(refused.res)).toBe('training-lifecycle.QUOTA_EXCEEDED')
+    expect(Number(refused.res.header('retry-after'))).toBeGreaterThan(0)
+    expect(db.jobs.length).toBe(countBefore)
   })
 })

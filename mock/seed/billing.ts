@@ -20,6 +20,21 @@ export function seedBilling(ctx: SeedCtx): void {
     })
   }
 
+  // ── Storage usage/charge records: 7 days of explicit hourly rollups ──
+  // Independent of inference usage so storage totals depend solely on storage entries.
+  const storageOrgId = '11111111-1111-4111-8111-111111111111'
+  for (let i = hours; i >= 0; i--) {
+    const start = t - i * 3600_000
+    const gbHours = Number((48 + (i % 7) * 2.5).toFixed(2))
+    db.storageUsage.push({
+      orgId: storageOrgId,
+      periodStart: new Date(start).toISOString(),
+      periodEnd: new Date(start + 3600_000).toISOString(),
+      gbHours,
+      costCny: Number((gbHours * 0.0005).toFixed(4)),
+    })
+  }
+
   // ── Inference billing lines: per-unit detail behind /billing/inference/lines ──
   // One row per billed unit (ADR-0027), pushed in chronological order so the
   // zero-padded ids sort like the real ULID keyset. qwen-test carries the dense
