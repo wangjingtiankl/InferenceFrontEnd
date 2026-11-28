@@ -21,11 +21,10 @@
 // The script idles 1s after context creation before navigating, so video time
 // maps 1:1 to (Date.now() - t0): footage frame f == t0 + f/fps seconds.
 
-import { spawn, execSync } from 'node:child_process'
+import { spawn, spawnSync, execSync } from 'node:child_process'
 import { mkdir, readdir, rename, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright'
 
 const DEMO_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const ROOT = path.resolve(DEMO_DIR, '..')
@@ -37,7 +36,7 @@ const PORT = 5173
 // resolution only (deviceScaleFactor does not supersample them; a videoSize
 // larger than the viewport pads instead of scales), so 1920x1080 is the sharpest
 // source a 1080p master can get.
-const VIEWPORT = { width: 1920, height: 1080 }
+export const VIEWPORT = { width: 1920, height: 1080 }
 
 const CREDENTIALS = { email: 'test@example.com', password: 'Test1234!' }
 const DEPLOYMENT_NAME = 'qwen-demo'
@@ -58,12 +57,216 @@ const log = (...a) => console.log(`[record ${String(elapsed(t0)).padStart(6)}ms]
 
 let t0 = Date.now()
 
-function killTree(pid) {
-  try {
-    spawn('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' })
-  } catch {
-    /* best effort */
+const TASKKILL_NOT_FOUND_RE = /not found|no running instance|没有找到进程/i
+const RETRYABLE_FOCUS_ERROR_RE = /Timeout \d+ms exceeded|not attached to the DOM|Element is not attached/i
+
+export function isProcessGoneTaskkillResult(result) {
+  if (!result || result.error) return false
+  if (result.status === 128) return true
+  if (result.status !== 0) {
+    const output = `${result.stderr ?? ''}\n${result.stdout ?? ''}`
+    return TASKKILL_NOT_FOUND_RE.test(output)
   }
+  return false
+}
+
+export function killTree(pid, options = {}) {
+  if (!Number.isInteger(pid) || pid <= 0) {
+    throw new RangeError(`Invalid PID for killTree: ${pid}`)
+  }
+
+  const {
+    platform = process.platform,
+    spawnSyncFn = spawnSync,
+    processKill = process.kill.bind(process),
+    logger = console,
+  } = options
+
+  if (platform !== 'win32') {
+    try {
+      processKill(-pid, 'SIGKILL')
+      return { status: 'killed', method: 'posix-group', pid }
+    } catch (groupErr) {
+      if (groupErr?.code !== 'ESRCH') {
+        const message = `Failed to terminate process group -${pid}: ${groupErr?.message ?? groupErr}`
+        logger.error?.(`[record] ${message}`)
+        throw new Error(message, { cause: groupErr })
+      }
+    }
+
+    try {
+      processKill(pid, 'SIGKILL')
+      return { status: 'killed', method: 'posix-pid', pid }
+    } catch (pidErr) {
+      if (pidErr?.code === 'ESRCH') {
+        return { status: 'already_exited', method: 'posix-pid', pid }
+      }
+      const message = `Failed to terminate process ${pid}: ${pidErr?.message ?? pidErr}`
+      logger.error?.(`[record] ${message}`)
+      throw new Error(message, { cause: pidErr })
+    }
+  }
+
+  let res
+  let launchErr = null
+  try {
+    res = spawnSyncFn('taskkill', ['/PID', String(pid), '/T', '/F'], {
+      windowsHide: true,
+      encoding: 'utf8',
+    })
+  } catch (err) {
+    launchErr = err
+  }
+
+  if (!launchErr && !res?.error) {
+    if (res?.status === 0) {
+      return { status: 'killed', method: 'taskkill', pid }
+    }
+    if (isProcessGoneTaskkillResult(res)) {
+      return { status: 'already_exited', method: 'taskkill', pid }
+    }
+  }
+
+  const primaryError =
+    launchErr ??
+    res?.error ??
+    new Error(
+      `taskkill exited with status ${res?.status ?? 'unknown'}${
+        res?.stderr?.trim() ? `: ${res.stderr.trim()}` : ''
+      }`,
+    )
+
+  logger.warn?.(`[record] taskkill cleanup failed for pid=${pid}: ${primaryError.message}`)
+
+  if (typeof processKill === 'function') {
+    let fallbackErr = null
+    try {
+      processKill(pid, 'SIGKILL')
+    } catch (err) {
+      fallbackErr = err
+    }
+
+    if (!fallbackErr) {
+      let verifiedGone = false
+      let verifyErr = null
+      try {
+        processKill(pid, 0)
+      } catch (err) {
+        if (err?.code === 'ESRCH') {
+          verifiedGone = true
+        } else {
+          verifyErr = err
+        }
+      }
+
+      if (verifiedGone) {
+        return { status: 'killed_via_fallback', method: 'process.kill', pid, primaryError }
+      }
+
+      const verifyDetail = verifyErr
+        ? `liveness check failed (${verifyErr.message})`
+        : `process ${pid} is still alive`
+      const message = `Failed to terminate process tree pid=${pid}: taskkill failed (${primaryError.message}) and process.kill fallback could not verify termination (${verifyDetail})`
+      logger.error?.(`[record] ${message}`)
+      throw new Error(message, { cause: primaryError })
+    }
+
+    const message = `Failed to terminate process tree pid=${pid}: taskkill failed (${primaryError.message}) and process.kill fallback failed (${fallbackErr?.message ?? fallbackErr})`
+    logger.error?.(`[record] ${message}`)
+    throw new Error(message, { cause: primaryError })
+  }
+
+  const message = `Failed to terminate process tree pid=${pid}: taskkill failed (${primaryError.message})`
+  logger.error?.(`[record] ${message}`)
+  throw new Error(message, { cause: primaryError })
+}
+
+export function normalizeFocusRect(box, viewport = VIEWPORT) {
+  if (!box || box.width <= 0 || box.height <= 0) return null
+  return {
+    x: +(box.x / viewport.width).toFixed(4),
+    y: +(box.y / viewport.height).toFixed(4),
+    w: +(box.width / viewport.width).toFixed(4),
+    h: +(box.height / viewport.height).toFixed(4),
+  }
+}
+
+export function isRetryableFocusError(err) {
+  if (!err) return false
+  if (err.name === 'TimeoutError') return true
+  return RETRYABLE_FOCUS_ERROR_RE.test(String(err.message ?? ''))
+}
+
+export async function measureFocusRect(page, focusSelector, options = {}) {
+  if (!focusSelector) return null
+
+  const {
+    stepId = 'unknown',
+    viewport = VIEWPORT,
+    scrollTimeoutMs = 3000,
+    settleMs = 350,
+    maxRetries = 1,
+    sleepFn = sleep,
+    warn = (...args) => console.warn(...args),
+  } = options
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const locator = page.locator(focusSelector)
+    let count
+    try {
+      count = await locator.count()
+    } catch (err) {
+      throw new Error(
+        `Focus measurement failed for step "${stepId}" (selector "${focusSelector}"): ${err?.message ?? err}`,
+        { cause: err },
+      )
+    }
+
+    if (count === 0) {
+      warn(`[record] focus skipped (${stepId}): selector "${focusSelector}" matched 0 elements`)
+      return null
+    }
+
+    const target = locator.first()
+    try {
+      // Short timeout: live pages re-render constantly (poll pulses), and the
+      // default 30s stability wait once stalled a step by exactly 30s.
+      await target.scrollIntoViewIfNeeded({ timeout: scrollTimeoutMs })
+      if (settleMs > 0) await sleepFn(settleMs) // let smooth scroll / layout settle so the box matches what's on screen
+      const box = await target.boundingBox()
+      const rect = normalizeFocusRect(box, viewport)
+      if (!rect) {
+        const reason = !box
+          ? 'null boundingBox'
+          : `zero-sized boundingBox (${box.width}x${box.height})`
+        warn(`[record] focus skipped (${stepId}): selector "${focusSelector}" returned ${reason}`)
+        return null
+      }
+      return rect
+    } catch (err) {
+      if (isRetryableFocusError(err)) {
+        const remaining = await locator.count().catch(() => null)
+        if (remaining === 0) {
+          warn(
+            `[record] focus skipped (${stepId}): selector "${focusSelector}" detached before measurement`,
+          )
+          return null
+        }
+        if (attempt < maxRetries) {
+          warn(
+            `[record] focus measurement retry ${attempt + 1}/${maxRetries} (${stepId}, "${focusSelector}"): ${err?.message ?? err}`,
+          )
+          continue
+        }
+      }
+      throw new Error(
+        `Focus measurement failed for step "${stepId}" (selector "${focusSelector}"): ${err?.message ?? err}`,
+        { cause: err },
+      )
+    }
+  }
+
+  return null
 }
 
 // Re-runs must not collide with a dev server left behind by a crashed run —
@@ -81,20 +284,21 @@ function freePort() {
     if (cols.length >= 5 && cols[3] === 'LISTENING') pids.add(cols[4])
   }
   for (const pid of pids) {
+    let cl = ''
     try {
-      const cl = execSync(
+      cl = execSync(
         `powershell -NoProfile -Command "(Get-CimInstance Win32_Process -Filter \\"ProcessId=${pid}\\").CommandLine"`,
         { windowsHide: true, encoding: 'utf8' },
       )
-      if (/InferenceFrontEnd|InferenceAndTrain|vite/i.test(cl)) {
-        console.log(`[record] killing stale dev server pid=${pid} on :${PORT}`)
-        killTree(Number(pid))
-        sleep(800)
-      } else if (cl.trim()) {
-        throw new Error(`port ${PORT} is held by an unrelated process pid=${pid}: ${cl.trim().slice(0, 120)} — aborting`)
-      }
-    } catch (e) {
-      if (String(e.message).includes('aborting')) throw e
+    } catch {
+      continue
+    }
+    if (/InferenceFrontEnd|InferenceAndTrain|vite/i.test(cl)) {
+      console.log(`[record] killing stale dev server pid=${pid} on :${PORT}`)
+      killTree(Number(pid))
+      sleep(800)
+    } else if (cl.trim()) {
+      throw new Error(`port ${PORT} is held by an unrelated process pid=${pid}: ${cl.trim().slice(0, 120)} — aborting`)
     }
   }
 }
@@ -118,7 +322,9 @@ async function waitForReady(proc, timeoutMs = 90_000) {
   throw new Error(`dev server not ready after ${timeoutMs}ms\n${stderrTail}`)
 }
 
-async function main() {
+export async function main() {
+  const { chromium } = await import('playwright')
+
   await mkdir(OUT_DIR, { recursive: true })
   // idempotent re-runs: drop aborted-run videos (only recording.webm + json survive a full run)
   for (const f of await readdir(OUT_DIR)) {
@@ -193,27 +399,10 @@ async function main() {
     async function step(id, fn, focusSelector = null) {
       const startMs = elapsed(t0)
       await fn()
-      let focusRect = null
-      if (focusSelector) {
-        try {
-          const loc = page.locator(focusSelector).first()
-          // Short timeout: live pages re-render constantly (poll pulses), and the
-          // default 30s stability wait once stalled a step by exactly 30s.
-          await loc.scrollIntoViewIfNeeded({ timeout: 3000 })
-          await sleep(350) // let smooth scroll / layout settle so the box matches what's on screen
-          const box = await loc.boundingBox()
-          if (box && box.width > 0 && box.height > 0) {
-            focusRect = {
-              x: +(box.x / VIEWPORT.width).toFixed(4),
-              y: +(box.y / VIEWPORT.height).toFixed(4),
-              w: +(box.width / VIEWPORT.width).toFixed(4),
-              h: +(box.height / VIEWPORT.height).toFixed(4),
-            }
-          }
-        } catch {
-          /* focus is best-effort */
-        }
-      }
+      const focusRect = await measureFocusRect(page, focusSelector, {
+        stepId: id,
+        viewport: VIEWPORT,
+      })
       const endMs = elapsed(t0)
       const entry = { id, title: TITLES[id], startMs, endMs }
       if (focusSelector) entry.focusSelector = focusSelector
@@ -387,12 +576,18 @@ async function main() {
   }
 }
 
-main()
-  .then(() => {
-    console.log('[record] done')
-    process.exit(0)
-  })
-  .catch((e) => {
-    console.error('[record] FAILED:', e)
-    process.exit(1)
-  })
+const isDirectRun =
+  Boolean(process.argv[1]) &&
+  path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))
+
+if (isDirectRun) {
+  main()
+    .then(() => {
+      console.log('[record] done')
+      process.exit(0)
+    })
+    .catch((e) => {
+      console.error('[record] FAILED:', e)
+      process.exit(1)
+    })
+}
