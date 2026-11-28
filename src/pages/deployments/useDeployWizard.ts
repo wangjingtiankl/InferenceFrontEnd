@@ -23,6 +23,7 @@ import { useReservedPath } from './useReservedPath'
 import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/models'
 import { useToast } from '@/components/ui/toast'
 import { motionSafeScrollBehavior } from '@/lib/motion'
+import { readBooleanPreference, writeBooleanPreference } from '@/lib/preferences'
 import { SK } from '@/lib/storageKeys'
 import type { Model, ModelVersion } from '@/types/api'
 
@@ -55,22 +56,12 @@ export function useDeployWizard() {
     if (qm) return 2
     return 1
   })
-  const [expertMode, setExpertMode] = useState<boolean>(() => {
-    try {
-      return typeof window !== 'undefined' ? localStorage.getItem(SK.deployExpert) === 'true' : false
-    } catch {
-      return false
-    }
-  })
+  const [expertMode, setExpertMode] = useState<boolean>(() => readBooleanPreference(SK.deployExpert, false))
   const [versionFilter, setVersionFilter] = useState('')
   const [glossaryOpen, setGlossaryOpen] = useState(false)
 
   useEffect(() => {
-    try {
-      localStorage.setItem(SK.deployExpert, String(expertMode))
-    } catch {
-      // ignore
-    }
+    writeBooleanPreference(SK.deployExpert, expertMode)
   }, [expertMode])
 
   useEffect(() => {

@@ -31,6 +31,7 @@ import { useDeployWizard } from './useDeployWizard'
 import { startDeployment } from '@/lib/resources/deployments'
 import { fetchReservedOptions, purchaseReservedDeployment, quoteReservedEndpoint } from '@/lib/resources/reservedEndpoints'
 import { ApiError } from '@/lib/api'
+import { onPreferenceStorageFailure, type PreferenceStorageFailure } from '@/lib/preferences'
 import type * as modelsModule from '@/lib/resources/models'
 import type * as deploymentsModule from '@/lib/resources/deployments'
 import type * as reservedModule from '@/lib/resources/reservedEndpoints'
@@ -429,12 +430,55 @@ describe('useDeployWizard', () => {
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error', title: 'deployments.toast.deployFailedTitle' }))
   })
 
-  it('expertMode persists to localStorage', async () => {
+  it('expertMode persists to localStorage and restores saved state', async () => {
     const { result } = await setup()
     expect(localStorage.getItem('togence:deploy-expert')).toBe('false')
     act(() => {
       result.current.setExpertMode(true)
     })
     expect(localStorage.getItem('togence:deploy-expert')).toBe('true')
+
+    const restored = await setup()
+    expect(restored.result.current.expertMode).toBe(true)
+  })
+
+  it('blocked or full localStorage never blocks the wizard and reports expertMode persistence failures (#88)', async () => {
+    const readErr = new DOMException('Storage blocked', 'SecurityError')
+    const writeErr = new DOMException('Quota exceeded', 'QuotaExceededError')
+    const getItemSpy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw readErr
+    })
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw writeErr
+    })
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const failures: PreferenceStorageFailure[] = []
+    const unsubscribe = onPreferenceStorageFailure((f) => failures.push(f))
+
+    try {
+      const { result } = await setup()
+      expect(result.current.expertMode).toBe(false)
+
+      act(() => {
+        result.current.setExpertMode(true)
+        result.current.handleModelSelect('m1')
+        result.current.handleVersionSelect('v1')
+      })
+
+      expect(result.current.expertMode).toBe(true)
+      expect(result.current.step).toBe(3)
+      expect(warnSpy).toHaveBeenCalled()
+      expect(failures).toEqual(
+        expect.arrayContaining([
+          { operation: 'read', key: 'togence:deploy-expert', error: readErr },
+          { operation: 'write', key: 'togence:deploy-expert', error: writeErr },
+        ]),
+      )
+    } finally {
+      unsubscribe()
+      getItemSpy.mockRestore()
+      setItemSpy.mockRestore()
+      warnSpy.mockRestore()
+    }
   })
 })
