@@ -316,17 +316,13 @@ export const registryDeploymentRoutes: Route[] = [
     handler: (ctx) => {
       const org = resolveOrg(ctx)
       if (!org.ok) return
-      const d = ctx.db.deployments.find((x) => x.id === ctx.params.deploymentId && x.orgId === org.orgId)
-      if (!d) return void notFoundInOrg(ctx, 'deployment-lifecycle.DEPLOYMENT_NOT_FOUND', 'Deployment')
-      // Contract §6.1: DELETE → failed (releases nodes); replacement must be created new.
-      // Snapshot the durable failure fact before the transition overwrites a
-      // clean row's state; failedAt stays the original failure's timestamp.
+      const index = ctx.db.deployments.findIndex((x) => x.id === ctx.params.deploymentId && x.orgId === org.orgId)
+      if (index < 0) return void notFoundInOrg(ctx, 'deployment-lifecycle.DEPLOYMENT_NOT_FOUND', 'Deployment')
+      const d = ctx.db.deployments[index]!
+      // Snapshot the durable failure fact before hard-deleting the row (gh #303);
+      // failedAt preserves the original failure's timestamp (or null for clean rows).
       recordDeploymentFailureFact(ctx.db, d, isoNow(ctx.db.now))
-      setDeploymentState(ctx.db, d, 'failed', ctx.db.now())
-      d.endpointUrl = null
-      // `deployments.deployment.deleted` — emitted after the failed transition
-      // in the real service; appended after setDeploymentState for the same order.
-      d.events.push({ kind: 'deployments.deployment.deleted', at: isoNow(ctx.db.now) })
+      ctx.db.deployments.splice(index, 1)
       ok(ctx, 200, { deleted: true })
     },
   },

@@ -168,16 +168,15 @@ describe('cold-start estimate (gh #278)', () => {
 })
 
 describe('durable deployment failure (gh #303)', () => {
-  it('keeps the code/message after the row is gone and never serves the log tail', async () => {
+  it('hard-deletes the failed fixture row while keeping its code/message and never serving the log tail', async () => {
     const id = 'dep_faileddemo00000000000'
     const deleted = await callAsync(db, 'DELETE', `/deployments/${id}?orgId=${ORG}`, { cookie })
     expect(deleted.res.statusCode).toBe(200)
+    expect(db.deployments.some((d) => d.id === id)).toBe(false)
 
-    // The real DELETE hard-deletes the row; the mock keeps its failed row for
-    // the lifecycle demo, so remove it here to prove the fact has its own store.
-    const index = db.deployments.findIndex((d) => d.id === id)
-    expect(index).toBeGreaterThanOrEqual(0)
-    db.deployments.splice(index, 1)
+    const gone = await callAsync(db, 'GET', `/deployments/${id}?orgId=${ORG}`, { cookie })
+    expect(gone.res.statusCode).toBe(404)
+    expect(errorCode(gone.res)).toBe('deployment-lifecycle.DEPLOYMENT_NOT_FOUND')
 
     const { res } = await callAsync(db, 'GET', `/deployments/${id}/failure?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
@@ -200,11 +199,45 @@ describe('durable deployment failure (gh #303)', () => {
     expect(JSON.stringify(fact)).not.toContain('[nodeagent]')
   })
 
-  it('returns null failure fields when a clean deployment is deleted', async () => {
+  it('preserves the durable failure fact when a deployment fails via PATCH and is then hard-deleted', async () => {
+    const created = await callAsync(db, 'POST', `/deployments?orgId=${ORG}`, {
+      cookie,
+      body: { modelId: 'mdl_qwentest000000000000000', versionId: 'ver_qwenv10000000000000000', name: 'fail-lifecycle-demo', gpuType: 'A100-80G', gpuCount: 1 },
+    })
+    expect(created.res.statusCode).toBe(200)
+    const id = dig<{ id: string }>(created.res.json(), 'deployment').id
+
+    const failed = await callAsync(db, 'PATCH', `/deployments/${id}?orgId=${ORG}`, {
+      cookie,
+      body: { action: 'fail' },
+    })
+    expect(failed.res.statusCode).toBe(200)
+    expect(dig<{ state: string }>(failed.res.json(), 'deployment').state).toBe('failed')
+
+    const deleted = await callAsync(db, 'DELETE', `/deployments/${id}?orgId=${ORG}`, { cookie })
+    expect(deleted.res.statusCode).toBe(200)
+    expect(db.deployments.some((d) => d.id === id)).toBe(false)
+
+    const { res } = await callAsync(db, 'GET', `/deployments/${id}/failure?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(200)
+    expect(peelEnvelope(res.json())).toMatchObject({
+      deploymentId: id,
+      failureCode: 'deployment-lifecycle.RUNTIME_LOAD_FAILED',
+      failureMessage: 'Marked failed via console action',
+      failedAt: expect.any(String),
+      deletedAt: expect.any(String),
+      logTailAvailable: false,
+    })
+  })
+
+  it('returns null failure fields when a clean deployment is hard-deleted', async () => {
     const id = 'dep_qwentest0000000000000'
     const deleted = await callAsync(db, 'DELETE', `/deployments/${id}?orgId=${ORG}`, { cookie })
     expect(deleted.res.statusCode).toBe(200)
-    db.deployments.splice(db.deployments.findIndex((d) => d.id === id), 1)
+    expect(db.deployments.some((d) => d.id === id)).toBe(false)
+
+    const gone = await callAsync(db, 'GET', `/deployments/${id}?orgId=${ORG}`, { cookie })
+    expect(gone.res.statusCode).toBe(404)
 
     const { res } = await callAsync(db, 'GET', `/deployments/${id}/failure?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
