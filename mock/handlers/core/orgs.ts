@@ -1,7 +1,7 @@
 
 import { fail, ok, json, type Ctx, type Route } from '../../router'
-import { newId, newOrgId, isoNow } from '../../db'
-import { bodyObject, requireFields, requirePathOrgMembership, slugify } from '../util'
+import { newOrgId, isoNow } from '../../db'
+import { bodyObject, requireFields, requireOrgAdmin, requirePathOrgMembership, slugify } from '../util'
 
 export function memberToWire(
   ctx: Ctx,
@@ -15,6 +15,30 @@ export function memberToWire(
     joinedAt: m.joinedAt ?? orgCreatedAt,
     user: u ? { id: u.id, name: u.name, email: u.email, avatarUrl: null } : null,
   }
+}
+
+type OrgRole = 'owner' | 'admin' | 'member'
+
+const ORG_ROLE_RANK: Record<OrgRole, number> = { owner: 3, admin: 2, member: 1 }
+
+function requireRoleDominance(
+  ctx: Ctx,
+  orgId: string,
+  actorId: string,
+  grantRole?: OrgRole,
+  target?: { userId: string; role: OrgRole },
+): boolean {
+  const actor = ctx.db.memberships.find((m) => m.orgId === orgId && m.userId === actorId)
+  const actorRank = actor ? ORG_ROLE_RANK[actor.role] : 0
+  if (grantRole && ORG_ROLE_RANK[grantRole] > actorRank) {
+    fail(ctx, 403, 'org.INSUFFICIENT_ROLE', `Cannot grant role '${grantRole}' as ${actor?.role ?? 'non-member'}`)
+    return false
+  }
+  if (target && target.userId !== actorId && ORG_ROLE_RANK[target.role] >= actorRank) {
+    fail(ctx, 403, 'org.INSUFFICIENT_ROLE', `Cannot modify a ${target.role} member as ${actor?.role ?? 'non-member'}`)
+    return false
+  }
+  return true
 }
 
 export const coreOrgRoutes: Route[] = [
@@ -94,7 +118,9 @@ export const coreOrgRoutes: Route[] = [
     pattern: '/orgs/:orgId/members',
     handler: (ctx) => {
       if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
+      const actorId = ctx.user.id
       if (!requirePathOrgMembership(ctx, ctx.params.orgId)) return
+      if (!requireOrgAdmin(ctx, ctx.params.orgId)) return
       const org = ctx.db.orgs.find((o) => o.id === ctx.params.orgId)
       if (!org) return void fail(ctx, 404, 'org.NOT_FOUND', `Organization not found: ${ctx.params.orgId}`)
       const b = bodyObject(ctx)
@@ -105,6 +131,7 @@ export const coreOrgRoutes: Route[] = [
         fail(ctx, 400, 'core.INVALID_ARGUMENT', `role must be owner|admin|member, got ${role}`)
         return
       }
+      if (!requireRoleDominance(ctx, org.id, actorId, role)) return
       if (!ctx.db.users.some((u) => u.id === userId)) {
         fail(ctx, 404, 'org.USER_NOT_FOUND', `User not found: ${userId}`)
         return
@@ -124,7 +151,9 @@ export const coreOrgRoutes: Route[] = [
     pattern: '/orgs/:orgId/members/:userId',
     handler: (ctx) => {
       if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
+      const actorId = ctx.user.id
       if (!requirePathOrgMembership(ctx, ctx.params.orgId)) return
+      if (!requireOrgAdmin(ctx, ctx.params.orgId)) return
       const org = ctx.db.orgs.find((o) => o.id === ctx.params.orgId)
       if (!org) return void fail(ctx, 404, 'org.NOT_FOUND', `Organization not found: ${ctx.params.orgId}`)
       const b = bodyObject(ctx)
@@ -136,6 +165,7 @@ export const coreOrgRoutes: Route[] = [
       }
       const row = ctx.db.memberships.find((m) => m.orgId === org.id && m.userId === ctx.params.userId)
       if (!row) return void fail(ctx, 404, 'org.NOT_A_MEMBER', `User ${ctx.params.userId} is not a member of org ${org.id}`)
+      if (!requireRoleDominance(ctx, org.id, actorId, role, { userId: row.userId, role: row.role })) return
       if (row.role === 'owner' && role !== 'owner' && ctx.db.memberships.filter((m) => m.orgId === org.id && m.role === 'owner').length <= 1) {
         fail(ctx, 400, 'org.LAST_OWNER', 'Cannot demote the last owner of an organization')
         return
@@ -150,11 +180,14 @@ export const coreOrgRoutes: Route[] = [
     pattern: '/orgs/:orgId/members/:userId',
     handler: (ctx) => {
       if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
+      const actorId = ctx.user.id
       if (!requirePathOrgMembership(ctx, ctx.params.orgId)) return
+      if (!requireOrgAdmin(ctx, ctx.params.orgId)) return
       const org = ctx.db.orgs.find((o) => o.id === ctx.params.orgId)
       if (!org) return void fail(ctx, 404, 'org.NOT_FOUND', `Organization not found: ${ctx.params.orgId}`)
       const row = ctx.db.memberships.find((m) => m.orgId === org.id && m.userId === ctx.params.userId)
       if (!row) return void fail(ctx, 404, 'org.NOT_A_MEMBER', `User ${ctx.params.userId} is not a member of org ${org.id}`)
+      if (!requireRoleDominance(ctx, org.id, actorId, undefined, { userId: row.userId, role: row.role })) return
       if (row.role === 'owner' && ctx.db.memberships.filter((m) => m.orgId === org.id && m.role === 'owner').length <= 1) {
         fail(ctx, 400, 'org.LAST_OWNER', 'Cannot remove the last owner of an organization')
         return

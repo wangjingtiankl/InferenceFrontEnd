@@ -59,6 +59,20 @@ export function requirePathOrgMembership(ctx: Ctx, orgId: string | undefined): b
   return true
 }
 
+export function requireOrgAdmin(ctx: Ctx, orgId: string | undefined): boolean {
+  const user = ctx.user
+  if (!user) {
+    fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
+    return false
+  }
+  const membership = ctx.db.memberships.find((m) => m.orgId === orgId && m.userId === user.id)
+  if (!membership || (membership.role !== 'owner' && membership.role !== 'admin')) {
+    fail(ctx, 403, 'org.INSUFFICIENT_ROLE', 'Requires one of: owner, admin')
+    return false
+  }
+  return true
+}
+
 const FAMILY_HINTS: [RegExp, string][] = [
   [/qwen/i, 'qwen'],
   [/llama/i, 'llama'],

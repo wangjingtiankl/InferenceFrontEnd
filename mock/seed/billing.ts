@@ -16,6 +16,19 @@ export function seedBilling(ctx: SeedCtx): void {
     })
   }
 
+  const storageOrgId = '11111111-1111-4111-8111-111111111111'
+  for (let i = hours; i >= 0; i--) {
+    const start = t - i * 3600_000
+    const gbHours = Number((48 + (i % 7) * 2.5).toFixed(2))
+    db.storageUsage.push({
+      id: `sto_${String(i).padStart(4, '0')}`,
+      orgId: storageOrgId,
+      periodStart: new Date(start).toISOString(),
+      storageBytes: Math.round(gbHours * 1024 ** 3),
+      chargeCny: Number((gbHours * 0.0005).toFixed(6)),
+      createdAt: new Date(start).toISOString(),
+    })
+  }
   let lineSeq = 0
   const pushLine = (row: Omit<InferenceBillingLineRow, 'id'>) => {
     lineSeq += 1

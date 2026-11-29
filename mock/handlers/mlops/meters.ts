@@ -1,5 +1,6 @@
 
 import { type Ctx } from '../../router'
+import type { StorageUsageRow } from '../../rows'
 
 export function windowFrom(ctx: Ctx): { start: Date; end: Date } {
   const q = ctx.query
@@ -17,17 +18,41 @@ export function usageRecords(db: Ctx['db'], start: Date, end: Date): { periodSta
   })
 }
 
-export function meteredUsage(value: number, start: Date, end: Date, unit?: string, count?: number | null) {
+export function storageUsageRecords(db: Ctx['db'], orgId: string, start: Date, end: Date): StorageUsageRow[] {
+  const startMs = start.getTime()
+  const endMs = end.getTime()
+  return db.storageUsage.filter((r) => {
+    if (r.orgId !== orgId) return false
+    const t = new Date(r.periodStart).getTime()
+    return t >= startMs && t < endMs
+  })
+}
+function meteredUsageShape(
+  value: number,
+  start: Date,
+  end: Date,
+  source: 'rollup' | 'raw',
+  unit?: string,
+  count?: number | null,
+) {
   return {
-    value: Number(value.toFixed(4)),
+    value,
     ...(unit !== undefined ? { unit } : {}),
     ...(count !== undefined ? { count } : {}),
     periodStart: start.toISOString(),
     periodEnd: end.toISOString(),
     aggregation: 'sum',
-    source: 'rollup' as const,
+    source,
     rollupLag: null,
   }
+}
+
+export function meteredUsage(value: number, start: Date, end: Date, unit?: string, count?: number | null) {
+  return meteredUsageShape(Number(value.toFixed(4)), start, end, 'rollup', unit, count)
+}
+
+export function storageMeteredUsage(value: number, start: Date, end: Date, unit?: string, count?: number | null) {
+  return meteredUsageShape(value, start, end, 'raw', unit, count)
 }
 
 export function inferenceChargedCny(ctx: Ctx, orgId: string, start: Date, end: Date): number {
@@ -71,6 +96,6 @@ export function trainingJobCount(ctx: Ctx, orgId: string, start: Date, end: Date
     }).length
 }
 
-export function storageCostCny(ctx: Ctx, start: Date, end: Date): number {
-  return usageRecords(ctx.db, start, end).reduce((s, r) => s + r.costCny * 0.1, 0)
+export function storageCostCny(ctx: Ctx, orgId: string, start: Date, end: Date): number {
+  return storageUsageRecords(ctx.db, orgId, start, end).reduce((s, r) => s + r.chargeCny, 0)
 }

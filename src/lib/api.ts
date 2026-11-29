@@ -1,5 +1,5 @@
 import type { ErrorEnvelope, GatewayError } from '@/types/api'
-import { peelEnvelope } from '@/lib/transport'
+import { peelEnvelopeWithMeta, type EnvelopeMeta } from '@/lib/transport'
 import { reportError } from '@/lib/report'
 
 const API_BASE = ((import.meta.env.VITE_API_BASE as string | undefined) ?? '') + '/api'
@@ -150,7 +150,9 @@ export async function parseErrorInner(res: Response): Promise<never> {
   throw classifyErrorBody(res, text, parseRetryAfter(res))
 }
 
-export async function apiFetch<T>(path: string, init?: RequestInit & { params?: Record<string, string | number | undefined>; orgId?: string }): Promise<T> {
+export type ApiFetchInit = RequestInit & { params?: Record<string, string | number | undefined>; orgId?: string }
+
+async function requestControlPlane(path: string, init?: ApiFetchInit): Promise<Response> {
   const { params, orgId, ...rest } = init ?? {}
   const mergedParams: Record<string, string | number | undefined> = { ...params }
   if (orgId) mergedParams.orgId = orgId
@@ -180,13 +182,25 @@ export async function apiFetch<T>(path: string, init?: RequestInit & { params?: 
     }
   }
   if (!res.ok) await parseError(res)
-  if (res.status === 204) return undefined as T
+  return res
+}
+
+export async function apiFetchWithMeta<T, M = EnvelopeMeta>(
+  path: string,
+  init?: ApiFetchInit,
+): Promise<{ data: T; meta?: M }> {
+  const res = await requestControlPlane(path, init)
+  if (res.status === 204) return { data: undefined as T }
   const ct2 = res.headers.get('content-type') ?? ''
   if (ct2.includes('application/json')) {
     const json = (await res.json()) as unknown
-    return peelEnvelope<T>(json)
+    return peelEnvelopeWithMeta<T, M>(json)
   }
-  return (await res.text()) as unknown as T
+  return { data: (await res.text()) as unknown as T }
+}
+
+export async function apiFetch<T>(path: string, init?: ApiFetchInit): Promise<T> {
+  return (await apiFetchWithMeta<T>(path, init)).data
 }
 
 export async function gatewayFetch(path: string, apiKey: string, body: unknown, signal?: AbortSignal): Promise<Response> {

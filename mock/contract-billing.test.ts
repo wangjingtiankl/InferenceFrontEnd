@@ -306,3 +306,139 @@ describe('contract settlement (ADR-0030)', () => {
     expect(again.statusCode).toBe(409)
   })
 })
+
+describe('storage usage metering (#92)', () => {
+  const storageRow = (id: string, orgId: string, periodStart: string, chargeCny: number, storageBytes = 1) => ({
+    id,
+    orgId,
+    periodStart,
+    storageBytes,
+    chargeCny,
+    createdAt: periodStart,
+  })
+
+  it('storage totals aggregate strictly from storage records and keep tenant responses money-only', async () => {
+    const startIso = '2020-01-01T00:00:00.000Z'
+    const endIso = '2030-01-01T00:00:00.000Z'
+    const expected = db.storageUsage
+      .filter((r) => r.orgId === ORG)
+      .reduce((s, r) => s + r.chargeCny, 0)
+    expect(expected).toBeGreaterThan(0)
+
+    const billing = await callAsync(
+      db,
+      'GET',
+      `/billing/storage/usage?orgId=${ORG}&startDate=${encodeURIComponent(startIso)}&endDate=${encodeURIComponent(endIso)}`,
+      { cookie },
+    )
+    expect(billing.res.statusCode).toBe(200)
+    const billingUsage = peelEnvelope<{ usage: Record<string, unknown> }>(billing.res.json()).usage
+    expect(billingUsage['value']).toBe(expected)
+    expect(billingUsage['source']).toBe('raw')
+    expect('gbHours' in billingUsage).toBe(false)
+    expect('bytes' in billingUsage).toBe(false)
+
+    const obs = await callAsync(
+      db,
+      'GET',
+      `/observability/usage?orgId=${ORG}&startDate=${encodeURIComponent(startIso)}&endDate=${encodeURIComponent(endIso)}`,
+      { cookie },
+    )
+    expect(obs.res.statusCode).toBe(200)
+    const obsStorage = peelEnvelope<{ usage: { storage: Record<string, unknown> } }>(obs.res.json()).usage.storage
+    expect(obsStorage['value']).toBe(expected)
+    expect(obsStorage['unit']).toBe('cny')
+    expect(obsStorage['source']).toBe('raw')
+    expect(obsStorage['count']).toBeNull()
+    expect('gbHours' in obsStorage).toBe(false)
+  })
+
+  it('storage totals remain stable across equivalent windows and do not change with inference usage', async () => {
+    const now = db.now()
+    const windowStart = new Date(now - 48 * 3600_000)
+    const windowEnd = new Date(now)
+    const startUtc = windowStart.toISOString()
+    const endUtc = windowEnd.toISOString()
+    const toOffset8 = (d: Date) => new Date(d.getTime() + 8 * 3600_000).toISOString().replace('Z', '+08:00')
+
+    const q1 = await callAsync(
+      db,
+      'GET',
+      `/billing/storage/usage?orgId=${ORG}&startDate=${encodeURIComponent(startUtc)}&endDate=${encodeURIComponent(endUtc)}`,
+      { cookie },
+    )
+    const q2 = await callAsync(
+      db,
+      'GET',
+      `/billing/storage/usage?orgId=${ORG}&from=${encodeURIComponent(toOffset8(windowStart))}&to=${encodeURIComponent(toOffset8(windowEnd))}`,
+      { cookie },
+    )
+    const v1 = peelEnvelope<{ usage: { value: number } }>(q1.res.json()).usage.value
+    const v2 = peelEnvelope<{ usage: { value: number } }>(q2.res.json()).usage.value
+    expect(v1).toBeGreaterThan(0)
+    expect(v2).toBe(v1)
+
+    for (const r of db.usage) r.costCny *= 50
+    db.usage.push({
+      periodStart: new Date(now - 3600_000).toISOString(),
+      periodEnd: new Date(now).toISOString(),
+      qty: 999_999,
+      costCny: 9999,
+    })
+    db.billingLines.length = 0
+
+    const afterMutate = await callAsync(
+      db,
+      'GET',
+      `/billing/storage/usage?orgId=${ORG}&startDate=${encodeURIComponent(startUtc)}&endDate=${encodeURIComponent(endUtc)}`,
+      { cookie },
+    )
+    expect(peelEnvelope<{ usage: { value: number } }>(afterMutate.res.json()).usage.value).toBe(v1)
+
+    db.usage.length = 0
+    const afterClearInference = await callAsync(
+      db,
+      'GET',
+      `/billing/storage/usage?orgId=${ORG}&startDate=${encodeURIComponent(startUtc)}&endDate=${encodeURIComponent(endUtc)}`,
+      { cookie },
+    )
+    expect(peelEnvelope<{ usage: { value: number } }>(afterClearInference.res.json()).usage.value).toBe(v1)
+  })
+
+  it('storage totals depend only on in-window storage entries for the requested org', async () => {
+    db.storageUsage.length = 0
+    db.storageUsage.push(
+      storageRow('sto_a', ORG, '2026-06-10T00:00:00.000Z', 1.25, 100 * 1024 ** 3),
+      storageRow('sto_b', ORG, '2026-06-10T01:00:00.000Z', 2.5, 200 * 1024 ** 3),
+      storageRow('sto_old', ORG, '2026-06-01T00:00:00.000Z', 9.99, 500 * 1024 ** 3),
+      storageRow('sto_foreign', '99999999-9999-4999-8999-999999999999', '2026-06-10T00:30:00.000Z', 88.88, 999 * 1024 ** 3),
+    )
+
+    const { res } = await callAsync(
+      db,
+      'GET',
+      `/billing/storage/usage?orgId=${ORG}&startDate=${encodeURIComponent('2026-06-10T00:00:00.000Z')}&endDate=${encodeURIComponent('2026-06-10T23:59:59.000Z')}`,
+      { cookie },
+    )
+    expect(res.statusCode).toBe(200)
+    expect(peelEnvelope<{ usage: { value: number } }>(res.json()).usage.value).toBe(3.75)
+  })
+
+  it('storage windows are half-open and preserve numeric precision', async () => {
+    db.storageUsage.length = 0
+    db.storageUsage.push(
+      storageRow('sto_precise_a', ORG, '2026-06-10T00:00:00.000Z', 0.000001),
+      storageRow('sto_precise_b', ORG, '2026-06-10T01:00:00.000Z', 0.000002),
+      storageRow('sto_at_end', ORG, '2026-06-10T02:00:00.000Z', 99),
+    )
+
+    const { res } = await callAsync(
+      db,
+      'GET',
+      `/billing/storage/usage?orgId=${ORG}&startDate=${encodeURIComponent('2026-06-10T00:00:00.000Z')}&endDate=${encodeURIComponent('2026-06-10T02:00:00.000Z')}`,
+      { cookie },
+    )
+    expect(res.statusCode).toBe(200)
+    expect(peelEnvelope<{ usage: { value: number } }>(res.json()).usage.value).toBe(0.000003)
+  })
+})

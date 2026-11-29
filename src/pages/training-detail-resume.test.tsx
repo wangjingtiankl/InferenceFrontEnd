@@ -7,7 +7,6 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { ToastProvider } from '@/components/ui/toast'
 import { flush, flushTask, makeQueryClient, resetOrg, seedOrg } from '@/test/testkit'
 import { ApiError } from '@/lib/api'
-import type { TrainingJob } from '@/types/api'
 import { TrainingDetail } from './TrainingDetail'
 
 const state = vi.hoisted(() => ({

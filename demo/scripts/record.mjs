@@ -25,19 +25,21 @@ import { spawn, execSync } from 'node:child_process'
 import { mkdir, readdir, rename, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright'
+import { killTree, measureFocusRect, sleep, VIEWPORT } from './record-utils.mjs'
+
+export {
+  VIEWPORT,
+  isProcessGoneTaskkillResult,
+  killTree,
+  measureFocusRect,
+  normalizeFocusRect,
+} from './record-utils.mjs'
 
 const DEMO_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const ROOT = path.resolve(DEMO_DIR, '..')
 const OUT_DIR = path.join(DEMO_DIR, 'out')
 const BASE_URL = 'http://localhost:5173'
 const PORT = 5173
-
-
-
-
-
-const VIEWPORT = { width: 1920, height: 1080 }
 
 const CREDENTIALS = { email: 'test@example.com', password: 'Test1234!' }
 const DEPLOYMENT_NAME = 'qwen-demo'
@@ -52,21 +54,10 @@ const TITLES = {
   playground: { zh: 'Playground 流式推理', en: 'Playground streaming inference' },
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const elapsed = (t0) => Math.round(Date.now() - t0)
 const log = (...a) => console.log(`[record ${String(elapsed(t0)).padStart(6)}ms]`, ...a)
 
 let t0 = Date.now()
-
-function killTree(pid) {
-  try {
-    spawn('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' })
-  } catch {
-
-  }
-}
-
-
 
 function freePort() {
   let out = ''
@@ -81,20 +72,21 @@ function freePort() {
     if (cols.length >= 5 && cols[3] === 'LISTENING') pids.add(cols[4])
   }
   for (const pid of pids) {
+    let cl = ''
     try {
-      const cl = execSync(
+      cl = execSync(
         `powershell -NoProfile -Command "(Get-CimInstance Win32_Process -Filter \\"ProcessId=${pid}\\").CommandLine"`,
         { windowsHide: true, encoding: 'utf8' },
       )
-      if (/InferenceFrontEnd|InferenceAndTrain|vite/i.test(cl)) {
-        console.log(`[record] killing stale dev server pid=${pid} on :${PORT}`)
-        killTree(Number(pid))
-        sleep(800)
-      } else if (cl.trim()) {
-        throw new Error(`port ${PORT} is held by an unrelated process pid=${pid}: ${cl.trim().slice(0, 120)} — aborting`)
-      }
-    } catch (e) {
-      if (String(e.message).includes('aborting')) throw e
+    } catch {
+      continue
+    }
+    if (/InferenceFrontEnd|InferenceAndTrain|vite/i.test(cl)) {
+      console.log(`[record] killing stale dev server pid=${pid} on :${PORT}`)
+      killTree(Number(pid))
+      sleep(800)
+    } else if (cl.trim()) {
+      throw new Error(`port ${PORT} is held by an unrelated process pid=${pid}: ${cl.trim().slice(0, 120)} — aborting`)
     }
   }
 }
@@ -118,7 +110,9 @@ async function waitForReady(proc, timeoutMs = 90_000) {
   throw new Error(`dev server not ready after ${timeoutMs}ms\n${stderrTail}`)
 }
 
-async function main() {
+export async function main() {
+  const { chromium } = await import('playwright')
+
   await mkdir(OUT_DIR, { recursive: true })
 
   for (const f of await readdir(OUT_DIR)) {
@@ -193,27 +187,10 @@ async function main() {
     async function step(id, fn, focusSelector = null) {
       const startMs = elapsed(t0)
       await fn()
-      let focusRect = null
-      if (focusSelector) {
-        try {
-          const loc = page.locator(focusSelector).first()
-
-
-          await loc.scrollIntoViewIfNeeded({ timeout: 3000 })
-          await sleep(350)
-          const box = await loc.boundingBox()
-          if (box && box.width > 0 && box.height > 0) {
-            focusRect = {
-              x: +(box.x / VIEWPORT.width).toFixed(4),
-              y: +(box.y / VIEWPORT.height).toFixed(4),
-              w: +(box.width / VIEWPORT.width).toFixed(4),
-              h: +(box.height / VIEWPORT.height).toFixed(4),
-            }
-          }
-        } catch {
-
-        }
-      }
+      const focusRect = await measureFocusRect(page, focusSelector, {
+        stepId: id,
+        viewport: VIEWPORT,
+      })
       const endMs = elapsed(t0)
       const entry = { id, title: TITLES[id], startMs, endMs }
       if (focusSelector) entry.focusSelector = focusSelector
@@ -387,12 +364,18 @@ async function main() {
   }
 }
 
-main()
-  .then(() => {
-    console.log('[record] done')
-    process.exit(0)
-  })
-  .catch((e) => {
-    console.error('[record] FAILED:', e)
-    process.exit(1)
-  })
+const isDirectRun =
+  Boolean(process.argv[1]) &&
+  path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))
+
+if (isDirectRun) {
+  main()
+    .then(() => {
+      console.log('[record] done')
+      process.exit(0)
+    })
+    .catch((e) => {
+      console.error('[record] FAILED:', e)
+      process.exit(1)
+    })
+}

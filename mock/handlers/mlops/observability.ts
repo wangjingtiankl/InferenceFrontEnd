@@ -1,7 +1,7 @@
 
 import { ok, type Route } from '../../router'
 import { notFoundInOrg, resolveOrg } from '../util'
-import { inferenceChargedCny, inferenceRequestCount, meteredUsage, storageCostCny, trainingChargedCny, trainingJobCount, windowFrom } from './meters'
+import { inferenceChargedCny, inferenceRequestCount, meteredUsage, storageCostCny, storageMeteredUsage, trainingChargedCny, trainingJobCount, windowFrom } from './meters'
 
 export const mlopsObservabilityRoutes: Route[] = [
   {
@@ -15,7 +15,7 @@ export const mlopsObservabilityRoutes: Route[] = [
         usage: {
           inference: meteredUsage(inferenceChargedCny(ctx, org.orgId, start, end), start, end, 'cny', inferenceRequestCount(ctx, org.orgId, start, end)),
           training: meteredUsage(trainingChargedCny(ctx, org.orgId, start, end), start, end, 'cny', trainingJobCount(ctx, org.orgId, start, end)),
-          storage: meteredUsage(storageCostCny(ctx, start, end), start, end, 'cny', null),
+          storage: storageMeteredUsage(storageCostCny(ctx, org.orgId, start, end), start, end, 'cny', null),
         },
         advancedAccess: { granted: true },
       })

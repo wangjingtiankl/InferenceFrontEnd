@@ -3,7 +3,7 @@ import { fail, ok, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
 import type { ContractBalanceEntryRow, InvoiceRow, TradeRow } from '../../rows'
 import { bodyObject, ensurePooledBalance, requireFields, resolveOrg } from '../util'
-import { inferenceChargedCny, inferenceRequestCount, meteredUsage, storageCostCny, trainingChargedCny, trainingJobCount, windowFrom } from './meters'
+import { inferenceChargedCny, inferenceRequestCount, storageCostCny, storageMeteredUsage, trainingChargedCny, trainingJobCount, windowFrom } from './meters'
 
 export const mlopsBillingRoutes: Route[] = [
   {
@@ -90,7 +90,7 @@ export const mlopsBillingRoutes: Route[] = [
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const { start, end } = windowFrom(ctx)
-      ok(ctx, 200, { usage: meteredUsage(storageCostCny(ctx, start, end), start, end) })
+      ok(ctx, 200, { usage: storageMeteredUsage(storageCostCny(ctx, org.orgId, start, end), start, end) })
     },
   },
   {

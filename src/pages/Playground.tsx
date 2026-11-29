@@ -22,10 +22,6 @@ import { OutputTerminal } from '@/pages/playground/OutputTerminal'
 import { KeysTab } from '@/pages/playground/KeysTab'
 import type { ModelRoute } from '@/pages/playground/shared'
 
-function writeJsonOutput(j: unknown, setOutput: (v: string) => void): void {
-  setOutput(JSON.stringify(j, null, 2))
-}
-
 export function Playground() {
   const activeOrgId = useOrg((s) => s.activeOrgId)
   return <PlaygroundInner key={activeOrgId ?? ''} />
@@ -77,7 +73,6 @@ function PlaygroundInner() {
     apiKeyRef: keyField.apiKeyRef,
     restoreDemoKey: keyField.restoreDemoKey,
     resetFollow: () => resetFollowRef.current(),
-    writeJsonOutput,
   })
   const follow = useAutoFollow(runner.output, runner.isStreaming)
   useEffect(() => {

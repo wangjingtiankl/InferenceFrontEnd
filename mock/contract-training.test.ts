@@ -100,7 +100,7 @@ describe('training face (ADR-0052 §the training face)', () => {
   })
 })
 
-const INTERNAL_KEYS = ['resumeCount', 'resumedFromJobId', 'oom', 'progressStep', 'stateChangedAt', 'sourceJobId']
+const INTERNAL_KEYS = ['resumeCount', 'resumedFromJobId', 'oom', 'progressStep', 'stateChangedAt', 'sourceJobId', 'lockedResumePriceCents']
 
 describe('training job view: allow-list projection + resume verdicts', () => {
   async function failedJob(over: Partial<TrainingJobRow> = {}): Promise<string> {
@@ -190,5 +190,238 @@ describe('training job view: allow-list projection + resume verdicts', () => {
       expect(res.statusCode, `anonymous ?orgId=${orgId}`).toBe(401)
       expect(code(res)).toBe('auth.UNAUTHENTICATED')
     }
+  })
+})
+
+describe('training resume admission & locked quote (#93)', () => {
+  async function failedJob(over: Partial<TrainingJobRow> = {}): Promise<string> {
+    const { res } = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, { cookie, body: BASE })
+    expect(res.statusCode).toBe(200)
+    const id = dig<{ id: string }>(res.json(), 'job').id
+    const row = db.jobs.find((j) => j.id === id)!
+    Object.assign(row, { state: 'failed', error: 'runner exited 1', progressStep: 5 }, over)
+    return id
+  }
+
+  function drainWallet(remainingCents = 0): void {
+    const bal = db.contractBalances.find((b) => b.orgId === ORG)!
+    bal.balanceCents = remainingCents
+    db.creditGrants = db.creditGrants.filter((g) => g.orgId !== ORG)
+  }
+
+  const grantRow = (id: string, amountCents: number, overrides: Partial<Db['creditGrants'][number]> = {}) => ({
+    id,
+    orgId: ORG,
+    amountCents,
+    reason: 'ops' as const,
+    sourceOrgId: null,
+    channel: 'test',
+    source: null,
+    issuedAt: new Date(db.now()).toISOString(),
+    expiresAt: null,
+    state: 'active' as const,
+    ...overrides,
+  })
+
+  function saturateGpuCapacity(): void {
+    const deploymentGpus = db.deployments
+      .filter((d) => d.orgId === ORG && ['creating', 'provisioning', 'loading', 'cold_starting', 'ready', 'idle', 'scaling_down', 'training_hold'].includes(d.state))
+      .reduce((sum, d) => sum + d.gpuCount, 0)
+    const trainingGpus = db.jobs
+      .filter((j) => j.orgId === ORG && ['provisioning', 'initializing', 'running', 'checkpointing', 'finalizing'].includes(j.state))
+      .reduce((sum, j) => sum + j.gpuCount, 0)
+    const evalGpus = db.evalRuns
+      .filter((r) => r.orgId === ORG && r.state === 'running')
+      .reduce((sum, r) => sum + (r.candidateSummary?.gpuCount ?? 1), 0)
+    const needed = Math.max(0, 10 - deploymentGpus - trainingGpus - evalGpus)
+    for (let i = 0; i < needed; i++) {
+      const now = new Date(db.now()).toISOString()
+      db.jobs.push({
+        id: `job_sat_${i}`,
+        orgId: ORG,
+        baseModelId: BASE.baseModelId,
+        baseVersionId: BASE.baseVersionId,
+        datasetId: BASE.datasetId,
+        method: 'lora',
+        gpuType: 'L20-48G',
+        gpuCount: 1,
+        state: 'running',
+        outputVersionId: null,
+        resumeCount: 0,
+        oom: false,
+        progressStep: 50,
+        lockedResumePriceCents: 200,
+        stateChangedAt: db.now(),
+        createdAt: now,
+        updatedAt: now,
+      })
+    }
+  }
+
+  it('persists an immutable locked resume price at submit that stays hidden from the wire and unaffected by later catalog rate changes', async () => {
+    const { res } = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, { cookie, body: BASE })
+    expect(res.statusCode).toBe(200)
+    const wireJob = dig<Record<string, unknown>>(res.json(), 'job')
+    expect(Object.prototype.hasOwnProperty.call(wireJob, 'lockedResumePriceCents')).toBe(false)
+
+    const row = db.jobs.find((j) => j.id === wireJob['id'])!
+    const locked = row.lockedResumePriceCents
+    expect(locked).toBeGreaterThan(0)
+    expect(Object.getOwnPropertyDescriptor(row, 'lockedResumePriceCents')?.writable).toBe(false)
+
+    for (const gpu of db.gpuTypes) gpu.pricePerSecondCny *= 100
+    expect(row.lockedResumePriceCents).toBe(locked)
+  })
+
+  it('a drained wallet returns 429 training-lifecycle.QUOTA_EXCEEDED with retryAfter and leaves state/resumeCount unchanged', async () => {
+    const jobId = await failedJob({ resumeCount: 1 })
+    const row = db.jobs.find((j) => j.id === jobId)!
+    drainWallet(row.lockedResumePriceCents - 1)
+
+    const { res } = await callAsync(db, 'POST', `/training/jobs/${jobId}/resume?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(429)
+    expect(code(res)).toBe('training-lifecycle.QUOTA_EXCEEDED')
+    expect(Number(res.header('retry-after'))).toBe(60)
+    const details = (res.json() as { error: { details?: { retryAfter?: number } } }).error.details
+    expect(details?.retryAfter).toBe(60)
+
+    expect(row.state).toBe('failed')
+    expect(row.resumeCount).toBe(1)
+  })
+
+  it('saturated GPU capacity returns 429 training-lifecycle.QUOTA_EXCEEDED with retryAfter and leaves state/resumeCount unchanged', async () => {
+    const jobId = await failedJob({ resumeCount: 1 })
+    const row = db.jobs.find((j) => j.id === jobId)!
+    saturateGpuCapacity()
+
+    const { res } = await callAsync(db, 'POST', `/training/jobs/${jobId}/resume?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(429)
+    expect(code(res)).toBe('training-lifecycle.QUOTA_EXCEEDED')
+    expect(Number(res.header('retry-after'))).toBe(60)
+    const details = (res.json() as { error: { details?: { retryAfter?: number } } }).error.details
+    expect(details?.retryAfter).toBe(60)
+
+    expect(row.state).toBe('failed')
+    expect(row.resumeCount).toBe(1)
+  })
+
+  it('funded wallet with available capacity resumes once and transitions to initializing', async () => {
+    const jobId = await failedJob()
+    const row = db.jobs.find((j) => j.id === jobId)!
+    drainWallet(row.lockedResumePriceCents)
+
+    const { res } = await callAsync(db, 'POST', `/training/jobs/${jobId}/resume?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(200)
+    const resumed = dig<{ state: string; resume: { count: number; limit: number; resumedFrom: string | null } }>(res.json(), 'job')
+    expect(resumed.state).toBe('initializing')
+    expect(resumed.resume).toEqual({ count: 1, limit: 3, resumedFrom: null })
+    expect(row.state).toBe('initializing')
+    expect(row.resumeCount).toBe(1)
+
+    const second = await callAsync(db, 'POST', `/training/jobs/${jobId}/resume?orgId=${ORG}`, { cookie })
+    expect(second.res.statusCode).toBe(409)
+    expect(code(second.res)).toBe('training-lifecycle.INVALID_STATE_TRANSITION')
+    expect(row.resumeCount).toBe(1)
+  })
+
+  it('submit stays balance-only: over-cap jobs queue when funded, and drained wallets receive 429 QUOTA_EXCEEDED', async () => {
+    saturateGpuCapacity()
+
+    const queued = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, { cookie, body: BASE })
+    expect(queued.res.statusCode).toBe(200)
+    expect(dig<{ state: string }>(queued.res.json(), 'job').state).toBe('queued')
+
+    const countBefore = db.jobs.length
+    drainWallet(0)
+    const refused = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, { cookie, body: BASE })
+    expect(refused.res.statusCode).toBe(429)
+    expect(code(refused.res)).toBe('training-lifecycle.QUOTA_EXCEEDED')
+    expect(Number(refused.res.header('retry-after'))).toBe(60)
+    expect(db.jobs.length).toBe(countBefore)
+  })
+
+  it('resume admission runs before OOM, resume-limit, and checkpoint verdicts', async () => {
+    const jobId = await failedJob({ oom: true, resumeCount: 3, progressStep: 0 })
+    drainWallet(0)
+
+    const { res } = await callAsync(db, 'POST', `/training/jobs/${jobId}/resume?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(429)
+    expect(code(res)).toBe('training-lifecycle.QUOTA_EXCEEDED')
+    expect(Number(res.header('retry-after'))).toBe(60)
+    expect(db.jobs.find((j) => j.id === jobId)?.resumeCount).toBe(3)
+  })
+
+  it('resume admission counts only active unexpired grant remainders', async () => {
+    const jobId = await failedJob()
+    const row = db.jobs.find((j) => j.id === jobId)!
+    drainWallet(0)
+    const now = db.now()
+    db.creditGrants.push(
+      grantRow('grant_active', row.lockedResumePriceCents + 100, {
+        issuedAt: new Date(now - 1000).toISOString(),
+      }),
+      grantRow('grant_expired', row.lockedResumePriceCents * 10, {
+        issuedAt: new Date(now - 2000).toISOString(),
+        expiresAt: new Date(now).toISOString(),
+      }),
+      grantRow('grant_breakage', row.lockedResumePriceCents * 10, {
+        issuedAt: new Date(now - 2000).toISOString(),
+        state: 'breakage',
+      }),
+    )
+    db.creditGrantEntries.push({
+      id: 'grant_entry_active',
+      orgId: ORG,
+      grantId: 'grant_active',
+      amountCents: 101,
+      idempotencyKey: 'training-resume:test#grant_active',
+      createdAt: new Date(now).toISOString(),
+    })
+
+    const refused = await callAsync(db, 'POST', `/training/jobs/${jobId}/resume?orgId=${ORG}`, { cookie })
+    expect(refused.res.statusCode).toBe(429)
+    expect(row.state).toBe('failed')
+
+    db.creditGrants.push(grantRow('grant_remainder', 1, { issuedAt: new Date(now).toISOString() }))
+    const resumed = await callAsync(db, 'POST', `/training/jobs/${jobId}/resume?orgId=${ORG}`, { cookie })
+    expect(resumed.res.statusCode).toBe(200)
+    expect(row.state).toBe('initializing')
+  })
+
+  it('an expired paid balance is not drawable for resume admission', async () => {
+    const jobId = await failedJob()
+    drainWallet(0)
+    const balance = db.contractBalances.find((b) => b.orgId === ORG)!
+    balance.balanceCents = 1_000_000
+    balance.expiresAt = new Date(db.now() - 1).toISOString()
+
+    const { res } = await callAsync(db, 'POST', `/training/jobs/${jobId}/resume?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(429)
+    expect(code(res)).toBe('training-lifecycle.QUOTA_EXCEEDED')
+  })
+
+  it('the resume GPU cap includes deployments and running eval legs', async () => {
+    const jobId = await failedJob()
+    for (const deployment of db.deployments) {
+      if (deployment.orgId === ORG) deployment.state = 'failed'
+    }
+    for (const job of db.jobs) {
+      if (job.orgId === ORG) job.state = 'failed'
+    }
+    for (const run of db.evalRuns) {
+      if (run.orgId === ORG) run.state = 'completed'
+    }
+    const deployment = db.deployments.find((d) => d.id === 'dep_qwentest0000000000000')!
+    deployment.state = 'ready'
+    deployment.gpuCount = 9
+    const run = db.evalRuns.find((r) => r.orgId === ORG)!
+    run.state = 'running'
+    run.candidateSummary = null
+    run.baseSummary = null
+
+    const { res } = await callAsync(db, 'POST', `/training/jobs/${jobId}/resume?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(429)
+    expect(code(res)).toBe('training-lifecycle.QUOTA_EXCEEDED')
+    expect((res.json() as { error: { message: string } }).error.message).toContain('(10/10 GPUs held)')
   })
 })

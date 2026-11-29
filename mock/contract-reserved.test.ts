@@ -191,6 +191,28 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
     expect(debits()).toHaveLength(1)
   })
 
+  it('refuses a consumed handle replay after its deployment is hard-deleted without another debit', async () => {
+    const quoted = sellableQuote((await quote(db, cookie, { ...MEASURED, speedTps: 128, contextLength: 8192, peakConcurrency: 8 })).body)
+    const body = { handle: quoted.handle, duration: 'month', name: 'reserved-deleted' }
+    const bought = await callAsync(db, 'POST', `/deployments/reserved?orgId=${ORG}`, { cookie, body })
+    expect(bought.res.statusCode).toBe(200)
+    const receipt = peelEnvelope<Purchase>(bought.res.json())
+    const deleted = await callAsync(db, 'DELETE', `/deployments/${receipt.deployment.id}?orgId=${ORG}`, { cookie })
+    expect(deleted.res.statusCode).toBe(200)
+
+    const balance = db.contractBalances.find((b) => b.orgId === ORG)!
+    const balanceAfterDelete = balance.balanceCents
+    const entriesAfterDelete = db.contractBalanceEntries.length
+    const deploymentsAfterDelete = db.deployments.length
+    const replay = await callAsync(db, 'POST', `/deployments/reserved?orgId=${ORG}`, { cookie, body })
+    expect(replay.res.statusCode).toBe(409)
+    expect(errorCode(replay.res)).toBe('deployment-lifecycle.RESERVED_QUOTE_CONSUMED')
+    expect(balance.balanceCents).toBe(balanceAfterDelete)
+    expect(db.contractBalanceEntries).toHaveLength(entriesAfterDelete)
+    expect(db.deployments).toHaveLength(deploymentsAfterDelete)
+    expect(db.reservedQuotes.find((q) => q.handle === quoted.handle)?.consumedBy?.deploymentId).toBe(receipt.deployment.id)
+  })
+
   it('POST /deployments/reserved refuses a DRIFTED replay with deployment-lifecycle.RESERVED_QUOTE_CONSUMED', async () => {
     const quoted = sellableQuote((await quote(db, cookie, { ...MEASURED, speedTps: 128, contextLength: 8192, peakConcurrency: 8 })).body)
     const bought = await callAsync(db, 'POST', `/deployments/reserved?orgId=${ORG}`, {
@@ -212,6 +234,13 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
     })
     expect(driftedName.res.statusCode).toBe(409)
     expect(errorCode(driftedName.res)).toBe('deployment-lifecycle.RESERVED_QUOTE_CONSUMED')
+
+    const driftedProject = await callAsync(db, 'POST', `/deployments/reserved?orgId=${ORG}`, {
+      cookie,
+      body: { handle: quoted.handle, duration: 'month', name: 'reserved-1', projectId: 'prj_missing000000000000' },
+    })
+    expect(driftedProject.res.statusCode).toBe(409)
+    expect(errorCode(driftedProject.res)).toBe('deployment-lifecycle.RESERVED_QUOTE_CONSUMED')
   })
 
   it('POST /deployments/reserved refuses an unknown handle with deployment-lifecycle.RESERVED_QUOTE_EXPIRED', async () => {

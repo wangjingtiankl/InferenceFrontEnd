@@ -258,12 +258,15 @@ export const registryDeploymentRoutes: Route[] = [
     handler: (ctx) => {
       const org = resolveOrg(ctx)
       if (!org.ok) return
-      const d = ctx.db.deployments.find((x) => x.id === ctx.params.deploymentId && x.orgId === org.orgId)
-      if (!d) return void notFoundInOrg(ctx, 'deployment-lifecycle.DEPLOYMENT_NOT_FOUND', 'Deployment')
+      const index = ctx.db.deployments.findIndex((x) => x.id === ctx.params.deploymentId && x.orgId === org.orgId)
+      if (index < 0) return void notFoundInOrg(ctx, 'deployment-lifecycle.DEPLOYMENT_NOT_FOUND', 'Deployment')
+      const d = ctx.db.deployments[index]!
+      if (d.state === 'training_hold') {
+        fail(ctx, 409, 'deployment-lifecycle.INVALID_STATE_TRANSITION', `Deployment ${d.id} is paused for training — release the hold or let the bound job finish before deleting`)
+        return
+      }
       recordDeploymentFailureFact(ctx.db, d, isoNow(ctx.db.now))
-      setDeploymentState(ctx.db, d, 'failed', ctx.db.now())
-      d.endpointUrl = null
-      d.events.push({ kind: 'deployments.deployment.deleted', at: isoNow(ctx.db.now) })
+      ctx.db.deployments.splice(index, 1)
       ok(ctx, 200, { deleted: true })
     },
   },

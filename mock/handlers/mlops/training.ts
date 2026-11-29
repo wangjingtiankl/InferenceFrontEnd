@@ -1,12 +1,17 @@
 
-import { fail, ok, type Route } from '../../router'
+import { fail, ok, type Ctx, type Route } from '../../router'
 import { newId, isoNow, PROGRESS_TOTAL } from '../../db'
-import type { ModelVersionRow, TrainingJobRow } from '../../rows'
+import type { DatasetRow, Db, ModelVersionRow, TrainingJobRow } from '../../rows'
 import { setJobState, trainingProgress } from '../../machines'
 import { bodyObject, notFoundInOrg, requireActiveProject, requireFields, resolveOrg } from '../util'
 
 const TRAINING_STATES: TrainingJobRow['state'][] = ['queued', 'provisioning', 'initializing', 'running', 'checkpointing', 'finalizing', 'completed', 'failed', 'cancelling', 'cancelled']
 const TRAINING_METHODS: TrainingJobRow['method'][] = ['sft', 'dpo', 'lora', 'qlora', 'full_ft', 'ppo']
+const ACTIVE_JOB_STATES: readonly TrainingJobRow['state'][] = ['provisioning', 'initializing', 'running', 'checkpointing', 'finalizing']
+const ACTIVE_DEPLOYMENT_STATES: readonly Db['deployments'][number]['state'][] = ['creating', 'provisioning', 'loading', 'cold_starting', 'ready', 'idle', 'scaling_down', 'training_hold']
+const TRAINING_CONCURRENCY_LIMIT = 5
+const MAX_ACTIVE_GPUS_PER_ORG = 10
+const QUOTA_RETRY_AFTER_SECONDS = 60
 
 const MAX_AUTO_RESUMES = 3
 
@@ -77,6 +82,88 @@ function deriveTrainingMachine(
   return { gpuType: fits?.id ?? ctx.db.gpuTypes[0]!.id, gpuCount: 1 }
 }
 
+function lockTrainingPriceCents(
+  db: Db,
+  version: ModelVersionRow,
+  dataset: DatasetRow,
+  hyperparameters: Record<string, unknown>,
+  gpuType: string,
+  gpuCount: number,
+): number {
+  const modelSizeB = version.detectionResult?.parameterCount ?? 7
+  const datasetRows = dataset.rowCount > 0 ? dataset.rowCount : 1000
+  const rawEpochs = Number(hyperparameters.epochs ?? 3)
+  const epochs = Number.isFinite(rawEpochs) && rawEpochs > 0 ? rawEpochs : 3
+  const rate = db.gpuTypes.find((g) => g.id === gpuType)?.pricePerSecondCny ?? 0.0061
+  const tokens = datasetRows * 512 * epochs
+  const gpuSeconds = Math.round((6 * modelSizeB * tokens) / 1e6)
+  const costCny = gpuSeconds * rate * gpuCount
+  return Math.max(200, Math.ceil(costCny * 1.6 * 100))
+}
+
+function drawableBalanceCents(db: Db, orgId: string): number {
+  const now = db.now()
+  const balance = db.contractBalances.find((b) => b.orgId === orgId)
+  const paidCents =
+    balance && balance.state === 'active' && (balance.expiresAt === null || Date.parse(balance.expiresAt) > now)
+      ? Math.max(0, balance.balanceCents)
+      : 0
+  const consumedByGrant = new Map<string, number>()
+  for (const entry of db.creditGrantEntries) {
+    if (entry.orgId !== orgId) continue
+    consumedByGrant.set(entry.grantId, (consumedByGrant.get(entry.grantId) ?? 0) + entry.amountCents)
+  }
+  const grantCents = db.creditGrants
+    .filter(
+      (g) =>
+        g.orgId === orgId &&
+        g.state === 'active' &&
+        (g.expiresAt === null || Date.parse(g.expiresAt) > now),
+    )
+    .reduce((sum, g) => sum + Math.max(0, g.amountCents - (consumedByGrant.get(g.id) ?? 0)), 0)
+  return paidCents + grantCents
+}
+
+type AdmissionPath = 'training-submit' | 'training-resume'
+type AdmissionVerdict = { allowed: true } | { allowed: false; message: string }
+
+function activeGpuCount(ctx: Ctx, orgId: string): number {
+  const deploymentGpus = ctx.db.deployments
+    .filter((d) => d.orgId === orgId && ACTIVE_DEPLOYMENT_STATES.includes(d.state))
+    .reduce((sum, d) => sum + d.gpuCount, 0)
+  const trainingGpus = ctx.db.jobs
+    .filter((j) => j.orgId === orgId && ACTIVE_JOB_STATES.includes(j.state))
+    .reduce((sum, j) => sum + j.gpuCount, 0)
+  const evalGpus = ctx.db.evalRuns
+    .filter((r) => r.orgId === orgId && r.state === 'running')
+    .reduce((sum, r) => sum + (r.candidateSummary?.gpuCount ?? 1), 0)
+  return deploymentGpus + trainingGpus + evalGpus
+}
+
+function admitOnPath(
+  ctx: Ctx,
+  path: AdmissionPath,
+  req: { orgId: string; priceCents: number; gpuCount: number },
+): AdmissionVerdict {
+  const availableCents = drawableBalanceCents(ctx.db, req.orgId)
+  if (availableCents < req.priceCents) {
+    return {
+      allowed: false,
+      message: 'Prepaid balance cannot cover the projected cost of the next cycle — top up to resume consumption',
+    }
+  }
+  if (path === 'training-resume') {
+    const activeGpus = activeGpuCount(ctx, req.orgId)
+    if (activeGpus + req.gpuCount > MAX_ACTIVE_GPUS_PER_ORG) {
+      return {
+        allowed: false,
+        message: `Org GPU cap reached (${activeGpus}/${MAX_ACTIVE_GPUS_PER_ORG} GPUs held)`,
+      }
+    }
+  }
+  return { allowed: true }
+}
+
 export const mlopsTrainingRoutes: Route[] = [
   {
     method: 'GET',
@@ -129,6 +216,25 @@ export const mlopsTrainingRoutes: Route[] = [
         if (!project) return
         projectId = project.id
       }
+      const hyperparameters = (b.hyperparameters as Record<string, unknown> | undefined) ?? {}
+      const machine = deriveTrainingMachine(ctx, String(b.baseVersionId), method)
+      const lockedResumePriceCents = lockTrainingPriceCents(ctx.db, version, dataset, hyperparameters, machine.gpuType, machine.gpuCount)
+      const admission = admitOnPath(ctx, 'training-submit', {
+        orgId: org.orgId,
+        priceCents: lockedResumePriceCents,
+        gpuCount: machine.gpuCount,
+      })
+      if (!admission.allowed) {
+        fail(
+          ctx,
+          429,
+          'training-lifecycle.QUOTA_EXCEEDED',
+          admission.message,
+          { retryAfter: QUOTA_RETRY_AFTER_SECONDS },
+          { 'Retry-After': String(QUOTA_RETRY_AFTER_SECONDS) },
+        )
+        return
+      }
       const now = isoNow(ctx.db.now)
       const job: TrainingJobRow = {
         id: newId('job'),
@@ -137,8 +243,8 @@ export const mlopsTrainingRoutes: Route[] = [
         baseVersionId: String(b.baseVersionId),
         datasetId: String(b.datasetId),
         method,
-        hyperparameters: (b.hyperparameters as Record<string, unknown> | undefined) ?? {},
-        ...deriveTrainingMachine(ctx, String(b.baseVersionId), method),
+        hyperparameters,
+        ...machine,
         state: 'queued',
         projectId,
         spec: { framework: 'llama_factory', maxSteps: PROGRESS_TOTAL, dataset: dataset.name },
@@ -147,10 +253,17 @@ export const mlopsTrainingRoutes: Route[] = [
         resumeCount: 0,
         oom: false,
         progressStep: 0,
+        lockedResumePriceCents,
         stateChangedAt: ctx.db.now(),
         createdAt: now,
         updatedAt: now,
       }
+      Object.defineProperty(job, 'lockedResumePriceCents', {
+        value: lockedResumePriceCents,
+        writable: false,
+        enumerable: true,
+        configurable: false,
+      })
       ctx.db.jobs.push(job)
       ok(ctx, 200, { job: jobView(job) })
     },
@@ -161,11 +274,10 @@ export const mlopsTrainingRoutes: Route[] = [
     handler: (ctx) => {
       const org = resolveOrg(ctx)
       if (!org.ok) return
-      const ACTIVE = ['provisioning', 'initializing', 'running', 'checkpointing', 'finalizing']
-      const running = ctx.db.jobs.filter((j) => j.orgId === org.orgId && ACTIVE.includes(j.state)).length
+      const running = ctx.db.jobs.filter((j) => j.orgId === org.orgId && ACTIVE_JOB_STATES.includes(j.state)).length
       ok(ctx, 200, {
         limits: {
-          concurrency: { limit: 5, running },
+          concurrency: { limit: TRAINING_CONCURRENCY_LIMIT, running },
         },
       })
     },
@@ -211,6 +323,24 @@ export const mlopsTrainingRoutes: Route[] = [
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const job = ctx.db.jobs.find((j) => j.id === ctx.params.jobId && j.orgId === org.orgId)
+      if (job) {
+        const admission = admitOnPath(ctx, 'training-resume', {
+          orgId: org.orgId,
+          priceCents: job.lockedResumePriceCents,
+          gpuCount: job.gpuCount,
+        })
+        if (!admission.allowed) {
+          fail(
+            ctx,
+            429,
+            'training-lifecycle.QUOTA_EXCEEDED',
+            admission.message,
+            { retryAfter: QUOTA_RETRY_AFTER_SECONDS },
+            { 'Retry-After': String(QUOTA_RETRY_AFTER_SECONDS) },
+          )
+          return
+        }
+      }
       if (!job) return void notFoundInOrg(ctx, 'training-lifecycle.JOB_NOT_FOUND', 'Job')
       if (job.state !== 'failed') {
         fail(ctx, 409, 'training-lifecycle.INVALID_STATE_TRANSITION', `resume requires failed (current: ${job.state})`)

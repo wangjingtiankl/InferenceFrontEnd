@@ -33,3 +33,7 @@ export function formatBytes(bytes: number): string {
   }
   return `${value.toFixed(value < 10 ? 1 : 0)} ${BYTE_UNITS[unit]!}`
 }
+
+export function formatJsonPretty(value: unknown): string {
+  return JSON.stringify(value, null, 2)
+}

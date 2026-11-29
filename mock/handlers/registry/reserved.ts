@@ -153,26 +153,30 @@ export const registryReservedRoutes: Route[] = [
         return
       }
       const name = String(b.name).slice(0, 200)
+      const requestedProjectId = b.projectId === undefined ? null : String(b.projectId)
       const quote = ctx.db.reservedQuotes.find((q) => q.handle === handle)
       if (!quote || quote.orgId !== org.orgId || Date.parse(quote.expiresAt) <= ctx.db.now()) {
         fail(ctx, 409, 'deployment-lifecycle.RESERVED_QUOTE_EXPIRED', 'The quote handle is unknown, expired, or belongs to another tenant')
         return
       }
-      if (quote.consumedBy) {
-        if (quote.consumedBy.duration !== duration || quote.consumedBy.name !== name) {
+      const consumed = quote.consumedBy
+      if (consumed) {
+        if (consumed.duration !== duration || consumed.name !== name || consumed.projectId !== requestedProjectId) {
           fail(ctx, 409, 'deployment-lifecycle.RESERVED_QUOTE_CONSUMED', 'The quote handle was already spent with a different payload')
           return
         }
-        const original = ctx.db.deployments.find((d) => d.id === quote.consumedBy!.deploymentId)
-        if (original) {
-          ok(ctx, 200, {
-            deployment: toWireDeployment(original),
-            paidCents: quote.consumedBy.paidCents,
-            reservedUntil: original.reservedUntil,
-            duration,
-          })
+        const original = ctx.db.deployments.find((d) => d.id === consumed.deploymentId && d.orgId === org.orgId)
+        if (!original) {
+          fail(ctx, 409, 'deployment-lifecycle.RESERVED_QUOTE_CONSUMED', 'The quote handle was already spent and its deployment no longer exists')
           return
         }
+        ok(ctx, 200, {
+          deployment: toWireDeployment(original),
+          paidCents: consumed.paidCents,
+          reservedUntil: original.reservedUntil,
+          duration,
+        })
+        return
       }
       const existing = ctx.db.deployments.find((d) => d.orgId === org.orgId && d.name === name)
       if (existing) {
@@ -221,7 +225,7 @@ export const registryReservedRoutes: Route[] = [
         updatedAt: nowIso,
       }
       ctx.db.deployments.push(deployment)
-      quote.consumedBy = { deploymentId: deployment.id, duration, name, paidCents }
+      quote.consumedBy = { deploymentId: deployment.id, duration, name, projectId, paidCents }
       ok(ctx, 200, { deployment: toWireDeployment(deployment), paidCents, reservedUntil, duration })
     },
   },

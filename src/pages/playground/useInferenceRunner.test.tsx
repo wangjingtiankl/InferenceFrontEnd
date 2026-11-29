@@ -32,7 +32,6 @@ function setup() {
       apiKeyRef: { current: null },
       restoreDemoKey: vi.fn(),
       resetFollow: vi.fn(),
-      writeJsonOutput: (_j: unknown, setOutput: (v: string) => void) => setOutput('[json]'),
     }),
   )
 }
@@ -74,7 +73,7 @@ describe('useInferenceRunner', () => {
     expect(gatewayFetch).not.toHaveBeenCalled()
   })
 
-  it('non-stream success: writeJsonOutput renders, timings set, loading settles', async () => {
+  it('non-stream success: formats JSON output, timings set, loading settles', async () => {
     vi.mocked(gatewayFetch).mockResolvedValue(stubResponse('{"choices":[{"message":{"content":"hi"}}]}'))
     const { result } = setup()
 
@@ -82,10 +81,32 @@ describe('useInferenceRunner', () => {
       await result.current.run(PARAMS)
     })
 
-    expect(result.current.output).toBe('[json]')
+    expect(result.current.output).toBe(`{
+  "choices": [
+    {
+      "message": {
+        "content": "hi"
+      }
+    }
+  ]
+}`)
     expect(result.current.loading).toBe(false)
     expect(result.current.ttfbMs).not.toBeNull()
     expect(result.current.totalMs).not.toBeNull()
+    expect(result.current.err).toBeNull()
+  })
+
+  it('non-stream invalid JSON preserves the raw response text', async () => {
+    vi.mocked(gatewayFetch).mockResolvedValue(stubResponse('upstream unavailable'))
+    const { result } = setup()
+
+    await act(async () => {
+      await result.current.run(PARAMS)
+    })
+
+    expect(result.current.output).toBe('upstream unavailable')
+    expect(result.current.rawEvents).toEqual(['upstream unavailable'])
+    expect(result.current.loading).toBe(false)
     expect(result.current.err).toBeNull()
   })
 
@@ -119,7 +140,9 @@ describe('useInferenceRunner', () => {
     expect(gatewayFetch).toHaveBeenCalledTimes(2)
     expect(result.current.coldStart).toBeNull()
     expect(result.current.coldStartRemaining).toBeNull()
-    expect(result.current.output).toBe('[json]')
+    expect(result.current.output).toBe(`{
+  "ok": true
+}`)
     expect(result.current.loading).toBe(false)
   })
 

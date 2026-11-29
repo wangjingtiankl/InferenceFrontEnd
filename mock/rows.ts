@@ -119,7 +119,7 @@ export type ReservedQuoteRow = {
   declaredSpec: DeclaredSpecRow
   tiers: ReservedTierRow[]
   expiresAt: string
-  consumedBy: { deploymentId: string; duration: ReservedDurationRow; name: string; paidCents: number } | null
+  consumedBy: { deploymentId: string; duration: ReservedDurationRow; name: string; projectId: string | null; paidCents: number } | null
   createdAt: string
 }
 
@@ -155,6 +155,7 @@ export type DeploymentRow = {
   projectId?: string | null
   coldStartEstimate?: ColdStartEstimateRow | null
   failure?: { code?: string; cause?: string; logTail?: string }
+  pinState?: boolean
   events: DeploymentEventRow[]
   stateChangedAt: number
   createdAt: string
@@ -202,6 +203,7 @@ export type TrainingJobRow = {
   resumeCount: number
   oom: boolean
   progressStep: number
+  readonly lockedResumePriceCents: number
   stateChangedAt: number
   createdAt: string
   updatedAt: string
@@ -294,6 +296,14 @@ type UsageRecordRow = {
   costCny: number
 }
 
+export type StorageUsageRow = {
+  id: string
+  orgId: string
+  periodStart: string
+  storageBytes: number
+  chargeCny: number
+  createdAt: string
+}
 export type InferenceBillingLineRow = {
   id: string
   orgId: string
@@ -397,6 +407,17 @@ type CreditGrantRow = {
   channel: string
   source: string | null
   issuedAt: string
+  expiresAt: string | null
+  state: 'active' | 'expired' | 'breakage'
+}
+
+export type CreditGrantEntryRow = {
+  id: string
+  orgId: string
+  grantId: string
+  amountCents: number
+  idempotencyKey: string
+  createdAt: string
 }
 
 type ReferralBindingRow = {
@@ -495,6 +516,7 @@ export type Db = {
   mpuUploads: Map<string, MpuUploadRow>
   mpuParts: Map<string, MpuPartRow>
   usage: UsageRecordRow[]
+  storageUsage: StorageUsageRow[]
   billingLines: InferenceBillingLineRow[]
   trades: TradeRow[]
   invoices: InvoiceRow[]
@@ -503,6 +525,7 @@ export type Db = {
   contractBalances: ContractBalanceRow[]
   contractBalanceEntries: ContractBalanceEntryRow[]
   creditGrants: CreditGrantRow[]
+  creditGrantEntries: CreditGrantEntryRow[]
   referralBindings: ReferralBindingRow[]
   projects: ProjectRow[]
   projectDeliveries: ProjectDeliveryRow[]

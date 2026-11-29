@@ -1,13 +1,61 @@
 import type { DeploymentRow } from '../rows'
 import type { SeedCtx } from './ctx'
 
+type FailedDeploymentFixtureInput = {
+  id: string
+  orgId: string
+  modelId: string
+  versionId: string
+  name: string
+  gpuType: string
+  gpuCount: number
+  createdAtMs: number
+  failedAtMs: number
+  failure: { code: string; cause: string; logTail: string }
+}
+
+function createFailedDeploymentFixture(
+  iso: (ms: number) => string,
+  input: FailedDeploymentFixtureInput,
+): DeploymentRow {
+  const createdAt = iso(input.createdAtMs)
+  const failedAt = iso(input.failedAtMs)
+  return {
+    id: input.id,
+    orgId: input.orgId,
+    modelId: input.modelId,
+    versionId: input.versionId,
+    name: input.name,
+    state: 'failed',
+    gpuType: input.gpuType,
+    gpuCount: input.gpuCount,
+    runtimeConfig: { runtime: 'vllm' },
+    idleTimeoutSeconds: 300,
+    endpointUrl: null,
+    billingMode: 'metered',
+    keepWarm: false,
+    reservedUntil: null,
+    declaredSpec: null,
+    reservedDuration: null,
+    reservedQuoteHandle: null,
+    failure: input.failure,
+    events: [
+      { kind: 'deployments.deployment.created', cause: `model ${input.modelId} (${input.versionId})`, at: createdAt },
+      { kind: 'deployments.deployment.failed', cause: input.failure.cause, at: failedAt },
+    ],
+    stateChangedAt: input.failedAtMs,
+    createdAt,
+    updatedAt: failedAt,
+  }
+}
+
 export function seedRegistry(ctx: SeedCtx): void {
   const { db, t, t0, iso } = ctx
   db.models.push({
     id: 'mdl_qwentest000000000000000',
     orgId: '11111111-1111-4111-8111-111111111111',
     name: 'qwen-test',
-    description: 'Qwen3.8-0.6B-Instruct demo model (seeded)',
+    description: 'Qwen3.8-0.6B-Instruct demo model',
     defaultVersionId: 'ver_qwenv10000000000000000',
     lifecycleState: 'active',
     createdAt: iso(t0 + 2 * 864e5),
@@ -61,7 +109,7 @@ export function seedRegistry(ctx: SeedCtx): void {
     id: 'mdl_llamademo0000000000000',
     orgId: '11111111-1111-4111-8111-111111111111',
     name: 'llama-demo',
-    description: 'Llama-4-8B-Instruct demo model (seeded)',
+    description: 'Llama-4-8B-Instruct demo model',
     defaultVersionId: 'ver_llamav100000000000000',
     lifecycleState: 'active',
     createdAt: iso(t0 + 3 * 864e5),
@@ -99,7 +147,7 @@ export function seedRegistry(ctx: SeedCtx): void {
     id: 'mdl_hubqwen00000000000000',
     orgId: '11111111-1111-4111-8111-111111111111',
     name: 'qwen3.8-hub',
-    description: 'Qwen/Qwen3.8-0.6B-Instruct imported from ModelScope (seeded)',
+    description: 'Qwen/Qwen3.8-0.6B-Instruct imported from ModelScope',
     defaultVersionId: 'ver_hubv1default00000000',
     lifecycleState: 'active',
     createdAt: iso(t0 + 4 * 864e5),
@@ -171,7 +219,7 @@ export function seedRegistry(ctx: SeedCtx): void {
       id: 'mdl_speechasr00000000000000',
       orgId: '11111111-1111-4111-8111-111111111111',
       name: 'sensevoice-demo',
-      description: 'SenseVoiceSmall speech-recognition demo model (seeded)',
+      description: 'SenseVoiceSmall speech-recognition demo model',
       defaultVersionId: 'ver_speechasrv100000000000',
       lifecycleState: 'active',
       createdAt: iso(t0 + 5 * 864e5),
@@ -181,7 +229,7 @@ export function seedRegistry(ctx: SeedCtx): void {
       id: 'mdl_speechtts00000000000000',
       orgId: '11111111-1111-4111-8111-111111111111',
       name: 'cosyvoice-demo',
-      description: 'CosyVoice2 text-to-speech demo model (seeded, not yet measured)',
+      description: 'CosyVoice2 text-to-speech demo model (not yet measured)',
       defaultVersionId: 'ver_speechttsv100000000000',
       lifecycleState: 'active',
       createdAt: iso(t0 + 5 * 864e5),
@@ -314,12 +362,13 @@ export function seedRegistry(ctx: SeedCtx): void {
       reservedDuration: null,
       reservedQuoteHandle: null,
       coldStartEstimate: { samples: 137, p90Ms: 45000, observedMinMs: 12000, observedMaxMs: 60000, estimatedReadyAt: null, provenance: 'derived' },
+      pinState: true,
       events: [
         { kind: 'deployments.deployment.created', cause: 'model mdl_qwentest000000000000000 (ver_qwenv10000000000000000)', at: iso(t - 60_000) },
       ],
-      stateChangedAt: t + 864e5,
+      stateChangedAt: t - 10_000,
       createdAt: iso(t - 60_000),
-      updatedAt: iso(t),
+      updatedAt: iso(t - 10_000),
     },
     {
       id: 'dep_warmmeasured000000',
@@ -339,75 +388,46 @@ export function seedRegistry(ctx: SeedCtx): void {
       reservedDuration: null,
       reservedQuoteHandle: null,
       coldStartEstimate: { samples: 8, p90Ms: null, observedMinMs: 9000, observedMaxMs: 26000, estimatedReadyAt: null, provenance: 'measured' },
+      pinState: true,
       events: [
-        { kind: 'deployments.deployment.created', cause: 'model mdl_llamademo000000000000000 (ver_llamav100000000000000)', at: iso(t - 90_000) },
+        { kind: 'deployments.deployment.created', cause: 'model mdl_llamademo0000000000000 (ver_llamav100000000000000)', at: iso(t - 90_000) },
       ],
-      stateChangedAt: t + 864e5,
+      stateChangedAt: t - 15_000,
       createdAt: iso(t - 90_000),
-      updatedAt: iso(t),
+      updatedAt: iso(t - 15_000),
     },
-    {
+    createFailedDeploymentFixture(iso, {
       id: 'dep_faileddemo00000000000',
       orgId: '11111111-1111-4111-8111-111111111111',
       modelId: 'mdl_llamademo0000000000000',
       versionId: 'ver_llamav100000000000000',
       name: 'failed-demo',
-      state: 'failed',
       gpuType: 'L20-48G',
       gpuCount: 2,
-      runtimeConfig: { runtime: 'vllm' },
-      idleTimeoutSeconds: 300,
-      endpointUrl: null,
-      billingMode: 'metered',
-      keepWarm: false,
-      reservedUntil: null,
-      declaredSpec: null,
-      reservedDuration: null,
-      reservedQuoteHandle: null,
+      createdAtMs: t - 864e5 - 600_000,
+      failedAtMs: t - 864e5,
       failure: {
         code: 'deployment-lifecycle.RUNTIME_LOAD_FAILED',
         cause: 'Model load timed out for deployment dep_faileddemo00000000000',
         logTail: '[nodeagent] pulling layers…\n[nodeagent] load model weights: 0%\n[nodeagent] deadline exceeded waiting for runtime ready',
       },
-      events: [
-        { kind: 'deployments.deployment.created', cause: 'model mdl_llamademo0000000000000 (ver_llamav100000000000000)', at: iso(t - 864e5 - 600_000) },
-        { kind: 'deployments.deployment.failed', cause: 'Model load timed out for deployment dep_faileddemo00000000000', at: iso(t - 864e5) },
-      ],
-      stateChangedAt: t - 864e5,
-      createdAt: iso(t - 864e5 - 600_000),
-      updatedAt: iso(t - 864e5),
-    },
-    {
+    }),
+    createFailedDeploymentFixture(iso, {
       id: 'dep_deadlink000000000000',
       orgId: '11111111-1111-4111-8111-111111111111',
       modelId: 'mdl_hubqwen00000000000000',
       versionId: 'ver_hubv1default00000000',
       name: 'hub-dead-link',
-      state: 'failed',
       gpuType: 'A100-40G',
       gpuCount: 1,
-      runtimeConfig: { runtime: 'vllm' },
-      idleTimeoutSeconds: 300,
-      endpointUrl: null,
-      billingMode: 'metered',
-      keepWarm: false,
-      reservedUntil: null,
-      declaredSpec: null,
-      reservedDuration: null,
-      reservedQuoteHandle: null,
+      createdAtMs: t - 3 * 3600_000,
+      failedAtMs: t - 2 * 3600_000,
       failure: {
         code: 'deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE',
         cause: 'ModelScope repo Qwen/Qwen3.8-0.6B-Instruct@master is no longer reachable (HTTP 404)',
         logTail: '[nodeagent] resolving hub repo…\n[nodeagent] upstream 404 — repo deleted or renamed',
       },
-      events: [
-        { kind: 'deployments.deployment.created', cause: 'model mdl_hubqwen00000000000000 (ver_hubv1default00000000)', at: iso(t - 3 * 3600_000) },
-        { kind: 'deployments.deployment.failed', cause: 'ModelScope repo Qwen/Qwen3.8-0.6B-Instruct@master is no longer reachable (HTTP 404)', at: iso(t - 2 * 3600_000) },
-      ],
-      stateChangedAt: t - 2 * 3600_000,
-      createdAt: iso(t - 3 * 3600_000),
-      updatedAt: iso(t - 2 * 3600_000),
-    },
+    }),
   ]
   db.deployments.push(...deployments)
 

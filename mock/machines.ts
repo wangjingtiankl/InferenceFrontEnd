@@ -3,6 +3,7 @@ import type { Db, DeploymentRow, TrainingJobRow, EvalRunRow, EvalExampleScoreRow
 import { detectFromName, hashInt } from './handlers/util'
 
 function advanceDeployment(db: Db, d: DeploymentRow, now: number): void {
+  if (d.pinState) return
   const held = now - d.stateChangedAt
   switch (d.state) {
     case 'creating':
