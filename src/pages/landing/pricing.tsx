@@ -58,25 +58,6 @@ function TierPriceList() {
 
   return (
     <>
-      <p className="mb-1 font-mono text-xs leading-5 text-enterprise-subtle">
-        {t('landing.pricing.assumptionNote', {
-          context: `${PUBLIC_TABLE_ASSUMPTION.contextTokens / 1024}K`,
-          concurrency: PUBLIC_TABLE_ASSUMPTION.peakConcurrency,
-          starting:
-            starting === null
-              ? ''
-              : String(
-                  t('landing.pricing.startingWorkload', {
-                    size: starting.modelSizeB,
-                    context: `${starting.contextTokens / 1024}K`,
-                    concurrency: starting.peakConcurrency,
-                  }),
-                ),
-        })}
-      </p>
-      <p className="mb-3 font-mono text-xs leading-5 text-enterprise-subtle">
-        {t('landing.pricing.publishedAt', { date: PUBLIC_RATE_CARD_PUBLISHED_AT })}
-      </p>
       <div role="tablist" aria-label={String(t('landing.pricing.tierPicker'))} className={tierTrack}>
         {PUBLIC_TIER_ORDER.map((option, index) => {
           const selected = option === tier
@@ -102,7 +83,27 @@ function TierPriceList() {
         })}
       </div>
 
-      <div role="tabpanel" id="pricing-price-list" aria-labelledby={`pricing-tier-${tier}`} className="mt-7">
+      <div className="mt-4 space-y-1 border-b border-enterprise-border pb-3 font-mono text-xs leading-5 text-enterprise-subtle">
+        <p>{t('landing.pricing.publishedAt', { date: PUBLIC_RATE_CARD_PUBLISHED_AT })}</p>
+        <p>
+          {t('landing.pricing.assumptionNote', {
+            context: `${PUBLIC_TABLE_ASSUMPTION.contextTokens / 1024}K`,
+            concurrency: PUBLIC_TABLE_ASSUMPTION.peakConcurrency,
+            starting:
+              starting === null
+                ? ''
+                : String(
+                    t('landing.pricing.startingWorkload', {
+                      size: starting.modelSizeB,
+                      context: `${starting.contextTokens / 1024}K`,
+                      concurrency: starting.peakConcurrency,
+                    }),
+                  ),
+          })}
+        </p>
+      </div>
+
+      <div role="tabpanel" id="pricing-price-list" aria-labelledby={`pricing-tier-${tier}`} className="mt-4">
         <ul>
           {intervals.map((interval, index) => {
             const price = cellPrice(interval.prices, tier)

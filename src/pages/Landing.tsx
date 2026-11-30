@@ -104,7 +104,7 @@ export function Landing() {
     <div className="landing-shell min-h-screen overflow-x-clip bg-enterprise-bg text-enterprise-text antialiased">
       <div className="mx-auto max-w-[1200px] border-x border-enterprise-border bg-enterprise-bg">
         {announcementVisible ? (
-          <div className="flex min-w-0 items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-raised px-4 py-2 font-mono text-xs leading-5 text-enterprise-muted sm:min-h-14">
+          <div className="flex min-h-11 min-w-0 items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-raised px-4 py-2 font-mono text-xs leading-5 text-enterprise-muted sm:min-h-14">
             <div className="min-w-0 flex-1 truncate sm:whitespace-normal sm:line-clamp-2">
               {topAnnouncement ? (
                 <>
@@ -208,7 +208,7 @@ export function Landing() {
           </nav>
         ) : null}
 
-        <HeroSection />
+        <HeroSection onWatchDemo={() => setDemoOpen(true)} />
         <SovereigntySection />
         <MechanismSection />
         <CompareSection />
@@ -277,7 +277,6 @@ export function Landing() {
           </div>
         </footer>
       </div>
-      <div className="landing-grain" aria-hidden="true" />
       <div aria-hidden="true" className="pointer-events-none fixed bottom-2 left-2 z-30 hidden h-3.5 w-3.5 border-b border-l border-enterprise-border-strong lg:block print:hidden" />
       <div aria-hidden="true" className="pointer-events-none fixed bottom-2 right-2 z-30 hidden h-3.5 w-3.5 border-b border-r border-enterprise-border-strong lg:block print:hidden" />
       <SectionRail sections={railSections} navLabel={String(t('landing.nav.sectionRail'))} />

@@ -61,7 +61,7 @@ export function ClosedLoopFigure() {
   }, [i18n.language, t])
 
   return (
-    <div className="closed-loop-figure hidden items-center justify-center lg:flex">
+    <div className="closed-loop-figure mx-auto flex max-w-[520px] items-center justify-center lg:max-w-none">
       <svg
         ref={svgRef}
         className="closed-loop"
