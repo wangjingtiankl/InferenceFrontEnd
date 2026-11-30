@@ -11,8 +11,8 @@ import { ROUTE_MANIFEST } from '@/lib/nav'
 import { isPublicPath, urlLocale } from '@/lib/publicLocale'
 import { reportPageView } from '@/lib/report'
 import type { NavPath } from '@/lib/nav'
+import { Landing } from '@/pages/Landing'
 
-const Landing = lazy(() => import('@/pages/Landing').then((m) => ({ default: m.Landing })))
 const Login = lazy(() => import('@/pages/Login').then((m) => ({ default: m.Login })))
 const Register = lazy(() => import('@/pages/Register').then((m) => ({ default: m.Register })))
 const PrivacyPage = lazy(() => import('@/pages/legal').then((m) => ({ default: m.PrivacyPage })))
@@ -141,14 +141,14 @@ export function App() {
       <LocaleGate />
       <AuthGate>
         <Routes>
-          <Route path="/" element={withSuspense(<Landing />)} />
+          <Route path="/" element={<RouteErrorBoundary><Landing /></RouteErrorBoundary>} />
           <Route path="/login" element={withSuspense(<Login />)} />
           <Route path="/register" element={withSuspense(<Register />)} />
           <Route path="/privacy" element={withSuspense(<PrivacyPage />)} />
           <Route path="/terms" element={withSuspense(<TermsPage />)} />
           <Route path="/docs" element={withSuspense(<Docs />)} />
           <Route path="/calculator" element={withSuspense(<Calculator />)} />
-          <Route path="/en" element={withSuspense(<Landing />)} />
+          <Route path="/en" element={<RouteErrorBoundary><Landing /></RouteErrorBoundary>} />
           <Route path="/en/login" element={withSuspense(<Login />)} />
           <Route path="/en/register" element={withSuspense(<Register />)} />
           <Route path="/en/privacy" element={withSuspense(<PrivacyPage />)} />
