@@ -36,6 +36,7 @@ export function DemoVideoModal({ open, onClose, lang }: { open: boolean; onClose
         controls
         preload="none"
         playsInline
+        poster={lang === 'zh' ? '/og-card.png' : '/og-card-en.png'}
         src={`/media/demo.${lang}.mp4`}
         className="block aspect-video w-full bg-black"
       />

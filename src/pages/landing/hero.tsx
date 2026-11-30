@@ -1,15 +1,14 @@
-
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StreamAmbience } from '@/components/StreamAmbience'
+import { Play } from 'lucide-react'
 import { PublicLink } from '@/components/PublicLink'
 import { formatCnyWhole } from '@/lib/format'
 import { publicStartingPrices } from '@/lib/publicRateCard'
 import { HEAD_FONT } from './content'
-import { LocalClock } from './chrome'
 import { ClosedLoopFigure } from '@/components/ClosedLoopFigure'
-import { primaryBtn, closedCtaBtn, usePrimaryCta, blueprintLabel } from './shared'
-export function HeroSection() {
+import { primaryBtn, secondaryBtn, closedCtaBtn, usePrimaryCta, blueprintLabel } from './shared'
+
+export function HeroSection({ onWatchDemo }: { onWatchDemo?: () => void } = {}) {
   const { t, i18n } = useTranslation()
   const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
   const cta = usePrimaryCta()
@@ -45,7 +44,6 @@ export function HeroSection() {
       className="relative isolate grid items-start gap-8 border-b border-enterprise-border px-4 pt-16 sm:px-6 sm:pt-24 lg:grid-cols-[minmax(0,1fr)_52%] lg:items-center lg:gap-6 lg:pt-28"
     >
       <div className="landing-paper landing-hero-grid landing-grid-reveal" aria-hidden="true" />
-      <StreamAmbience />
       <div className="landing-hero-stagger min-w-0 max-w-[720px]">
         <h1
           className="landing-hero-title font-serif font-bold leading-[1.06] tracking-[-0.03em] text-enterprise-text [overflow-wrap:anywhere]"
@@ -58,7 +56,7 @@ export function HeroSection() {
           {t('landing.hero.subtitle')}
         </p>
 
-        <div className="mt-8">
+        <div className="mt-8 flex flex-wrap items-center gap-3">
           {!cta.closed ? (
             <PublicLink to={cta.to} onClick={cta.onClick} className={primaryBtn}>
               {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1">→</span>
@@ -66,6 +64,12 @@ export function HeroSection() {
           ) : (
             <span aria-disabled="true" className={closedCtaBtn}>{t('landing.closedCta')}</span>
           )}
+          {onWatchDemo ? (
+            <button type="button" onClick={onWatchDemo} className={secondaryBtn}>
+              <Play className="mr-1.5 h-3.5 w-3.5 fill-current" aria-hidden="true" />
+              {t('landing.hero.watchDemo')}
+            </button>
+          ) : null}
         </div>
         {starting ? (
           <p className="mt-4 font-mono text-xs text-enterprise-muted">
@@ -78,10 +82,10 @@ export function HeroSection() {
 
       <div className="landing-hero-reveal-ruler -mx-4 grid grid-cols-1 gap-px border-t border-enterprise-border bg-enterprise-border font-mono text-xs sm:-mx-6 sm:grid-cols-2 lg:col-span-2 lg:grid-cols-[auto_minmax(0,1fr)]">
         <div className="flex min-w-0 items-center gap-2 bg-enterprise-bg px-4 py-2.5">
-          <span aria-hidden="true" className={blueprintLabel}>LOCAL TIME</span>
-          <span className="text-enterprise-text"><LocalClock /></span>
+          <span aria-hidden="true" className={blueprintLabel}>API</span>
+          <span className="truncate text-enterprise-text">OpenAI · Anthropic</span>
         </div>
-        <div className="hidden min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 bg-enterprise-bg px-4 py-2.5 sm:flex">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 bg-enterprise-bg px-4 py-2.5">
           <span aria-hidden="true" className={blueprintLabel}>NOTES</span>
           {(t('landing.hero.authBadges', { returnObjects: true }) as unknown as string[]).map((label, i) => (
             <span key={label} className="inline-flex items-center gap-1.5 text-enterprise-muted">
