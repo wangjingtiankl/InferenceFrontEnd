@@ -69,7 +69,11 @@ export function CompareSection() {
                     <span aria-hidden="true" className="landing-chev">→</span>{' '}
                     <span className="tabular-nums text-enterprise-text">{hookRow.price}</span>
                   </p>
-                  <div className="mt-4 grid gap-px border border-enterprise-border bg-enterprise-border sm:grid-cols-3">
+                  <div
+                    className={`mt-4 grid gap-px border border-enterprise-border bg-enterprise-border ${
+                      hook.ratio != null ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
+                    }`}
+                  >
                     {hook.ratio != null ? (
                       <div className="bg-enterprise-bg p-3.5">
                         <p className="font-mono text-xl font-semibold tabular-nums text-enterprise-indigo">
