@@ -4,12 +4,12 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import i18n from '@/i18n'
 import { flush } from '@/test/testkit'
-import type { ContractBalanceEntryView } from '@/lib/resources/contracts'
+import type { ContractBalanceEntry } from '@/lib/resources/contracts'
 import { GlanceGrid } from './GlanceGrid'
 
 const ok = (data: unknown) => ({ data, isLoading: false, isError: false, error: null, refetch: () => {} })
 
-function credit(id: string, amountCents: number, kind: 'topup' | 'order-payment' | 'grant'): ContractBalanceEntryView {
+function credit(id: string, amountCents: number, kind: 'topup' | 'order-payment' | 'grant'): ContractBalanceEntry {
   return {
     id,
     orgId: 'org-1',
@@ -20,7 +20,7 @@ function credit(id: string, amountCents: number, kind: 'topup' | 'order-payment'
     meterKey: null,
     idempotencyKey: id,
     createdAt: '2026-11-20T00:00:00.000Z',
-  } as ContractBalanceEntryView
+  } as ContractBalanceEntry
 }
 
 const TOTAL_CREDIT_CENTS = 1_056_160
@@ -29,7 +29,7 @@ const USED_CENTS = TOTAL_CREDIT_CENTS - REMAINING_CENTS
 
 const mounted: Array<() => void> = []
 
-async function mountGlance(entries: ContractBalanceEntryView[], balanceCents: number) {
+async function mountGlance(entries: ContractBalanceEntry[], balanceCents: number) {
   await i18n.changeLanguage('zh')
   const container = document.createElement('div')
   document.body.appendChild(container)

@@ -8439,6 +8439,11 @@ export interface components {
             balanceId: string;
             /** @enum {string} */
             direction: "credit" | "debit";
+            /**
+             * @description Credit-side classification derived from idempotencyKey prefix; omitted on debits and unclassified credits. grant is retained for client contract compatibility; the current separate grant ledger does not emit balance entries
+             * @enum {string}
+             */
+            kind?: "topup" | "order-payment" | "grant";
             amountCents: number;
             /** @description The meter a debit retires (e.g. inference_gpu_seconds); null on credits */
             meterKey: string | null;

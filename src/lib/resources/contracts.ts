@@ -7,14 +7,11 @@ export type ContractBalanceEntry = components['schemas']['ContractBalanceEntry']
 export type CreateOrderInput = components['schemas']['CreateContractOrderInput']
 export type CheckoutSession = components['schemas']['CheckoutSession']
 
-export type ContractBalanceEntryKind = 'topup' | 'order-payment' | 'grant'
-export type ContractBalanceEntryView = ContractBalanceEntry & { kind?: ContractBalanceEntryKind }
-
 export type OrdersWire = { orders: ContractOrder[] }
 export type OrderWire = { order: ContractOrder }
 export type OrderCheckoutWire = { checkout: CheckoutSession }
 export type BalanceWire = { balance: ContractBalance | null; grantCents?: number }
-export type BalanceEntriesWire = { entries: ContractBalanceEntryView[] }
+export type BalanceEntriesWire = { entries: ContractBalanceEntry[] }
 
 export const contractsKeys = {
   all: (orgId: string | null) => ['contracts', orgId] as const,
@@ -51,6 +48,6 @@ export async function fetchBalance(orgId: string): Promise<{ balance: ContractBa
   return { balance: res.balance, grantCents: res.grantCents ?? 0 }
 }
 
-export async function fetchBalanceEntries(orgId: string, balanceId: string): Promise<ContractBalanceEntryView[]> {
+export async function fetchBalanceEntries(orgId: string, balanceId: string): Promise<ContractBalanceEntry[]> {
   return (await apiFetch<BalanceEntriesWire>(`/balances/${balanceId}/entries`, { orgId })).entries
 }

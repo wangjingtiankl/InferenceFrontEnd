@@ -946,6 +946,7 @@ components:
         orgId: { type: string, format: uuid }
         balanceId: { type: string }
         direction: { type: string, enum: [credit, debit] }
+        kind: { type: string, enum: [topup, order-payment, grant], description: "Credit-side classification derived from idempotencyKey prefix; omitted on debits and unclassified credits. grant is retained for client contract compatibility; the current separate grant ledger does not emit balance entries" }
         amountCents: { type: integer }
         meterKey: { type: string, nullable: true, description: "The meter a debit retires (e.g. inference_gpu_seconds); null on credits" }
         projectId: { type: string, nullable: true, description: "The client project the movement is attributable to (gh #199 slice 1); null on credits/breakage/unattributed" }

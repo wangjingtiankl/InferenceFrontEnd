@@ -17,7 +17,7 @@ import {
 } from '@/lib/resources/contracts'
 import { safeCheckoutTarget } from '@/pages/billing/useWallet'
 import { invoicesKeys, fetchInvoices, requestInvoice } from '@/lib/resources/invoices'
-import type { ContractOrder, ContractBalanceEntryView } from '@/lib/resources/contracts'
+import type { ContractOrder, ContractBalanceEntry } from '@/lib/resources/contracts'
 import { isOrderTerminal } from '@/lib/states'
 import { CONTRACTS_POLL_MS } from '@/lib/constants'
 import { formatDateLocale, shortId } from '@/lib/unwrap'
@@ -267,7 +267,7 @@ export function Contracts() {
     },
   ]
 
-  const entryColumns: Column<ContractBalanceEntryView>[] = [
+  const entryColumns: Column<ContractBalanceEntry>[] = [
     {
       id: 'direction',
       header: t('contracts.entries.direction'),
@@ -372,7 +372,7 @@ export function Contracts() {
                 {entries.isLoading ? (
                   <ListSkeleton count={2} />
                 ) : (entries.data ?? []).length > 0 ? (
-                  <Table<ContractBalanceEntryView>
+                  <Table<ContractBalanceEntry>
                     caption={t('contracts.entries.caption')}
                     ariaLabel={t('contracts.entries.caption')}
                     columns={entryColumns}
