@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-11-30
-verified-against: 2e5f77dbee52cff0246988f2ced36639e665b46e
+verified-against: 3dd400804c2965dffc70b8cff01a9565459ddb78
 agent-audience: context
 ---
 
@@ -38,7 +38,7 @@ Also settable per-invocation: `VITE_MOCK=true pnpm dev`. When active the dev ser
 | Datasets | `sft-demo-chat` (jsonl, 1200 rows), `dpo-preference-pairs` (jsonl, 860 rows) |
 | Training jobs | one in-flight (seeds at `provisioning` → `running`, completes ~1min, creates derived version), two `completed` (one of them `full_ft` — a pre-ADR-0045 history row; submit now accepts only `lora|qlora` on ≤16B bases), one `failed` (OOM → resume 409) |
 | Eval runs | three `completed` — two paired (contains-scored + judge-scored, fine-tune vs base, full comparison reports) and one ADR-0050 single-version run (no base leg: `passRateStats` + Wilson interval), one `failed` — the failed run's candidate leg was already charged, so it is a **partially charged** run: the fee is visible on the list, the detail (`settledLegs`) and the billing face (`id: null`, `partiallyCharged: true`) (map #40 #62). New runs go `queued → running → completed` in ~11s with a deterministic per-example report; `POST /eval/runs` accepts `mode: 'single'` (omit `baseVersionId`), paired is the default |
-| Notifications | three seeded notices — `billing.pool_reminder` (`ntf_poolreminder0000000`, **unread**, carrying `data.actionUrl: /billing?topup=19.00` — the row that makes the inbox's action link demoable), `deployment.ready` (read) and `billing.usage_milestone` (unread). Two are unread, so the bell badge shows 2. The `deployment.ready` body names no card — a tenant-visible body never does |
+| Notifications | three seeded notices — `billing.pool_reminder` (`ntf_poolreminder0000000`, **unread**, carrying `data.actionUrl: /billing?topup=19.00`), `deployments.deployment.ready` (`ntf_deploy000000000000000`, read, carrying `data.actionUrl: /deployments/dep_qwentest0000000000000` — the event name, `sourceModule: observability` and the link mirror the producer fixed by gh #103 / backend ADR-0094) and `billing.usage_milestone` (unread, no `data`: a notice with no page to act on carries no link). The two linked rows are what makes the inbox's action link demoable. Two are unread, so the bell badge shows 2. The `deployments.deployment.ready` body names no card — a tenant-visible body never does |
 | Audit trail | 16 seeded rows (`mock/seed/audit.ts`) — framework events (`org.created`, `member.added`, `member.roleChanged`, `member.removed`, `subscription.updated`) + mutation rows (`POST /deployments`, `DELETE /api-keys/:keyId`, …) + one `anonymous` row (a 401 that carried the org but no session). The ledger is the SEED: the mock never writes an entry |
 | Announcements | three board rows: `ann_launchpromo000000000` (pinned `activity`, live, CTA `/billing?topup=19.00` — feeds the landing bar, Dashboard 最新动态 and the console pinned banner), `ann_maintenance00000000` (plain live announcement), `ann_scheduled000000000` (window opens in a week — admin-only until then, proves the live-window filter) |
 

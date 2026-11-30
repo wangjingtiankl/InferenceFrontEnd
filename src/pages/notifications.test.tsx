@@ -185,12 +185,12 @@ describe('Notifications inbox', () => {
     const unread = notice()
     const read = notice({
       id: 'ntf_deploy',
-      eventType: 'deployment.ready',
-      sourceModule: 'deployment-lifecycle',
-      sourceId: 'deployment-ready:qwen-test',
+      eventType: 'deployments.deployment.ready',
+      sourceModule: 'observability',
+      sourceId: 'deployment:dep_qwentest0000000000000',
       title: 'Deployment ready',
       body: 'qwen-test is ready on A100-80G×1.',
-      data: null,
+      data: { actionUrl: '/deployments/dep_qwentest0000000000000' },
       readAt: '2026-09-25T00:00:00.000Z',
       createdAt: new Date(Date.now() - 7200_000).toISOString(),
     })
@@ -214,8 +214,10 @@ describe('Notifications inbox', () => {
     expect(shown).not.toContain('common.errorTitle')
 
     const links = [...container.querySelectorAll('a')]
-    expect(links).toHaveLength(1)
-    expect(links[0]!.getAttribute('href')).toBe('/billing?topup=19.00')
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      '/billing?topup=19.00',
+      '/deployments/dep_qwentest0000000000000',
+    ])
     expect([...container.querySelectorAll('button')].filter((b) => (b.textContent ?? '').includes('notifications.markRead'))).toHaveLength(1)
   })
 

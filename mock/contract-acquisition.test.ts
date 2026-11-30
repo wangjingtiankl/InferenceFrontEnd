@@ -100,6 +100,8 @@ describe('notifications inbox (hub §8.3)', () => {
       expect(page.inbox[2]!.id).toBe('ntf_billing00000000000000')
       const reminder = page.inbox.find((n) => n.id === 'ntf_poolreminder0000000')
     expect(reminder?.data?.actionUrl).toBe('/billing?topup=19.00')
+    const ready = page.inbox.find((n) => n.id === 'ntf_deploy000000000000000')
+    expect(ready?.data?.actionUrl).toBe('/deployments/dep_qwentest0000000000000')
   })
 
   it('status= filters the page; cursor walks the remainder', async () => {
