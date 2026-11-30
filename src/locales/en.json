@@ -129,7 +129,14 @@
     "labels": {
       "cost": "Fee"
     },
-    "rawPayload": "Raw payload"
+    "rawPayload": "Raw payload",
+    "validation": {
+      "fieldIssue": "{{field}} {{rule}}",
+      "greaterThan": "must be greater than {{min}}",
+      "atLeast": "must be at least {{min}}",
+      "lessThan": "must be less than {{max}}",
+      "atMost": "must be at most {{max}}"
+    }
       },
   "commandPalette": {
     "open": "Open command palette",
@@ -902,6 +909,9 @@
       "desc": "Start training and watch it finish",
       "button": "Submit",
       "collapse": "Collapse"
+    },
+    "errors": {
+      "baseOutOfScope": "This base is outside the self-serve training scope: LoRA/QLoRA covers bases up to 16B — pick a smaller base version."
     },
     "toast": {
       "submittedTitle": "Training started",

@@ -129,7 +129,14 @@
     "labels": {
       "cost": "费用"
     },
-    "rawPayload": "原始负载"
+    "rawPayload": "原始负载",
+    "validation": {
+      "fieldIssue": "{{field}}{{rule}}",
+      "greaterThan": "必须大于 {{min}}",
+      "atLeast": "必须大于或等于 {{min}}",
+      "lessThan": "必须小于 {{max}}",
+      "atMost": "必须小于或等于 {{max}}"
+    }
       },
   "commandPalette": {
     "open": "打开命令面板",
@@ -902,6 +909,9 @@
       "desc": "开始训练，看着它跑完",
       "button": "提交",
       "collapse": "收起"
+    },
+    "errors": {
+      "baseOutOfScope": "该底座超出自助训练范围：LoRA/QLoRA 只支持 16B 以内的底座，请改用更小的版本。"
     },
     "toast": {
       "submittedTitle": "训练开始了",

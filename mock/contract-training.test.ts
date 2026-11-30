@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { peelEnvelope } from '../src/lib/transport'
-import { callAsync, makeDb, demoCookie, ORG, dig } from './testkit'
+import { callAsync, makeDb, demoCookie, errorCode, ORG, dig } from './testkit'
 import type { Db, TrainingJobRow } from './rows'
 
 let db: Db
@@ -81,7 +81,7 @@ describe('training face (ADR-0052 §the training face)', () => {
     expectNoMachine(progress, 'the training progress')
   })
 
-  it('the estimate answers one price plus its confidence, and refuses an unoffered method', async () => {
+  it('the estimate answers one price plus its confidence and provenance, and refuses an unoffered method', async () => {
     const { res } = await callAsync(db, 'POST', `/billing/training/estimate?orgId=${ORG}`, {
       cookie,
       body: { modelSizeB: 7, datasetRows: 10000, method: 'lora', epochs: 3 },
@@ -90,6 +90,7 @@ describe('training face (ADR-0052 §the training face)', () => {
     const estimate = peelEnvelope<{ estimate: Record<string, unknown> }>(res.json()).estimate
     expect(typeof estimate['priceCents']).toBe('number')
     expect(['empirical', 'heuristic']).toContain(estimate['confidence'])
+    expect(['measured', 'heuristic']).toContain(estimate['priceProvenance'])
     expectNoMachine(estimate, 'the estimate')
 
     const refused = await callAsync(db, 'POST', `/billing/training/estimate?orgId=${ORG}`, {
@@ -97,6 +98,32 @@ describe('training face (ADR-0052 §the training face)', () => {
       body: { modelSizeB: 7, datasetRows: 10000, method: 'full_ft', epochs: 3 },
     })
     expect(refused.res.statusCode).toBe(400)
+  })
+
+  it('the estimate refuses a base over the ADR-0071 bound with no price', async () => {
+    const { res } = await callAsync(db, 'POST', `/billing/training/estimate?orgId=${ORG}`, {
+      cookie,
+      body: { modelSizeB: 70, datasetRows: 10000, method: 'lora', epochs: 3 },
+    })
+    expect(res.statusCode).toBe(400)
+    expect(errorCode(res)).toBe('training-lifecycle.BASE_MODEL_OUT_OF_SCOPE')
+    const body = res.json() as { error: { message: string; details?: unknown } }
+    expect(body.error.message).toContain('70B')
+    expect(body.error.details).toBeUndefined()
+  })
+
+  it('the estimate carries the field path when a declared number is out of range', async () => {
+    const { res } = await callAsync(db, 'POST', `/billing/training/estimate?orgId=${ORG}`, {
+      cookie,
+      body: { modelSizeB: 7, datasetRows: 0, method: 'lora', epochs: 3 },
+    })
+    expect(res.statusCode).toBe(400)
+    expect(errorCode(res)).toBe('core.INVALID_ARGUMENT')
+    const details = (res.json() as { error: { details: Record<string, unknown>[] } }).error.details
+    expect(details[0]?.['path']).toEqual(['datasetRows'])
+    expect(details[0]?.['code']).toBe('too_small')
+    expect(details[0]?.['inclusive']).toBe(false)
+    expect(details[0]?.['minimum']).toBe(0)
   })
 })
 

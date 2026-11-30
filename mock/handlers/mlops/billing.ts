@@ -1,9 +1,11 @@
 
-import { fail, ok, type Route } from '../../router'
+import { fail, ok, type Route, type ValidationIssue } from '../../router'
 import { newId, isoNow } from '../../db'
 import type { ContractBalanceEntryRow, InvoiceRow, TradeRow } from '../../rows'
 import { bodyObject, ensurePooledBalance, requireFields, resolveOrg } from '../util'
 import { inferenceChargedCny, inferenceRequestCount, storageCostCny, storageMeteredUsage, trainingChargedCny, trainingJobCount, windowFrom } from './meters'
+
+const TRAINABLE_BASE_BOUND_B = 16
 
 export const mlopsBillingRoutes: Route[] = [
   {
@@ -128,27 +130,57 @@ export const mlopsBillingRoutes: Route[] = [
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const b = bodyObject(ctx)
-      const modelSizeB = Number(b.modelSizeB ?? 7) || 7
-      const datasetRows = Number(b.datasetRows ?? 1000) || 1000
-      const epochs = Number(b.epochs ?? 3) || 3
-      const method = String(b.method ?? 'lora')
+      const issues: ValidationIssue[] = []
+      const positiveNumber = (key: string, integral: boolean): number | null => {
+        const raw = b[key]
+        if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+          issues.push({ code: 'invalid_type', expected: 'number', path: [key], message: `Expected number, received ${raw === undefined ? 'undefined' : typeof raw}` })
+          return null
+        }
+        if (integral && !Number.isInteger(raw)) {
+          issues.push({ code: 'invalid_type', expected: 'int', path: [key], message: `${key} must be an integer` })
+          return null
+        }
+        if (raw <= 0) {
+          issues.push({ code: 'too_small', type: integral ? 'int' : 'number', minimum: 0, inclusive: false, path: [key], message: 'Number must be greater than 0' })
+          return null
+        }
+        return raw
+      }
+      const modelSizeB = positiveNumber('modelSizeB', false)
+      const datasetRows = positiveNumber('datasetRows', true)
+      const epochs = positiveNumber('epochs', true)
+      const method = String(b.method ?? '')
       if (method !== 'lora' && method !== 'qlora') {
-        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'method must be one of lora|qlora')
+        issues.push({ code: 'invalid_enum_value', path: ['method'], message: "Invalid enum value. Expected 'lora' | 'qlora'" })
+      }
+      if (issues.length > 0) {
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'Invalid request arguments', issues)
+        return
+      }
+      if ((modelSizeB ?? 0) > TRAINABLE_BASE_BOUND_B) {
+        fail(
+          ctx,
+          400,
+          'training-lifecycle.BASE_MODEL_OUT_OF_SCOPE',
+          `declared base size ${modelSizeB}B is out of the self-serve training scope: LoRA/QLoRA covers a base of at most ${TRAINABLE_BASE_BOUND_B}B — pick a base at or below that bound`,
+        )
         return
       }
       const bytesPerParam = method === 'qlora' ? 0.5 : 2
-      const requiredMb = Math.ceil((modelSizeB * 1e9 * bytesPerParam) / (1024 * 1024)) + 8192
+      const requiredMb = Math.ceil(((modelSizeB ?? 0) * 1e9 * bytesPerParam) / (1024 * 1024)) + 8192
       const gpu = ctx.db.gpuTypes
         .filter((g) => g.vramMb * 0.9 >= requiredMb)
         .sort((a, b2) => a.vramMb - b2.vramMb)[0] ?? ctx.db.gpuTypes[0]!
-      const tokens = datasetRows * 512 * epochs
-      const gpuSeconds = Math.round((6 * modelSizeB * tokens) / 1e6)
+      const tokens = (datasetRows ?? 0) * 512 * (epochs ?? 0)
+      const gpuSeconds = Math.round((6 * (modelSizeB ?? 0) * tokens) / 1e6)
       const costCny = gpuSeconds * gpu.pricePerSecondCny
       const priceCents = Math.max(200, Math.ceil(costCny * 1.6 * 100))
       ok(ctx, 200, {
         estimate: {
           priceCents,
           confidence: 'heuristic',
+          priceProvenance: 'heuristic',
         },
       })
     },

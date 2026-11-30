@@ -552,3 +552,4 @@ These records preserve non-obvious frontend decisions extracted from first-party
 | [0544](0544-mock-planning-and-serverless-estimation-expose-only-the-facts-their-routes-consume.md) | Mock planning and serverless estimation expose only the facts their routes consume | 4 |
 | [0545](0545-tenant-deployment-projection-publishes-the-promise-never-fulfillment-hardware.md) | Tenant deployment projection publishes the promise, never fulfillment hardware | 1 |
 | [0546](0546-fallback-detection-budgets-fp16-weights-plus-activation-headroom.md) | Fallback detection budgets FP16 weights plus activation headroom | 1 |
+| [0547](0547-refused-training-estimate-carries-no-price.md) | A refused training estimate carries no price | — |

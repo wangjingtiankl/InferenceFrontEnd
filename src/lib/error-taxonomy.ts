@@ -237,6 +237,7 @@ const SCOPE_RULES: Record<ErrorScope, readonly MessageRule[]> = {
     { codes: ['RESUME_LIMIT_EXCEEDED'], copy: { key: 'trainingDetail.resumeLimitReached' } },
     { codes: ['INVALID_STATE_TRANSITION'], copy: { key: 'trainingDetail.staleState' } },
     { codes: ['CHECKPOINT_NOT_FOUND'], copy: { key: 'trainingDetail.noCheckpoint' } },
+    { codes: ['BASE_MODEL_OUT_OF_SCOPE'], copy: { key: 'training.errors.baseOutOfScope' } },
   ],
 }
 
@@ -300,4 +301,45 @@ export function explainError(e: unknown, opts: ExplainOptions = {}): ExplainedEr
   }
   if (typed && !f.code) return { ...base, message: f.message || fallback }
   return { ...base, message: formatApiError(e, fallback) }
+}
+
+function issueRuleCopy(issue: Record<string, unknown>, t: TranslateFn | undefined): string {
+  const wire = typeof issue.message === 'string' ? issue.message : ''
+  const code = typeof issue.code === 'string' ? issue.code : ''
+  if (code === 'too_small' || code === 'too_big') {
+    const small = code === 'too_small'
+    const bound = small ? issue.minimum : issue.maximum
+    const inclusive = issue.inclusive === true
+    const key = small
+      ? inclusive ? 'common.validation.atLeast' : 'common.validation.greaterThan'
+      : inclusive ? 'common.validation.atMost' : 'common.validation.lessThan'
+    if (typeof bound === 'number') return tr(t, key, wire, small ? { min: bound } : { max: bound })
+  }
+  return wire
+}
+
+export function explainFieldIssues(
+  e: unknown,
+  t: TranslateFn | undefined,
+  labelOf?: (path: string) => string | null,
+): string[] {
+  const details = rawFields(e).details
+  if (!Array.isArray(details)) return []
+  const out: string[] = []
+  for (const item of details) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue
+    const issue = item as Record<string, unknown>
+    const rule = issueRuleCopy(issue, t)
+    if (!rule) continue
+    const path = Array.isArray(issue.path)
+      ? issue.path.filter((p): p is string => typeof p === 'string' && p.length > 0).join('.')
+      : ''
+    if (!path) {
+      out.push(rule)
+      continue
+    }
+    const field = (labelOf ? labelOf(path) : null) ?? path
+    out.push(tr(t, 'common.validation.fieldIssue', `${field} ${rule}`, { field, rule }))
+  }
+  return out
 }

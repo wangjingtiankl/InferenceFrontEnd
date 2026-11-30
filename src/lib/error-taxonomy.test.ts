@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError, GatewayApiError, parseErrorInner, type TranslateFn } from '@/lib/api'
-import { classifyCode, explainError, isUpstreamUnreachableCode } from '@/lib/error-taxonomy'
+import { classifyCode, explainError, explainFieldIssues, isUpstreamUnreachableCode } from '@/lib/error-taxonomy'
 import i18n from '@/i18n/index'
 import en from '@/locales/en.json'
 import zh from '@/locales/zh.json'
@@ -331,6 +331,15 @@ describe('error taxonomy — training family', () => {
     expect(explainError(api('other.JOB_NOT_FOUND', 404), { scope: 'training', fallback: 'fb', t }).message).toBe('other.JOB_NOT_FOUND: boom')
   })
 
+  it('training-lifecycle.BASE_MODEL_OUT_OF_SCOPE maps to the scope copy, not the wire sentence (gh #319)', () => {
+    const x = explainError(api('training-lifecycle.BASE_MODEL_OUT_OF_SCOPE', 400), { scope: 'training', fallback: 'fb', t })
+    expect(x.kind).toBe('validation')
+    expect(x.message).toBe('«training.errors.baseOutOfScope»')
+    expect(explainError(api('other.BASE_MODEL_OUT_OF_SCOPE', 400), { scope: 'training', fallback: 'fb', t }).message).toBe(
+      'other.BASE_MODEL_OUT_OF_SCOPE: boom',
+    )
+  })
+
   it('each resume verdict maps to its own copy — one sentence per fact', () => {
     const cases: readonly [string, number, string][] = [
       ['training-lifecycle.NON_RECOVERABLE_FAILURE', 409, 'trainingDetail.oomNonRecoverable'],
@@ -392,6 +401,12 @@ describe('error taxonomy — locale keys exist (no new keys)', () => {
     'trainingDetail.resumeLimitReached',
     'trainingDetail.staleState',
     'trainingDetail.noCheckpoint',
+    'training.errors.baseOutOfScope',
+    'common.validation.fieldIssue',
+    'common.validation.greaterThan',
+    'common.validation.atLeast',
+    'common.validation.lessThan',
+    'common.validation.atMost',
   ]
 
   it('every mapped key resolves in both locales', () => {
@@ -401,5 +416,78 @@ describe('error taxonomy — locale keys exist (no new keys)', () => {
       expect(lookup(en, key), `en.${key}`).toBeTypeOf('string')
       expect(lookup(zh, key), `zh.${key}`).toBeTypeOf('string')
     }
+  })
+})
+
+describe('error taxonomy — the wire details name the field and the bound (gh #101)', () => {
+  const interpolating: TranslateFn = (key, opts) =>
+    opts ? `${key}:${Object.entries(opts).map(([k, v]) => `${k}=${String(v)}`).join(',')}` : key
+
+  const tooSmall = (path: string[], inclusive = false) =>
+    new ApiError({
+      code: 'core.INVALID_ARGUMENT',
+      message: 'Invalid request arguments',
+      status: 400,
+      details: [{ code: 'too_small', type: 'number', minimum: 0, inclusive, path, message: 'Number must be greater than 0' }],
+    })
+
+  const labels: Record<string, string> = { datasetRows: 'Dataset rows', epochs: 'Epochs' }
+
+  it('a too_small issue reaches the field label, the rule key and the bound', () => {
+    expect(explainFieldIssues(tooSmall(['datasetRows']), interpolating, (p) => labels[p] ?? null)).toEqual([
+      'common.validation.fieldIssue:field=Dataset rows,rule=common.validation.greaterThan:min=0',
+    ])
+  })
+
+  it('an inclusive bound maps to the "at least" rule', () => {
+    const [first] = explainFieldIssues(tooSmall(['epochs'], true), interpolating, (p) => labels[p] ?? null)
+    expect(first).toContain('common.validation.atLeast')
+  })
+
+  it('an unknown issue code keeps the wire sentence verbatim', () => {
+    const e = new ApiError({
+      code: 'core.INVALID_ARGUMENT',
+      message: 'Invalid request arguments',
+      status: 400,
+      details: [{ code: 'custom', path: ['method'], message: 'method must be one of lora|qlora' }],
+    })
+    expect(explainFieldIssues(e, interpolating, () => null)).toEqual([
+      'common.validation.fieldIssue:field=method,rule=method must be one of lora|qlora',
+    ])
+  })
+
+  it('a path the caller has no label for renders the wire path', () => {
+    const [first] = explainFieldIssues(tooSmall(['body', 'gpuCount']), interpolating, () => null)
+    expect(first).toContain('field=body.gpuCount')
+  })
+
+  it('details that are not an issue array render nothing', () => {
+    const object = new ApiError({ code: 'auth.ACCOUNT_LOCKED', message: 'boom', status: 403, details: { unlockAt: 'later' } })
+    expect(explainFieldIssues(object, interpolating)).toEqual([])
+    expect(explainFieldIssues(api('core.INVALID_ARGUMENT', 400), interpolating)).toEqual([])
+    expect(explainFieldIssues(new Error('boom'), interpolating)).toEqual([])
+  })
+
+  it('both locales print the field name and the number (real i18n instance)', async () => {
+    const realT = i18n.t as unknown as TranslateFn
+    for (const locale of ['zh', 'en'] as const) {
+      await i18n.changeLanguage(locale)
+      const labelOf = (path: string) => {
+        const key = path === 'datasetRows' ? 'billing.estimate.datasetRowsLabel' : null
+        return key ? i18n.t(key) : null
+      }
+      const [first] = explainFieldIssues(tooSmall(['datasetRows']), realT, labelOf)
+      expect(first, locale).toContain('0')
+      expect(first, locale).not.toBe('common.validation.fieldIssue')
+      expect(first, locale).not.toContain('datasetRows')
+      if (locale === 'zh') {
+        expect(first).toContain('数据集行数')
+        expect(first).toContain('必须大于')
+      } else {
+        expect(first).toContain('Dataset rows')
+        expect(first).toContain('greater than')
+      }
+    }
+    await i18n.changeLanguage('zh')
   })
 })

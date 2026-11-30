@@ -30,9 +30,9 @@ export function EstimateBox() {
     handleNumber,
   } = useCostEstimate()
 
-  const costText = result != null ? formatPrice(result.priceCents / 100, { locale }) : null
+  const costText = result != null ? formatPrice(result.estimate.priceCents / 100, { locale }) : null
   const confidenceText = result != null
-    ? t(result.confidence === 'empirical' ? 'billing.estimate.confidenceEmpirical' : 'billing.estimate.confidenceHeuristic')
+    ? t(result.estimate.confidence === 'empirical' ? 'billing.estimate.confidenceEmpirical' : 'billing.estimate.confidenceHeuristic')
     : null
 
   const chipActive = (active: boolean) => (active ? 'border-enterprise-indigo bg-enterprise-raised text-enterprise-text' : '')
@@ -172,7 +172,7 @@ export function EstimateBox() {
           <div className="space-y-2">
             <div className="border border-enterprise-border bg-enterprise-surface p-3 text-sm tabular-nums" role="status">
               {costText ? (
-                <>{t('billing.estimateResult', { cost: costText, modelSizeB, method, rows: formatCount(datasetRows, locale), count: epochs })}</>
+                <>{t('billing.estimateResult', { cost: costText, modelSizeB: result.config.modelSizeB, method: result.config.method, rows: formatCount(result.config.datasetRows, locale), count: result.config.epochs })}</>
               ) : (
                 <>{t('billing.estimate.estimatedSeeDetails')}</>
               )}
@@ -183,7 +183,7 @@ export function EstimateBox() {
             <TerminalCardDark className="p-0 overflow-hidden">
               <div className="border-b border-enterprise-border px-3 py-2 text-sm text-white/70">{t('billing.estimate.rawEstimateTitle')}</div>
               <div className="p-2">
-                <JsonViewer data={result} />
+                <JsonViewer data={result.estimate} />
               </div>
             </TerminalCardDark>
           </div>

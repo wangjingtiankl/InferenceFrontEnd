@@ -90,6 +90,17 @@ export function json(ctx: Ctx, status: number, payload: unknown, headers?: Recor
   ctx.res.end(body)
 }
 
+export type ValidationIssue = {
+  code: string
+  message: string
+  path: string[]
+  type?: string
+  expected?: string
+  minimum?: number
+  maximum?: number
+  inclusive?: boolean
+}
+
 export function fail(ctx: Ctx, status: number, code: string, message: string, details?: unknown, headers?: Record<string, string>): void {
   const error: { code: string; message: string; details?: unknown } = { code, message }
   if (details !== undefined) error.details = details
