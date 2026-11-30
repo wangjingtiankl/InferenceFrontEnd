@@ -335,7 +335,8 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     vi.mocked(fetchReservedOptions).mockRejectedValue(
       new ApiError({
         code: 'deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE',
-        message: "model version v1 has 72.7B parameters, above the platform's serving scope of 40B (ADR-0069)",
+        message:
+          "model version v1 has 72.7B parameters, above the platform's serving scope of 40B — pick a smaller base; above the scope a model is served through the licence line",
         status: 422,
       }),
     )
