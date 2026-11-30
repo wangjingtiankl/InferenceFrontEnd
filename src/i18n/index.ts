@@ -1,7 +1,7 @@
 import i18n from 'i18next'
 import type { BackendModule } from 'i18next'
 import { initReactI18next } from 'react-i18next'
-import { resolveInitialLocale, FALLBACK_LOCALE, SUPPORTED_LOCALES } from './config'
+import { resolveInitialLocale, SUPPORTED_LOCALES } from './config'
 import { urlLocale } from '@/lib/publicLocale'
 
 export const initialLocale =
@@ -14,6 +14,7 @@ if (typeof document !== 'undefined') {
 
 const localeBackend: BackendModule = {
   type: 'backend',
+  init() {},
   read(language, _namespace, callback) {
     const loader =
       language === 'en'
@@ -30,7 +31,7 @@ export const i18nReady = i18n
   .use(initReactI18next)
   .init({
     lng: initialLocale,
-    fallbackLng: FALLBACK_LOCALE,
+    fallbackLng: false,
     supportedLngs: [...SUPPORTED_LOCALES],
     interpolation: { escapeValue: false },
     returnNull: false,
