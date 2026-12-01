@@ -22,6 +22,7 @@ export function useEvalCreate() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
 
+  const [mode, setMode] = useState<'paired' | 'single'>('paired')
   const [candidateModelId, setCandidateModelId] = useState('')
   const [candidateVersionId, setCandidateVersionId] = useState('')
   const [baseModelId, setBaseModelId] = useState('')
@@ -98,8 +99,9 @@ export function useEvalCreate() {
     (orgId) => {
       const parsedLimit = Number(limit)
       return createEvalRun(orgId, {
+        mode,
         candidateVersionId,
-        baseVersionId,
+        ...(mode === 'paired' ? { baseVersionId } : {}),
         datasetId,
         scorer:
           scorerType === 'judge'
@@ -148,12 +150,13 @@ export function useEvalCreate() {
     })
   }, [jsonlDatasets, datasetSearch])
 
-  const sameVersion = !!candidateVersionId && candidateVersionId === baseVersionId
+  const sameVersion = mode === 'paired' && !!candidateVersionId && candidateVersionId === baseVersionId
   const parsedLimit = Number(limit)
   const limitInvalid = limit !== '' && (!Number.isInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > EVAL_MAX_EXAMPLES)
   const judgeIncomplete = scorerType === 'judge' && (!judgeVersionId || rubric.trim() === '')
-  const canSubmit = !!candidateVersionId && !!baseVersionId && !!datasetId && !sameVersion && !limitInvalid && !judgeIncomplete && !submit.isPending
-  const submitBlockReason = !candidateVersionId || !baseVersionId || !datasetId
+  const baseSatisfied = mode === 'single' || !!baseVersionId
+  const canSubmit = !!candidateVersionId && baseSatisfied && !!datasetId && !sameVersion && !limitInvalid && !judgeIncomplete && !submit.isPending
+  const submitBlockReason = !candidateVersionId || !baseSatisfied || !datasetId
     ? t('eval.submit.requiredHint')
     : sameVersion
       ? t('eval.submit.sameVersionHint')
@@ -164,7 +167,7 @@ export function useEvalCreate() {
           : null
 
   const canShowStep2 = !!candidateVersionId
-  const canShowStep3 = canShowStep2 && !!baseVersionId
+  const canShowStep3 = canShowStep2 && baseSatisfied
   const canShowStep4 = canShowStep3 && !!datasetId
 
   const candidateModel = modelOptions.find((m) => String((m as unknown as Record<string, unknown>).id ?? '') === candidateModelId)
@@ -182,7 +185,11 @@ export function useEvalCreate() {
 
   const pickCandidateVersion = (id: string) => {
     setCandidateVersionId(id)
-    if (id) setStep(2)
+    if (id) setStep(mode === 'single' ? 3 : 2)
+  }
+  const switchMode = (nextMode: 'paired' | 'single') => {
+    setMode(nextMode)
+    if (nextMode === 'single' && step === 2) setStep(candidateVersionId ? 3 : 1)
   }
   const pickBaseVersion = (id: string) => {
     setBaseVersionId(id)
@@ -201,6 +208,7 @@ export function useEvalCreate() {
   }
 
   return {
+    mode, switchMode,
     candidateModelId, setCandidateModelId,
     candidateVersionId, setCandidateVersionId,
     baseModelId, setBaseModelId,

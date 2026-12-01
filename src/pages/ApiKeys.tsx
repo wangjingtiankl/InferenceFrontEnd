@@ -60,6 +60,24 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
     if (searchParams.get('return')) setFormOpen(true)
   }, [searchParams])
 
+  const safeReturnTarget = (() => {
+    const ret = searchParams.get('return')
+    if (!ret) return null
+    try {
+      const decoded = decodeURIComponent(ret)
+      const isInternalPath =
+        decoded.startsWith('/') &&
+        !decoded.startsWith('//') &&
+        !decoded.includes('\\') &&
+        !decoded.includes('\0')
+      if (!isInternalPath) return null
+      const url = new URL(decoded, 'http://dummy.local')
+      return url.host === 'dummy.local' && url.pathname.startsWith('/') ? decoded : null
+    } catch {
+      return null
+    }
+  })()
+
   const create = useOrgMutation(
     (orgId) => createApiKey(orgId, trimmed),
     {
@@ -78,30 +96,9 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
           toast({ variant: 'error', title: t('keys.secretMissingTitle'), description: t('keys.secretMissingDesc') })
         }
         setErr(null)
+        setName('')
         setFormOpen(false)
         void qc.invalidateQueries({ queryKey: apiKeysKeys.all(activeOrgId) })
-        const ret = searchParams.get('return')
-        if (ret) {
-          let safe = false
-          let decodedTarget: string | null = null
-          try {
-            const decoded = decodeURIComponent(ret)
-            const isInternalPath =
-              decoded.startsWith('/') &&
-              !decoded.startsWith('//') &&
-              !decoded.includes('\\') &&
-              !decoded.includes('\0')
-            if (isInternalPath) {
-              const url = new URL(decoded, 'http://dummy.local')
-              safe = url.host === 'dummy.local' && url.pathname.startsWith('/')
-              if (safe) decodedTarget = decoded
-            }
-          } catch {
-            safe = false
-            decodedTarget = null
-          }
-          if (safe && decodedTarget) navigate(decodedTarget, { replace: true })
-        }
       },
       onError: (e) => {
         const msg = formatApiError(e, t('keys.failedToCreate'))
@@ -224,9 +221,10 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
               setLastKey(null)
               setSavedAck(false)
               toast({ variant: 'info', title: t('keys.keyDismissedTitle'), description: t('keys.keyDismissedDesc') })
+              if (safeReturnTarget) navigate(safeReturnTarget, { replace: true })
             }}
           >
-            {t('keys.savedDismiss')}
+            {safeReturnTarget ? t('keys.savedAndReturn') : t('keys.savedDismiss')}
           </Button>
           <span className="text-xs tabular-nums text-enterprise-muted">{t('keys.requiresCheckbox')}</span>
         </div>

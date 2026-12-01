@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select, Textarea } from '@/components/ui/input'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { useToast } from '@/components/ui/toast'
 import { ListEmpty, ListError, ListSkeleton } from '@/components/ui/list-row'
 import { ApiError, formatApiError } from '@/lib/api'
 import {
@@ -219,6 +220,7 @@ export function AdminAnnouncements() {
   const { t } = useTranslation()
   const locale = useLocale((s) => s.locale)
   const qc = useQueryClient()
+  const { toast } = useToast()
   const [creating, setCreating] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<AdminAnnouncement | null>(null)
@@ -240,6 +242,10 @@ export function AdminAnnouncements() {
     onSuccess: () => {
       setCreating(false)
       invalidate()
+      toast({ variant: 'success', title: t('adminAnnouncements.toast.saved') })
+    },
+    onError: (e) => {
+      toast({ variant: 'error', title: formatApiError(e, t('adminAnnouncements.toast.actionFailed')) })
     },
   })
   const updateM = useMutation({
@@ -247,17 +253,31 @@ export function AdminAnnouncements() {
     onSuccess: () => {
       setEditingId(null)
       invalidate()
+      toast({ variant: 'success', title: t('adminAnnouncements.toast.saved') })
+    },
+    onError: (e) => {
+      toast({ variant: 'error', title: formatApiError(e, t('adminAnnouncements.toast.actionFailed')) })
     },
   })
   const pinM = useMutation({
     mutationFn: (row: AdminAnnouncement) => updateAnnouncement(row.id, { pinned: !row.pinned }),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      invalidate()
+      toast({ variant: 'success', title: t('adminAnnouncements.toast.saved') })
+    },
+    onError: (e) => {
+      toast({ variant: 'error', title: formatApiError(e, t('adminAnnouncements.toast.actionFailed')) })
+    },
   })
   const deleteM = useMutation({
     mutationFn: (id: string) => deleteAnnouncement(id),
     onSuccess: () => {
       setDeleting(null)
       invalidate()
+      toast({ variant: 'success', title: t('adminAnnouncements.toast.deleted') })
+    },
+    onError: (e) => {
+      toast({ variant: 'error', title: formatApiError(e, t('adminAnnouncements.toast.actionFailed')) })
     },
   })
 

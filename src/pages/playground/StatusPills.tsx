@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { AnnouncementPill } from '@/components/blueprint/AnnouncementPill'
-import { Badge } from '@/components/ui/badge'
 import type { ErrorKind } from '@/lib/error-taxonomy'
 
 export type StatusPillsProps = {
@@ -54,10 +53,10 @@ export function StatusPills({
           {err}
           {errKind === 'rate-limit' && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <AnnouncementPill variant="danger" aria-label={t('playground.aria.rateLimitedRetryAfter')}>
+              <AnnouncementPill variant="danger" title={t('playground.rateLimitedShort')} aria-label={t('playground.aria.rateLimitedRetryAfter')}>
                 429 {t('playground.retryAfter', { sec: retryAfter ?? '?' })} — TOKEN_RATE_LIMITED
               </AnnouncementPill>
-              <Button size="sm" variant="outline" onClick={onRun} type="button" className="bg-enterprise-surface focus-visible:ring-enterprise-indigo">
+              <Button size="sm" variant="outline" onClick={onRun} disabled={retryCountdown !== null && retryCountdown > 0} type="button" className="bg-enterprise-surface focus-visible:ring-enterprise-indigo">
                 {retryCountdown !== null && retryCountdown > 0
                   ? t('playground.retryAfter', { sec: retryCountdown })
                   : retryAfter !== null
@@ -99,13 +98,7 @@ export function StatusPills({
               <span className="text-xs text-enterprise-danger">{t('playground.scalingFromZero')}</span>
             </div>
           )}
-          {errKind === 'rate-limit' && (
-            <span className="ml-2 inline-flex">
-              <Badge variant="danger" className="text-xs" aria-label={t('playground.aria.rateLimited')}>
-                {t('playground.rateLimitedShort')}
-              </Badge>
-            </span>
-          )}
+
         </div>
       )}
     </>
