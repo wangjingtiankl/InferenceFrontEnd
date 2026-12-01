@@ -33,6 +33,14 @@
       "modeLabel": "Eval mode",
       "modePaired": "Paired comparison",
       "modeSingle": "Single model"
+    },
+    "report": {
+      "filterLabel": "Filter evaluation examples",
+      "filter": {
+        "all": "All examples",
+        "failed": "Failed only",
+        "diff": "Differences only"
+      }
     }
   },
   "keys": {
@@ -49,6 +57,31 @@
       "saved": "Announcement saved",
       "deleted": "Announcement deleted",
       "actionFailed": "Action failed, please retry"
+    }
+  },
+  "billing": {
+    "tabs": {
+      "aria": "Billing sections",
+      "overview": "Overview & Wallet",
+      "usage": "Usage & Line Items",
+      "invoices": "Invoices & Tiers",
+      "estimate": "Cost Estimate"
+    }
+  },
+  "observability": {
+    "tabs": {
+      "aria": "Observability sections",
+      "overview": "Status & Usage",
+      "inspect": "Inspect Deployments & Jobs"
+    }
+  },
+  "playground": {
+    "shortcutHint": "Press ⌘/Ctrl + Enter to run"
+  },
+  "notifications": {
+    "toast": {
+      "allRead": "All notifications marked as read",
+      "archived": "Notification archived"
     }
   }
 }

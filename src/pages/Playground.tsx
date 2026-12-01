@@ -46,6 +46,7 @@ function PlaygroundInner() {
     const next = new URLSearchParams(searchParams)
     next.set('tab', tab)
     setSearchParams(next, { replace: true })
+    if (tab === 'experience') keyField.syncFromStorage()
   }
   const tabRefs = useRef<Partial<Record<(typeof VALID_TABS)[number], HTMLButtonElement | null>>>({})
   const onTablistKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {

@@ -45,6 +45,11 @@ export function useApiKeyField(activeOrgId: string | null) {
     apiKeyRef,
     save: handleSave,
     restoreDemoKey,
+    syncFromStorage: () => {
+      if (!activeOrgId) return
+      const next = getStoredApiKey(activeOrgId)
+      if (next && next !== apiKey) setApiKey(next)
+    },
   }
 }
 

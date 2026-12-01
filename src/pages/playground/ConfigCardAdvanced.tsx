@@ -85,6 +85,8 @@ export function ConfigCardAdvanced({
                   {t('playground.routeHelp')}
                 </p>
               </div>
+              {modelRoute !== 'embeddings' ? (
+              <>
               <div className="space-y-1.5">
                 <Label htmlFor="pg-temperature">{t('playground.temperatureLabel')}</Label>
                 <Input
@@ -134,6 +136,8 @@ export function ConfigCardAdvanced({
                 </label>
                 <p className="text-xs leading-4 text-enterprise-muted">{stream ? t('playground.sseStreaming') : t('playground.singleJson')}</p>
               </div>
+              </>
+              ) : null}
             </div>
             <div className="mt-3 space-y-1.5 border-t border-enterprise-border-subtle pt-3">
               <Label htmlFor="deployment-manual">{t('playground.manualDeploymentLabel')}</Label>

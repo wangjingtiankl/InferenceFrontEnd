@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button'
 import { ListError } from '@/components/ui/list-row'
 import { Input, Label, Select } from '@/components/ui/input'
 import { JsonViewer } from '@/components/JsonViewer'
-import { TerminalCardDark } from '@/components/blueprint/TerminalCard'
 import { useCostEstimate } from './useCostEstimate'
 
 export function EstimateBox() {
@@ -180,12 +179,7 @@ export function EstimateBox() {
             {confidenceText ? (
               <p className="text-xs leading-4 text-enterprise-muted">{confidenceText}</p>
             ) : null}
-            <TerminalCardDark className="p-0 overflow-hidden">
-              <div className="border-b border-enterprise-border px-3 py-2 text-sm text-white/70">{t('billing.estimate.rawEstimateTitle')}</div>
-              <div className="p-2">
-                <JsonViewer data={result.estimate} />
-              </div>
-            </TerminalCardDark>
+            <JsonViewer data={result.estimate} title={t('billing.estimate.rawEstimateTitle')} variant="reference" collapsedLabel={t('billing.estimate.rawEstimateTitle')} />
           </div>
         ) : !err ? (
           <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-4 text-center text-sm text-enterprise-muted">
