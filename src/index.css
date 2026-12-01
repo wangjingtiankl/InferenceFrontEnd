@@ -160,7 +160,7 @@
 
     --enterprise-bg: #000000;
     --enterprise-surface: #111113;
-    --enterprise-surface-raised: #0a0a0a;
+    --enterprise-surface-raised: #18181c;
     --enterprise-terminal: #11112b;
     --enterprise-border: #222225;
     --enterprise-border-strong: #2a2a2e;
@@ -233,7 +233,7 @@
       --shadow-hairline: 0 0 0 1px rgb(255 255 255 / 0.08), 0 2px 4px rgb(0 0 0 / 0.4);
       --enterprise-bg: #000000;
       --enterprise-surface: #111113;
-      --enterprise-surface-raised: #0a0a0a;
+      --enterprise-surface-raised: #18181c;
       --enterprise-terminal: #11112b;
       --enterprise-border: #222225;
       --enterprise-border-strong: #2a2a2e;

@@ -229,6 +229,18 @@ export function TopBar() {
                   {user?.email && user.name && !user.email.endsWith('@phone.local') ? (
                     <span className="max-w-[200px] truncate font-mono text-xs text-enterprise-subtle">{user.email}</span>
                   ) : null}
+                  {user?.id ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(user.id)
+                      }}
+                      className="mt-1 font-mono text-xs text-enterprise-muted underline decoration-enterprise-dim underline-offset-2 hover:text-enterprise-text"
+                      title={user.id}
+                    >
+                      {t('layout.userMenu.copyUserId')} ({user.id.slice(0, 10)}…)
+                    </button>
+                  ) : null}
                 </DropdownMenuRow>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem

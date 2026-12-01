@@ -70,7 +70,7 @@ export function StepPickVersion({ w }: { w: DeployWizard }) {
         </>
       )}
       {versionsQ.isError ? <ListError message={formatApiError(versionsQ.error, t('deployments.error.loadVersionsFailed'))} onRetry={() => versionsQ.refetch()} /> : null}
-      <details className="rounded-none border border-enterprise-border bg-enterprise-bg px-3 py-2">
+      <details open={w.expertMode} className="rounded-none border border-enterprise-border bg-enterprise-bg px-3 py-2">
         <summary className="cursor-pointer list-none text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.pickVersion.expert')}</summary>
         <div className="mt-3 flex gap-2">
           <Input value={versionId} onChange={(e) => setVersionId(e.target.value)} placeholder={t('deployments.placeholders.availableVersion')} className="flex-1 font-mono text-xs" disabled={!modelId} aria-label={t('deployments.aria.expertVersionId')} />
@@ -78,7 +78,7 @@ export function StepPickVersion({ w }: { w: DeployWizard }) {
             <option value="">{!modelId ? t('deployments.sizing.pickModelFirst') : versionsQ.isLoading ? t('common.loading') : availableVersions.length ? t('deployments.placeholders.availableOption') : t('deployments.sizing.noAvailableVersions')}</option>
             {availableVersions.map((v) => {
               const vr = v as unknown as Record<string, unknown>
-              return <option key={String(vr.id ?? '')} value={String(vr.id ?? '')}>{shortId(vr.id)} <span aria-hidden="true">·</span> {String(vr.lifecycleState ?? '—')}</option>
+              return <option key={String(vr.id ?? '')} value={String(vr.id ?? '')}>{`${shortId(vr.id)} · ${String(vr.lifecycleState ?? '—')}`}</option>
             })}
           </Select>
         </div>
@@ -91,4 +91,3 @@ export function StepPickVersion({ w }: { w: DeployWizard }) {
     </div>
   )
 }
-

@@ -30,7 +30,8 @@ export function PhoneAuthForm({ mode, onDone }: { mode: 'login' | 'register'; on
     if (err) errorRef.current?.focus()
   }, [err])
 
-  const validPhone = /^\+?[1-9]\d{7,14}$/.test(phone.trim())
+  const normalizedPhone = phone.replace(/[\s-]/g, '')
+  const validPhone = /^\+?[1-9]\d{7,14}$/.test(normalizedPhone)
   const validCode = /^\d{4,8}$/.test(code.trim())
 
   async function sendCode(e: React.MouseEvent) {
@@ -39,7 +40,7 @@ export function PhoneAuthForm({ mode, onDone }: { mode: 'login' | 'register'; on
     setErr(null)
     setSending(true)
     try {
-      const res = await sendPhoneCode(phone.trim())
+      const res = await sendPhoneCode(normalizedPhone)
       setSent({ phone: res.phone, devCode: res.devCode })
       setResendIn(60)
       codeRef.current?.focus()
@@ -60,8 +61,8 @@ export function PhoneAuthForm({ mode, onDone }: { mode: 'login' | 'register'; on
     setErr(null)
     setLoading(true)
     try {
-      if (mode === 'register') await registerWithPhone(phone.trim(), code.trim(), name.trim() || undefined)
-      else await loginWithPhone(phone.trim(), code.trim())
+      if (mode === 'register') await registerWithPhone(normalizedPhone, code.trim(), name.trim() || undefined)
+      else await loginWithPhone(normalizedPhone, code.trim())
       onDone()
     } catch (ex) {
       const fallback = mode === 'register' ? t('auth.errors.registerFailed') : t('auth.errors.loginFailed')
@@ -106,7 +107,7 @@ export function PhoneAuthForm({ mode, onDone }: { mode: 'login' | 'register'; on
             type="tel"
             inputMode="tel"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => { setPhone(e.target.value); if (sent) setSent(null) }}
             required
             autoComplete="tel"
             placeholder={t('auth.phonePlaceholder') as string}
