@@ -274,7 +274,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                           >
                             <span className="min-w-0 flex-1">
                               <span className={`block truncate text-xs font-medium ${selected ? 'text-enterprise-text' : 'text-enterprise-text group-hover:text-enterprise-text'}`}>{name}</span>
-                              <span className="mt-0.5 block truncate font-mono text-xs text-enterprise-muted">{shortId(id)} · {fmt} · {t('training.rows', { count: formatCount(Number(rowCount), locale) })}</span>
+                              <span className="mt-0.5 block truncate font-mono text-xs text-enterprise-muted">{shortId(id)} · {fmt}{r.rowCount != null ? ` · ${t('training.rows', { count: formatCount(Number(rowCount), locale) })}` : ''}</span>
                             </span>
                             <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 text-xs ${selected ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-dim bg-enterprise-surface'}`} aria-hidden="true">
                               {selected ? '✓' : ''}

@@ -29,7 +29,7 @@ colors:
   # Enterprise black (landing + app shell) — hex is canonical
   enterprise-bg: "#000000"
   enterprise-surface: "#111113"
-  enterprise-raised: "#0a0a0a"
+  enterprise-raised: "#18181c"
   enterprise-terminal: "#11112b"
   enterprise-border: "#222225"
   enterprise-border-strong: "#2a2a2e"
@@ -162,7 +162,7 @@ What this system rejects is explicit in code, not taste: the SaaS cream body (`o
 
 **Key Characteristics:**
 - One enterprise ramp on both surfaces; indigo is the sole saturated carrier (Restrained strategy, ≤10% surface).
-- Serum-sharp `border-enterprise-border` hairlines + `BlueprintGrid` `gap-px` cell rules; depth is luminance steps (`#000 → #111113 → #0a0a0a`), shadow near-absent.
+- Serum-sharp `border-enterprise-border` hairlines + `BlueprintGrid` `gap-px` cell rules; depth is luminance steps (`#000 → #111113 → #18181c`), shadow near-absent.
 - Serif-for-title (zh resolves it to sans except the landing hero `h1`) / sans-for-body / mono-for-system; one scale, tighter ratio (1.125–1.2), fixed `rem`, not fluid.
 - State is the interface: `stateBadge()` owns all terminal color; sampling via `JsonViewer`, not `JSON.stringify`.
 - Motion conveys state (route enter, list stagger, status crossfade) at `150/220/360ms`; `prefers-reduced-motion` collapses to `0.01ms` / `auto`.
@@ -211,7 +211,7 @@ Exact numbers live in two places only: **`src/index.css` is the ledger**, and th
 
 ## 4. Elevation
 
-System is flat by default with hairline + luminance, not shadow depth. Elevation is `border-enterprise-border` + one luminance step (`#000 → #111113 → #0a0a0a`), intensifying to `border-enterprise-border-strong` on hover; floating popovers/dropdowns use `shadow-hairline` (`var(--shadow-hairline)` — 1px 半透明描边 + 2px 微影, Vercel `--ds-shadow-border-small` 同款; dark variant swaps the ring to white-alpha). The `shadow-paper`/`shadow-paper-lg`/`clay-glow` tokens remain registered in `tailwind.config.js` but have no `src/` consumers.
+System is flat by default with hairline + luminance, not shadow depth. Elevation is `border-enterprise-border` + one luminance step (`#000 → #111113 → #18181c`), intensifying to `border-enterprise-border-strong` on hover; floating popovers/dropdowns use `shadow-hairline` (`var(--shadow-hairline)` — 1px 半透明描边 + 2px 微影, Vercel `--ds-shadow-border-small` 同款; dark variant swaps the ring to white-alpha). The `shadow-paper`/`shadow-paper-lg`/`clay-glow` tokens remain registered in `tailwind.config.js` but have no `src/` consumers.
 
 ### Shadow Vocabulary
 - **Hairline** (`var(--shadow-hairline)`): floating surfaces — `DropdownMenuContent`, `CommandPalette`, create-org popover. The ONLY shadow with `src/` consumers.
