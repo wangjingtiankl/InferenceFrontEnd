@@ -321,7 +321,7 @@ export function Contracts() {
                 </Badge>
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant={formOpen ? 'secondary' : 'default'}
                   size="sm"
                   onClick={() => setFormOpen((v) => !v)}
                   aria-expanded={formOpen}
