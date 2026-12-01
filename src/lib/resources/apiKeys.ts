@@ -1,6 +1,10 @@
 import { apiFetch } from '@/lib/api'
 import type { ApiKey, CreatedApiKey } from '@/types/api'
 
+export type ApiKeyRevokeWire = {
+  revoked: true
+}
+
 export const apiKeysKeys = {
   all: (orgId: string | null) => ['api-keys', orgId] as const,
   list: (orgId: string | null) => ['api-keys', orgId, 'list'] as const,
@@ -25,6 +29,6 @@ export function createdSecret(data: CreatedApiKey | null | undefined): string | 
   return key.length > prefix.length ? key : null
 }
 
-export function revokeApiKey(orgId: string, id: string): Promise<unknown> {
-  return apiFetch(`/api-keys/${id}`, { method: 'DELETE', orgId })
+export function revokeApiKey(orgId: string, id: string): Promise<ApiKeyRevokeWire> {
+  return apiFetch<ApiKeyRevokeWire>(`/api-keys/${id}`, { method: 'DELETE', orgId })
 }

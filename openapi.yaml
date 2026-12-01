@@ -123,6 +123,12 @@ components:
       required: true
       schema: { type: string }
       description: The notification's id. Deliberately `:notificationId` and not `:id` — resolveOrg reads `:id`/`:orgId` as the tenant, so an `:id` entity param would steal the org.
+    KeyIdPath:
+      name: keyId
+      in: path
+      required: true
+      schema: { type: string }
+      description: "The API key's id. Deliberately `:keyId` and not `:id` — resolveOrg reads `:id`/`:orgId` as the tenant, so an `:id` entity param would steal the org and scope the revoke to the wrong tenant. On these two routes orgId travels in the query instead: `/api-keys/{keyId}?orgId=`."
 
   schemas:
     Error:
@@ -1533,17 +1539,11 @@ paths:
       summary: Get org
       parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
       responses: { "200": { description: org }, "404": { $ref: "#/components/responses/NotFound" } }
-    patch:
-      tags: [Org]
-      summary: Update org (owner/admin only — org-guard enforced)
-      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { name: { type: string } } } } } }
-      responses: { "200": { description: org }, "403": { description: "org-guard.FORBIDDEN — not owner/admin" } }
     delete:
       tags: [Org]
       summary: "Delete org — notify-then-grace: 409 org-guard.ORG_DRAIN_REQUIRED while deployments/jobs are live; 409 org-guard.ORG_CLOSEOUT_NOT_SCHEDULED until a close-out is scheduled (POST /api/orgs/closeout); 409 org-guard.ORG_CLOSEOUT_GRACE_ACTIVE until the notice's deadline passes; after that the cascade revokes API keys, soft-deletes models/versions, deletes manifest objects"
       parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
-      responses: { "200": { description: deleted }, "403": { description: "org-guard.FORBIDDEN — not owner/admin" }, "409": { description: "org-guard.ORG_DRAIN_REQUIRED / org-guard.ORG_CLOSEOUT_NOT_SCHEDULED / org-guard.ORG_CLOSEOUT_GRACE_ACTIVE" } }
+      responses: { "200": { description: deleted }, "403": { description: "org.NOT_A_MEMBER — the org-guard membership gate reads :id as the tenant; org.NOT_OWNER ('Only Owners can delete an organization') — the route itself only requires a session, the owner check lives in deleteOrg" }, "409": { description: "org-guard.ORG_DRAIN_REQUIRED / org-guard.ORG_CLOSEOUT_NOT_SCHEDULED / org-guard.ORG_CLOSEOUT_GRACE_ACTIVE" } }
   /api/orgs/closeout:
     get:
       tags: [Org]
@@ -1554,7 +1554,7 @@ paths:
       tags: [Org]
       summary: "Schedule the close-out (owner only) — writes the notice, notifies the org's members and starts the grace window; the org and its bytes stay available until the deadline, then the sweep destroys them"
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      responses: { "201": { description: notice }, "403": { description: "org-guard.FORBIDDEN — not owner" }, "409": { description: "org-guard.ORG_DRAIN_REQUIRED — live resources must be released first" } }
+      responses: { "201": { description: notice }, "403": { description: "org.NOT_A_MEMBER — resolveOrg's membership gate; org.NOT_OWNER ('Only an organization owner can schedule the close-out') — an admin member is refused" }, "409": { description: "org-guard.ORG_DRAIN_REQUIRED — live resources must be released first" } }
   /api/orgs/{orgId}/members:
     get:
       tags: [Org]
@@ -1566,13 +1566,19 @@ paths:
       summary: Add member (owner/admin only)
       parameters: [{ name: orgId, in: path, required: true, schema: { type: string, format: uuid } }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { userId: { type: string }, role: { type: string, enum: [admin, member] } } } } } }
-      responses: { "201": { description: member added }, "403": { description: "org-guard.FORBIDDEN" } }
+      responses: { "201": { description: member added }, "403": { description: "org.NOT_A_MEMBER — a caller (or an API key, which can never satisfy a role requirement) outside the org; org.INSUFFICIENT_ROLE ('Requires one of: owner, admin') — a plain member, or an admin reaching for ROLE_RANK at or above its own (assertRoleDominance refuses granting 'owner' as admin)" } }
   /api/orgs/{orgId}/members/{userId}:
+    patch:
+      tags: [Org]
+      summary: Update a member's role (owner/admin only)
+      parameters: [{ name: orgId, in: path, required: true, schema: { type: string, format: uuid } }, { name: userId, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [role], properties: { role: { type: string, enum: [owner, admin, member] } } } } } }
+      responses: { "200": { description: "the updated member row", content: { application/json: { schema: { type: object, required: [member], properties: { member: { type: object, properties: { userId: { type: string }, orgId: { type: string }, role: { type: string, enum: [owner, admin, member] } } } } } } } }, "401": { $ref: "#/components/responses/Unauthorized" }, "403": { description: "org.NOT_A_MEMBER — a caller (or an API key, which can never satisfy a role requirement) outside the org; org.INSUFFICIENT_ROLE ('Requires one of: owner, admin') — a plain member holding the org's membership but not the role; assertRoleDominance answers the same code when ROLE_RANK puts the target at or above the actor" }, "404": { $ref: "#/components/responses/NotFound" } }
     delete:
       tags: [Org]
       summary: Remove member (owner/admin only)
       parameters: [{ name: orgId, in: path, required: true, schema: { type: string, format: uuid } }, { name: userId, in: path, required: true, schema: { type: string } }]
-      responses: { "200": { description: removed }, "403": { description: "org-guard.FORBIDDEN" }, "404": { $ref: "#/components/responses/NotFound" } }
+      responses: { "200": { description: removed }, "403": { description: "org.NOT_A_MEMBER — a caller (or an API key) outside the org; org.INSUFFICIENT_ROLE ('Requires one of: owner, admin') — assertRoleDominance will not let an admin remove an owner or a peer admin" }, "404": { description: "org.NOT_A_MEMBER — the TARGET is not a member: the same constant answers 403 about the caller and 404 about the target" } }
 
   # ── API Keys (SaasKit) ──
   /api/api-keys:
@@ -1587,6 +1593,18 @@ paths:
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string }, scopes: { type: array, items: { type: string }, description: "Resource scopes (e.g. inference:read, inference:*, **). Omitting scopes or sending [] stores the explicit unrestricted marker ['**'] — a stored [] list admits nothing (gh #106)" } } } } } }
       responses: { "201": { description: key with plaintext } }
+  /api/api-keys/{keyId}:
+    delete:
+      tags: [Auth]
+      summary: Revoke an API key (SaasKit module-api-keys; orgId rides the QUERY, the entity param is :keyId)
+      parameters: [{ $ref: "#/components/parameters/KeyIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { description: revoked, content: { application/json: { schema: { type: object, required: [revoked], properties: { revoked: { type: boolean } } } } } }, "401": { $ref: "#/components/responses/Unauthorized" }, "404": { description: "api-keys.KEY_NOT_FOUND — no live key with that id IN THIS ORG (the UPDATE is scoped by id AND orgId, so a foreign key reads as missing: no existence leak)" } }
+  /api/api-keys/{keyId}/rotate:
+    post:
+      tags: [Auth]
+      summary: Rotate an API key — revokes the old key and creates a new one carrying its metadata
+      parameters: [{ $ref: "#/components/parameters/KeyIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "201": { description: "new plaintext key, returned once", content: { application/json: { schema: { type: object, required: [key, keyId, keyPrefix, oldKeyId], properties: { key: { type: string, description: "The new plaintext secret (keyPrefix + 43 base64url chars) — in the response ONLY, never stored" }, keyId: { type: string }, keyPrefix: { type: string, description: "The first 8 characters of the plaintext — what the list and the mask display" }, oldKeyId: { type: string } } } } } }, "401": { $ref: "#/components/responses/Unauthorized" }, "404": { description: "api-keys.KEY_NOT_FOUND" } }
 
   # ── Models ──
   /api/models:
@@ -2466,7 +2484,7 @@ paths:
       parameters: [{ $ref: "#/components/parameters/OrderIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
       responses:
         "200": { content: { application/json: { schema: { type: object, properties: { order: { $ref: "#/components/schemas/ContractOrder" } } } } } }
-        "404": { description: "ORDER_NOT_FOUND — nonexistent or foreign-org", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "contractSettlement.ORDER_NOT_FOUND", message: "Order not found" } } } } } }
+        "404": { description: "ORDER_NOT_FOUND — nonexistent or foreign-org", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "contract-settlement.ORDER_NOT_FOUND", message: "Order not found" } } } } } }
   /api/orders/{orderId}/cancel:
     post:
       tags: [ContractSettlement]
@@ -2636,7 +2654,7 @@ paths:
       parameters: [{ $ref: "#/components/parameters/LicenceIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
       responses:
         "200": { content: { application/json: { schema: { type: object, properties: { licence: { $ref: "#/components/schemas/ContractLicence" } } } } } }
-        "404": { description: "LICENCE_NOT_FOUND — nonexistent or foreign-org", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "contractSettlement.LICENCE_NOT_FOUND", message: "Licence not found" } } } } } }
+        "404": { description: "LICENCE_NOT_FOUND — nonexistent or foreign-org", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "contract-settlement.LICENCE_NOT_FOUND", message: "Licence not found" } } } } } }
 
   # ── Acquisition ──
   # The referral acquisition surface (ADR-0042 decision 3, backlog 30) —

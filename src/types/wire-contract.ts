@@ -68,6 +68,8 @@ import type {
   MultipartAbortWire,
 } from '@/lib/resources/artifacts'
 import type { AuditPage } from '@/lib/resources/audit'
+import type { ApiKeyRevokeWire } from '@/lib/resources/apiKeys'
+import type { OrgMemberWire } from '@/lib/resources/members'
 import type {
   ReservedEndpointPurchase,
   ReservedMenu,
@@ -162,6 +164,9 @@ type SpecObservabilityTraining = paths['/api/observability/training/{jobId}']['g
 
 type SpecAuditEntries = paths['/api/audit/entries']['get']['responses'][200]['content']['application/json']
 
+type SpecApiKeyRevoke = paths['/api/api-keys/{keyId}']['delete']['responses'][200]['content']['application/json']
+type SpecMemberRoleUpdate = paths['/api/orgs/{orgId}/members/{userId}']['patch']['responses'][200]['content']['application/json']
+
 type SpecServerlessEstimate = paths['/api/sizing/serverless-estimate']['post']['responses'][200]['content']['application/json']
 type SpecServerlessEstimatePayload = NonNullable<SpecServerlessEstimate['estimate']>
 type SpecServerlessDeploy = paths['/api/deployments/serverless']['post']['responses'][200]['content']['application/json']
@@ -246,6 +251,9 @@ export type ObservabilityDeploymentContract = Assert<ExactKeys<ObservabilityDepl
 export type ObservabilityTrainingContract = Assert<ExactKeys<ObservabilityTrainingWire, SpecObservabilityTraining>>
 
 export type AuditEntriesContract = Assert<ExactKeys<AuditPage, SpecAuditEntries>>
+
+export type ApiKeyRevokeContract = Assert<ExactKeys<ApiKeyRevokeWire, SpecApiKeyRevoke>>
+export type MemberRoleUpdateContract = Assert<ExactKeys<OrgMemberWire, SpecMemberRoleUpdate>>
 
 export type InboxContract = Assert<ExactKeys<InboxPage, SpecInbox>>
 export type NotificationReadContract = Assert<ExactKeys<NotificationReadWire, SpecNotificationRead>>

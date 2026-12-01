@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-11-30
-verified-against: 2e5f77dbee52cff0246988f2ced36639e665b46e
+last-verified: 2026-12-01
+verified-against: 492bf3f92e7e23376f27775ea05642d7e1fd7dcd
 agent-audience: context
 paths-scope: backend
 ---
@@ -57,7 +57,7 @@ Browser :5173 ──(vite proxy /api + /health + /ready)──> Backend :3000 �
 | `src/i18n/` + `src/locales/` | i18next bootstrap/config; `src/locales/zh.json` + `src/locales/en.json` — 34 top-level namespaces each (key sets identical) + `src/locales/operator.{zh,en}.json` — the **console-only** book (the operator card-hour ledger's copy), imported only by the Billing route chunk so the band ladder never reaches the public bundle |
 | `src/types/` | Hand-written `src/types/api.ts`; `src/types/openapi.d.ts` is GENERATED — never edit |
 | `src/test/` | The unit-test harness — `testkit.tsx` (`renderHook`/`flush`/`seedOrg`, no @testing-library) + `fetch-stub.ts` (the fetch/XHR/SSE doubles — one implementation) |
-| `mock/` | In-process backend for the `/api` namespace, wired by a Vite plugin (never imported by `src/`, except `mock/testkit.ts` importing `peelEnvelope`). It is a HAND-WRITTEN stand-in, not a proxy: it answers a route it does not serve with `mock.ROUTE_NOT_MOCKED` (its own code — NOT the backend's `core.NOT_FOUND`), because a missing route there means mock drift, not a backend answer. With `VITE_MOCK=true` it is mounted BEFORE the dev proxy, so `/api/*` never reaches `:3000` — the console chrome says MOCK MODE (`src/lib/mockMode.ts`) so that is never a surprise |
+| `mock/` | In-process backend for the `/api` namespace, wired by a Vite plugin (never imported by `src/`, except `mock/testkit.ts` importing `peelEnvelope`). It is a HAND-WRITTEN stand-in, not a proxy: it answers a route it does not serve with `mock.ROUTE_NOT_MOCKED` (its own code — a real unrouted path has no code at all: Hono's default `404 Not Found` plain text), because a missing route there means mock drift, not a backend answer. With `VITE_MOCK=true` it is mounted BEFORE the dev proxy, so `/api/*` never reaches `:3000` — the console chrome says MOCK MODE (`src/lib/mockMode.ts`) so that is never a surprise |
 | `scripts/` | `check-tokens.mjs`, `check-design-tokens.mjs`, `check-docs.mjs`, `check-comments.mjs` (AST-aware comment ratchet + inventory), `sync-openapi.mjs`, `write-version.mjs` (writes `dist/version.json` — the build's visible identity), `release-console.mjs` (the prod console cut — dry run by default), `install-hooks.mjs` |
 | `en/` | Second HTML entry for the English public pages (a real build input) |
 | `demo/` | Committed standalone sub-project (own lockfile, Remotion/Playwright demo video) — outside the root build and `pnpm verify` |

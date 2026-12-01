@@ -18,6 +18,10 @@ export type OrgMembersPageMeta = {
   total?: number
 }
 
+export type OrgMemberWire = {
+  member?: OrgMember
+}
+
 export const membersKeys = {
   all: (orgId: string | null) => ['members', orgId] as const,
   summary: (orgId: string | null) => ['members', orgId, 'summary'] as const,
@@ -108,7 +112,7 @@ export async function fetchOrgMembers(orgId: string): Promise<OrgMember[]> {
 }
 
 export async function addMember(orgId: string, userId: string, role: OrgMemberRole): Promise<OrgMember> {
-  const data = await apiFetch<{ member?: OrgMember }>(`/orgs/${orgId}/members`, {
+  const data = await apiFetch<OrgMemberWire>(`/orgs/${orgId}/members`, {
     method: 'POST',
     body: JSON.stringify({ userId, role }),
   })
@@ -117,7 +121,7 @@ export async function addMember(orgId: string, userId: string, role: OrgMemberRo
 }
 
 export async function updateMemberRole(orgId: string, userId: string, role: OrgMemberRole): Promise<OrgMember> {
-  const data = await apiFetch<{ member?: OrgMember }>(`/orgs/${orgId}/members/${userId}`, {
+  const data = await apiFetch<OrgMemberWire>(`/orgs/${orgId}/members/${userId}`, {
     method: 'PATCH',
     body: JSON.stringify({ role }),
   })

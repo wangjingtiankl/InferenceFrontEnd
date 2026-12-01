@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-11-28
-verified-against: 0099a240a8fa4905a2aa17261d4a3e77110ac4b3
+last-verified: 2026-12-01
+verified-against: 492bf3f92e7e23376f27775ea05642d7e1fd7dcd
 agent-audience: contract
 paths-scope: backend
 ---
@@ -119,13 +119,13 @@ Gateway `POST /v1/*`:
 
 ### 4.2 Full code catalog (products — framework adds `auth.*`/`billing.*`/`core.*`)
 
-Full catalog lives once, in the backend copy (§4.2) — and that copy is the **superset**: it carries every `eval.*` code plus the ADR-0045 additions (`model-registry.INVALID_BASE_VERSION` + the now-operator-only weight-upload `OPERATOR_ONLY`, `training-lifecycle.METHOD_OUT_OF_SCOPE`/`BASE_MODEL_OUT_OF_SCOPE`, `deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE`). Do not maintain a second list here; `src/lib/error-taxonomy.ts` is this repo's single home for `code → kind/action/copy`, and it matches on the code leaf only.
+Full catalog lives once, in the backend copy (§4.2) — and that copy is the **superset**: it carries every `eval.*` code plus the ADR-0045 scope/lineage codes (`model-registry.INVALID_BASE_VERSION`, `training-lifecycle.METHOD_OUT_OF_SCOPE`/`BASE_MODEL_OUT_OF_SCOPE`, `deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE`) and `deployment-lifecycle.OPERATOR_ONLY` (operator-only metered endpoint create). Do not maintain a second list here; `src/lib/error-taxonomy.ts` is this repo's single home for `code → kind/action/copy`, and it matches on the code leaf only.
 
 The rows below are kept because they are console behavior the backend copy does not spell out:
 
 | Code | Status | When | UI |
 |---|---|---|---|
-| `api-gateway.QUOTA_EXCEEDED` / `training-lifecycle.QUOTA_EXCEEDED` / `eval.QUOTA_EXCEEDED` (balance refusal) / `pool-management.RESERVATION_BALANCE_REFUSED` | 429 | consumption gate: overdue terms / receivables ≥ ¥500 / exhausted pool — refusal reason `balance` | "top up or settle outstanding invoice" copy; honor `Retry-After` |
+| `api-gateway.QUOTA_EXCEEDED` / `training-lifecycle.QUOTA_EXCEEDED` / `eval.QUOTA_EXCEEDED` (balance refusal) | 429 | consumption gate: overdue terms / receivables ≥ ¥500 — refusal reason `balance` | "top up or settle outstanding invoice" copy; honor `Retry-After` |
 | `storage-billing.*` / `inference-billing.PRICING_NOT_FOUND` | 404 | priced catalog missing | contact ops |
 | `deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE` | failure detail (row `failed`) | deployed hub-linked version whose ModelScope repo is dead (ADR-0045: no OSS fallback — re-import is the fix) | `error-taxonomy` matches the code leaf and renders the remediation copy (`deployments.error.upstreamUnreachable`) — never string-match the message |
 
@@ -187,7 +187,7 @@ sequenceDiagram
 
 * Compute `sha256` client-side (WebCrypto, 64 lowercase hex — anything else is a 400). `blobs/{sha256}` dedup at **init** — an already-stored object answers `{uploadUrl:null, exists:true}`; skip the PUT and call `complete` (refcount only). `complete` re-hashes the stored object — a mismatch answers `422 artifact-storage.BLOB_HASH_MISMATCH` and the object is deleted. **Write-once at the store (SaasKit 2.4.0):** a fresh PUT is signed `overwrite:'deny'` — the init response's `requiredHeaders` (e.g. `x-oss-forbid-overwrite: true` on OSS) MUST be echoed **verbatim** on the PUT or the signature fails; a PUT that races a concurrent upload of the same key fails at the store with a 4xx — re-init: `exists:true` means the other uploader won, complete against the stored object (the console's `uploadBlob` does this fallback). Multipart complete answers `409 artifact-storage.BLOB_ALREADY_EXISTS` on the same race — fall back to single-shot `complete`.
 * `manifest.json` is at `models/{org}/{model}/{version}/manifest.json`; `GET /artifacts/manifests/:m/:v?orgId=` reads it. `DELETE` is GC (refcount).
-* **ADR-0045 (2026-10-07): weight uploads are operator-only.** A tenant session committing `lineageType:upload`/absent via blobs, or the legacy `manifestUri` programmatic path, answers `403 model-registry.OPERATOR_ONLY` — hide/disable any "upload full model" affordance for tenants (`isOperator` is computed server-side; sending it from the client is ignored). Base weights enter via `POST /hub-import/models` (ModelScope public-repo link — the console's model-import page; there is no tenant weight upload anymore).
+* **There is no tenant weight upload** (backend ADR-0045 set the ModelScope-link scope, ADR-0051 retired the last upload shapes). Base weights enter only through `POST /hub-import/models` — a public-repo link, the console's model-import page. The console's own model writes are adapters: `lineageType: 'fine_tune'` on `POST /models/:modelId/versions`. `isOperator` is computed server-side; sending it from the client is ignored.
 * `422 UNSUPPORTED_ARCHITECTURE` from detection applies to hub/operator-imported weights only — the tenant adapter path never runs detection (it inherits the base's result).
 
 #### 7.1b Multipart upload (files ≥ multipart threshold — S3 single PUT caps at 5 GiB)

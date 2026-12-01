@@ -750,7 +750,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description org-guard.FORBIDDEN — not owner/admin */
+                /** @description org.NOT_A_MEMBER — the org-guard membership gate reads :id as the tenant; org.NOT_OWNER ('Only Owners can delete an organization') — the route itself only requires a session, the owner check lives in deleteOrg */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -768,40 +768,7 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** Update org (owner/admin only — org-guard enforced) */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        name?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description org */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description org-guard.FORBIDDEN — not owner/admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
+        patch?: never;
         trace?: never;
     };
     "/api/orgs/closeout": {
@@ -855,7 +822,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description org-guard.FORBIDDEN — not owner */
+                /** @description org.NOT_A_MEMBER — resolveOrg's membership gate; org.NOT_OWNER ('Only an organization owner can schedule the close-out') — an admin member is refused */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -933,7 +900,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description org-guard.FORBIDDEN */
+                /** @description org.NOT_A_MEMBER — a caller (or an API key, which can never satisfy a role requirement) outside the org; org.INSUFFICIENT_ROLE ('Requires one of: owner, admin') — a plain member, or an admin reaching for ROLE_RANK at or above its own (assertRoleDominance refuses granting 'owner' as admin) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -978,7 +945,62 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description org-guard.FORBIDDEN */
+                /** @description org.NOT_A_MEMBER — a caller (or an API key) outside the org; org.INSUFFICIENT_ROLE ('Requires one of: owner, admin') — assertRoleDominance will not let an admin remove an owner or a peer admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description org.NOT_A_MEMBER — the TARGET is not a member: the same constant answers 403 about the caller and 404 about the target */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Update a member's role (owner/admin only) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orgId: string;
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        role: "owner" | "admin" | "member";
+                    };
+                };
+            };
+            responses: {
+                /** @description the updated member row */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            member: {
+                                userId?: string;
+                                orgId?: string;
+                                /** @enum {string} */
+                                role?: "owner" | "admin" | "member";
+                            };
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description org.NOT_A_MEMBER — a caller (or an API key, which can never satisfy a role requirement) outside the org; org.INSUFFICIENT_ROLE ('Requires one of: owner, admin') — a plain member holding the org's membership but not the role; assertRoleDominance answers the same code when ROLE_RANK puts the target at or above the actor */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -988,9 +1010,6 @@ export interface paths {
                 404: components["responses"]["NotFound"];
             };
         };
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/api/api-keys": {
@@ -1046,6 +1065,115 @@ export interface paths {
             responses: {
                 /** @description key with plaintext */
                 201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/api-keys/{keyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke an API key (SaasKit module-api-keys; orgId rides the QUERY, the entity param is :keyId) */
+        delete: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. The org-guard admits the value by SHAPE before it checks membership: an orgId that is not a uuid — in the query, a route param or a JSON body — names no org and answers 400 core.INVALID_ARGUMENT ('orgId must be a uuid'); a well-formed uuid the caller holds no membership row for answers 403 org.NOT_A_MEMBER (unknown orgs fail CLOSED). */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    /** @description The API key's id. Deliberately `:keyId` and not `:id` — resolveOrg reads `:id`/`:orgId` as the tenant, so an `:id` entity param would steal the org and scope the revoke to the wrong tenant. On these two routes orgId travels in the query instead: `/api-keys/{keyId}?orgId=`. */
+                    keyId: components["parameters"]["KeyIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description revoked */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            revoked: boolean;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description api-keys.KEY_NOT_FOUND — no live key with that id IN THIS ORG (the UPDATE is scoped by id AND orgId, so a foreign key reads as missing: no existence leak) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/api-keys/{keyId}/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rotate an API key — revokes the old key and creates a new one carrying its metadata */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. The org-guard admits the value by SHAPE before it checks membership: an orgId that is not a uuid — in the query, a route param or a JSON body — names no org and answers 400 core.INVALID_ARGUMENT ('orgId must be a uuid'); a well-formed uuid the caller holds no membership row for answers 403 org.NOT_A_MEMBER (unknown orgs fail CLOSED). */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    /** @description The API key's id. Deliberately `:keyId` and not `:id` — resolveOrg reads `:id`/`:orgId` as the tenant, so an `:id` entity param would steal the org and scope the revoke to the wrong tenant. On these two routes orgId travels in the query instead: `/api-keys/{keyId}?orgId=`. */
+                    keyId: components["parameters"]["KeyIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description new plaintext key, returned once */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The new plaintext secret (keyPrefix + 43 base64url chars) — in the response ONLY, never stored */
+                            key: string;
+                            keyId: string;
+                            /** @description The first 8 characters of the plaintext — what the list and the mask display */
+                            keyPrefix: string;
+                            oldKeyId: string;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description api-keys.KEY_NOT_FOUND */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -9060,6 +9188,8 @@ export interface components {
         RunIdPath: string;
         /** @description The notification's id. Deliberately `:notificationId` and not `:id` — resolveOrg reads `:id`/`:orgId` as the tenant, so an `:id` entity param would steal the org. */
         NotificationIdPath: string;
+        /** @description The API key's id. Deliberately `:keyId` and not `:id` — resolveOrg reads `:id`/`:orgId` as the tenant, so an `:id` entity param would steal the org and scope the revoke to the wrong tenant. On these two routes orgId travels in the query instead: `/api-keys/{keyId}?orgId=`. */
+        KeyIdPath: string;
     };
     requestBodies: never;
     headers: never;
