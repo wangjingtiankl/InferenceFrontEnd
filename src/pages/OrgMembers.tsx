@@ -150,7 +150,8 @@ export function OrgMembers() {
     }
   }
 
-  const roleEditable = (m: OrgMember): boolean => canManage && m.role !== 'owner'
+  const isOwner = myRole === 'owner'
+  const roleEditable = (m: OrgMember): boolean => canManage && m.role !== 'owner' && m.userId !== user?.id
   const rolePending = (m: OrgMember): boolean =>
     changeRole.isPending && changeRole.variables?.userId === m.userId
   const removeBlockReason = (m: OrgMember): string | null => {
@@ -171,7 +172,7 @@ export function OrgMembers() {
           if (role !== m.role) setConfirmRole({ member: m, role })
         }}
       >
-        <option value="owner">{t('members.role.owner')}</option>
+        {isOwner ? <option value="owner">{t('members.role.owner')}</option> : null}
         <option value="admin">{t('members.role.admin')}</option>
         <option value="member">{t('members.role.member')}</option>
       </Select>
@@ -330,7 +331,7 @@ export function OrgMembers() {
                     >
                       <option value="member">{t('members.role.member')}</option>
                       <option value="admin">{t('members.role.admin')}</option>
-                      <option value="owner">{t('members.role.owner')}</option>
+                      {isOwner ? <option value="owner">{t('members.role.owner')}</option> : null}
                     </Select>
                   </div>
                   <Button type="submit" loading={invite.isPending} disabled={!trimmedInvite}>

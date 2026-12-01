@@ -416,15 +416,60 @@ export function Contracts() {
             </div>
           ) : (
             <div className="p-4">
-              <Table<ContractOrder>
-                caption={t('contracts.listTitle')}
-                ariaLabel={t('contracts.listTitle')}
-                columns={columns}
-                data={orderRows}
-                density="compact"
-                getRowId={(row) => row.id}
-                emptyText={t('contracts.ordersEmpty')}
-              />
+              <div className="space-y-2 sm:hidden">
+                {orderRows.map((o) => {
+                  let created = o.createdAt
+                  try { created = formatDateLocale(o.createdAt, locale) } catch {}
+                  return (
+                    <div key={o.id} className="space-y-2 rounded-card border border-enterprise-border bg-enterprise-bg p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <CopyableId id={o.id} />
+                        <Badge variant="outline" className="px-1.5 py-0">
+                          <span className={statePillTextClass(o.state, 'contract')}>
+                            {humanStateLabel(o.state, { t: tr, domain: 'contract' }).label}
+                          </span>
+                        </Badge>
+                      </div>
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <span className="font-mono text-sm font-semibold tabular-nums text-enterprise-text">
+                          {formatPrice(o.amountCents / 100, { locale })}
+                        </span>
+                        <span className="text-xs text-enterprise-muted">
+                          {o.settlementPeriodDays ? t('contracts.termsPeriod', { days: o.settlementPeriodDays }) : t('contracts.termsPrepay')}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-enterprise-muted">
+                        <span className="truncate">
+                          {o.title} ({t(`contracts.titleType.${o.titleType}`)})
+                        </span>
+                        <span className="font-mono text-enterprise-subtle">{created}</span>
+                      </div>
+                      <div className="flex justify-end border-t border-enterprise-border pt-2">
+                        <OrderActions
+                          order={o}
+                          invoiced={invoicedOrderIds.has(o.id)}
+                          paying={payOrder.isPending}
+                          invoicing={invoiceOrder.isPending}
+                          onPay={(orderId) => payOrder.mutate(orderId)}
+                          onInvoice={(orderId) => invoiceOrder.mutate(orderId)}
+                          onCancel={setConfirmCancel}
+                        />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+              <div className="hidden sm:block">
+                <Table<ContractOrder>
+                  caption={t('contracts.listTitle')}
+                  ariaLabel={t('contracts.listTitle')}
+                  columns={columns}
+                  data={orderRows}
+                  density="compact"
+                  getRowId={(row) => row.id}
+                  emptyText={t('contracts.ordersEmpty')}
+                />
+              </div>
             </div>
           )}
         </div>
