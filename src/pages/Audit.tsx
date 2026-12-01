@@ -29,7 +29,7 @@ import {
   type AuditEntry,
   type AuditFilters,
 } from '@/lib/resources/audit'
-import { formatRelativeTimeLocale, shortIdMiddle } from '@/lib/unwrap'
+import { formatRelativeTimeLocale } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import { useOrg } from '@/stores/org'
 
@@ -112,7 +112,10 @@ export function Audit() {
     setSearchParams(next)
   }
 
+  const dateRangeInvalid = Boolean(draft.from && draft.to && draft.from > draft.to)
+
   const applyFilters = () => {
+    if (dateRangeInvalid) return
     updateParams({
       action: draft.action.trim(),
       resourceType: draft.resourceType.trim(),
@@ -163,12 +166,7 @@ export function Audit() {
           row.actorId === 'anonymous' ? (
             <span className="text-xs text-enterprise-muted">{t('audit.actorAnonymous')}</span>
           ) : (
-            <span
-              className="whitespace-nowrap font-mono text-xs text-enterprise-muted"
-              title={row.actorId}
-            >
-              {shortIdMiddle(row.actorId)}
-            </span>
+            <CopyableId id={row.actorId} middle />
           ),
       },
       {
