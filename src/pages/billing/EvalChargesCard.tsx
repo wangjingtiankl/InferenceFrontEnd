@@ -33,9 +33,10 @@ export function EvalChargesCard() {
         header: t('billing.evalCharges.cols.run'),
         cell: (c) => (
           <span className="inline-flex items-center gap-1.5">
-            <Link to={`/eval/${encodeURIComponent(c.runId)}`} className="inline-flex items-center gap-1 text-enterprise-indigo hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
-              <CopyableId id={c.runId} len={10} />
+            <Link to={`/eval/${encodeURIComponent(c.runId)}`} className="font-mono text-enterprise-indigo hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+              {c.runId.slice(0, 10)}
             </Link>
+            <CopyableId id={c.runId} len={0} />
             {c.partiallyCharged ? (
               <Badge variant="warning" className="whitespace-nowrap px-1.5 py-0 text-[11px]">{t('billing.evalCharges.partial')}</Badge>
             ) : null}

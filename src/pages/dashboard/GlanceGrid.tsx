@@ -39,8 +39,9 @@ export function GlanceGrid({
   const balanceCents = balanceQ.data?.balance?.balanceCents ?? 0
   const balanceUsedCents = Math.max(0, balanceTotalCredit - balanceCents)
 
+  const isInitialLoading = deployments.isLoading && limitsQ.isLoading && balanceQ.isLoading
   const visible =
-    hasDeps || hasJobs || limitsQ.data || limitsQ.isError || deployments.isError
+    isInitialLoading || hasDeps || hasJobs || limitsQ.data || limitsQ.isError || deployments.isError || !!balanceQ.data?.balance || balanceQ.isError
   if (!visible) return null
 
   return (
@@ -106,16 +107,24 @@ export function GlanceGrid({
           </Link>
         </div>
         <div className="mt-2 space-y-2">
-          {limitsQ.data ? (
+          {limitsQ.isLoading && balanceQ.isLoading ? (
+            <div className="space-y-2 py-2" aria-busy="true">
+              <div className="h-4 w-2/3 animate-pulse bg-enterprise-raised" />
+              <div className="h-4 w-1/2 animate-pulse bg-enterprise-raised" />
+            </div>
+          ) : (
             <>
-              <div className="!mt-3 h-px bg-enterprise-border" aria-hidden="true" />
-              <UsageMeter
-                label={t('dashboard.glance.meters.concurrency', { defaultValue: '训练并发' })}
-                used={limitsQ.data.concurrency.running}
-                limit={limitsQ.data.concurrency.limit}
-                hint={t('dashboard.glance.meters.concurrencyHint', { defaultValue: '单组织同时在跑的训练任务数上限' })}
-              />
-              {balanceQ.data?.balance && balanceTotalCredit > 0 ? (
+              {limitsQ.data ? (
+                <UsageMeter
+                  label={t('dashboard.glance.meters.concurrency', { defaultValue: '训练并发' })}
+                  used={limitsQ.data.concurrency.running}
+                  limit={limitsQ.data.concurrency.limit}
+                  hint={t('dashboard.glance.meters.concurrencyHint', { defaultValue: '单组织同时在跑的训练任务数上限' })}
+                />
+              ) : limitsQ.isError ? (
+                errorChip(t, limitsQ.error, () => void limitsQ.refetch())
+              ) : null}
+              {balanceQ.data?.balance ? (
                 <>
                   <UsageMeter
                     label={t('dashboard.glance.meters.balanceAvailable', { defaultValue: '可用余额' })}
@@ -123,19 +132,21 @@ export function GlanceGrid({
                     limit={null}
                     format={(cents) => formatPrice(cents / 100, { locale })}
                   />
-                  <UsageMeter
-                    label={t('dashboard.glance.meters.balanceUsed', { defaultValue: '已消耗额度' })}
-                    used={balanceUsedCents}
-                    limit={balanceTotalCredit}
-                    format={(cents) => formatPrice(cents / 100, { locale })}
-                    hint={t('dashboard.glance.meters.balanceUsedHint', { defaultValue: '已消耗 / 累计充值' })}
-                  />
+                  {balanceTotalCredit > 0 ? (
+                    <UsageMeter
+                      label={t('dashboard.glance.meters.balanceUsed', { defaultValue: '已消耗额度' })}
+                      used={balanceUsedCents}
+                      limit={balanceTotalCredit}
+                      format={(cents) => formatPrice(cents / 100, { locale })}
+                      hint={t('dashboard.glance.meters.balanceUsedHint', { defaultValue: '已消耗 / 累计充值' })}
+                    />
+                  ) : null}
                 </>
+              ) : balanceQ.isError ? (
+                errorChip(t, balanceQ.error, () => void balanceQ.refetch())
               ) : null}
             </>
-          ) : limitsQ.isError ? (
-            errorChip(t, limitsQ.error, () => void limitsQ.refetch())
-          ) : null}
+          )}
         </div>
       </BlueprintGridCell>
     </BlueprintGrid>

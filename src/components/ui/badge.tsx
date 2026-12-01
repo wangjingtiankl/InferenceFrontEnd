@@ -44,7 +44,7 @@ export const STATE_COLOR: Record<BadgeVariant, string> = {
   outline: 'var(--enterprise-muted)',
 }
 
-export type StateDomain = 'deployment' | 'training' | 'eval' | 'contract' | 'balance' | 'project'
+export type StateDomain = 'deployment' | 'training' | 'eval' | 'contract' | 'balance' | 'project' | 'serverless'
 
 type Translator = (key: string, opts?: Record<string, unknown>) => string
 

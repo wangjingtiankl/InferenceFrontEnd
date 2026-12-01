@@ -1,0 +1,54 @@
+{
+  "layout": {
+    "userMenu": {
+      "copyUserId": "复制我的用户 ID"
+    }
+  },
+  "common": {
+    "clear": "清除"
+  },
+  "modelDetail": {
+    "validation": {
+      "availableReady": "自动检测已完成，可直接部署",
+      "failedCheck": "校验失败，请检查适配器文件"
+    }
+  },
+  "deployments": {
+    "guidedMode": "引导模式"
+  },
+  "datasets": {
+    "form": {
+      "sourceOrFileRequired": "请上传本地文件或填写 s3:// 数据源地址"
+    }
+  },
+  "training": {
+    "allStates": "全部状态"
+  },
+  "trainingDetail": {
+    "cancelledNote": "任务已取消，未继续计费。",
+    "cancellingNote": "正在取消任务，请稍候…"
+  },
+  "eval": {
+    "submit": {
+      "modeLabel": "评测模式",
+      "modePaired": "双版本对比",
+      "modeSingle": "单模型评测"
+    }
+  },
+  "keys": {
+    "savedAndReturn": "已保存，返回继续"
+  },
+  "serverless": {
+    "fields": {
+      "price": "预估单价",
+      "priceUnit": "/ 百万 tokens"
+    }
+  },
+  "adminAnnouncements": {
+    "toast": {
+      "saved": "公告已保存",
+      "deleted": "公告已删除",
+      "actionFailed": "操作失败，请重试"
+    }
+  }
+}

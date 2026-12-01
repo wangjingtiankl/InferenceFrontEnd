@@ -82,7 +82,18 @@ export function useWallet() {
 
   const seenBalance = balance.data?.balance?.balanceCents
   useEffect(() => {
-    if (topupFlow === 'success' && seenBalance != null && seenBalance > 0) {
+    if (topupFlow !== 'success' || seenBalance == null) return
+    let baseline = 0
+    try {
+      const raw = window.sessionStorage.getItem('togence.topupBaselineCents')
+      if (raw != null && Number.isFinite(Number(raw))) baseline = Number(raw)
+    } catch {
+    }
+    if (seenBalance > baseline) {
+      try {
+        window.sessionStorage.removeItem('togence.topupBaselineCents')
+      } catch {
+      }
       toast({ variant: 'success', title: t('billing.wallet.topupSuccess') })
       // oxlint-disable-next-line react/set-state-in-effect -- the poll window ends on data arriving, not on a render
       setPollDeadline(null)
@@ -103,6 +114,10 @@ export function useWallet() {
         if (!target) {
           toast({ variant: 'error', title: t('billing.wallet.topupFailed') })
           return
+        }
+        try {
+          window.sessionStorage.setItem('togence.topupBaselineCents', String(balance.data?.balance?.balanceCents ?? 0))
+        } catch {
         }
         toast({ variant: 'success', title: t('billing.wallet.redirecting') })
         window.location.assign(target)

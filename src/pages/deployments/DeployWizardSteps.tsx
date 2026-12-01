@@ -45,6 +45,26 @@ export function DeployWizardSteps({ w, list }: { w: DeployWizard; list: Deployme
 
   return (
     <>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex rounded-control border border-enterprise-border bg-enterprise-surface p-0.5 text-xs">
+          <button
+            type="button"
+            onClick={() => w.setExpertMode(false)}
+            aria-pressed={!expertMode}
+            className={`rounded-control px-2.5 py-1 font-medium transition-colors motion-reduce:transition-none ${!expertMode ? 'bg-enterprise-indigo text-white' : 'text-enterprise-muted hover:text-enterprise-text'}`}
+          >
+            {t('deployments.guidedMode')}
+          </button>
+          <button
+            type="button"
+            onClick={() => w.setExpertMode(true)}
+            aria-pressed={expertMode}
+            className={`rounded-control px-2.5 py-1 font-medium transition-colors motion-reduce:transition-none ${expertMode ? 'bg-enterprise-indigo text-white' : 'text-enterprise-muted hover:text-enterprise-text'}`}
+          >
+            {t('deployments.expertMode')}
+          </button>
+        </div>
+      </div>
       <div className="space-y-3">
         <StepShell
           n={1}
