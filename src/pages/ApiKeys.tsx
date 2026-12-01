@@ -280,7 +280,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
                 </Badge>
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant={formOpen ? 'secondary' : 'default'}
                   size="sm"
                   onClick={() => setFormOpen((v) => !v)}
                   aria-expanded={formOpen}
