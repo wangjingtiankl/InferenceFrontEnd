@@ -92,6 +92,7 @@ export function EvalDetail() {
   )
 
   const [exporting, setExporting] = useState(false)
+  const [rowFilter, setRowFilter] = useState<'all' | 'failed' | 'diff'>('all')
   async function handleExport(run: EvalRun) {
     if (!activeOrgId) return
     setExporting(true)
@@ -177,9 +178,14 @@ export function EvalDetail() {
     columns.push({ id: 'base', header: t('eval.report.baseActual'), cell: (row) => (row.base ? scoreCell(row.base, t) : <span className="text-enterprise-subtle">—</span>) })
   }
 
-  const exampleRows: ExampleRow[] = report
+  const allExampleRows: ExampleRow[] = report
     ? report.candidate.examples.map((c, i) => ({ index: c.index, input: c.input, expected: c.expected, candidate: c, base: report.base?.examples[i] }))
     : []
+  const exampleRows = allExampleRows.filter((row) => {
+    if (rowFilter === 'failed') return row.candidate.score !== 1
+    if (rowFilter === 'diff') return row.base !== undefined && row.candidate.score !== row.base.score
+    return true
+  })
 
   const legCards: Array<{ leg: 'candidate' | 'base'; data: EvalLegReport }> = report
     ? [{ leg: 'candidate', data: report.candidate }, ...(report.base ? [{ leg: 'base' as const, data: report.base }] : [])]
@@ -412,6 +418,22 @@ export function EvalDetail() {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="text-sm font-semibold text-enterprise-text">{t(examplesTitleKey)}</h2>
                         {report?.base ? <span className="text-xs text-enterprise-subtle">{t('eval.report.examplesHint')}</span> : null}
+                      </div>
+                      <div className="mb-3 flex flex-wrap items-center gap-1.5" role="group" aria-label={t('eval.report.filterLabel')}>
+                        {(['all', 'failed', ...(report?.base ? (['diff'] as const) : [])] as const).map((f) => (
+                          <button
+                            key={f}
+                            type="button"
+                            aria-pressed={rowFilter === f}
+                            onClick={() => setRowFilter(f)}
+                            className={`inline-flex min-h-7 items-center rounded-full border px-3 text-xs font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${rowFilter === f ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:text-enterprise-text'}`}
+                          >
+                            {t(`eval.report.filter.${f}`)}
+                          </button>
+                        ))}
+                        <span className="ml-auto font-mono text-xs text-enterprise-muted">
+                          {formatCount(exampleRows.length, locale)} / {formatCount(allExampleRows.length, locale)}
+                        </span>
                       </div>
                       <Table<ExampleRow>
                         caption={t(examplesTitleKey)}
