@@ -143,7 +143,13 @@ export function Datasets() {
     setOk(null)
     const nErr = !name.trim() ? t('datasets.form.nameRequired') : null
     const s = file ? '' : source.trim()
-    const sErr = !file && s && !s.startsWith('s3://') ? t('datasets.form.sourceMustS3') : null
+    const sErr = !file
+      ? !s
+        ? t('datasets.form.sourceOrFileRequired')
+        : !s.startsWith('s3://')
+          ? t('datasets.form.sourceMustS3')
+          : null
+      : null
     setNameErr(nErr)
     setSourceErr(sErr)
     if (nErr || sErr) {
