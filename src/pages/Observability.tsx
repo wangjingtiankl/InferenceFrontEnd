@@ -195,8 +195,7 @@ export function Observability() {
         ))}
       </div>
 
-      {activeObsTab === 'overview' ? (
-      <>
+      <div role="tabpanel" hidden={activeObsTab !== 'overview'}>
       <div className="border-b border-enterprise-border bg-enterprise-bg px-4 py-3">
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
@@ -336,10 +335,10 @@ export function Observability() {
         </BlueprintGridCell>
       </BlueprintGrid>
 
-      </>
-      ) : (
+      </div>
+      <div role="tabpanel" hidden={activeObsTab !== 'inspect'}>
         <InspectSection deploymentOptions={deploymentOptions} jobOptions={jobOptions} />
-      )}
+      </div>
       </div>
     </BlueprintShell>
   )
