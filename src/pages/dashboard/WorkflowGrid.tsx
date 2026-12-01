@@ -354,7 +354,7 @@ export function WorkflowGrid({
             {t('empty.playground.value', { defaultValue: '在线试试效果，满意再拿 Key 去生产' })}
           </p>
           <p className="font-mono text-xs leading-4 text-enterprise-subtle">
-            {t('empty.playground.example', { defaultValue: "示例：curl -H 'Authorization: Bearer sk-xxx' /v1/chat/completions" })}
+            {t('empty.playground.example', { defaultValue: "示例：curl -H 'Authorization: Bearer sk_xxx' /v1/chat/completions" })}
           </p>
         </div>
       ) : hasReady ? (

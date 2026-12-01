@@ -3,16 +3,18 @@ import { useTranslation } from 'react-i18next'
 import { Play } from 'lucide-react'
 import { PublicLink } from '@/components/PublicLink'
 import { formatCnyWhole } from '@/lib/format'
-import { publicStartingPrices } from '@/lib/publicRateCard'
+import { publicTableStartingRow } from '@/lib/publicRateCard'
 import { HEAD_FONT } from './content'
 import { ClosedLoopFigure } from '@/components/ClosedLoopFigure'
-import { primaryBtn, secondaryBtn, closedCtaBtn, usePrimaryCta, blueprintLabel } from './shared'
+import { primaryBtn, secondaryBtn, usePrimaryCta, blueprintLabel } from './shared'
 
-export function HeroSection({ onWatchDemo }: { onWatchDemo?: () => void } = {}) {
+export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () => void; onOpenContact: () => void }) {
   const { t, i18n } = useTranslation()
   const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
   const cta = usePrimaryCta()
-  const starting = publicStartingPrices()
+  const starting = publicTableStartingRow()
+  const day = starting?.prices.find((price) => price.tier === 'day')?.cents
+  const month = starting?.prices.find((price) => price.tier === 'month')?.cents
   const yuan = (cny: number) => formatCnyWhole(cny, { locale })
   const heroRef = useRef<HTMLElement | null>(null)
   const crossRef = useRef<HTMLDivElement | null>(null)
@@ -62,7 +64,9 @@ export function HeroSection({ onWatchDemo }: { onWatchDemo?: () => void } = {}) 
               {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1">→</span>
             </PublicLink>
           ) : (
-            <span aria-disabled="true" className={closedCtaBtn}>{t('landing.closedCta')}</span>
+            <button type="button" onClick={onOpenContact} className={primaryBtn}>
+              {t('landing.contactCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+            </button>
           )}
           {onWatchDemo ? (
             <button type="button" onClick={onWatchDemo} className={secondaryBtn}>
@@ -71,9 +75,9 @@ export function HeroSection({ onWatchDemo }: { onWatchDemo?: () => void } = {}) 
             </button>
           ) : null}
         </div>
-        {starting ? (
+        {starting && day !== undefined && month !== undefined ? (
           <p className="mt-4 font-mono text-xs text-enterprise-muted">
-            {t('landing.hero.priceFrom', { day: yuan(starting.day / 100), month: yuan(starting.month / 100) })}
+            {t('landing.hero.priceFrom', { size: starting.maxSizeB, day: yuan(day / 100), month: yuan(month / 100) })}
           </p>
         ) : null}
       </div>

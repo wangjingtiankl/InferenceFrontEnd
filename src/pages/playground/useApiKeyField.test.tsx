@@ -6,7 +6,7 @@ import { useApiKeyField } from './useApiKeyField'
 
 vi.mock('./shared', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./shared')>()
-  return { ...actual, MOCK_DEMO_KEY: 'sk-demokeydemokeydemo1' }
+  return { ...actual, MOCK_DEMO_KEY: 'sk_demokeydemokeydemo1' }
 })
 
 describe('useApiKeyField', () => {
@@ -14,20 +14,20 @@ describe('useApiKeyField', () => {
     sessionStorage.clear()
   })
 
-  it('initializes from sessionStorage and validates the sk-* shape', () => {
-    setStoredApiKey(ORG.id, 'sk-storedstoredstored1')
+  it('initializes from sessionStorage and accepts a full-length key', () => {
+    setStoredApiKey(ORG.id, 'sk_storedstoredstored1')
     const { result } = renderHook(() => useApiKeyField(ORG.id))
-    expect(result.current.apiKey).toBe('sk-storedstoredstored1')
-    expect(result.current.storedKey).toBe('sk-storedstoredstored1')
+    expect(result.current.apiKey).toBe('sk_storedstoredstored1')
+    expect(result.current.storedKey).toBe('sk_storedstoredstored1')
     expect(result.current.isValidSk).toBe(true)
   })
 
   it('falls back to the demo key when nothing is stored, empty without an org', () => {
-    expect(renderHook(() => useApiKeyField(ORG.id)).result.current.apiKey).toBe('sk-demokeydemokeydemo1')
+    expect(renderHook(() => useApiKeyField(ORG.id)).result.current.apiKey).toBe('sk_demokeydemokeydemo1')
     expect(renderHook(() => useApiKeyField(null)).result.current.apiKey).toBe('')
   })
 
-  it('save persists only valid sk-* keys and flips the saved pill', () => {
+  it('save persists only full-length keys and flips the saved pill', () => {
     const { result } = renderHook(() => useApiKeyField(ORG.id))
 
     act(() => {
@@ -40,13 +40,13 @@ describe('useApiKeyField', () => {
     expect(getStoredApiKey(ORG.id)).toBeNull()
 
     act(() => {
-      result.current.setApiKey('sk-validkeyvalidkey12')
+      result.current.setApiKey('sk_validkeyvalidkey12')
     })
     act(() => {
       result.current.save()
     })
     expect(result.current.saved).toBe(true)
-    expect(getStoredApiKey(ORG.id)).toBe('sk-validkeyvalidkey12')
+    expect(getStoredApiKey(ORG.id)).toBe('sk_validkeyvalidkey12')
   })
 
   it('accepts the prefix the platform actually mints and rejects a pasted public prefix', () => {
@@ -72,12 +72,12 @@ describe('useApiKeyField', () => {
   })
 
   it('restoreDemoKey swaps the demo key into state and storage', () => {
-    setStoredApiKey(ORG.id, 'sk-storedstoredstored1')
+    setStoredApiKey(ORG.id, 'sk_storedstoredstored1')
     const { result } = renderHook(() => useApiKeyField(ORG.id))
     act(() => {
       result.current.restoreDemoKey()
     })
-    expect(result.current.apiKey).toBe('sk-demokeydemokeydemo1')
-    expect(getStoredApiKey(ORG.id)).toBe('sk-demokeydemokeydemo1')
+    expect(result.current.apiKey).toBe('sk_demokeydemokeydemo1')
+    expect(getStoredApiKey(ORG.id)).toBe('sk_demokeydemokeydemo1')
   })
 })

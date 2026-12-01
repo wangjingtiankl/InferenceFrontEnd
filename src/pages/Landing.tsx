@@ -33,6 +33,7 @@ import { MechanismSection } from './landing/mechanism'
 import { CompareSection } from './landing/compare'
 import { PricingSection } from './landing/pricing'
 import { ClosingSection } from './landing/closing'
+import { applyLandingMeta } from './landing/meta'
 
 
 export function Landing() {
@@ -64,6 +65,15 @@ export function Landing() {
     void refresh()
     captureReferralCode(window.location.search)
   }, [refresh])
+
+  useEffect(() => {
+    const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
+    applyLandingMeta({
+      title: `${String(t('landing.hero.title1'))}${String(t('landing.hero.title2'))}`,
+      description: String(t('landing.hero.subtitle')),
+      locale,
+    })
+  }, [i18n.language, t])
 
   useEffect(() => {
     const y = consumeLandingScroll()
@@ -132,7 +142,7 @@ export function Landing() {
                 <>
                   <span className="mr-2 inline-flex items-center gap-1.5">
                     <span className={statusDot} aria-hidden="true" />
-                    <span className="text-enterprise-text">{t('landing.newUserGift')}</span>
+                    <span className="text-enterprise-text">{t(REGISTRATION_CLOSED && !user ? 'landing.inviteOnly' : 'landing.newUserGift')}</span>
                   </span>
                   <span className="hidden mx-2 text-enterprise-subtle sm:inline" aria-hidden="true">·</span>
                   <span className="hidden sm:inline">{t('landing.coldStart')}</span>
@@ -208,11 +218,11 @@ export function Landing() {
           </nav>
         ) : null}
 
-        <HeroSection onWatchDemo={() => setDemoOpen(true)} />
+        <HeroSection onWatchDemo={() => setDemoOpen(true)} onOpenContact={() => setContactOpen(true)} />
         <SovereigntySection />
         <MechanismSection />
         <CompareSection />
-        <PricingSection />
+        <PricingSection onOpenContact={() => setContactOpen(true)} />
         <ClosingSection onOpenContact={() => setContactOpen(true)} />
 
         <footer className="border-t border-enterprise-border">

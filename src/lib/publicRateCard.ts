@@ -119,3 +119,23 @@ export function publicStartingWorkload(): PublicWorkload | null {
   }
   return null
 }
+
+export interface PublicTableStartingRow {
+  maxSizeB: number
+  workload: PublicWorkload
+  prices: PublicTierPrice[]
+}
+
+export function publicTableStartingRow(): PublicTableStartingRow | null {
+  const interval = publicSizeIntervals().find((row) => row.prices.length > 0)
+  if (!interval) return null
+  return {
+    maxSizeB: interval.maxSizeB,
+    workload: {
+      modelSizeB: interval.maxSizeB,
+      contextTokens: PUBLIC_TABLE_ASSUMPTION.contextTokens,
+      peakConcurrency: PUBLIC_TABLE_ASSUMPTION.peakConcurrency,
+    },
+    prices: interval.prices,
+  }
+}

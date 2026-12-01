@@ -106,10 +106,13 @@ describe('注册关闭时控制台不再承诺一条走不通的路', () => {
     expect(page.hrefs()).not.toContain('/register')
   })
 
-  it('落地页没有 /register 的可点出口，首屏主 CTA 是关闭态', async () => {
+  it('落地页没有 /register 的可点出口，主 CTA 承接微信咨询且不推拉新促销', async () => {
     const page = await mountAt('/', <Landing />)
 
     expect(page.hrefs(), '落地页仍在承诺注册').not.toContain('/register')
-    expect(page.text()).toContain('注册暂时关闭')
+    expect(page.text()).toContain('当前限量邀请开放中')
+    expect(page.text()).toContain('预约开通 · 微信咨询')
+    expect(page.text()).not.toContain('邀请好友')
+    expect(page.text()).not.toContain('首充等额送')
   })
 })

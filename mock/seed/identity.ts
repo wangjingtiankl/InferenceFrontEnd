@@ -7,7 +7,7 @@ export const DEMO = {
   phone: '13900139000',
   phoneE164: '+8613900139000',
   orgName: 'acme',
-  apiKey: 'sk-demo-0123456789abcdef0123456789abcdef',
+  apiKey: 'sk_demo0123456789abcdef0123456789abcdef',
   deploymentName: 'qwen-test',
 } as const
 
@@ -37,7 +37,7 @@ export function seedIdentity(ctx: SeedCtx): void {
     id: 'key_demo0000000000000000000',
     orgId: '11111111-1111-4111-8111-111111111111',
     name: 'prod-demo',
-    prefix: 'sk-demo',
+    prefix: 'sk_demo',
     key: DEMO.apiKey,
     scopes: ['**'],
     createdAt: iso(t0 + 864e5),

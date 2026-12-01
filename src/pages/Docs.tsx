@@ -14,7 +14,7 @@ import { SPEC_KEY, fetchSpec, deref, schemaTypeLabel, fieldRows, collectOperatio
 import type { OpenApiDoc, OpenApiParameter, OpenApiResponse, OperationEntry, FieldRow } from './docs/spec'
 
 const CURL_SNIPPET = `curl https://togence.com/api/v1/chat/completions \\
-  -H "Authorization: Bearer sk-..." \\
+  -H "Authorization: Bearer sk_..." \\
   -H "Content-Type: application/json" \\
   -d '{"model":"my-deployment","messages":[{"role":"user","content":"hi"}]}'`
 
@@ -22,7 +22,7 @@ const PYTHON_SNIPPET = `from openai import OpenAI
 
 client = OpenAI(
     base_url="https://togence.com/api/v1",
-    api_key="sk-...",
+    api_key="sk_...",
 )
 
 resp = client.chat.completions.create(
@@ -34,7 +34,7 @@ print(resp.choices[0].message.content)`
 const NODE_SNIPPET = `const res = await fetch("https://togence.com/api/v1/chat/completions", {
   method: "POST",
   headers: {
-    Authorization: "Bearer sk-...",
+    Authorization: "Bearer sk_...",
     "Content-Type": "application/json",
   },
   body: JSON.stringify({

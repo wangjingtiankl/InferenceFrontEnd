@@ -58,6 +58,7 @@ export function ContactModal({ open, onClose }: { open: boolean; onClose: () => 
             <Copy className="h-4 w-4" aria-hidden="true" />
           </IconButton>
         </div>
+        <p className="mt-4 text-sm leading-6 text-enterprise-muted">{t('landing.contact.guidance')}</p>
         <p className="mt-3 min-h-5 font-mono text-xs text-enterprise-success" role="status">
           {copied ? t('landing.contact.copied') : ''}
         </p>

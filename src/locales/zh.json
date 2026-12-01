@@ -320,7 +320,7 @@
     "playground": {
       "value": "在线试试效果，满意再拿 Key 去生产",
       "action": "去体验",
-      "example": "示例：curl -H 'Authorization: Bearer sk-xxx' /v1/chat/completions"
+      "example": "示例：curl -H 'Authorization: Bearer sk_xxx' /v1/chat/completions"
     }
   },
   "models": {
@@ -1855,6 +1855,8 @@
   },
   "landing": {
     "closedCta": "注册暂时关闭",
+    "contactCta": "预约开通 · 微信咨询",
+    "inviteOnly": "当前限量邀请开放中 · 企业部署与项目交付可直接联系开通",
     "newUserGift": "首充等额送，最高 ¥50（90 天有效）。",
     "coldStart": "你买的那段时间，模型一直给你留着",
     "nav": {
@@ -1878,7 +1880,7 @@
       "title2": "剩下的我们跑。",
       "subtitle": "贴一个 ModelScope 链接——喝杯咖啡，开用。",
       "watchDemo": "观看演示",
-      "priceFrom": "最轻的负载：包天 {{day}} 起 · 包月 {{month}} 起",
+      "priceFrom": "≤{{size}}B 负载：包天 {{day}} 起 · 包月 {{month}} 起",
       "figureLabel": "闭环动画：一个版本包沿训练、评测、部署走一圈，线上只留三个数（token、耗时、错误）；这三个数再从闸门里飞回训练口，成为下一轮的训练输入。",
       "closedLoop": {
         "train": "训练",
@@ -1967,7 +1969,7 @@
       },
       "scaleLimits": {
         "title": "认得出的家族，LoRA / QLoRA 训得动的底座",
-        "families": "13 个模型家族都认得出，不认识的落到 other 并说明原因。",
+        "families": "原生支持 Qwen、DeepSeek、Llama、GLM 等 13 个主流模型家族；暂未识别的架构会在导入时直接提示原因。",
         "fineTuneBase": "微调底座 ≤16B。"
       },
       "evalGate": {
@@ -1978,7 +1980,7 @@
       "useCase": {
         "eyebrow": "用例",
         "title": "常见的用法，控制台里都走得通。",
-        "subtitle": "每一条都对应一条真实流程，注册就能自己跑。",
+        "subtitle": "每一条都对应一条真实流程，从导入、训练到部署与调用都能在控制台完成。",
         "ioIn": "示例输入",
         "ioOut": "示例输出"
       },
@@ -2052,7 +2054,7 @@
         "quarter": "包季"
       },
       "tierPicker": "时长",
-      "assumptionNote": "这些价按 {{context}} 上下文、{{concurrency}} 峰值并发给出。写「按需报价」的那一行，是平台还没有对应负载的实测数据 —— 控制台按你声明的负载报出价。同一时长里，首屏那个起价按最轻的负载算{{starting}} —— 不高于下面任何一行。这是起价，控制台的报价才是承诺。",
+      "assumptionNote": "这些价按 {{context}} 上下文、{{concurrency}} 峰值并发给出。写「按需报价」的那一行，是平台还没有对应负载的实测数据 —— 控制台按你声明的负载报出价。首屏起价对应下面第一行{{starting}}。这是起价，控制台的报价才是承诺。",
       "startingWorkload": "（{{size}}B 模型、{{context}} 上下文、{{concurrency}} 路并发）",
       "publishedAt": "价格表发布于 {{date}}",
       "onDemand": "按需报价",
@@ -2107,7 +2109,7 @@
           ],
           "note": "同样从你充值的余额里扣 · 中断的那次按已完成的部分计费"
         },
-        "terms": "训练与评测都不出现单价与来源成本——账单只给总额；预估与费用明细在控制台「用量与账单」页可核。"
+        "terms": "训练与评测按任务结算，提交前可在控制台免费预览总价；预估与费用明细都在控制台「用量与账单」页。"
       },
       "giftNote": "首充等额送（上限 ¥50，到账满 90 天有效）；邀请好友，对方首充到账满 7 天且无退款后，双方各得 ¥20。平台赠送，非充值余额。",
       "invoice": "支持对公合同、预付与增值税普通发票，项目制可按项目结算。微信咨询开通。",
@@ -2130,6 +2132,7 @@
       "title": "微信咨询",
       "wechatLabel": "微信号",
       "wechatId": "togence-sales",
+      "guidance": "添加时请告知模型尺寸与并发需求，我们会协助确认规格并开通。",
       "copy": "复制",
       "copied": "✓ 已复制"
     },
@@ -2558,11 +2561,11 @@
     "quickstart": {
       "title": "快速开始",
       "step1Title": "创建 API 密钥",
-      "step1Body": "控制台 → API 密钥页创建 sk-* 密钥。密钥按组织（org）隔离，只对它所属的组织生效；orgId 永远不传给网关。",
+      "step1Body": "控制台 → API 密钥页创建 sk_* 密钥。密钥按组织（org）隔离，只对它所属的组织生效；orgId 永远不传给网关。",
       "step2Title": "选择模型",
       "step2Body": "model 字段填部署名（专属部署，不是 id 也不是 versionId）。",
       "step3Title": "发出第一个请求",
-      "step3Body": "每个 /api/v1/* 调用带 Authorization: Bearer sk-* 头，不发送 Cookie。生产基础地址为 https://togence.com，路径自带 /api 前缀。",
+      "step3Body": "每个 /api/v1/* 调用带 Authorization: Bearer sk_* 头，不发送 Cookie。生产基础地址为 https://togence.com，路径自带 /api 前缀。",
       "requestLabel": "首发请求"
     },
     "examples": {
@@ -2574,7 +2577,7 @@
     "concepts": {
       "title": "核心概念",
       "authTitle": "认证与模型寻址",
-      "authP1": "所有 /api/v1/* 调用使用 Authorization: Bearer sk-* 鉴权，不携带 Cookie（credentials: 'omit' 语义）。密钥在控制台 → API 密钥页创建，按组织隔离。",
+      "authP1": "所有 /api/v1/* 调用使用 Authorization: Bearer sk_* 鉴权，不携带 Cookie（credentials: 'omit' 语义）。密钥在控制台 → API 密钥页创建，按组织隔离。",
       "authP2": "model 字段 = 部署名（专属端点）。OpenAI SDK 的 base_url / baseURL 填 https://togence.com/api/v1；Anthropic 兼容调用走 /api/v1/messages。",
       "streamTitle": "流式响应",
       "streamP1": "请求带 stream:true 时响应为 text/event-stream（SSE），帧形如 {event, data, id?}，以 data: [DONE] 结束。",

@@ -13,20 +13,5 @@ export function resolveInitialLocale(): Locale {
     }
   } catch {
   }
-  if (typeof navigator !== 'undefined') {
-    const rawLangs: string[] =
-      Array.isArray((navigator as unknown as { languages?: string[] }).languages) &&
-      (navigator as unknown as { languages?: string[] }).languages!.length > 0
-        ? (navigator as unknown as { languages: string[] }).languages
-        : navigator.language
-          ? [navigator.language]
-          : []
-    for (const raw of rawLangs) {
-      const lower = raw.toLowerCase()
-      if (lower.startsWith('zh')) return 'zh'
-      const short = lower.slice(0, 2)
-      if (short && (SUPPORTED_LOCALES as readonly string[]).includes(short)) return short as Locale
-    }
-  }
   return FALLBACK_LOCALE
 }

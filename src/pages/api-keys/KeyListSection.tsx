@@ -230,7 +230,7 @@ export function KeyListSection({
         }
       }}
       title={t('keys.revokeTitle')}
-      description={t('keys.revokeDesc', { name: confirmRevoke?.name ?? '', prefix: confirmRevoke?.keyPrefix ?? 'sk-…' })}
+      description={t('keys.revokeDesc', { name: confirmRevoke?.name ?? '', prefix: confirmRevoke?.keyPrefix ?? 'sk_…' })}
       confirmText={t('keys.revokeKey', { name: confirmRevoke?.name ?? '' })}
       cancelText={t('common.cancel')}
       variant="destructive"

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { PublicLink } from '@/components/PublicLink'
 import { useHeadReveal } from './chrome'
-import { sectionShellPapered, primaryBtn, closedCtaBtn, secondaryBtn, usePrimaryCta } from './shared'
+import { sectionShellPapered, primaryBtn, secondaryBtn, usePrimaryCta } from './shared'
 
 export function ClosingSection({ onOpenContact }: { onOpenContact: () => void }) {
   const { t } = useTranslation()
@@ -29,7 +29,9 @@ export function ClosingSection({ onOpenContact }: { onOpenContact: () => void })
               {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1">→</span>
             </PublicLink>
           ) : (
-            <span aria-disabled="true" className={closedCtaBtn}>{t('landing.closedCta')}</span>
+            <button type="button" onClick={() => onOpenContact()} className={primaryBtn}>
+              {t('landing.contactCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+            </button>
           )}
           <button type="button" onClick={() => onOpenContact()} className={secondaryBtn}>
             {t('landing.closing.cta')}

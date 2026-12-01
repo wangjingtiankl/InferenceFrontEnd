@@ -320,7 +320,7 @@
     "playground": {
       "value": "Try it live — take the key to prod when satisfied",
       "action": "Try",
-      "example": "e.g. curl -H 'Authorization: Bearer sk-xxx' /v1/chat/completions"
+      "example": "e.g. curl -H 'Authorization: Bearer sk_xxx' /v1/chat/completions"
     }
   },
   "models": {
@@ -1855,6 +1855,8 @@
   },
   "landing": {
     "closedCta": "Sign-ups paused",
+    "contactCta": "Request access · WeChat",
+    "inviteOnly": "Invite-only access · Contact us on WeChat for team onboarding and project delivery",
     "newUserGift": "First top-up matched up to ¥50 (valid 90 days).",
     "coldStart": "Your model stays up for the whole term",
     "nav": {
@@ -1878,7 +1880,7 @@
       "title2": "we take it from there.",
       "subtitle": "Paste a ModelScope link — grab a coffee, it’s up and running.",
       "watchDemo": "Watch demo",
-      "priceFrom": "Lightest workload: from {{day}}/day · from {{month}}/month",
+      "priceFrom": "Workload up to {{size}}B: from {{day}}/day · from {{month}}/month",
       "figureLabel": "Closed-loop animation: one version package travels through training, evaluation and deployment, and only three numbers are left online; those three numbers fly back through the gate into the training slot and become the next round's input.",
       "closedLoop": {
         "train": "Train",
@@ -1886,7 +1888,7 @@
         "deploy": "Deploy",
         "badgeJob": "per job",
         "badgeRun": "per run",
-        "badgeHour": "per hour",
+        "badgeHour": "per term",
         "lastRound": "Last round",
         "onlineOnly": "Only 3 numbers",
         "roundLabel": "This round",
@@ -1967,7 +1969,7 @@
       },
       "scaleLimits": {
         "title": "The families we recognize, the bases you can fine-tune with LoRA / QLoRA",
-        "families": "13 model families are recognized; anything else falls to other with a reason.",
+        "families": "Supports 13 mainstream model families including Qwen, DeepSeek, Llama and GLM — unrecognized architectures report the exact reason on import.",
         "fineTuneBase": "Fine-tuning bases up to 16B."
       },
       "evalGate": {
@@ -1978,7 +1980,7 @@
       "useCase": {
         "eyebrow": "Use cases",
         "title": "Common workflows, runnable in the console.",
-        "subtitle": "Every one maps to a real flow — sign up and run it yourself.",
+        "subtitle": "Every one maps to a real flow, from import and training to deployment and inference in the console.",
         "ioIn": "Example input",
         "ioOut": "Example output"
       },
@@ -2052,7 +2054,7 @@
         "quarter": "Quarter"
       },
       "tierPicker": "Term",
-      "assumptionNote": "These prices assume {{context}} context and a peak concurrency of {{concurrency}}. A row marked Quote on demand is a load the platform has not measured yet — the console quotes it from what you declare. Within the same term, the starting price at the top of the page is for the lightest workload{{starting}} — no higher than any row below. This is a starting price, and the console quote is the commitment.",
+      "assumptionNote": "These prices assume {{context}} context and a peak concurrency of {{concurrency}}. A row marked Quote on demand is a load the platform has not measured yet — the console quotes it from what you declare. The starting price at the top of the page matches the first row below{{starting}}. This is a starting price, and the console quote is the commitment.",
       "startingWorkload": " (a {{size}}B model, {{context}} context, peak concurrency {{concurrency}})",
       "publishedAt": "Price list published on {{date}}",
       "onDemand": "Quote on demand",
@@ -2107,7 +2109,7 @@
           ],
           "note": "Charged from the balance you topped up · a stopped run is billed for the part it finished"
         },
-        "terms": "Neither training nor eval shows a unit rate or a source cost — bills carry totals only; the preview and the charge lines live on the console Billing page."
+        "terms": "Training and eval settle per job. Preview the total for free in the console before submitting; estimates and charge details stay on the console Billing page."
       },
       "giftNote": "Your first top-up is matched 1:1 (up to ¥50, valid 90 days once settled); invite a friend and you each get ¥20 after their first top-up settles with no refund for 7 days. Platform credit, not paid balance.",
       "invoice": "Contract orders, prepaid plans and general VAT invoices; project delivery settles per project. Reach us on WeChat.",
@@ -2130,6 +2132,7 @@
       "title": "WeChat inquiry",
       "wechatLabel": "WeChat",
       "wechatId": "togence-sales",
+      "guidance": "Tell us your model size and concurrency needs so we can help size the deployment and open access.",
       "copy": "Copy",
       "copied": "✓ Copied"
     },
@@ -2558,11 +2561,11 @@
     "quickstart": {
       "title": "Quickstart",
       "step1Title": "Create an API key",
-      "step1Body": "Issue an sk-* key under Console → API Keys. Keys are org-scoped — they only work for the org that owns them, and orgId is never sent to the gateway.",
+      "step1Body": "Issue an sk_* key under Console → API Keys. Keys are org-scoped — they only work for the org that owns them, and orgId is never sent to the gateway.",
       "step2Title": "Pick a model",
       "step2Body": "The model field takes a deployment name (dedicated endpoints — the name, not the id or versionId).",
       "step3Title": "Send your first request",
-      "step3Body": "Every /api/v1/* call carries an Authorization: Bearer sk-* header and no cookies. Production base URL is https://togence.com; paths already include the /api prefix.",
+      "step3Body": "Every /api/v1/* call carries an Authorization: Bearer sk_* header and no cookies. Production base URL is https://togence.com; paths already include the /api prefix.",
       "requestLabel": "First request"
     },
     "examples": {
@@ -2574,7 +2577,7 @@
     "concepts": {
       "title": "Concepts",
       "authTitle": "Auth & model addressing",
-      "authP1": "All /api/v1/* calls authenticate with Authorization: Bearer sk-* and send no cookies (credentials: 'omit' semantics). Keys are created in Console → API Keys and are org-scoped.",
+      "authP1": "All /api/v1/* calls authenticate with Authorization: Bearer sk_* and send no cookies (credentials: 'omit' semantics). Keys are created in Console → API Keys and are org-scoped.",
       "authP2": "The model field is a deployment name (dedicated endpoint). For the OpenAI SDK set base_url / baseURL to https://togence.com/api/v1; Anthropic-compatible calls go to /api/v1/messages.",
       "streamTitle": "Streaming",
       "streamP1": "With stream:true the response is text/event-stream (SSE): frames look like {event, data, id?} and the stream ends with data: [DONE].",

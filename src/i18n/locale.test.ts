@@ -188,27 +188,31 @@ describe('resolveInitialLocale', () => {
     expect(resolveInitialLocale()).toBe('zh')
   })
 
-  it('ignores unsupported saved locale and falls back to navigator', () => {
+  it('ignores an unsupported saved locale and defaults to zh', () => {
     Object.defineProperty(window, 'localStorage', {
       value: { getItem: () => 'fr', setItem: vi.fn() },
       writable: true,
       configurable: true,
     })
-    Object.defineProperty(globalThis, 'navigator', { value: { language: 'zh-CN' }, writable: true, configurable: true })
+    Object.defineProperty(globalThis, 'navigator', { value: { language: 'en-US' }, writable: true, configurable: true })
     expect(resolveInitialLocale()).toBe('zh')
   })
 
-  it('returns FALLBACK_LOCALE when no saved and navigator not zh', () => {
+  it('defaults to zh without consulting an English navigator', () => {
     Object.defineProperty(window, 'localStorage', {
       value: { getItem: () => null, setItem: vi.fn() },
       writable: true,
       configurable: true,
     })
-    Object.defineProperty(globalThis, 'navigator', { value: { language: 'fr-FR' }, writable: true, configurable: true })
+    Object.defineProperty(globalThis, 'navigator', {
+      value: { language: 'en-US', languages: ['en-US', 'zh-CN'] },
+      writable: true,
+      configurable: true,
+    })
     expect(resolveInitialLocale()).toBe(FALLBACK_LOCALE)
   })
 
-  it('handles storage errors gracefully', () => {
+  it('handles storage errors gracefully and defaults to zh', () => {
     Object.defineProperty(window, 'localStorage', {
       value: {
         getItem: () => {
@@ -220,69 +224,10 @@ describe('resolveInitialLocale', () => {
       configurable: true,
     })
     Object.defineProperty(globalThis, 'navigator', { value: { language: 'en-US' }, writable: true, configurable: true })
-    const locale = resolveInitialLocale()
-    expect(locale).toBe('en')
+    expect(resolveInitialLocale()).toBe(FALLBACK_LOCALE)
   })
 
-  it('uses navigator zh prefix to return zh when supported', () => {
-    Object.defineProperty(window, 'localStorage', {
-      value: { getItem: () => null, setItem: vi.fn() },
-      writable: true,
-      configurable: true,
-    })
-    Object.defineProperty(globalThis, 'navigator', { value: { language: 'zh-TW' }, writable: true, configurable: true })
-    expect(resolveInitialLocale()).toBe('zh')
-  })
-
-  it('returns en for navigator en-US when no saved locale', () => {
-    Object.defineProperty(window, 'localStorage', {
-      value: { getItem: () => null, setItem: vi.fn() },
-      writable: true,
-      configurable: true,
-    })
-    Object.defineProperty(globalThis, 'navigator', { value: { language: 'en-US' }, writable: true, configurable: true })
-    expect(resolveInitialLocale()).toBe('en')
-  })
-
-  it('returns en for navigator en-GB when no saved locale', () => {
-    Object.defineProperty(window, 'localStorage', {
-      value: { getItem: () => null, setItem: vi.fn() },
-      writable: true,
-      configurable: true,
-    })
-    Object.defineProperty(globalThis, 'navigator', { value: { language: 'en-GB' }, writable: true, configurable: true })
-    expect(resolveInitialLocale()).toBe('en')
-  })
-
-  it('respects navigator.languages ranked list over single language', () => {
-    Object.defineProperty(window, 'localStorage', {
-      value: { getItem: () => null, setItem: vi.fn() },
-      writable: true,
-      configurable: true,
-    })
-    Object.defineProperty(globalThis, 'navigator', {
-      value: { language: 'fr-FR', languages: ['fr-FR', 'en-US'] },
-      writable: true,
-      configurable: true,
-    })
-    expect(resolveInitialLocale()).toBe('en')
-  })
-
-  it('prefers zh when zh appears in navigator.languages', () => {
-    Object.defineProperty(window, 'localStorage', {
-      value: { getItem: () => null, setItem: vi.fn() },
-      writable: true,
-      configurable: true,
-    })
-    Object.defineProperty(globalThis, 'navigator', {
-      value: { language: 'fr-FR', languages: ['zh-TW', 'en-US'] },
-      writable: true,
-      configurable: true,
-    })
-    expect(resolveInitialLocale()).toBe('zh')
-  })
-
-  it('returns FALLBACK when navigator is undefined', () => {
+  it('defaults to zh when navigator is unavailable', () => {
     Object.defineProperty(window, 'localStorage', {
       value: { getItem: () => null, setItem: vi.fn() },
       writable: true,
@@ -290,27 +235,6 @@ describe('resolveInitialLocale', () => {
     })
     Object.defineProperty(globalThis, 'navigator', { value: undefined as unknown as Navigator, writable: true, configurable: true })
     expect(resolveInitialLocale()).toBe(FALLBACK_LOCALE)
-  })
-
-  it('returns FALLBACK when navigator.language is undefined', () => {
-    Object.defineProperty(window, 'localStorage', {
-      value: { getItem: () => null, setItem: vi.fn() },
-      writable: true,
-      configurable: true,
-    })
-    Object.defineProperty(globalThis, 'navigator', { value: {}, writable: true, configurable: true })
-    expect(resolveInitialLocale()).toBe(FALLBACK_LOCALE)
-  })
-
-  it('saved locale takes precedence over navigator', () => {
-    const store = new Map<string, string>([[LOCALE_KEY, 'zh']])
-    Object.defineProperty(window, 'localStorage', {
-      value: { getItem: (k: string) => store.get(k) ?? null, setItem: vi.fn() },
-      writable: true,
-      configurable: true,
-    })
-    Object.defineProperty(globalThis, 'navigator', { value: { language: 'en-US' }, writable: true, configurable: true })
-    expect(resolveInitialLocale()).toBe('zh')
   })
 
 })

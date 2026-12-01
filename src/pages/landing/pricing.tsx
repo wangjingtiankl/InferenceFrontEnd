@@ -8,7 +8,7 @@ import {
   PUBLIC_TABLE_ASSUMPTION,
   PUBLIC_TIER_ORDER,
   publicSizeIntervals,
-  publicStartingWorkload,
+  publicTableStartingRow,
   type PublicTier,
   type PublicTierPrice,
 } from '@/lib/publicRateCard'
@@ -16,7 +16,6 @@ import { SectionHeader } from './chrome'
 import { sectionIndex } from './content'
 import {
   cardCls,
-  closedCtaBtn,
   eyebrowLabel,
   primaryBtn,
   sectionShellPapered,
@@ -39,7 +38,7 @@ function TierPriceList() {
   const [tier, setTier] = useState<PublicTier>(DEFAULT_TIER)
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const intervals = publicSizeIntervals()
-  const starting = publicStartingWorkload()
+  const starting = publicTableStartingRow()
 
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const last = PUBLIC_TIER_ORDER.length - 1
@@ -94,9 +93,9 @@ function TierPriceList() {
                 ? ''
                 : String(
                     t('landing.pricing.startingWorkload', {
-                      size: starting.modelSizeB,
-                      context: `${starting.contextTokens / 1024}K`,
-                      concurrency: starting.peakConcurrency,
+                      size: starting.workload.modelSizeB,
+                      context: `${starting.workload.contextTokens / 1024}K`,
+                      concurrency: starting.workload.peakConcurrency,
                     }),
                   ),
           })}
@@ -167,7 +166,7 @@ function PerUseCard({ cardKey }: { cardKey: 'training' | 'eval' }) {
   )
 }
 
-export function PricingSection() {
+export function PricingSection({ onOpenContact }: { onOpenContact: () => void }) {
   const { t } = useTranslation()
   const cta = usePrimaryCta()
   return (
@@ -210,25 +209,31 @@ export function PricingSection() {
                   {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1">→</span>
                 </PublicLink>
               ) : (
-                <span aria-disabled="true" className={closedCtaBtn}>{t('landing.closedCta')}</span>
+                <button type="button" onClick={onOpenContact} className={`${primaryBtn} group`}>
+                  {t('landing.contactCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+                </button>
               )}
             </div>
           </div>
         </div>
 
-        <div className="mt-6 flex flex-col items-start gap-4 rounded-control border border-enterprise-border bg-enterprise-surface p-5 sm:flex-row sm:items-center sm:p-6">
-          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-pill border border-enterprise-border bg-enterprise-bg text-enterprise-indigo">
-            <Users className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <p className={eyebrowLabel}>{t('landing.pricing.referral.title')}</p>
-            <p className="mt-1 text-sm font-medium text-enterprise-text sm:text-base">{t('landing.pricing.referral.desc')}</p>
-            <p className="mt-1.5 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.referral.terms')}</p>
-          </div>
-        </div>
-        <p className="mx-auto mt-4 max-w-[64ch] text-center font-mono text-xs leading-5 text-enterprise-subtle">
-          {t('landing.pricing.giftNote')}
-        </p>
+        {!cta.closed ? (
+          <>
+            <div className="mt-6 flex flex-col items-start gap-4 rounded-control border border-enterprise-border bg-enterprise-surface p-5 sm:flex-row sm:items-center sm:p-6">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-pill border border-enterprise-border bg-enterprise-bg text-enterprise-indigo">
+                <Users className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className={eyebrowLabel}>{t('landing.pricing.referral.title')}</p>
+                <p className="mt-1 text-sm font-medium text-enterprise-text sm:text-base">{t('landing.pricing.referral.desc')}</p>
+                <p className="mt-1.5 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.referral.terms')}</p>
+              </div>
+            </div>
+            <p className="mx-auto mt-4 max-w-[64ch] text-center font-mono text-xs leading-5 text-enterprise-subtle">
+              {t('landing.pricing.giftNote')}
+            </p>
+          </>
+        ) : null}
       </div>
     </section>
   )

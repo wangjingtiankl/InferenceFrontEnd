@@ -6,10 +6,8 @@ import i18n from '@/i18n'
 import { flush, flushTask, makeQueryClient, withQueryClient } from '@/test/testkit'
 import { formatCnyWhole } from '@/lib/format'
 import {
-  publicPriceCents,
   publicSizeIntervals,
-  publicStartingPrices,
-  publicStartingWorkload,
+  publicTableStartingRow,
   PUBLIC_RATE_CARD_PUBLISHED_AT,
 } from '@/lib/publicRateCard'
 import { PricingSection } from './landing/pricing'
@@ -25,7 +23,7 @@ async function mountPricing() {
     root.render(
       withQueryClient(makeQueryClient())(
         <MemoryRouter initialEntries={['/']}>
-          <PricingSection />
+          <PricingSection onOpenContact={() => {}} />
         </MemoryRouter>,
       ),
     )
@@ -101,7 +99,7 @@ describe('落地页价目表的形状', () => {
     expect(rowsOf(container)[0]!.lastElementChild?.textContent?.trim()).toBe(formatCnyWhole(dayPrice.cents / 100))
   })
 
-  it('假设负载写在表头（价目行之前），并说清首屏起价与表里的价不是同一点', async () => {
+  it('假设负载写在表头（价目行之前），并说清首屏起价对应第一行', async () => {
     const container = await mountPricing()
     const note = [...container.querySelectorAll('#pricing p')].find((p) => p.textContent?.includes('32K'))
     expect(note).toBeDefined()
@@ -109,20 +107,20 @@ describe('落地页价目表的形状', () => {
     const firstRow = rowsOf(container)[0]!
     expect(note!.compareDocumentPosition(firstRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
-    expect(note!.textContent).toContain('最轻的负载')
+    expect(note!.textContent).toContain('首屏起价对应下面第一行')
   })
 
-  it('表头点名首屏起价买得到的那条负载，且它就是全体价类的最小值', async () => {
-    const start = publicStartingWorkload()
+  it('表头点名首屏起价对应的第一行负载', async () => {
+    const start = publicTableStartingRow()
     expect(start).not.toBeNull()
-    expect(publicPriceCents(start!, 'day')).toBe(publicStartingPrices()?.day)
+    expect(start!.maxSizeB).toBe(publicSizeIntervals()[0]!.maxSizeB)
 
     const container = await mountPricing()
     const note = [...container.querySelectorAll('#pricing p')].find((p) => p.textContent?.includes('32K'))
     expect(note).toBeDefined()
-    expect(note!.textContent).toContain(`${start!.modelSizeB}B 模型`)
-    expect(note!.textContent).toContain(`${start!.contextTokens / 1024}K 上下文`)
-    expect(note!.textContent).toContain(`${start!.peakConcurrency} 路并发`)
+    expect(note!.textContent).toContain(`${start!.workload.modelSizeB}B 模型`)
+    expect(note!.textContent).toContain(`${start!.workload.contextTokens / 1024}K 上下文`)
+    expect(note!.textContent).toContain(`${start!.workload.peakConcurrency} 路并发`)
   })
 
   it('价目表写明这一代价格的发布日，日期就是生成物里的那个', async () => {
