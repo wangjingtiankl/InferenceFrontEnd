@@ -72,7 +72,7 @@ export function Eval() {
                 </span>
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant={ec.formOpen ? 'secondary' : 'default'}
                   size="sm"
                   onClick={() => (ec.formOpen ? ec.setFormOpen(false) : ec.openForm())}
                   aria-expanded={ec.formOpen}

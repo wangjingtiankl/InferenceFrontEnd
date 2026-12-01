@@ -73,7 +73,7 @@ export function Training() {
                 </span>
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant={formOpen ? 'secondary' : 'default'}
                   size="sm"
                   onClick={() => (formOpen ? setFormOpen(false) : openForm())}
                   aria-expanded={formOpen}
