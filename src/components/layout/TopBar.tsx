@@ -101,7 +101,7 @@ export function TopBar() {
               value={activeOrgId ?? ''}
               onChange={(e) => switchOrg(e.target.value)}
               className={cn(
-                'h-10 w-[104px] min-w-0 shrink truncate border border-enterprise-border bg-enterprise-surface pl-2 pr-7 font-mono text-sm [font-size:1rem] text-enterprise-text hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:w-auto sm:min-w-[150px] xl:min-w-[160px] 2xl:min-w-[170px]',
+                'h-10 w-[104px] min-w-0 shrink truncate rounded-control border border-enterprise-border bg-enterprise-surface pl-2 pr-7 font-mono text-sm [font-size:1rem] text-enterprise-text hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:w-auto sm:min-w-[150px] xl:min-w-[160px] 2xl:min-w-[170px]',
                 orgs.length === 0 && 'hidden sm:flex',
               )}
               aria-label={t('layout.selectOrg')}
@@ -116,7 +116,7 @@ export function TopBar() {
                 </option>
               ))}
             </select>
-            <div data-create-popover className={cn('relative shrink-0', orgs.length === 0 ? 'flex' : 'hidden sm:flex')}>
+            <div data-create-popover className="relative flex shrink-0">
               <Button
                 type="button"
                 size="sm"
@@ -128,7 +128,7 @@ export function TopBar() {
                 aria-expanded={showCreate}
                 aria-label={t('layout.newOrg')}
                 title={t('layout.newOrg')}
-                className="h-10 w-10 shrink-0 border border-enterprise-border bg-enterprise-surface p-0 font-mono text-xs text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
+                className="h-10 w-10 shrink-0 rounded-control border border-enterprise-border bg-enterprise-surface p-0 font-mono text-xs text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
               >
                 ＋
               </Button>
@@ -207,7 +207,7 @@ export function TopBar() {
                   aria-hidden="true"
                   className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-enterprise-indigo px-1 font-mono text-eyebrow font-bold tracking-normal tabular-nums text-enterprise-on-accent"
                 >
-                  {unreadCount}
+                  {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
               ) : null}
             </NavLink>

@@ -141,13 +141,13 @@ export function CommandPalette() {
     return allItems.filter((it) => matches(query, [it.label, it.sub, it.keywords, it.hint ?? ''].join(' ')))
   }, [allItems, query])
 
-  if (activeIdx >= filtered.length) setActiveIdx(0)
+  const safeIdx = filtered.length > 0 ? Math.min(activeIdx, filtered.length - 1) : 0
 
   useEffect(() => {
     if (!listRef.current) return
-    const el = listRef.current.querySelector<HTMLElement>(`[data-idx="${activeIdx}"]`)
+    const el = listRef.current.querySelector<HTMLElement>(`[data-idx="${safeIdx}"]`)
     el?.scrollIntoView({ block: 'nearest' })
-  }, [activeIdx])
+  }, [safeIdx])
 
   const visibleTriggerRef = useMemo<RefObject<HTMLElement | null>>(
     () => ({
@@ -201,13 +201,13 @@ export function CommandPalette() {
   const onInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault()
-      setActiveIdx((i) => (filtered.length ? (i + 1) % filtered.length : 0))
+      setActiveIdx(filtered.length ? (safeIdx + 1) % filtered.length : 0)
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
-      setActiveIdx((i) => (filtered.length ? (i - 1 + filtered.length) % filtered.length : 0))
+      setActiveIdx(filtered.length ? (safeIdx - 1 + filtered.length) % filtered.length : 0)
     } else if (e.key === 'Enter') {
       e.preventDefault()
-      const cur = filtered[activeIdx]
+      const cur = filtered[safeIdx]
       if (cur) doNavigate(cur)
     } else if (e.key === 'Escape') {
       e.preventDefault()
@@ -273,7 +273,7 @@ export function CommandPalette() {
                 aria-haspopup="listbox"
                 aria-label={t('commandPalette.searchLabel')}
                 aria-controls="palette-listbox"
-                aria-activedescendant={filtered[activeIdx] ? `palette-opt-${filtered[activeIdx]!.id}` : undefined}
+                aria-activedescendant={filtered[safeIdx] ? `palette-opt-${filtered[safeIdx]!.id}` : undefined}
                 className="h-8 w-full bg-transparent font-mono text-sm text-enterprise-text placeholder:text-enterprise-subtle focus:outline-none"
                 autoComplete="off"
                 autoCorrect="off"
@@ -313,7 +313,7 @@ export function CommandPalette() {
                             <div className="space-y-1">
                               {routes.map((it) => {
                                 const gIdx = idxById.get(it.id) ?? -1
-                                const active = gIdx === activeIdx
+                                const active = gIdx === safeIdx
                                 return (
                                   <button
                                     key={it.id}
@@ -349,7 +349,7 @@ export function CommandPalette() {
                             <div className="space-y-1">
                               {entities.map((it) => {
                                 const gIdx = idxById.get(it.id) ?? -1
-                                const active = gIdx === activeIdx
+                                const active = gIdx === safeIdx
                                 const Icon = it.kind === 'model' ? Box : it.kind === 'deployment' ? Rocket : GraduationCap
                                 return (
                                   <button

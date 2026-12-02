@@ -33,8 +33,8 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmText = 'Confirm',
-  cancelText = 'Cancel',
+  confirmText,
+  cancelText,
   variant = 'destructive',
   requirePhrase,
   loading = false,
@@ -60,7 +60,11 @@ export function ConfirmDialog({
   const canConfirm = !loading && phraseOk
   const danger = variant === 'destructive'
 
+  const resolvedConfirmText = confirmText ?? t('common.confirm')
+  const resolvedCancelText = cancelText ?? t('common.cancel')
+
   const close = () => {
+    if (loading) return
     onOpenChange(false)
     onCancel?.()
   }
@@ -151,7 +155,7 @@ export function ConfirmDialog({
           disabled={loading}
           onClick={close}
         >
-          {cancelText}
+          {resolvedCancelText}
         </Button>
         <Button
           type="button"
@@ -160,7 +164,7 @@ export function ConfirmDialog({
           disabled={!canConfirm}
           onClick={() => onConfirm()}
         >
-          {confirmText}
+          {resolvedConfirmText}
         </Button>
       </div>
     </Modal>

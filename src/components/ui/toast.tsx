@@ -38,7 +38,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }): Reac
   const toast = useCallback(
     (t: Omit<ToastItem, 'id'>): string => {
       const id = crypto.randomUUID()
-      setToasts((prev) => [...prev, { ...t, id }])
+      setToasts((prev) => [...prev.slice(-2), { ...t, id }])
       const ms = t.variant === 'error' ? 6000 : 4000
       window.setTimeout(() => dismiss(id), ms)
       return id
@@ -69,7 +69,7 @@ function ToastViewport({
       aria-live="polite"
       aria-atomic="false"
       aria-label="Notifications"
-      className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col gap-2 md:inset-x-auto md:right-4 md:max-w-sm md:w-full"
+      className="pointer-events-none fixed inset-x-4 bottom-20 z-50 flex flex-col gap-2 md:inset-x-auto md:bottom-4 md:right-4 md:max-w-sm md:w-full"
     >
       {toasts.map((t) => (
         <ToastCard key={t.id} item={t} onDismiss={() => onDismiss(t.id)} />
@@ -101,7 +101,7 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: () => void
   const { t } = useTranslation()
   return (
     <div
-      role="status"
+      role={item.variant === 'error' ? 'alert' : 'status'}
       className={cn(
         'pointer-events-auto flex items-start gap-3 rounded-none border p-3 text-sm motion-safe:transition-all motion-safe:duration-base motion-reduce:transition-none',
         variantStyles(item.variant),
