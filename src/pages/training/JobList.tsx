@@ -11,7 +11,8 @@ import { CopyableId } from '@/components/CopyableId'
 import { ConfirmDialog, CONFIRM_TOKEN } from '@/components/ui/confirm-dialog'
 import { BlueprintGrid } from '@/components/blueprint/BlueprintGrid'
 import { NumberedRow } from '@/components/blueprint/NumberedRow'
-import { isTrainingActive, isTrainingTerminal, TRAINING_CANCELLABLE_STATES, type TrainingState } from '@/lib/states'
+import { isTrainingActive, isTrainingTerminal, TRAINING_ACTIVE_STATES, TRAINING_CANCELLABLE_STATES, TRAINING_TERMINAL_STATES, type TrainingState } from '@/lib/states'
+import { Select } from '@/components/ui/input'
 import { useTranslation } from 'react-i18next'
 import type { useJobsList } from './useJobsList'
 import type { useJobActions } from './useJobActions'
@@ -30,7 +31,7 @@ type JobListProps = {
 export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGroupFilter, actions, onOpenForm, children }: JobListProps) {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const { list, jobs, count, activeCount, terminalCount } = jobsQ
+  const { list, jobs, count, activeCount, terminalCount, stateCounts } = jobsQ
   const { cancel, resume, confirmCancelId, setConfirmCancelId } = actions
 
   const filteredJobs = useMemo(() => {
@@ -69,6 +70,27 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
             {t('training.filter.terminal')} ({formatCount(terminalCount, locale)})
           </button>
         </div>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <Select
+            id="training-state-select-bar"
+            value={filterState}
+            onChange={(e) => setFilterState(e.target.value)}
+            aria-label={t('training.form.serverStateFilter')}
+            className="h-8 w-44 text-xs"
+          >
+            <option value="">{t('training.allStates')} ({formatCount(count, locale)})</option>
+            {[...TRAINING_ACTIVE_STATES, ...TRAINING_TERMINAL_STATES].map((st) => (
+              <option key={st} value={st}>
+                {t(`training.states.${st}`, { defaultValue: st })} ({formatCount(stateCounts[st] ?? 0, locale)})
+              </option>
+            ))}
+          </Select>
+          {filterState ? (
+            <Button type="button" size="sm" variant="ghost" onClick={() => setFilterState('')} className="h-8 text-xs">
+              {t('common.clear')}
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       {children}
@@ -83,7 +105,7 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
             variant="filtered"
             illustration="search"
             title={t('training.empty.noMatchingJobs')}
-            description={filterState ? t('training.list.noMatchingDesc', { state: filterState }) : groupFilter !== 'all' ? t('training.list.groupNoMatching', { group: groupFilter }) : t('training.noMatchingJobs')}
+            description={filterState ? t('training.list.noMatchingDesc', { state: t(`training.states.${filterState}`, { defaultValue: filterState }) }) : groupFilter !== 'all' ? t('training.list.groupNoMatching', { group: t(`training.filter.${groupFilter}`) }) : t('training.noMatchingJobs')}
             onClearFilters={() => {
               setFilterState('')
               setGroupFilter('all')

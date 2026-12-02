@@ -309,7 +309,7 @@ export function ProjectDetail() {
                                 className="focus-visible:ring-enterprise-indigo"
                               >
                                 <option value="">{t('projects.deliveries.refPlaceholder')}</option>
-                                {deployments.map((d) => (
+                                {deployments.filter((d) => { const pid = (d as unknown as Record<string, unknown>).projectId; return !pid || pid === projectId }).map((d) => (
                                   <option key={d.id} value={d.id}>
                                     {d.name} · {shortId(d.id)}
                                   </option>
@@ -323,7 +323,7 @@ export function ProjectDetail() {
                                 className="focus-visible:ring-enterprise-indigo"
                               >
                                 <option value="">{t('projects.deliveries.refPlaceholder')}</option>
-                                {completedRuns.map((r) => (
+                                {completedRuns.filter((r) => { const pid = (r as unknown as Record<string, unknown>).projectId; return !pid || pid === projectId }).map((r) => (
                                   <option key={r.id} value={r.id}>
                                     {shortId(r.id)} · {r.scorer.type}
                                   </option>

@@ -98,4 +98,33 @@ describe('一览的额度与余额格（gh #77）', () => {
     expect(meter.getAttribute('aria-valuemax')).toBe(String(TOTAL_CREDIT_CENTS))
     expect(meter.getAttribute('aria-valuenow')).toBe(String(USED_CENTS))
   })
+
+  it('keeps GlanceGrid visible with loading skeleton while any initial query is still loading', async () => {
+    await i18n.changeLanguage('zh')
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    const loadingQ = { data: undefined, isLoading: true, isError: false, error: null, refetch: () => {} }
+    act(() => {
+      root.render(
+        <MemoryRouter initialEntries={['/dashboard']}>
+          <GlanceGrid
+            deployments={ok({ deployments: [] }) as never}
+            limitsQ={loadingQ as never}
+            balanceQ={loadingQ as never}
+            balanceEntriesQ={ok([]) as never}
+            hasJobs={false}
+          />
+        </MemoryRouter>,
+      )
+    })
+    await flush()
+    mounted.push(() =>
+      act(() => {
+        root.unmount()
+        container.remove()
+      }),
+    )
+    expect(container.querySelector('[aria-busy="true"]')).not.toBeNull()
+  })
 })

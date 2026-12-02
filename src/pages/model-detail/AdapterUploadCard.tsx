@@ -247,7 +247,13 @@ export function AdapterUploadCard({
                     <Badge variant={stateBadge(polledVersion.lifecycleState)} className="font-mono text-xs tabular-nums" title={polledVersion.lifecycleState}>
                       {versionStateLabel(polledVersion.lifecycleState, t)}
                     </Badge>
-                    <span className="hidden sm:inline">{t('modelDetail.validation.validatingToAvailable')}</span>
+                    <span className="hidden sm:inline">
+                      {polledVersion.lifecycleState === 'available'
+                        ? t('modelDetail.validation.availableReady')
+                        : polledVersion.lifecycleState === 'failed'
+                          ? t('modelDetail.validation.failedCheck')
+                          : t('modelDetail.validation.validatingToAvailable')}
+                    </span>
                     {polledVersion.lifecycleState === 'available' ? (
                       <Link
                         to={`/deployments?modelId=${modelId}&versionId=${polledVersion.id}`}

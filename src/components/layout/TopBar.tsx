@@ -17,6 +17,7 @@ import { formatApiError } from '@/lib/api'
 import { useOrgQuery } from '@/lib/queries'
 import { fetchInbox, notificationsKeys } from '@/lib/resources/notifications'
 import { cn } from '@/lib/utils'
+import { copyText } from '@/lib/unwrap'
 import { Bell, ChevronDown, LogOut } from 'lucide-react'
 
 const NOTIFICATIONS_POLL_MS = 30_000
@@ -30,6 +31,7 @@ export function TopBar() {
   const [creating, setCreating] = useState(false)
   const [createErr, setCreateErr] = useState<string | null>(null)
   const [showCreate, setShowCreate] = useState(false)
+  const [copiedId, setCopiedId] = useState(false)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -228,6 +230,22 @@ export function TopBar() {
                   <span className="text-sm font-medium tracking-tight text-enterprise-text">{userLabel}</span>
                   {user?.email && user.name && !user.email.endsWith('@phone.local') ? (
                     <span className="max-w-[200px] truncate font-mono text-xs text-enterprise-subtle">{user.email}</span>
+                  ) : null}
+                  {user?.id ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void copyText(user.id).then((ok) => {
+                          if (!ok) return
+                          setCopiedId(true)
+                          window.setTimeout(() => setCopiedId(false), 1500)
+                        })
+                      }}
+                      className="mt-1 font-mono text-xs text-enterprise-muted underline decoration-enterprise-dim underline-offset-2 hover:text-enterprise-text"
+                      title={user.id}
+                    >
+                      {copiedId ? t('common.copied') : `${t('layout.userMenu.copyUserId')} (${user.id.slice(0, 10)}…)`}
+                    </button>
                   ) : null}
                 </DropdownMenuRow>
                 <DropdownMenuSeparator />

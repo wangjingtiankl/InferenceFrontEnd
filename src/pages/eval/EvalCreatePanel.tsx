@@ -48,6 +48,7 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const {
+    mode, switchMode,
     candidateModelId, setCandidateModelId,
     candidateVersionId, setCandidateVersionId,
     baseModelId, setBaseModelId,
@@ -80,9 +81,29 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border border-0" id="eval-form-panel">
           <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="space-y-4" onKeyDown={handleCardKeyDown}>
-              <div>
-                <h2 className="text-sm font-semibold text-enterprise-text">{t('eval.submit.title')}</h2>
-                <p className="mt-1 text-xs leading-4 text-enterprise-muted">{t('eval.submit.desc', { s: EVAL_POLL_MS / 1000 })}</p>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-semibold text-enterprise-text">{t('eval.submit.title')}</h2>
+                  <p className="mt-1 text-xs leading-4 text-enterprise-muted">{t('eval.submit.desc', { s: EVAL_POLL_MS / 1000 })}</p>
+                </div>
+                <div className="inline-flex rounded-control border border-enterprise-border bg-enterprise-bg p-0.5 text-xs" role="group" aria-label={t('eval.submit.modeLabel')}>
+                  <button
+                    type="button"
+                    onClick={() => switchMode('paired')}
+                    aria-pressed={mode === 'paired'}
+                    className={`rounded-control px-2.5 py-1 font-medium transition-colors motion-reduce:transition-none ${mode === 'paired' ? 'bg-enterprise-indigo text-white' : 'text-enterprise-muted hover:text-enterprise-text'}`}
+                  >
+                    {t('eval.submit.modePaired')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchMode('single')}
+                    aria-pressed={mode === 'single'}
+                    className={`rounded-control px-2.5 py-1 font-medium transition-colors motion-reduce:transition-none ${mode === 'single' ? 'bg-enterprise-indigo text-white' : 'text-enterprise-muted hover:text-enterprise-text'}`}
+                  >
+                    {t('eval.submit.modeSingle')}
+                  </button>
+                </div>
               </div>
 
               <StepShell
@@ -140,6 +161,7 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                 </div>
               </StepShell>
 
+              {mode === 'paired' ? (
               <StepShell
                 n={2}
                 title={t('eval.submit.base')}
@@ -200,8 +222,10 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                 </div>
               </StepShell>
 
+              ) : null}
+
               <StepShell
-                n={3}
+                n={mode === 'single' ? 2 : 3}
                 title={t('eval.submit.dataset')}
                 desc={t('eval.submit.step3Desc')}
                 current={step === 3}
@@ -290,7 +314,7 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
               </StepShell>
 
               <StepShell
-                n={4}
+                n={mode === 'single' ? 3 : 4}
                 title={t('eval.submit.scorer')}
                 desc={t('eval.submit.step4Desc')}
                 current={step === 4}

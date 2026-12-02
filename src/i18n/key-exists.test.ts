@@ -5,6 +5,8 @@ import zh from '@/locales/zh.json'
 import en from '@/locales/en.json'
 import operatorZh from '@/locales/operator.zh.json'
 import operatorEn from '@/locales/operator.en.json'
+import consoleUxZh from '@/locales/consoleUx.zh.json'
+import consoleUxEn from '@/locales/consoleUx.en.json'
 
 const SRC = join(import.meta.dirname, '..')
 
@@ -51,7 +53,7 @@ function walk(book: Book, path: string[]): { found: boolean; value: unknown } {
 
 const PLURAL_SUFFIXES = ['_one', '_other']
 
-function resolves(book: Book, operator: Book, key: string): boolean {
+function resolves(book: Book, operator: Book, ux: Book, key: string): boolean {
   let target = book
   let path = key
   if (key.startsWith('pricing:')) {
@@ -61,13 +63,14 @@ function resolves(book: Book, operator: Book, key: string): boolean {
   const segments = path.split('.')
   if (segments.some((s) => s === '')) return false
 
-  const direct = walk(target, segments)
-  if (direct.found) return true
+  if (walk(target, segments).found) return true
+  if (!key.startsWith('pricing:') && walk(ux, segments).found) return true
 
   const last = segments[segments.length - 1]
   const head = segments.slice(0, -1)
   for (const suffix of PLURAL_SUFFIXES) {
     if (walk(target, [...head, last + suffix]).found) return true
+    if (!key.startsWith('pricing:') && walk(ux, [...head, last + suffix]).found) return true
   }
   return false
 }
@@ -84,8 +87,9 @@ describe('静态 t() 键', () => {
     for (const locale of ['zh', 'en'] as const) {
       const book = (locale === 'zh' ? zh : en) as Book
       const operator = (locale === 'zh' ? operatorZh : operatorEn) as Book
+      const ux = (locale === 'zh' ? consoleUxZh : consoleUxEn) as Book
       for (const key of keys) {
-        if (!resolves(book, operator, key)) missing.push(`${locale}:${key}`)
+        if (!resolves(book, operator, ux, key)) missing.push(`${locale}:${key}`)
       }
     }
     expect(

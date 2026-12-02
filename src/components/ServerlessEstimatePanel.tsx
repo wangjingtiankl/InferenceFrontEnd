@@ -199,7 +199,15 @@ export function ServerlessEstimatePanel({
           )}
           {estimate && (
             <div className="rounded-none border border-enterprise-border bg-enterprise-bg p-3">
-              <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs tabular-nums md:grid-cols-3">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs tabular-nums md:grid-cols-4">
+                <div>
+                  <div className="text-enterprise-muted">{t('serverless.fields.price')}</div>
+                  <div className="font-mono font-semibold text-enterprise-indigo">
+                    {estimate.tokenPriceCnyPerMTokens != null
+                      ? `¥${estimate.tokenPriceCnyPerMTokens} ${t('serverless.fields.priceUnit')}`
+                      : '—'}
+                  </div>
+                </div>
                 <div>
                   <div className="text-enterprise-muted">{t('serverless.fields.tps')}</div>
                   <div className="font-mono text-enterprise-text">{estimate.estimatedTps}</div>
@@ -212,7 +220,7 @@ export function ServerlessEstimatePanel({
                   <div className="text-enterprise-muted">{t('serverless.fields.status')}</div>
                   <div>
                     <Badge variant={stateBadge(estimate.status)} className="font-mono text-xs tabular-nums">
-                      {humanStateLabel(estimate.status, { t, domain: 'deployment' }).label}
+                      {humanStateLabel(estimate.status, { t, domain: 'serverless' }).label}
                     </Badge>
                   </div>
                 </div>

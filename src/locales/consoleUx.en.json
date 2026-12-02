@@ -1,0 +1,54 @@
+{
+  "layout": {
+    "userMenu": {
+      "copyUserId": "Copy my user ID"
+    }
+  },
+  "common": {
+    "clear": "Clear"
+  },
+  "modelDetail": {
+    "validation": {
+      "availableReady": "Auto-detection complete — ready to deploy",
+      "failedCheck": "Validation failed — inspect adapter files"
+    }
+  },
+  "deployments": {
+    "guidedMode": "Guided mode"
+  },
+  "datasets": {
+    "form": {
+      "sourceOrFileRequired": "Upload a local file or provide an s3:// source URI"
+    }
+  },
+  "training": {
+    "allStates": "All states"
+  },
+  "trainingDetail": {
+    "cancelledNote": "Job cancelled — no further billing.",
+    "cancellingNote": "Cancelling job, please wait…"
+  },
+  "eval": {
+    "submit": {
+      "modeLabel": "Eval mode",
+      "modePaired": "Paired comparison",
+      "modeSingle": "Single model"
+    }
+  },
+  "keys": {
+    "savedAndReturn": "Saved — return to continue"
+  },
+  "serverless": {
+    "fields": {
+      "price": "Estimated price",
+      "priceUnit": "/ 1M tokens"
+    }
+  },
+  "adminAnnouncements": {
+    "toast": {
+      "saved": "Announcement saved",
+      "deleted": "Announcement deleted",
+      "actionFailed": "Action failed, please retry"
+    }
+  }
+}

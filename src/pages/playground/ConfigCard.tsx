@@ -102,9 +102,9 @@ export function ConfigCard({
       return false
     }
   })
-  const [mobileControlsOpen, setMobileControlsOpen] = useState(false)
+  const [mobileControlsOpen, setMobileControlsOpen] = useState(() => !deployment.trim() || !apiKey.trim())
 
-  useOpenOn(!!deploymentsError, () => setMobileControlsOpen(true))
+  useOpenOn(!!deploymentsError || isModelMissing || isAuthMissing, () => setMobileControlsOpen(true))
 
   useEffect(() => {
     try {
