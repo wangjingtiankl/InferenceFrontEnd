@@ -84,6 +84,22 @@ describe('orgs & api keys', () => {
     expect(Object.keys(data).sort()).toEqual(['key', 'keyId', 'keyPrefix'])
   })
 
+  it('POST /api-keys/{keyId}/rotate answers exactly {key,keyId,keyPrefix,oldKeyId} and retires the old row', async () => {
+    const created = await callAsync(db, 'POST', `/api-keys?orgId=${ORG}`, { cookie, body: { name: 'rotate-me' } })
+    const made = peelEnvelope<{ key: string; keyId: string; keyPrefix: string }>(created.res.json())
+    const { res } = await callAsync(db, 'POST', `/api-keys/${made.keyId}/rotate?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(201)
+    const data = peelEnvelope<{ key: string; keyId: string; keyPrefix: string; oldKeyId: string }>(res.json())
+    expect(Object.keys(data).sort()).toEqual(['key', 'keyId', 'keyPrefix', 'oldKeyId'])
+    expect(data.oldKeyId).toBe(made.keyId)
+    expect(data.key).not.toBe(made.key)
+    expect(data.keyPrefix).toBe(data.key.slice(0, 8))
+    const { res: listRes } = await callAsync(db, 'GET', `/api-keys?orgId=${ORG}`, { cookie })
+    const keys = dig<{ id: string; name: string }[]>(listRes.json(), 'keys')
+    expect(keys.find((k) => k.id === made.keyId)).toBeUndefined()
+    expect(keys.find((k) => k.id === data.keyId)?.name).toBe('rotate-me')
+  })
+
   it('org-scoped calls without ?orgId= → 400 core.INVALID_ARGUMENT', async () => {
     const { res } = await callAsync(db, 'GET', '/models', { cookie })
     expect(res.statusCode).toBe(400)

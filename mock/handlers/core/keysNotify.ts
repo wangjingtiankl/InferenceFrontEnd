@@ -4,6 +4,12 @@ import { newId, isoNow } from '../../db'
 import type { ApiKeyRow } from '../../rows'
 import { bodyObject, requireFields, resolveOrg } from '../util'
 
+function mintKey(): { key: string; prefix: string } {
+  const random = () => Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)] ?? '0').join('')
+  const key = `sk_${random()}`
+  return { key, prefix: key.slice(0, 8) }
+}
+
 export const coreKeyNotifyRoutes: Route[] = [
   {
     method: 'GET',
@@ -38,14 +44,13 @@ export const coreKeyNotifyRoutes: Route[] = [
       const org = g.orgId
       const b = bodyObject(ctx)
       if (!requireFields(ctx, b, ['name'])) return
-      const random = () => Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)] ?? '0').join('')
-      const plaintext = `sk_${random()}`
+      const minted = mintKey()
       const row: ApiKeyRow = {
         id: newId('key'),
         orgId: org,
         name: String(b.name),
-        prefix: plaintext.slice(0, 8),
-        key: plaintext,
+        prefix: minted.prefix,
+        key: minted.key,
         scopes: Array.isArray(b.scopes) && b.scopes.length > 0 ? (b.scopes as unknown[]).map(String) : ['**'],
         createdAt: isoNow(ctx.db.now),
       }
@@ -64,6 +69,31 @@ export const coreKeyNotifyRoutes: Route[] = [
       if (!row) return void fail(ctx, 404, 'api-keys.KEY_NOT_FOUND', 'API key not found')
       row.revoked = true
       ok(ctx, 200, { revoked: true })
+    },
+  },
+
+  {
+    method: 'POST',
+    pattern: '/api-keys/:keyId/rotate',
+    handler: (ctx) => {
+      const g = resolveOrg(ctx)
+      if (!g.ok) return
+      const org = g.orgId
+      const row = ctx.db.apiKeys.find((k) => k.id === ctx.params.keyId && k.orgId === org && !k.revoked)
+      if (!row) return void fail(ctx, 404, 'api-keys.KEY_NOT_FOUND', 'API key not found')
+      const minted = mintKey()
+      row.revoked = true
+      const next: ApiKeyRow = {
+        id: newId('key'),
+        orgId: org,
+        name: row.name,
+        prefix: minted.prefix,
+        key: minted.key,
+        scopes: row.scopes,
+        createdAt: isoNow(ctx.db.now),
+      }
+      ctx.db.apiKeys.push(next)
+      ok(ctx, 201, { key: next.key, keyId: next.id, keyPrefix: next.prefix, oldKeyId: row.id })
     },
   },
 

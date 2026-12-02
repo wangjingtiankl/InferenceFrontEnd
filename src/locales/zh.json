@@ -1254,6 +1254,7 @@
     "description": "有了密钥，你的代码才能调用你的部署。",
     "failedToCreate": "创建密钥失败",
     "failedToRevoke": "撤销密钥失败",
+    "failedToRotate": "轮换密钥失败",
     "filterPlaceholder": "按名称或前缀筛选",
     "footer": "{{total}} 个密钥 · {{visible}} 个可见",
     "goToPlayground": "去演练场试试 →",
@@ -1265,6 +1266,8 @@
     "keyDismissedTitle": "密钥已关闭",
     "keyRevokedDesc": "{{name}} 已撤销 — 立即失效。",
     "keyRevokedTitle": "密钥已撤销",
+    "keyRotatedDesc": "{{name}} 已轮换 — 旧密钥立即失效，新密钥只显示一次。",
+    "keyRotatedTitle": "密钥已轮换",
     "listTitle": "密钥",
     "maskedHint": "已隐藏 · 完整密钥永不再显示",
     "nameDuplicate": "名字被占了 — 换一个",
@@ -1282,6 +1285,11 @@
     "revokeFailedTitle": "撤销失败",
     "revokeKey": "撤销「{{name}}」",
     "revokeTitle": "撤销这把密钥？",
+    "rotate": "轮换",
+    "rotateDesc": "停用“{{name}}”({{prefix}})并立即签发一把新密钥？旧密钥马上失效，新密钥只显示一次。",
+    "rotateFailedTitle": "轮换失败",
+    "rotateKey": "轮换「{{name}}」",
+    "rotateTitle": "轮换这把密钥？",
     "savedDismiss": "存好了 — 关闭",
     "scope": {
       "inference": "推理"

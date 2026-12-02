@@ -3,7 +3,7 @@ import { useQueryClient, type UseQueryResult } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { formatApiError } from '@/lib/api'
 import { useOrgMutation } from '@/lib/queries'
-import { apiKeysKeys, revokeApiKey } from '@/lib/resources/apiKeys'
+import { apiKeysKeys, revokeApiKey, rotateApiKey, createdSecret } from '@/lib/resources/apiKeys'
 import { removeStoredApiKey } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input, Select } from '@/components/ui/input'
@@ -30,12 +30,14 @@ export function KeyListSection({
   storedKey,
   onStoredKeyRevoked,
   onCreateClick,
+  onRotated,
 }: {
   keys: ApiKey[]
   list: UseQueryResult<ApiKey[], Error>
   storedKey: string | null
   onStoredKeyRevoked: () => void
   onCreateClick: () => void
+  onRotated: (secret: string, wasStored: boolean) => void
 }) {
   const { t } = useTranslation()
   const { locale } = useLocale()
@@ -46,6 +48,7 @@ export function KeyListSection({
   const [revokeId, setRevokeId] = useState<string | null>(null)
   const [revokeErr, setRevokeErr] = useState<string | null>(null)
   const [confirmRevoke, setConfirmRevoke] = useState<ApiKey | null>(null)
+  const [confirmRotate, setConfirmRotate] = useState<ApiKey | null>(null)
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<'newest' | 'oldest' | 'name'>('newest')
   const [visible, setVisible] = useState<Record<string, boolean>>({})
@@ -70,6 +73,33 @@ export function KeyListSection({
         const msg = formatApiError(e, t('keys.failedToRevoke'))
         setRevokeErr(msg)
         toast({ variant: 'error', title: t('keys.revokeFailedTitle'), description: msg })
+      },
+    },
+  )
+
+  const rotate = useOrgMutation(
+    (orgId, id: string) => rotateApiKey(orgId, id),
+    {
+      onSuccess: (data, id) => {
+        setConfirmRotate(null)
+        void qc.invalidateQueries({ queryKey: apiKeysKeys.all(activeOrgId) })
+        const rotated = keys.find((k) => k.id === id)
+        const secret = createdSecret(data)
+        if (secret) {
+          const wasStored = !!storedKey && !!rotated && storedKey.startsWith(rotated.keyPrefix)
+          onRotated(secret, wasStored)
+          toast({
+            variant: 'success',
+            title: t('keys.keyRotatedTitle'),
+            description: t('keys.keyRotatedDesc', { name: rotated?.name ?? id.slice(0, 8) }),
+          })
+        } else {
+          toast({ variant: 'error', title: t('keys.secretMissingTitle'), description: t('keys.secretMissingDesc') })
+        }
+      },
+      onError: (e) => {
+        const msg = formatApiError(e, t('keys.failedToRotate'))
+        toast({ variant: 'error', title: t('keys.rotateFailedTitle'), description: msg })
       },
     },
   )
@@ -199,6 +229,9 @@ export function KeyListSection({
                       <Badge variant="outline" className="font-mono text-[12px] tabular-nums">{t('keys.active')}</Badge>
                     )}
                   </span>
+                  <Button variant="outline" size="sm" onClick={() => setConfirmRotate(k)} className="text-xs tabular-nums">
+                    {t('keys.rotate')}
+                  </Button>
                   <Button variant="destructive" size="sm" onClick={() => { setRevokeId(k.id); setRevokeErr(null); setConfirmRevoke(k) }} className="text-xs tabular-nums">
                     {t('keys.revoke')}
                   </Button>
@@ -246,10 +279,31 @@ export function KeyListSection({
     />
   )
 
+  const rotateDialog = (
+    <ConfirmDialog
+      open={!!confirmRotate}
+      onOpenChange={(open) => {
+        if (!open) setConfirmRotate(null)
+      }}
+      title={t('keys.rotateTitle')}
+      description={t('keys.rotateDesc', { name: confirmRotate?.name ?? '', prefix: confirmRotate?.keyPrefix ?? 'sk_…' })}
+      confirmText={t('keys.rotateKey', { name: confirmRotate?.name ?? '' })}
+      cancelText={t('common.cancel')}
+      variant="destructive"
+      requirePhrase={CONFIRM_TOKEN.rotate}
+      loading={rotate.isPending}
+      onConfirm={() => {
+        if (confirmRotate) rotate.mutate(confirmRotate.id)
+      }}
+      onCancel={() => setConfirmRotate(null)}
+    />
+  )
+
   return (
     <>
       {listSection}
       {revokeDialog}
+      {rotateDialog}
     </>
   )
 }

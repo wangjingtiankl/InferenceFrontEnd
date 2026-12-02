@@ -5,6 +5,13 @@ export type ApiKeyRevokeWire = {
   revoked: true
 }
 
+export type ApiKeyRotateWire = {
+  key: string
+  keyId: string
+  keyPrefix: string
+  oldKeyId: string
+}
+
 export const apiKeysKeys = {
   all: (orgId: string | null) => ['api-keys', orgId] as const,
   list: (orgId: string | null) => ['api-keys', orgId, 'list'] as const,
@@ -31,4 +38,8 @@ export function createdSecret(data: CreatedApiKey | null | undefined): string | 
 
 export function revokeApiKey(orgId: string, id: string): Promise<ApiKeyRevokeWire> {
   return apiFetch<ApiKeyRevokeWire>(`/api-keys/${id}`, { method: 'DELETE', orgId })
+}
+
+export function rotateApiKey(orgId: string, id: string): Promise<ApiKeyRotateWire> {
+  return apiFetch<ApiKeyRotateWire>(`/api-keys/${id}/rotate`, { method: 'POST', orgId })
 }

@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 
 export const CONFIRM_TOKEN = {
   revoke: 'REVOKE',
+  rotate: 'ROTATE',
   cancel: 'CANCEL',
   release: 'RELEASE',
   delete: 'DELETE',

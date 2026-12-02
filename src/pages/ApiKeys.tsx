@@ -7,6 +7,7 @@ import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { apiKeysKeys, fetchApiKeys, createApiKey, createdSecret } from '@/lib/resources/apiKeys'
 import { getStoredApiKey, setStoredApiKey } from '@/lib/utils'
+import { motionSafeScrollBehavior } from '@/lib/motion'
 import { copyText } from '@/lib/unwrap'
 import { useOpenOn } from '@/lib/use-open-on'
 import { Button } from '@/components/ui/button'
@@ -143,6 +144,19 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
     create.mutate()
   }
 
+  const handleRotated = (secret: string, wasStored: boolean) => {
+    setLastKey(secret)
+    setSavedAck(false)
+    setCopied(false)
+    if (wasStored && activeOrgId) {
+      setStoredApiKey(activeOrgId, secret)
+      setStoredKey(secret)
+    }
+    requestAnimationFrame(() =>
+      document.getElementById('apikeys-secret-panel')?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'center' }),
+    )
+  }
+
   const openCreateAndFocus = () => {
     setFormOpen(true)
     requestAnimationFrame(() => document.getElementById('apikey-name')?.focus())
@@ -183,7 +197,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
   )
 
   const secretPanel = lastKey ? (
-    <div className="overflow-hidden border border-enterprise-border bg-enterprise-surface">
+    <div id="apikeys-secret-panel" className="overflow-hidden border border-enterprise-border bg-enterprise-surface">
       <div className="border-b border-enterprise-border bg-enterprise-indigo/5 px-3 py-2 text-sm font-semibold tabular-nums text-enterprise-indigo">{t('keys.copyNow')}</div>
       <div className="p-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -260,7 +274,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
           {secretPanel ? <div className="mt-4">{secretPanel}</div> : null}
         </TerminalCard>
         <div className="overflow-hidden border border-enterprise-border bg-enterprise-surface">
-          <KeyListSection keys={keys} list={list} storedKey={storedKey} onStoredKeyRevoked={() => setStoredKey(null)} onCreateClick={openCreateAndFocus} />
+          <KeyListSection keys={keys} list={list} storedKey={storedKey} onStoredKeyRevoked={() => setStoredKey(null)} onCreateClick={openCreateAndFocus} onRotated={handleRotated} />
         </div>
         </div>
     )
@@ -318,7 +332,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
           {storedLine}
         </div>
 
-        <KeyListSection keys={keys} list={list} storedKey={storedKey} onStoredKeyRevoked={() => setStoredKey(null)} onCreateClick={openCreateAndFocus} />
+        <KeyListSection keys={keys} list={list} storedKey={storedKey} onStoredKeyRevoked={() => setStoredKey(null)} onCreateClick={openCreateAndFocus} onRotated={handleRotated} />
       </div>
     </BlueprintShell>
   )

@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-12-02
-verified-against: e554d7f615c86f344939c4e2ab2879119762a153
+verified-against: 1990bd0f4cb5d4643a8d12762f3f6e353badd27a
 agent-audience: context
 ---
 
@@ -50,7 +50,7 @@ No machine named. `GET /deployments/reserved/packages` is not mounted. Inference
 `GET /audit/entries` (`src/lib/resources/audit.ts`, `src/pages/Audit.tsx`) — never write entries; the mock route is read-only. Wire facts: `action` matches exactly or as `family.*`; `total` shrinks page by page (only page one is a true total); `id` is the keyset cursor (desc = `id < cursor`); newest first. Render `details` via `JsonViewer`.
 
 ## Confirmation tiers
-`src/components/ui/confirm-dialog.tsx` has exactly two tiers: tier 2 (default modal: identity + consequence) and tier 3 (modal + typed token, `requirePhrase`/`CONFIRM_TOKEN`, gating both button and Enter, reset on open; empty token fails closed). Tier 3 only for the irreversible (revoke API key, cancel training job). No tier 1 — there is no undo. `variant` drives colours, not friction.
+`src/components/ui/confirm-dialog.tsx` has exactly two tiers: tier 2 (default modal: identity + consequence) and tier 3 (modal + typed token, `requirePhrase`/`CONFIRM_TOKEN`, gating both button and Enter, reset on open; empty token fails closed). Tier 3 only for the irreversible (revoke or rotate an API key, cancel training job). No tier 1 — there is no undo. `variant` drives colours, not friction.
 
 ## Registration gate
 Backend `AUTH_REGISTRATION_OPEN=false` ⇒ `403 auth.REGISTRATION_CLOSED`. Console never opens it: `VITE_REGISTRATION_CLOSED=true` shows `AuthClosedNotice` on `/register` and withdraws sign-up entries; `VITE_AUTH_CLOSED` closes sign-up and login. See `docs/deploy.md` §env.

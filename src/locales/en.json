@@ -1254,6 +1254,7 @@
     "description": "Keys let your code call your deployments.",
     "failedToCreate": "Failed to create key",
     "failedToRevoke": "Failed to revoke key",
+    "failedToRotate": "Failed to rotate key",
     "filterPlaceholder": "Filter by name or prefix",
     "footer": "{{total}} keys · {{visible}} visible",
     "goToPlayground": "Try it in Playground →",
@@ -1265,6 +1266,8 @@
     "keyDismissedTitle": "Key dismissed",
     "keyRevokedDesc": "{{name}} revoked — stops working now.",
     "keyRevokedTitle": "Key revoked",
+    "keyRotatedDesc": "{{name}} rotated — the old key is dead; the new secret shows once.",
+    "keyRotatedTitle": "Key rotated",
     "listTitle": "Keys",
     "maskedHint": "Hidden · full key never shown again",
     "nameDuplicate": "Name taken — pick another",
@@ -1282,6 +1285,11 @@
     "revokeFailedTitle": "Couldn't revoke",
     "revokeKey": "Revoke “{{name}}”",
     "revokeTitle": "Revoke this key?",
+    "rotate": "Rotate",
+    "rotateDesc": "Retire “{{name}}” ({{prefix}}) and issue a new key now? The old key stops working immediately; the new secret is shown once.",
+    "rotateFailedTitle": "Couldn't rotate",
+    "rotateKey": "Rotate “{{name}}”",
+    "rotateTitle": "Rotate this key?",
     "savedDismiss": "Saved — dismiss",
     "scope": {
       "inference": "Inference"
