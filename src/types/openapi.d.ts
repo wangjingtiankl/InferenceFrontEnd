@@ -8135,7 +8135,7 @@ export interface components {
             echo: components["schemas"]["ReservedDeclaration"];
             /** @description The four package tiers, day → week → month → quarter. */
             tiers: components["schemas"]["ReservedQuoteTier"][];
-            /** @description The promise in one sentence, in the quote's own numbers: per-stream, at the declared peak concurrency, with the declared context fully loaded (ADR-0072). Advisory notes that do not block the purchase. */
+            /** @description The promise in one sentence, in the quote's own numbers: per-stream, at the declared peak concurrency, with the declared context fully loaded (ADR-0072). An unmeasured low-speed entry sold on the ceiling_estimate floor (ADR-0096) says it is backed by the card's memory-bandwidth ceiling at <=25%, never that a load was measured on this card. Advisory notes that do not block the purchase. */
             warnings: string[];
             /**
              * @description ADR-0082 decision 7 — the class the FIRST load will have: 'hot' only when every weight sha the version's pinned hub commit names is an attested replica on EVERY provider that could seat this arrangement (any cold seat could take the first load); 'cold' otherwise, including every unknown. A delivery property, not a machine fact. This is the conservative ALL-seat verdict before a seat is chosen, not a prediction of the seat that will win: the deployment row's `startupClass` is the owning provider's verdict, so `cold` here → `hot` on the row is expected and must be labelled as the seat being chosen.

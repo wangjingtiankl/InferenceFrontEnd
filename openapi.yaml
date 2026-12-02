@@ -442,7 +442,10 @@ components:
           description: >-
             The promise in one sentence, in the quote's own numbers: per-stream,
             at the declared peak concurrency, with the declared context fully
-            loaded (ADR-0072). Advisory notes that do not block the purchase.
+            loaded (ADR-0072). An unmeasured low-speed entry sold on the
+            ceiling_estimate floor (ADR-0096) says it is backed by the card's
+            memory-bandwidth ceiling at <=25%, never that a load was measured
+            on this card. Advisory notes that do not block the purchase.
         startupClass:
           type: string
           enum: [hot, cold]
@@ -626,7 +629,7 @@ components:
             type: object
             required: [contextLength, peakConcurrency]
             properties:
-              contextLength: { type: integer, minimum: 1024, maximum: 262144, example: 8192 }
+              contextLength: { type: integer, minimum: 1024, maximum: 1048576, example: 8192 }
               peakConcurrency:
                 type: array
                 description: "Reachable peak-concurrency rungs at THIS (speed, context), ascending."
