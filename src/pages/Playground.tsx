@@ -7,6 +7,7 @@ import { classifyCode } from '@/lib/error-taxonomy'
 import { deploymentsKeys, fetchDeployments } from '@/lib/resources/deployments'
 import { apiKeysKeys, fetchApiKeys } from '@/lib/resources/apiKeys'
 import { useSearchParams } from 'react-router-dom'
+import { handleTablistKeyDown } from '@/lib/tablist'
 import { Badge } from '@/components/ui/badge'
 import { PageHeader } from '@/components/PageHeader'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
@@ -50,21 +51,7 @@ function PlaygroundInner() {
   }
   const tabRefs = useRef<Partial<Record<(typeof VALID_TABS)[number], HTMLButtonElement | null>>>({})
   const onTablistKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const i = VALID_TABS.indexOf(activeTab)
-    const next =
-      e.key === 'Home'
-        ? VALID_TABS[0]
-        : e.key === 'End'
-          ? VALID_TABS[VALID_TABS.length - 1]
-          : e.key === 'ArrowRight'
-            ? VALID_TABS[(i + 1) % VALID_TABS.length]
-            : e.key === 'ArrowLeft'
-              ? VALID_TABS[(i - 1 + VALID_TABS.length) % VALID_TABS.length]
-              : undefined
-    if (!next) return
-    e.preventDefault()
-    setActiveTab(next)
-    tabRefs.current[next]?.focus()
+    handleTablistKeyDown(e, VALID_TABS, activeTab, setActiveTab, tabRefs)
   }
   const deploymentRef = useRef<HTMLSelectElement>(null)
   const keyField = useApiKeyField(activeOrgId)

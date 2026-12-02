@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { handleTablistKeyDown } from '@/lib/tablist'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery } from '@/lib/queries'
@@ -41,6 +42,7 @@ export function Observability() {
   const OBS_TABS = ['overview', 'inspect'] as const
   const rawObsTab = searchParams.get('tab')
   const activeObsTab = (OBS_TABS as readonly string[]).includes(rawObsTab ?? '') ? (rawObsTab as (typeof OBS_TABS)[number]) : 'overview'
+  const tabRefs = useRef<Partial<Record<(typeof OBS_TABS)[number], HTMLButtonElement | null>>>({})
 
   const [fromDraft, setFromDraft] = useState(committedFrom)
   const [toDraft, setToDraft] = useState(committedTo)
@@ -180,13 +182,22 @@ export function Observability() {
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-enterprise-border bg-enterprise-bg px-4 py-2.5" role="tablist" aria-label={t('observability.tabs.aria')}>
+      <div
+        className="flex flex-wrap items-center gap-2 border-b border-enterprise-border bg-enterprise-bg px-4 py-2.5"
+        role="tablist"
+        aria-label={t('observability.tabs.aria')}
+        onKeyDown={(e) => handleTablistKeyDown(e, OBS_TABS, activeObsTab, (tab) => updateParams({ tab }), tabRefs)}
+      >
         {OBS_TABS.map((tab) => (
           <button
             key={tab}
+            ref={(el) => { tabRefs.current[tab] = el }}
+            id={`obs-tab-${tab}`}
             type="button"
             role="tab"
             aria-selected={activeObsTab === tab}
+            aria-controls={`obs-panel-${tab}`}
+            tabIndex={activeObsTab === tab ? 0 : -1}
             onClick={() => updateParams({ tab })}
             className={`inline-flex min-h-9 items-center rounded-full border px-3.5 text-xs font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${activeObsTab === tab ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:text-enterprise-text'}`}
           >
@@ -195,7 +206,7 @@ export function Observability() {
         ))}
       </div>
 
-      <div role="tabpanel" hidden={activeObsTab !== 'overview'}>
+      <div role="tabpanel" id="obs-panel-overview" aria-labelledby="obs-tab-overview" hidden={activeObsTab !== 'overview'}>
       <div className="border-b border-enterprise-border bg-enterprise-bg px-4 py-3">
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
@@ -336,7 +347,7 @@ export function Observability() {
       </BlueprintGrid>
 
       </div>
-      <div role="tabpanel" hidden={activeObsTab !== 'inspect'}>
+      <div role="tabpanel" id="obs-panel-inspect" aria-labelledby="obs-tab-inspect" hidden={activeObsTab !== 'inspect'}>
         <InspectSection deploymentOptions={deploymentOptions} jobOptions={jobOptions} />
       </div>
       </div>
