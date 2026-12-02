@@ -374,10 +374,17 @@ export function ConfigCard({
               id="pg-prompt"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
+              onKeyDown={(e) => {
+                if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !runDisabled) {
+                  e.preventDefault()
+                  onRun()
+                }
+              }}
               rows={2}
               placeholder={t('playground.promptPlaceholder')}
               className="border-transparent bg-enterprise-raised focus-visible:border-enterprise-indigo"
             />
+            <p className="text-xs text-enterprise-subtle">{t('playground.shortcutHint')}</p>
           </div>
         </div>
 

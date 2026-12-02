@@ -1,3 +1,6 @@
+import { useRef } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { handleTablistKeyDown } from '@/lib/tablist'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
@@ -33,6 +36,16 @@ export function Billing() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { locale } = useLocale()
   const orgGuard = useOrgGuard({ titleKey: 'billing.title', descKey: 'billing.noOrgDescription' })
+  const [searchParams, setSearchParams] = useSearchParams()
+  const BILLING_TABS = ['overview', 'usage', 'invoices', 'estimate'] as const
+  const rawTab = searchParams.get('tab')
+  const activeTab = (BILLING_TABS as readonly string[]).includes(rawTab ?? '') ? (rawTab as (typeof BILLING_TABS)[number]) : 'overview'
+  const setActiveTab = (tab: (typeof BILLING_TABS)[number]) => {
+    const next = new URLSearchParams(searchParams)
+    next.set('tab', tab)
+    setSearchParams(next, { replace: true })
+  }
+  const tabRefs = useRef<Partial<Record<(typeof BILLING_TABS)[number], HTMLButtonElement | null>>>({})
   const {
     from,
     setFrom,
@@ -93,11 +106,47 @@ export function Billing() {
         />
       </div>
 
-      <div className="border-b border-enterprise-border">
+      <div
+        className="flex flex-wrap items-center gap-2 border-b border-enterprise-border bg-enterprise-bg px-4 py-2.5"
+        role="tablist"
+        aria-label={t('billing.tabs.aria')}
+        onKeyDown={(e) => handleTablistKeyDown(e, BILLING_TABS, activeTab, setActiveTab, tabRefs)}
+      >
+        {BILLING_TABS.map((tab) => (
+          <button
+            key={tab}
+            ref={(el) => { tabRefs.current[tab] = el }}
+            id={`billing-tab-${tab}`}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab}
+            aria-controls={`billing-panel-${tab}`}
+            tabIndex={activeTab === tab ? 0 : -1}
+            onClick={() => setActiveTab(tab)}
+            className={`inline-flex min-h-9 items-center rounded-full border px-3.5 text-xs font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${activeTab === tab ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:text-enterprise-text'}`}
+          >
+            {t(`billing.tabs.${tab}`)}
+          </button>
+        ))}
+      </div>
+
+      <div
+        role="tabpanel"
+        id="billing-panel-overview"
+        aria-labelledby="billing-tab-overview"
+        hidden={activeTab !== 'overview'}
+        className="border-b border-enterprise-border"
+      >
         <WalletCard />
         <ReferralCard />
       </div>
 
+      <div
+        role="tabpanel"
+        id="billing-panel-usage"
+        aria-labelledby="billing-tab-usage"
+        hidden={activeTab !== 'usage'}
+      >
       <div className="border-b border-enterprise-border bg-enterprise-bg px-4 py-3">
         <form
           onSubmit={(e) => {
@@ -197,9 +246,34 @@ export function Billing() {
         </div>
       </div>
 
+      <div className="border-b border-enterprise-border">
+        <InferenceLinesCard rangeFrom={range.from} rangeTo={range.to} />
+      </div>
+      <div className="border-b border-enterprise-border">
+        <EvalChargesCard />
+      </div>
+      </div>
+
+      <div
+        role="tabpanel"
+        id="billing-panel-estimate"
+        aria-labelledby="billing-tab-estimate"
+        hidden={activeTab !== 'estimate'}
+      >
       <TerminalCard title={t('billing.estimate.title')} subtitle={t('billing.estimate.subtitle')} padded={true} className="border-0 border-dashed border-b border-enterprise-border bg-enterprise-raised">
         <EstimateBox />
       </TerminalCard>
+      </div>
+
+      <div
+        role="tabpanel"
+        id="billing-panel-invoices"
+        aria-labelledby="billing-tab-invoices"
+        hidden={activeTab !== 'invoices'}
+      >
+      <div className="border-b border-enterprise-border">
+        <InvoicesCard />
+      </div>
 
       <div className="border-b border-enterprise-border">
       <BlueprintGrid cols={1} className="gap-px bg-enterprise-border border-0">
@@ -228,15 +302,6 @@ export function Billing() {
       </BlueprintGrid>
       </div>
 
-      <div className="border-b border-enterprise-border">
-        <InvoicesCard />
-      </div>
-
-      <div className="border-b border-enterprise-border">
-        <InferenceLinesCard rangeFrom={range.from} rangeTo={range.to} />
-      </div>
-      <div className="border-b border-enterprise-border">
-        <EvalChargesCard />
       </div>
       </div>
     </BlueprintShell>

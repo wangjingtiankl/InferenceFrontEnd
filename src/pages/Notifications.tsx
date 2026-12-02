@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { PageHeader } from '@/components/PageHeader'
@@ -50,7 +50,21 @@ export function Notifications() {
     secondaryLabelKey: 'notifications.noOrgSecondary',
   })
 
-  const [status, setStatus] = useState<InboxStatus>('all')
+  const [actionMsg, setActionMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null)
+  useEffect(() => {
+    if (!actionMsg) return
+    const timer = window.setTimeout(() => setActionMsg(null), 4000)
+    return () => window.clearTimeout(timer)
+  }, [actionMsg])
+  const [searchParams, setSearchParams] = useSearchParams()
+  const rawStatus = searchParams.get('status')
+  const status: InboxStatus = rawStatus === 'unread' || rawStatus === 'archived' ? rawStatus : 'all'
+  const setStatus = (nextStatus: InboxStatus) => {
+    const next = new URLSearchParams(searchParams)
+    if (nextStatus === 'all') next.delete('status')
+    else next.set('status', nextStatus)
+    setSearchParams(next, { replace: true })
+  }
   const inbox = useOrgQuery(notificationsKeys.inbox(status), (orgId) =>
     fetchInbox(orgId, { status, limit: INBOX_PAGE_SIZE }),
   )
@@ -103,14 +117,27 @@ export function Notifications() {
 
   const markRead = useOrgMutation(
     (orgId, notificationId: string) => markNotificationRead(orgId, notificationId),
-    { onSuccess: invalidateInbox },
+    {
+      onSuccess: invalidateInbox,
+      onError: (e) => setActionMsg({ kind: 'err', text: formatApiError(e, t('common.failed')) }),
+    },
   )
   const markAll = useOrgMutation((orgId) => markAllNotificationsRead(orgId), {
-    onSuccess: invalidateInbox,
+    onSuccess: () => {
+      invalidateInbox()
+      setActionMsg({ kind: 'ok', text: t('notifications.toast.allRead') })
+    },
+    onError: (e) => setActionMsg({ kind: 'err', text: formatApiError(e, t('common.failed')) }),
   })
   const archive = useOrgMutation(
     (orgId, notificationId: string) => archiveNotification(orgId, notificationId),
-    { onSuccess: invalidateInbox },
+    {
+      onSuccess: () => {
+        invalidateInbox()
+        setActionMsg({ kind: 'ok', text: t('notifications.toast.archived') })
+      },
+      onError: (e) => setActionMsg({ kind: 'err', text: formatApiError(e, t('common.failed')) }),
+    },
   )
 
   if (guard.state !== 'ready') {
@@ -299,6 +326,19 @@ export function Notifications() {
           </span>
         ) : null}
       </div>
+      {actionMsg ? (
+        <div role={actionMsg.kind === 'err' ? 'alert' : 'status'} className={`flex items-center justify-between gap-2 border-b border-enterprise-border px-4 py-2 text-xs ${actionMsg.kind === 'err' ? 'bg-enterprise-danger/10 text-enterprise-danger' : 'bg-enterprise-indigo/10 text-enterprise-indigo'}`}>
+          <span>{actionMsg.text}</span>
+          <button
+            type="button"
+            onClick={() => setActionMsg(null)}
+            aria-label={t('common.close')}
+            className="shrink-0 px-1 text-xs opacity-70 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+          >
+            ×
+          </button>
+        </div>
+      ) : null}
       {body()}
     </BlueprintShell>
   )

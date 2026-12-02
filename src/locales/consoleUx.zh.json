@@ -33,6 +33,14 @@
       "modeLabel": "评测模式",
       "modePaired": "双版本对比",
       "modeSingle": "单模型评测"
+    },
+    "report": {
+      "filterLabel": "筛选评测样本",
+      "filter": {
+        "all": "全部样本",
+        "failed": "仅未通过",
+        "diff": "仅差异项"
+      }
     }
   },
   "keys": {
@@ -49,6 +57,36 @@
       "saved": "公告已保存",
       "deleted": "公告已删除",
       "actionFailed": "操作失败，请重试"
+    }
+  },
+  "billing": {
+    "tabs": {
+      "aria": "账单分区",
+      "overview": "总览与钱包",
+      "usage": "用量与明细",
+      "invoices": "发票与价目",
+      "estimate": "费用估算"
+    }
+  },
+  "observability": {
+    "tabs": {
+      "aria": "可观测性分区",
+      "overview": "状态与用量",
+      "inspect": "按部署/任务排查"
+    }
+  },
+  "playground": {
+    "shortcutHint": "按 ⌘/Ctrl + Enter 快速发送"
+  },
+  "notifications": {
+    "toast": {
+      "allRead": "已全部标记为已读",
+      "archived": "通知已归档"
+    }
+  },
+  "audit": {
+    "filters": {
+      "invalidDateRange": "开始日期不能晚于结束日期"
     }
   }
 }

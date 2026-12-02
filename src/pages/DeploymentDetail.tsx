@@ -377,12 +377,11 @@ export function DeploymentDetail() {
               </div>
             )}
             <div className="mt-3 flex flex-wrap gap-2">
-              <Link
-                to={`/playground?deployment=${encodeURIComponent(d.name)}`}
-                className={`inline-flex min-h-9 items-center rounded-full px-4 text-xs font-medium tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none ${PLAYGROUND_ENTRY_STATES.has(d.state) ? 'bg-enterprise-indigo text-white shadow-none hover:bg-enterprise-strong' : 'border border-enterprise-border bg-enterprise-surface text-enterprise-muted cursor-not-allowed opacity-50'}`}
-              >
-                {t('deploymentDetail.playground')}
-              </Link>
+              {PLAYGROUND_ENTRY_STATES.has(d.state) ? (
+                <Link to={`/playground?deployment=${encodeURIComponent(d.name)}`} className="inline-flex min-h-9 items-center rounded-full bg-enterprise-indigo px-4 text-xs font-medium tabular-nums text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deploymentDetail.playground')}</Link>
+              ) : (
+                <Button type="button" variant="outline" size="sm" disabled title={t('deploymentDetail.details.availableWhenReady')} className="min-h-9 px-4 text-xs tabular-nums">{t('deploymentDetail.playground')}</Button>
+              )}
               <Button
                 type="button"
                 variant="secondary"

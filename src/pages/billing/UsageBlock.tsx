@@ -5,7 +5,6 @@ import { formatApiError } from '@/lib/api'
 import { formatPrice } from '@/lib/format'
 import { formatDateLocale } from '@/lib/unwrap'
 import { JsonViewer } from '@/components/JsonViewer'
-import { TerminalCardDark } from '@/components/blueprint/TerminalCard'
 import { ListSkeleton, ListError, ListEmpty } from '@/components/ui/list-row'
 import type { BillingUsageResponse } from '@/lib/resources/billing'
 
@@ -52,12 +51,7 @@ export function UsageBlock({
         >
           {t('billing.viewByDeployment')}
         </Link>
-        <TerminalCardDark className="p-0 overflow-hidden">
-          <div className="border-b border-enterprise-border px-3 py-2 text-sm text-white/70">{t('common.rawPayload')}</div>
-          <div className="p-2">
-            <JsonViewer data={query.data} />
-          </div>
-        </TerminalCardDark>
+        <JsonViewer data={query.data} title={t('common.rawPayload')} variant="reference" collapsedLabel={t('common.rawPayload')} />
       </div>
     )
   }
