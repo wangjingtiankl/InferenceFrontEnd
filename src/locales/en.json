@@ -1058,7 +1058,7 @@
     "completedOk": "Training finished.",
     "inProgress": "Training…",
     "rawTitle": "Raw",
-    "rawCollapsedLabel": "Full job payload — progress/status JSON-lines from NodeAgent when present",
+    "rawCollapsedLabel": "Full job payload — the platform's progress/status records when present",
     "trainingJob": "Training job",
     "viewModelLineage": "See version history",
     "label": {

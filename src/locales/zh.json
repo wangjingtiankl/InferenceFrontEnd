@@ -1058,7 +1058,7 @@
     "completedOk": "训练跑完了。",
     "inProgress": "训练中…",
     "rawTitle": "原始数据",
-    "rawCollapsedLabel": "完整任务载荷 — 来自 NodeAgent 的 progress/status JSON-lines（如有）",
+    "rawCollapsedLabel": "完整任务载荷 — 平台的进度/状态记录（如有）",
     "trainingJob": "训练任务",
     "viewModelLineage": "看版本历史",
     "label": {
