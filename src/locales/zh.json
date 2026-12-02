@@ -2381,6 +2381,7 @@
       "eyebrow": "甲方项目",
       "backToList": "返回项目列表",
       "notFound": "项目不存在",
+      "notFoundDesc": "无法解析该项目 — 请检查地址或返回列表。",
       "idLabel": "项目 ID"
     },
     "usage": {

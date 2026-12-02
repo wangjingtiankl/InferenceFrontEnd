@@ -364,6 +364,17 @@ describe('error taxonomy — training family', () => {
   })
 })
 
+describe('error taxonomy — projects family', () => {
+  it('projects.PROJECT_NOT_FOUND maps to the not-found copy, not the wire sentence', () => {
+    const x = explainError(api('projects.PROJECT_NOT_FOUND', 404), { scope: 'projects', fallback: 'fb', t })
+    expect(x.kind).toBe('not-found')
+    expect(x.message).toBe('«projects.detail.notFound»')
+    expect(explainError(api('other.PROJECT_NOT_FOUND', 404), { scope: 'projects', fallback: 'fb', t }).message).toBe(
+      'other.PROJECT_NOT_FOUND: boom',
+    )
+  })
+})
+
 describe('error taxonomy — locale keys exist (no new keys)', () => {
   const KEYS = [
     'auth.errors.rateLimitedRetry_one',
@@ -396,6 +407,7 @@ describe('error taxonomy — locale keys exist (no new keys)', () => {
     'deployments.error.noMeasurement',
     'deployments.error.modelOutOfScope',
     'deploymentDetail.notFound404',
+    'projects.detail.notFound',
     'trainingDetail.notFoundTitle',
     'trainingDetail.oomNonRecoverable',
     'trainingDetail.resumeLimitReached',

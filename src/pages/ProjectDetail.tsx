@@ -4,7 +4,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
 import { useOrgGuard } from '@/components/OrgGuard'
-import { formatApiError, type TranslateFn } from '@/lib/api'
+import { ApiError, formatApiError, type TranslateFn } from '@/lib/api'
+import { explainError } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import {
   projectsKeys,
@@ -225,9 +226,24 @@ export function ProjectDetail() {
             <ListSkeleton count={3} />
           </div>
         ) : projectQ.isError ? (
-          <div className="p-4">
-            <ListError message={formatApiError(projectQ.error, t('projects.errors.failedToLoad'))} onRetry={() => void projectQ.refetch()} />
-          </div>
+          projectQ.error instanceof ApiError && projectQ.error.status === 404 ? (
+            <div className="p-4">
+              <EmptyState
+                illustration="search"
+                title={t('projects.detail.notFound')}
+                description={t('projects.detail.notFoundDesc')}
+                action={
+                  <Link to="/projects" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">
+                    {t('projects.detail.backToList')}
+                  </Link>
+                }
+              />
+            </div>
+          ) : (
+            <div className="p-4">
+              <ListError message={explainError(projectQ.error, { scope: 'projects', fallback: t('projects.errors.failedToLoad'), t }).message} onRetry={() => void projectQ.refetch()} />
+            </div>
+          )
         ) : project ? (
           <>
             <div className="border-b border-enterprise-border bg-enterprise-bg px-4 py-1">

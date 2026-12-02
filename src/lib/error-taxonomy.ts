@@ -4,7 +4,7 @@ export type ErrorKind = 'quota' | 'cold-start' | 'rate-limit' | 'auth' | 'forbid
 
 export type ErrorAction = 'focus-model-field' | 'focus-api-key' | 'select-org'
 
-export type ErrorScope = 'auth' | 'members' | 'contracts' | 'invoices' | 'deployments' | 'training'
+export type ErrorScope = 'auth' | 'members' | 'contracts' | 'invoices' | 'deployments' | 'projects' | 'training'
 
 export type FieldHint = 'email' | 'password' | 'phone'
 
@@ -74,7 +74,7 @@ const KIND_RULES: readonly KindRule[] = [
   { codes: ['AUTH_MISSING'], kind: 'auth', action: 'focus-api-key' },
   { codes: ['org.missing'], kind: 'validation', action: 'select-org' },
   { codes: ['INVALID_CREDENTIALS', 'UNAUTHORIZED', 'UNAUTHENTICATED'], kind: 'auth' },
-  { codes: ['USER_NOT_FOUND', 'ORDER_NOT_FOUND', 'TRADE_NOT_FOUND', 'OBLIGATION_NOT_FOUND', 'RESERVATION_NOT_FOUND', 'DEPLOYMENT_NOT_FOUND', 'JOB_NOT_FOUND'], kind: 'not-found' },
+  { codes: ['USER_NOT_FOUND', 'ORDER_NOT_FOUND', 'TRADE_NOT_FOUND', 'OBLIGATION_NOT_FOUND', 'RESERVATION_NOT_FOUND', 'DEPLOYMENT_NOT_FOUND', 'JOB_NOT_FOUND', 'PROJECT_NOT_FOUND'], kind: 'not-found' },
   {
     codes: [
       'INVALID_OTP',
@@ -145,6 +145,7 @@ const SCOPE_NS: Record<ErrorScope, readonly string[]> = {
   contracts: ['contract-settlement', 'contractSettlement'],
   invoices: ['invoicing'],
   deployments: ['deployment-lifecycle', 'contract-settlement'],
+  projects: ['projects'],
   training: ['training-lifecycle'],
 }
 
@@ -230,6 +231,9 @@ const SCOPE_RULES: Record<ErrorScope, readonly MessageRule[]> = {
     { codes: ['RESERVED_MODEL_OUT_OF_SCOPE'], copy: { key: 'deployments.error.modelOutOfScope' } },
     { codes: ['BALANCE_NOT_FOUND'], copy: { key: 'deployments.error.balanceNotFound' } },
     { codes: ['BALANCE_INSUFFICIENT'], copy: { key: 'deployments.error.balanceInsufficient' } },
+  ],
+  projects: [
+    { codes: ['PROJECT_NOT_FOUND'], copy: { key: 'projects.detail.notFound' } },
   ],
   training: [
     { codes: ['JOB_NOT_FOUND'], copy: { key: 'trainingDetail.notFoundTitle' } },
