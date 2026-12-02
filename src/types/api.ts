@@ -151,6 +151,7 @@ export type EvalRun = {
   baseSummary: EvalLegSummary | null
   reportUri: string | null
   error: string | null
+  errorCode: string | null
   projectId: string | null
   resolutionTierId: string | null
   quote: EvalQuoteView | null

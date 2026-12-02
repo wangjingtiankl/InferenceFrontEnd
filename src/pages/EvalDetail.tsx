@@ -6,6 +6,7 @@ import { useOrg } from '@/stores/org'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { useLocale } from '@/stores/locale'
 import { formatApiError } from '@/lib/api'
+import { explainEvalRunError } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { evalsKeys, fetchEvalRun, createEvalRun, exportEvalRun } from '@/lib/resources/evals'
 import { formatDateLocale, shortId } from '@/lib/unwrap'
@@ -191,7 +192,7 @@ export function EvalDetail() {
     : []
 
   const settledLegColumns: Array<Column<EvalSettledLeg>> = [
-    { id: 'leg', header: t('eval.detail.settledLegsTitle'), cell: (row) => <span className="font-mono text-xs">{t(`eval.report.${row.leg}Leg`)}</span> },
+    { id: 'leg', header: t('eval.detail.settledLegsLeg'), cell: (row) => <span className="font-mono text-xs">{t(`eval.report.${row.leg}Leg`)}</span> },
     { id: 'charged', header: t('common.labels.cost'), cell: (row) => <span className="font-mono tabular-nums">{formatPrice(row.chargedCny, { locale })}</span> },
   ]
 
@@ -337,7 +338,15 @@ export function EvalDetail() {
                 <BlueprintGridCell className="bg-enterprise-surface p-6">
                   <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4">
                     <p className="text-sm font-medium text-enterprise-danger">{t('eval.detail.failedTitle')}</p>
-                    <p className="mt-1 break-all font-mono text-xs leading-5 text-enterprise-danger">{run.error ?? t('common.failed')}</p>
+                    <p className="mt-1 break-all text-xs leading-5 text-enterprise-danger">
+                      {explainEvalRunError(run.errorCode, t, run.error ?? t('common.failed'))}
+                    </p>
+                    {run.errorCode ? (
+                      <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-enterprise-muted">
+                        <span>{t('eval.detail.errorCodeLabel')}</span>
+                        <span className="select-all font-mono text-enterprise-danger">{run.errorCode}</span>
+                      </p>
+                    ) : null}
                     <p className="mt-2 text-xs leading-4 text-enterprise-muted">
                       {settledLegs && settledLegs.length > 0 ? t('eval.detail.failedDesc') : t('eval.detail.failedDescTerminal')}
                     </p>

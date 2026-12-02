@@ -34,6 +34,7 @@ function evalRunToWire(r: EvalRunRow) {
     baseSummary: legSummaryToWire(r.baseSummary),
     reportUri: r.reportUri,
     error: r.error,
+    errorCode: r.errorCode ?? null,
     projectId: r.projectId ?? null,
     resolutionTierId: null,
     quote: null,

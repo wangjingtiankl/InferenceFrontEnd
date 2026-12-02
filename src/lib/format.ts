@@ -4,10 +4,16 @@ import type { Locale } from '@/i18n/config'
 export function formatPrice(cny: number, opts?: { locale?: Locale }): string {
   if (!Number.isFinite(cny)) return '—'
   const locale = opts?.locale ?? 'zh'
+  const maximumFractionDigits = Math.abs(cny) > 0 && Math.abs(cny) < 1 ? 4 : 2
   try {
-    return new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'zh-CN', { style: 'currency', currency: 'CNY', currencyDisplay: 'narrowSymbol' }).format(cny)
+    return new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'zh-CN', {
+      style: 'currency',
+      currency: 'CNY',
+      currencyDisplay: 'narrowSymbol',
+      maximumFractionDigits,
+    }).format(cny)
   } catch {
-    return `¥${cny.toFixed(2)}`
+    return `¥${cny.toFixed(maximumFractionDigits)}`
   }
 }
 

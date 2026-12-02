@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError, GatewayApiError, parseErrorInner, type TranslateFn } from '@/lib/api'
-import { classifyCode, explainError, explainFieldIssues, isUpstreamUnreachableCode } from '@/lib/error-taxonomy'
+import { classifyCode, explainError, explainEvalRunError, explainFieldIssues, isUpstreamUnreachableCode } from '@/lib/error-taxonomy'
 import i18n from '@/i18n/index'
 import en from '@/locales/en.json'
 import zh from '@/locales/zh.json'
@@ -375,6 +375,30 @@ describe('error taxonomy — projects family', () => {
   })
 })
 
+describe('error taxonomy — eval run errorCode copy', () => {
+  it('maps the documented run-level codes to their own localised sentences', () => {
+    const cases: readonly [string, string][] = [
+      ['eval.EVAL_OUTPUT_TRUNCATED', 'eval.runErrors.EVAL_OUTPUT_TRUNCATED'],
+      ['eval.RECOVERY_EXHAUSTED', 'eval.runErrors.RECOVERY_EXHAUSTED'],
+      ['eval.NO_CAPACITY', 'eval.runErrors.NO_CAPACITY'],
+      ['eval.EVAL_EXECUTION_FAILED', 'eval.runErrors.EVAL_EXECUTION_FAILED'],
+    ]
+    const seen = new Set<string>()
+    for (const [code, key] of cases) {
+      const msg = explainEvalRunError(code, t, 'raw')
+      expect(msg, code).toBe(`«${key}»`)
+      seen.add(msg)
+    }
+    expect(seen.size).toBe(cases.length)
+  })
+
+  it('unknown codes and legacy null rows fall back to the stored sentence', () => {
+    expect(explainEvalRunError('eval.SOMETHING_ELSE', t, 'raw sentence')).toBe('raw sentence')
+    expect(explainEvalRunError(null, t, 'raw sentence')).toBe('raw sentence')
+    expect(explainEvalRunError(undefined, t, 'raw sentence')).toBe('raw sentence')
+  })
+})
+
 describe('error taxonomy — locale keys exist (no new keys)', () => {
   const KEYS = [
     'auth.errors.rateLimitedRetry_one',
@@ -408,6 +432,10 @@ describe('error taxonomy — locale keys exist (no new keys)', () => {
     'deployments.error.modelOutOfScope',
     'deploymentDetail.notFound404',
     'projects.detail.notFound',
+    'eval.runErrors.EVAL_OUTPUT_TRUNCATED',
+    'eval.runErrors.RECOVERY_EXHAUSTED',
+    'eval.runErrors.NO_CAPACITY',
+    'eval.runErrors.EVAL_EXECUTION_FAILED',
     'trainingDetail.notFoundTitle',
     'trainingDetail.oomNonRecoverable',
     'trainingDetail.resumeLimitReached',

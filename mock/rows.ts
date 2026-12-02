@@ -279,6 +279,7 @@ export type EvalRunRow = {
   projectId?: string | null
   report: EvalReportRow | null
   error: string | null
+  errorCode?: string | null
   stateChangedAt: number
   createdAt: string
   updatedAt: string

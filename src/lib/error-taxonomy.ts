@@ -307,6 +307,19 @@ export function explainError(e: unknown, opts: ExplainOptions = {}): ExplainedEr
   return { ...base, message: formatApiError(e, fallback) }
 }
 
+const EVAL_RUN_ERROR_KEYS: readonly { codes: readonly string[]; key: string }[] = [
+  { codes: ['EVAL_OUTPUT_TRUNCATED'], key: 'eval.runErrors.EVAL_OUTPUT_TRUNCATED' },
+  { codes: ['RECOVERY_EXHAUSTED'], key: 'eval.runErrors.RECOVERY_EXHAUSTED' },
+  { codes: ['NO_CAPACITY'], key: 'eval.runErrors.NO_CAPACITY' },
+  { codes: ['EVAL_EXECUTION_FAILED'], key: 'eval.runErrors.EVAL_EXECUTION_FAILED' },
+]
+
+export function explainEvalRunError(code: string | null | undefined, t: TranslateFn | undefined, fallback: string): string {
+  if (!code) return fallback
+  const rule = EVAL_RUN_ERROR_KEYS.find((r) => r.codes.some((leaf) => leafMatches(code, leaf)))
+  return rule ? tr(t, rule.key, fallback) : fallback
+}
+
 function issueRuleCopy(issue: Record<string, unknown>, t: TranslateFn | undefined): string {
   const wire = typeof issue.message === 'string' ? issue.message : ''
   const code = typeof issue.code === 'string' ? issue.code : ''

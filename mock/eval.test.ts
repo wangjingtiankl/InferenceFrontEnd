@@ -174,6 +174,7 @@ describe('eval run mock (§6.3)', () => {
 
     const failedBody = (failed.res.json() as { data: { run: EvalRun; settledLegs: { leg: string; chargedCny: number }[] } }).data
     expect(failedBody.run.state).toBe('failed')
+    expect(failedBody.run.errorCode).toBe('eval.EVAL_OUTPUT_TRUNCATED')
     expect(failedBody.run.chargedCny).toBeGreaterThan(0)
     expect(failedBody.settledLegs).toEqual([{ leg: 'candidate', chargedCny: failedBody.run.chargedCny }])
   })
