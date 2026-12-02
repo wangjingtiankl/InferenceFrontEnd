@@ -51,6 +51,11 @@ export function Notifications() {
   })
 
   const [actionMsg, setActionMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null)
+  useEffect(() => {
+    if (!actionMsg) return
+    const timer = window.setTimeout(() => setActionMsg(null), 4000)
+    return () => window.clearTimeout(timer)
+  }, [actionMsg])
   const [searchParams, setSearchParams] = useSearchParams()
   const rawStatus = searchParams.get('status')
   const status: InboxStatus = rawStatus === 'unread' || rawStatus === 'archived' ? rawStatus : 'all'
@@ -322,8 +327,16 @@ export function Notifications() {
         ) : null}
       </div>
       {actionMsg ? (
-        <div role={actionMsg.kind === 'err' ? 'alert' : 'status'} className={`border-b border-enterprise-border px-4 py-2 text-xs ${actionMsg.kind === 'err' ? 'bg-enterprise-danger/10 text-enterprise-danger' : 'bg-enterprise-indigo/10 text-enterprise-indigo'}`}>
-          {actionMsg.text}
+        <div role={actionMsg.kind === 'err' ? 'alert' : 'status'} className={`flex items-center justify-between gap-2 border-b border-enterprise-border px-4 py-2 text-xs ${actionMsg.kind === 'err' ? 'bg-enterprise-danger/10 text-enterprise-danger' : 'bg-enterprise-indigo/10 text-enterprise-indigo'}`}>
+          <span>{actionMsg.text}</span>
+          <button
+            type="button"
+            onClick={() => setActionMsg(null)}
+            aria-label={t('common.close')}
+            className="shrink-0 px-1 text-xs opacity-70 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+          >
+            ×
+          </button>
         </div>
       ) : null}
       {body()}

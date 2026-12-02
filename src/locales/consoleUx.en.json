@@ -83,5 +83,10 @@
       "allRead": "All notifications marked as read",
       "archived": "Notification archived"
     }
+  },
+  "audit": {
+    "filters": {
+      "invalidDateRange": "Start date cannot be later than end date"
+    }
   }
 }

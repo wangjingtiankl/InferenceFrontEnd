@@ -332,6 +332,7 @@ export function Audit() {
             id="audit-from"
             type="date"
             value={draft.from}
+            aria-invalid={dateRangeInvalid}
             onChange={(e) => setDraft((d) => ({ ...d, from: e.target.value }))}
           />
         </div>
@@ -341,12 +342,18 @@ export function Audit() {
             id="audit-to"
             type="date"
             value={draft.to}
+            aria-invalid={dateRangeInvalid}
             onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))}
           />
         </div>
-        <Button type="submit" size="sm">
+        <Button type="submit" size="sm" disabled={dateRangeInvalid}>
           {t('audit.filters.apply')}
         </Button>
+        {dateRangeInvalid ? (
+          <p role="alert" className="w-full text-xs text-enterprise-danger">
+            {t('audit.filters.invalidDateRange')}
+          </p>
+        ) : null}
         {hasFilters ? (
           <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>
             {t('common.clearFilters')}

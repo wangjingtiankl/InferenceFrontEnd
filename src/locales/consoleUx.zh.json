@@ -83,5 +83,10 @@
       "allRead": "已全部标记为已读",
       "archived": "通知已归档"
     }
+  },
+  "audit": {
+    "filters": {
+      "invalidDateRange": "开始日期不能晚于结束日期"
+    }
   }
 }
