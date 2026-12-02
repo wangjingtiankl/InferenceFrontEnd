@@ -12,8 +12,11 @@ vi.mock('react-i18next', async () => {
 type Props = {
   open: boolean
   onConfirm: () => void
+  onOpenChange?: (open: boolean) => void
+  useDefaultLabels?: boolean
   variant?: 'destructive' | 'default'
   requirePhrase?: string
+  loading?: boolean
 }
 
 async function renderDialog(props: Props) {
@@ -23,13 +26,14 @@ async function renderDialog(props: Props) {
   const tree = (p: Props) => (
     <ConfirmDialog
       open={p.open}
-      onOpenChange={() => {}}
+      onOpenChange={p.onOpenChange ?? (() => {})}
       title="title"
       description="description"
-      confirmText="Confirm"
-      cancelText="Cancel"
+      confirmText={p.useDefaultLabels ? undefined : 'Confirm'}
+      cancelText={p.useDefaultLabels ? undefined : 'Cancel'}
       variant={p.variant}
       requirePhrase={p.requirePhrase}
+      loading={p.loading}
       onConfirm={p.onConfirm}
     />
   )
@@ -255,6 +259,31 @@ describe('ConfirmDialog — tier 3 (the typed token)', () => {
     expect(buttonByText(dialog(), 'Confirm').disabled).toBe(true)
     await pressEnter()
     expect(onConfirm).not.toHaveBeenCalled()
+
+    await unmount()
+  })
+
+  it('uses i18n defaults when labels are omitted and blocks Escape/backdrop dismissal while loading', async () => {
+    const onOpenChange = vi.fn()
+    const { unmount } = await renderDialog({
+      open: true,
+      onConfirm: vi.fn(),
+      onOpenChange,
+      useDefaultLabels: true,
+      loading: true,
+    })
+
+    expect(buttonByText(dialog(), '«common.confirm»').disabled).toBe(true)
+    expect(buttonByText(dialog(), '«common.cancel»').disabled).toBe(true)
+
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+    const backdrop = document.querySelector<HTMLButtonElement>('[aria-label="«common.close»"]')
+    await act(async () => {
+      backdrop?.click()
+    })
+    expect(onOpenChange).not.toHaveBeenCalled()
 
     await unmount()
   })

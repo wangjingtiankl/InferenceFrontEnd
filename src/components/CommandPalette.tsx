@@ -201,10 +201,10 @@ export function CommandPalette() {
   const onInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault()
-      setActiveIdx((i) => (filtered.length ? (i + 1) % filtered.length : 0))
+      setActiveIdx(filtered.length ? (safeIdx + 1) % filtered.length : 0)
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
-      setActiveIdx((i) => (filtered.length ? (i - 1 + filtered.length) % filtered.length : 0))
+      setActiveIdx(filtered.length ? (safeIdx - 1 + filtered.length) % filtered.length : 0)
     } else if (e.key === 'Enter') {
       e.preventDefault()
       const cur = filtered[safeIdx]
