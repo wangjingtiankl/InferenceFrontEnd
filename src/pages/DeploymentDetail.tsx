@@ -24,7 +24,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { CopyableId } from '@/components/CopyableId'
 import { DetailList } from '@/components/DetailList'
-import { formatDateLocale, shortId } from '@/lib/unwrap'
+import { formatDateLocale } from '@/lib/unwrap'
 import { formatDeclaredSpec } from '@/lib/declaredSpec'
 import { toDeploymentView, resolveColdStartWait } from '@/lib/deploymentView'
 import { formatPrice } from '@/lib/format'
@@ -142,8 +142,6 @@ export function DeploymentDetail() {
   if (q.isError) {
     const err = q.error as unknown
     const status = err instanceof ApiError ? err.status : 0
-    const nameText = String(id ?? '')
-    const nameShort = shortId(nameText, 12)
     return (
       <BlueprintShell>
         <div className="flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
@@ -169,7 +167,6 @@ export function DeploymentDetail() {
           <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
             <span className="font-sans text-enterprise-muted">{t('deploymentDetail.requested')}</span>
             <CopyableId id={id} len={12} />
-            <span className="text-enterprise-muted" title={nameText}>{nameShort}</span>
           </div>
         </div>
       </BlueprintShell>

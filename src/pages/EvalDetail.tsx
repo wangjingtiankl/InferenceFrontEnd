@@ -137,7 +137,6 @@ export function EvalDetail() {
   const run = runQ.data?.run
   const report = runQ.data?.report ?? null
   const settledLegs = runQ.data?.settledLegs ?? null
-  const isPolling = !!run && isEvalActive(run.state) && !runQ.isError
   const cmp = report?.comparison
   const spread = report?.passRateStats
   const examplesTitleKey = report?.base ? 'eval.report.examplesTitle' : 'eval.report.examplesTitleSingle'
@@ -216,13 +215,8 @@ export function EvalDetail() {
           {run && isPartiallyChargedEvalRun(run) ? (
             <Badge variant="warning" className="whitespace-nowrap text-xs">{t('eval.detail.partiallyCharged')}</Badge>
           ) : null}
-          <span className="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 text-xs tabular-nums text-enterprise-muted">
-            <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-enterprise-indigo motion-safe:animate-pulse' : 'bg-enterprise-border'}`} />
-            <span className="text-center">{isPolling ? t('eval.polling', { s: EVAL_POLL_MS / 1000 }) : t('eval.pollingPaused')}</span>
-          </span>
-          <span className="sr-only" aria-live="polite" aria-atomic="true">{isPolling ? t('eval.polling', { s: EVAL_POLL_MS / 1000 }) : t('eval.pollingPaused')}</span>
           {run ? (
-            <span className="inline-flex flex-wrap items-center gap-2">
+            <span className="ml-auto inline-flex flex-wrap items-center gap-2">
               {run.state === 'failed' ? (
                 <Button type="button" size="sm" onClick={() => rerun.mutate(run)} loading={rerun.isPending}>
                   {t('eval.detail.rerun')}

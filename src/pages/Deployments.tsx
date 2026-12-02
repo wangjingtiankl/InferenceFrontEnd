@@ -83,7 +83,7 @@ export function Deployments() {
                 <Badge variant="outline" className="shrink-0 font-mono text-xs tabular-nums">{t('deployments.count', { count: formatCount(count, locale) })}</Badge>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 text-xs tabular-nums text-enterprise-muted">
                   <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-enterprise-indigo landing-status-pulse' : 'bg-enterprise-border'}`} />
-                  <span className="min-w-[3ch] text-center">{isPolling ? t('common.live') : t('common.idle')}</span>
+                  <span aria-hidden="true" className="min-w-[3ch] text-center">{isPolling ? t('common.live') : t('common.idle')}</span>
                 </span>
                 <span className="sr-only" aria-live="polite" aria-atomic="true">
                   {isPolling ? t('deployments.stateMachine.pollingAria', { seconds: DEPLOYMENT_POLL_MS / 1000 }) : t('deployments.stateMachine.idle')}

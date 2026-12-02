@@ -138,7 +138,6 @@ export function TrainingDetail() {
 
   const idStr = String(job.id)
   const outputVersionIdStr = job.outputVersionId ? String(job.outputVersionId) : ''
-  const isPolling = isTrainingActive(job.state)
   const canCancel = TRAINING_CANCELLABLE_STATES.has(job.state)
 
   const metaItems: DetailItem[] = [
@@ -206,12 +205,7 @@ export function TrainingDetail() {
               <Badge variant={stateBadge(job.state)} className="font-mono text-xs tabular-nums whitespace-nowrap" title={job.state}>{h.label}</Badge>
             )
           })()}
-          <span className="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 text-xs tabular-nums text-enterprise-muted">
-            <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-enterprise-indigo motion-safe:animate-pulse' : 'bg-enterprise-border'}`} />
-            <span className="text-center">{isPolling ? t('training.polling', { ms: TRAINING_POLL_MS }) : t('training.pollingPaused')}</span>
-          </span>
-          <span className="sr-only" aria-live="polite" aria-atomic="true">{isPolling ? t('training.polling', { ms: TRAINING_POLL_MS }) : t('training.pollingPaused')}</span>
-          <span className="inline-flex flex-wrap items-center gap-2">
+          <span className="ml-auto inline-flex flex-wrap items-center gap-2">
             <Button type="button" variant="outline" size="sm" onClick={() => void q.refetch()}>{t('trainingDetail.refresh')}</Button>
             <Button type="button" variant="outline" size="sm" onClick={() => void copyText(idStr)}>{t('trainingDetail.copyJobId')}</Button>
             {canCancel && (

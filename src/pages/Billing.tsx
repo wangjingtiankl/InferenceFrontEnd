@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router-dom'
 import { handleTablistKeyDown } from '@/lib/tablist'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { Button } from '@/components/ui/button'
-import { Input, Label } from '@/components/ui/input'
+import { Label } from '@/components/ui/input'
+import { DateField } from '@/components/ui/date-field'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatPrice } from '@/lib/format'
@@ -159,24 +160,26 @@ export function Billing() {
             <legend className="sr-only">{t('billing.dateRangeLegend')}</legend>
             <div className="space-y-1">
               <Label htmlFor="billing-from" className="text-xs font-medium tracking-wide">{t('billing.fromDate')}</Label>
-              <Input
+              <DateField
                 id="billing-from"
-                type="date"
                 value={from}
                 onChange={(e) => setFrom(e.target.value)}
-                className="h-8 w-40 font-mono text-xs tabular-nums"
+                className="w-40"
+                inputClassName="h-8 font-mono text-xs tabular-nums"
                 aria-invalid={isRangeInvalid || !!dateError}
+                pickerLabel={`${t('billing.fromDate')} · ${t('common.datePicker')}`}
               />
             </div>
             <div className="space-y-1">
               <Label htmlFor="billing-to" className="text-xs font-medium tracking-wide">{t('billing.toDate')}</Label>
-              <Input
+              <DateField
                 id="billing-to"
-                type="date"
                 value={to}
                 onChange={(e) => setTo(e.target.value)}
-                className="h-8 w-40 font-mono text-xs tabular-nums"
+                className="w-40"
+                inputClassName="h-8 font-mono text-xs tabular-nums"
                 aria-invalid={isRangeInvalid || !!dateError}
+                pickerLabel={`${t('billing.toDate')} · ${t('common.datePicker')}`}
               />
             </div>
             <div className="bg-enterprise-raised rounded-full p-1 flex gap-1 border border-enterprise-border">

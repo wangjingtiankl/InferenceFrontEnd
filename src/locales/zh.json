@@ -110,6 +110,7 @@
     "details": "详情",
     "live": "实时",
     "idle": "空闲",
+    "datePicker": "日期选择器",
     "noOrgTitle": "未选择组织",
     "noOrgDesc": "创建或选择一个组织以开始。",
     "selectOrg": "选择组织",

@@ -8,6 +8,7 @@ import { JsonViewer } from '@/components/JsonViewer'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
+import { DateField } from '@/components/ui/date-field'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ListEmpty, ListError, ListSkeleton } from '@/components/ui/list-row'
 import { Table, type Column } from '@/components/ui/table'
@@ -328,22 +329,22 @@ export function Audit() {
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="audit-from">{t('audit.filters.from')}</Label>
-          <Input
+          <DateField
             id="audit-from"
-            type="date"
             value={draft.from}
             aria-invalid={dateRangeInvalid}
             onChange={(e) => setDraft((d) => ({ ...d, from: e.target.value }))}
+            pickerLabel={`${t('audit.filters.from')} · ${t('common.datePicker')}`}
           />
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="audit-to">{t('audit.filters.to')}</Label>
-          <Input
+          <DateField
             id="audit-to"
-            type="date"
             value={draft.to}
             aria-invalid={dateRangeInvalid}
             onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))}
+            pickerLabel={`${t('audit.filters.to')} · ${t('common.datePicker')}`}
           />
         </div>
         <Button type="submit" size="sm" disabled={dateRangeInvalid}>

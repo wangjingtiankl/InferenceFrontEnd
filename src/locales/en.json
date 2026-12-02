@@ -110,6 +110,7 @@
     "details": "Details",
     "live": "Live",
     "idle": "Idle",
+    "datePicker": "date picker",
     "noOrgTitle": "No organization selected",
     "noOrgDesc": "Create or select an organization to get started.",
     "selectOrg": "Select org",

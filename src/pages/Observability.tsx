@@ -8,7 +8,8 @@ import { observabilityKeys, fetchObservabilityUsage, type UsageBreakdown } from 
 import { fetchDeployments, deploymentsKeys } from '@/lib/resources/deployments'
 import { fetchTrainingJobs, trainingKeys } from '@/lib/resources/training'
 import { Button } from '@/components/ui/button'
-import { Input, Label } from '@/components/ui/input'
+import { Label } from '@/components/ui/input'
+import { DateField } from '@/components/ui/date-field'
 import { Badge, stateColorHex } from '@/components/ui/badge'
 import { defaultRange, toDateInput } from '@/lib/utils'
 import { StatusDistributionChart } from '@/components/charts/StatusDistributionChart'
@@ -211,28 +212,30 @@ export function Observability() {
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
             <Label htmlFor="obs-from" className="text-xs tabular-nums font-medium">{t('observability.from')}</Label>
-            <Input
+            <DateField
               id="obs-from"
-              type="date"
               value={fromDraft}
               onChange={(e) => setFromDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') handleUsageFetch()
               }}
-              className="h-8 w-40 font-mono text-xs tabular-nums"
+              className="w-40"
+              inputClassName="h-8 font-mono text-xs tabular-nums"
+              pickerLabel={`${t('observability.from')} · ${t('common.datePicker')}`}
             />
           </div>
           <div className="space-y-1">
             <Label htmlFor="obs-to" className="text-xs tabular-nums font-medium">{t('observability.to')}</Label>
-            <Input
+            <DateField
               id="obs-to"
-              type="date"
               value={toDraft}
               onChange={(e) => setToDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') handleUsageFetch()
               }}
-              className="h-8 w-40 font-mono text-xs tabular-nums"
+              className="w-40"
+              inputClassName="h-8 font-mono text-xs tabular-nums"
+              pickerLabel={`${t('observability.to')} · ${t('common.datePicker')}`}
             />
           </div>
           <Button
