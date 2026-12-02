@@ -39,7 +39,7 @@ export function GlanceGrid({
   const balanceCents = balanceQ.data?.balance?.balanceCents ?? 0
   const balanceUsedCents = Math.max(0, balanceTotalCredit - balanceCents)
 
-  const isInitialLoading = deployments.isLoading && limitsQ.isLoading && balanceQ.isLoading
+  const isInitialLoading = deployments.isLoading || limitsQ.isLoading || balanceQ.isLoading
   const visible =
     isInitialLoading || hasDeps || hasJobs || limitsQ.data || limitsQ.isError || deployments.isError || !!balanceQ.data?.balance || balanceQ.isError
   if (!visible) return null
@@ -58,7 +58,12 @@ export function GlanceGrid({
             {t('dashboard.glance.viewAll', { defaultValue: '查看全部' })} <span aria-hidden="true">→</span>
           </Link>
         </div>
-        {deployments.isError ? (
+        {deployments.isLoading ? (
+          <div className="mt-3 space-y-2" aria-busy="true">
+            <div className="h-4 w-2/3 animate-pulse bg-enterprise-raised" />
+            <div className="h-4 w-1/2 animate-pulse bg-enterprise-raised" />
+          </div>
+        ) : deployments.isError ? (
           <div className="mt-3">{errorChip(t, deployments.error, () => void deployments.refetch())}</div>
         ) : hasDeps ? (
           <ul className="mt-1 divide-y divide-enterprise-border">

@@ -5,6 +5,8 @@ import zh from '@/locales/zh.json'
 import en from '@/locales/en.json'
 import operatorZh from '@/locales/operator.zh.json'
 import operatorEn from '@/locales/operator.en.json'
+import consoleUxZh from '@/locales/consoleUx.zh.json'
+import consoleUxEn from '@/locales/consoleUx.en.json'
 import { GPU_BANDS } from '@/lib/gpuBands'
 import { resolveInitialLocale, LOCALE_KEY, FALLBACK_LOCALE } from './config'
 
@@ -99,6 +101,20 @@ describe('operator locale — the console-only book (ADR-0041 ledger copy)', () 
   it('the operator book covers exactly the published band rungs (one owner)', () => {
     expect(Object.keys(operatorZh.desc).sort()).toEqual(Object.keys(GPU_BANDS).sort())
     expect(Object.keys(operatorEn.desc).sort()).toEqual(Object.keys(GPU_BANDS).sort())
+  })
+})
+
+describe('consoleUx locale overlay', () => {
+  it('zh and en consoleUx overlays have identical key sets', () => {
+    expect(Object.keys(flatten(consoleUxEn)).sort()).toEqual(Object.keys(flatten(consoleUxZh)).sort())
+  })
+
+  it('no empty translation values in consoleUx overlays', () => {
+    for (const [lang, book] of [['zh', consoleUxZh], ['en', consoleUxEn]] as const) {
+      for (const [k, v] of Object.entries(flatten(book as Record<string, unknown>))) {
+        if (typeof v === 'string') expect(v.trim().length, `${lang}: ${k} empty`).toBeGreaterThan(0)
+      }
+    }
   })
 })
 

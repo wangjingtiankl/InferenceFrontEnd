@@ -52,7 +52,7 @@ export function useEvalCreate() {
   })
   const openForm = () => {
     setFormOpen(true)
-    const next = !candidateVersionId ? 1 : !baseVersionId ? 2 : !datasetId ? 3 : 4
+    const next = !candidateVersionId ? 1 : mode === 'paired' && !baseVersionId ? 2 : !datasetId ? 3 : 4
     setStep(next)
     requestAnimationFrame(() => {
       const target = next === 1 ? 'eval-candidate-model' : next === 2 ? 'eval-base-model' : `eval-step-${next}`
