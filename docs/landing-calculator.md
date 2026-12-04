@@ -1,494 +1,82 @@
 ---
-doc-type: decision-record
-status: landed — 读者声明负载、平台发布价格（2026-10-21 公开面切流后）；自建侧机器形态退役、只留读者自己填的月成本一个数（2026-10-24）；文中点名的已退役静态价表镜像由 `paths-retired:` 声明（路径检查对它报「not found」属预期，不再是待修的坏指针）
-paths-scope: frontend
-paths-retired: reservedPackages.ts
-last-verified: 2026-11-16
-verified-against: 8d2b3a3186220fa0f81efbffe7765a26738aed5b
+doc-type: guide
+status: living
+owner: src/lib/tcoCalculator.ts
+last-verified: 2026-12-04
+verified-against: 4826d178902f72e7adf5748340186991140c628a
+watch-paths:
+  - src/pages/Calculator.tsx
+  - src/pages/landing/compare.tsx
+  - src/lib/tcoCalculator.ts
+  - src/lib/publicRateCard.ts
+  - src/lib/publicRateCard.generated.ts
+  - src/lib/report.ts
+  - src/locales/en.json
+  - src/locales/zh.json
+trigger: changing calculator inputs, arithmetic, public price fallback, self-host claims, routing, or funnel telemetry
 ---
 
-# 「算账」计算器 `/calculator`（GH #189）
+# Calculator policy
 
-GTM 计划 `Togence 90 天营销计划` §6 lever 1「定价计算器作为获客资产」的落点。
-产品仓 issue：[GH #189](https://github.com/wangjingtiankl/InferenceAndTrain/issues/189)。
+`/calculator` (English `/en/calculator`) is a public, client-side acquisition page. It shares `monthlyComparison` with the landing hook, so price, ratio, and rounding have one implementation in `src/lib/tcoCalculator.ts`.
 
-**2026-10-21 公开面切流（ADR-0052 §公开面）**：读者声明**负载**（模型规模 × 上下文 × 峰值并发），
-平台发布**价格**；机器（档位、卡数、卡型、卡时费率、乘数、窗口秒数）对读者隐身。落地页价目表
-与本页面读**同一份**生成物（`src/lib/publicRateCard.generated.ts`），所以两者不可能分叉。
+History and retired implementation notes live in [landing-calculator-pre-governance.md](archive/landing-calculator-pre-governance.md).
 
-## 0. 形态与纪律
+## 1. Surface discipline
 
-- **落位**：独立公开页 `/calculator`（英文 `/en/calculator`，同一组件、语言由 URL 决定），
-  不再占落地页图号。落地页只留**一个**入口：块 03 对照区里的算账盒与它的「打开算账计算器」
-  （`src/pages/landing/compare.tsx:HOOK_EXAMPLE`）；用例目录起价行那条入口 2026-10-18 已退成
-  一行 mono 核法路径，不再是可点入口。页面与 chrome 见 `src/pages/Calculator.tsx`。
-  钩子与页面共用同一个派生面 `monthlyComparison`（`src/lib/tcoCalculator.ts`）：公式只落
-  一次，两处显示的倍数与价格必然同口径、同取整（`formatCnyWhole`）。
-- **返回落地页**：页顶的「‹ 返回落地页」在带 `CALC_ENTRY_STATE`（`landing/shared.tsx`）的入口
-  进来时是真回退（`navigate(-1)`，历史偏移还在）；直链/新标签打开时退回普通 `<a href="/">`，
-  保住中键新开。同文档回退时浏览器只对着懒挂载的骨架屏复原滚动（实测离开 4200 → 回来 942），
-  所以入口 `onClick` 把偏移写进 `SK.landingScroll`（sessionStorage，一次性），`Landing` 重挂载时
-  消费一次。漏标记/漏 `onClick` 不报错，只会静默回到页首 —— 由 `calculator-surface.test.ts` 钉住。
-- **公开且无业务 API**：页面上的每个输入全部在浏览器里算，不取数，**页面上每个数字都不经网络**。
-  允许的控制面调用只有两类，且都不参与任何数字：会话探测（与 `Landing.tsx` 同款 `refresh()`，
-  只用来决定页顶 CTA 是「注册」还是「控制台」——注册关闭时（`VITE_REGISTRATION_CLOSED`）页顶
-  换成「注册暂未开放」的提示，注册入口一并撤掉），以及匿名漏斗信标（§6 —— 只写不读、
-  不计费、不含数字与身份的一次点击一行）。这条纪律由 `src/pages/calculator-surface.test.ts` 钉住。
-- **价格是生成物，不是手抄表**（2026-10-21 起）：公开价来自后端生成的费率卡
-  `src/lib/publicRateCard.generated.ts`（真源在产品仓 `F:/InferenceAndTrain/scripts/public-rate-card.ts`，它调用平台
-  自己的 `reservedEndpointPriceCents`）。前端**不得再存在第二张价表**；改价 = 后端改价 +
-  重新生成，漂移由 `pnpm check:public-rate-card`（已并入 `pnpm verify`）拦截。
-- **禁止竞品单价对比**：本节的对照只有两列 ——「自建」与「我们」。不出现任何第三方的
-  产品名或单价表；自建侧只有**读者自己填的一个数**（他那套每月要花多少钱）——我们不替他
-  取数、不派生区间，公开面也不出现任何机器词汇（§2）。
-- **结论句是有条件的**：`ratioNote` 只在自建现金合计 ≥ **同一负载的包月发布价**时出现，绑定
-  **读者当前填的月成本**（§3）。破线格子上它不出现，也**不代之以任何反向陈述**；**两个合计
-  永远在屏上**（自建现金合计与这个负载的包月发布价并列）——那是这条条件唯一可核的凭据；
-  六项明细**永远渲染**（收在「明细与口径」折叠区里，默认收起、要复算的读者点开；2026-10-18
-  三票裁定的版面决定），它从不随结论句一起消失。破线所需月成本**不上页**。
-- **两边不再声称「同容量」**（2026-10-21 起）：自建那一侧是**读者自己那套的月成本**（一个数），
-  我们那一侧是**读者声明的负载的发布价**。两侧不是同一台机器的两种买法，
-  所以文案里不许出现「同容量」「同样一套」这类把两边绑成等价物的说法。
-- **成本只作佐证**：结论句落在「省心 / 全流程」（迁移工作量 + 全含价），不落在「最便宜」。
-- **价格面**：只走时长档全含价（四段窗：包天 / 包周 / 包月 / 包季）。内部卡时费率不出现在任何
-  地方 —— 全含价 ÷ 窗口 ÷ 档位乘数可反推源成本，所以窗口秒数与档位乘数**也不在前端**，
-  只在后端 `F:/InferenceAndTrain/test/public-rate-card.test.ts` 里做复核。
-- **公开价是起价，不是承诺**：读者声明的负载若在平台公开的负载包络之外，页面**不给数**
-  （回落到「按需报价」），不猜；控制台的报价才是承诺（它回答速度与可得性，公开面不承诺速度）。
+- The page performs no business API calls and submits no user input. Only the session probe (CTA state) and anonymous funnel beacon are allowed; neither participates in a number.
+- Landing has one active entry in the compare block. Entry click and scroll handoff share one handler; return navigation uses browser history when available and a normal link otherwise.
+- Compare exactly two columns: the reader's own stack and Togence. No competitor product or unit-price list.
+- The two columns do not claim equal capacity: self-host is the reader's own monthly cost; Togence is the published price for the declared workload.
 
-## 1. 输入 / 输出契约
+## 2. Inputs and outputs
 
-| 输入 | 取值 | 用途 |
-|---|---|---|
-| `stack` 你现在怎么跑 | `public-api` / `cloud-self` / `own-server` / `none` | 只影响迁移工作量 |
-| `workload` 声明的负载 | `{modelSizeB, contextTokens, peakConcurrency}` | **我们这一侧的价**：在发布费率卡里查这个负载的价 |
-| `tier` 时长档 | `day` / `week` / `month` / `quarter` | **读者自选**；选中档给价，对照分母恒为**包月**发布价 |
-| `selfHost.machineMonthlyCny` 你自建这套每月成本 | 非负数，**默认留空**（`null` = 还没填 ⇒ 自建侧没有合计，也没有倍数） | 六项明细与破线判定（§3） |
-
-| 输出 | 内容 |
+| Input | Contract |
 |---|---|
-| 负载与它的四档价 | `modelSizeB · contextTokens · peakConcurrency` + 选中档全含价 + 四档价并列表（读者自选时长 ⇒ 比较面是这张表） |
-| 迁移工作量 | 三腿人日区间（接入 / 权重与数据 / 验收回归） + 合计 |
-| 自建（读者自己这套，一个月） | 现金合计（屏上常驻）+ 六项明细与口径（永远渲染，收在折叠区里）+ 闲置占比 + 运维占比，与**同一负载的包月发布价**并列；倍数句按 §3 的条件出现 |
+| `stack` | `public-api` / `cloud-self` / `own-server` / `none`; affects migration effort only |
+| `workload` | `{modelSizeB, contextTokens, peakConcurrency}`; drives the published price |
+| `tier` | `day` / `week` / `month` / `quarter`; comparison denominator stays monthly |
+| `selfHost.machineMonthlyCny` | Non-negative reader-supplied monthly cost, empty by default |
 
-**没有非包结论**。判据：读者声明的负载向上取整到平台的公开阶梯，页面给出的是**发布价**；
-装不下的负载页面不给数（回落到「按需报价」），不猜一个数出来。装不下时的版面：**我们这一侧
-写「按需报价」**（不是破折号 —— 破折号是死数，读者看不出是装不下还是页面坏了），**倍数句与
-差额一起撤下**（没有分母就没有倍数，也不代之以反向陈述），**自建那一侧照旧算数**（自建现金
-合计与六项明细仍在：读者唯一能自己核的那一半不消失）。
+Outputs are the declared workload and four duration prices, three migration-effort legs, and the reader's one-month self-host breakdown. All three workload axes round **up** to published rungs; exact rung sets live in code and the generated rate card, not in this document.
 
-### 1.1 公开阶梯（向上取整）
+When the workload has no published price, show “按需报价”, remove ratio/difference claims, and keep the self-host side visible. When the reader has not filled a monthly cost, show “—”, never ¥0.
 
-| 轴 | 阶梯 | 取整 |
-|---|---|---|
-| 模型规模 | 0.5 / 1 / 3 / 7 / 13 / 30 / 40 B | 向上取整到最近一档 |
-| 上下文长度 | 1K / 2K / 4K / 8K / 16K / 32K / 64K / 128K / 256K | 向上取整到最近一档 |
-| 峰值并发 | 1 / 2 / 4 / 8 / 16 / 32 / 64 | 向上取整到最近一档 |
+## 3. Self-host claims
 
-**只向上**：公布的价因此永远不会比平台实际要准备的小。三轴都向上取整，所以「13B / 8K / 8」与
-「13B / 8K / 1」落在同一价类（¥4,867.21/月）——**有价的范围内价随规模走，不随上下文与并发走**：
-最轻形态的 KV 装得下时，更长的上下文与更高的并发是同一档卡（ADR-0074：按最轻的实测形态定价）。
+- The reader supplies one number: `selfHost.machineMonthlyCny`. The console does not fetch rent, choose cards, or derive a machine shape.
+- Six line items remain customer-auditable: equipment, ops labour, idle waste, driver/framework maintenance, incident response, and cold start. Their current assumptions live in `CALC_ASSUMPTIONS` and locale copy.
+- Idle waste is a breakdown of equipment cost, not an additional charge. Cold start is amortized over 720 machine-hours per month.
+- The comparison is pure opex; hardware amortization is excluded. Do not add a second cost source or a second self-host input.
+- `calculator.ratioNote` appears only when self-host cash is at least the same workload's published monthly price. Otherwise render no reverse claim and no break-even cost. Both totals and the six-line disclosure remain visible.
 
-## 2. 口径 A —— 自建侧：读者自己填的一个数
+## 4. Public price
 
-**自建侧没有机器形态**（2026-10-24 裁定）：读者只填**他自己那套每月要花多少钱**一个数
-（`selfHost.machineMonthlyCny`），**默认留空** —— 没填时自建侧没有合计（屏上是「—」，不是
-¥0）、没有倍数，页面的作用域行改成告诉他填什么；填了自己的数，六项明细、现金合计与倍数
-才出现。
+- All public prices come from `src/lib/publicRateCard.generated.ts`; the backend rate-card generator is the source. A hand-kept frontend price table is forbidden.
+- Published price is a floor (“起”); the authenticated console quote is the commitment. No measurement means no number.
+- Price classes are opaque. Do not publish band, card count/type, provider, card-hour rate, duration multiplier, window seconds, VRAM, or measured cost.
+- `calculator.resTitle`, `calculator.priceLabel`, `calculator.priceNote`, and `calculator.priceUnavailableNote` must preserve the published-price/quote boundary and the four inclusions: launch, first wake, storage, and keeping the model warm for the bought period.
+- `calculator.tierLabel` is the duration, not a machine tier. `calculator.conclusionScope` and `calculator.footnote` carry the comparison scope; `calculator.sh.*` / `calculator.shDetail.*` carry the reader-auditable breakdown.
+- The reader's self-host cold start (`calculator.sh.coldStart`) is not Togence's “first wake”; keep the two terms distinct.
 
-**为什么**：这一层原来要读者挑卡型、挑卡数，再由我们替他取「公开按需挂牌的月租点值」。那几档
-显存桶恰好就是**平台自己的档位阶梯** —— 印在公开页上等于把我们的能力表发给读者，而
-ADR-0052 的公开面纪律是「机器全隐」。于是整层取数机制一起退场：
+## 5. Funnel telemetry
 
-| 已退场 | 为什么 |
-|---|---|
-| 卡型下拉 + 卡数下拉 | 读者自己那侧也不再有机器形态：公开面不出现显存 / 卡型 / 卡数 / 每卡 / GPU / 卡时 |
-| 挂牌点值（点估计中位数 → ×720h → 取整到百位） | 取数机制整体退场：读者填的是他自己的数，我们不替他取数 |
-| 来源等级（`sampled` / `magnitude`）与两条来源文案 | 随点值一起退场：没有第二个来源，就不必披露来源等级 |
-| 基准月 / FX / 1.15× 复检节奏 | 复检的前提是「我们取的数可能过期」；读者自己填的数由他自己负责 |
+SPA navigation emits no document request, so the page reuses `POST /observability/client-events`:
 
-**留下的**：六项明细的**口径**不变（§3），只是「设备的钱」那一项的口径从「每卡月租 × 卡数」
-换成「读者填的每月设备成本」。读者复算的路径因此更短：屏上给一个数，读者按它核。
+- Active steps: `calculator_click_pricing` and `calculator_view`. `calculator_click_uses` remains in the backend vocabulary but has no active emitter.
+- Payload is anonymous: no org id, message, stack, request id, or trace id. Counts are events, not UVs; do not join funnel rows to signup or top-up as visitor paths.
+- Funnel budget is isolated from error reporting in both directions. Use server `received_at` for counts and `appVersion` for release comparisons.
+- `VITE_MOCK=true` makes reporting a no-op; verify live beacons with `VITE_MOCK=false`.
 
-**不取代的东西**：读者想知道「一套这样的环境大概多少钱」，控制台的预留向导会按他声明的速度、
-上下文与并发报出价（ADR-0052 §部署面）。公开面不猜那个数。
-
-### 2.2 已退役的五条推导（别加回来）
-
-| 退役 | 为什么 |
-|---|---|
-| 参数量 → 卡带宽 / 最低卡数（`paramPlan`） | 「一个模型要几张卡」取决于量化位宽、卸载与上下文，不是公开页能替读者做的题；容量决定在控制台的预留向导（声明需求 → 平台报价，账目可核） |
-| 峰值并发 → 卡数上调（`streamsPerCard: 8`） | 卡数改由读者选，页面不再替他加卡 |
-| 日均 token → 常驻小时 → 时长档 +「量太小不出包」的门 | 折算用的 per-card throughput **从未实测**（后端 `docs/product.md §O5 item 3`）⇒ 任何量级门槛都是无源数字，且这道门今天在误劝退读者。时长档退回**读者自选** |
-| 档位 × 卡数 → 包价（`src/lib/reservedPackages.ts`） | 档位就是机器（#43「机器全隐，含带」），手抄价表把机器抄进了公开面，还抄了一份会漂移的第二套定价。2026-10-21 随公开面切流整张退役 |
-| 卡型 + 卡数 + 每卡月租 + 挂牌点值（自建侧的机器形态） | 那一层要读者挑机器形状，而那几个显存桶就是平台自己的档位阶梯；自建侧只留「读者自己填的月成本」一个数（§2） |
-
-**估算器不是能力上限**：`minVramMb` / `weightVramGb` / `vramBreakdown` 是当前实现怎么算的，
-不是产品做不到什么；拿它反推能力边界会把占位实现写成虚假声称。
-
-## 3. 口径 B —— 自建六项基准与发句条件
-
-`estimateSelfHostCost(machineMonthlyCny)`，按「**读者自己那套，一个月**」。
-每一项的口径都印在页面上（`calculator.shDetail.*`），读者可复算。
-
-| 项 | 口径 | 来源性质 |
-|---|---|---|
-| 设备月成本 | **读者填的那一个数**（默认留空 ⇒ 这一行是「—」） | 读者自己的数，我们不替他取 |
-| 运维人力 | 0.25 FTE × ¥25,000/月（工程师月全成本） | 公开招聘行情，非本平台成本 |
-| 闲置浪费 | 设备月成本 × 70%（自建无缩容到零） | **拆解项**，已含在设备月成本内，不重复计入合计 |
-| 驱动与框架维护 | 2 人日/月 × ¥1,200 | 经验值（驱动 / 框架 / 运行时升级） |
-| 故障响应 | 1.5 人日/月 × ¥1,200 | 经验值（on-call + 偶发突发） |
-| 冷启动 | 20 次/天 × 5 分钟 × 30 天 × 设备月成本 ÷ 720 小时 | 自建冷启动是自付的设备占用时间（我们侧冷启动不计费） |
-
-**边界：自建对照 = 纯 opex 对照，不含硬件购置。** 摊销不进模型：计进去只会让自建更贵，
-省略它**不会虚增我们的主张**，只在多卡区让我们更该谨慎（而那几格今天不发结论句）。
-这条边界**只在本文件**——不上页：上页它在每格都是净损失。
-
-**破线判定（发句条件）**：`ratio = 自建现金合计 ÷ 同一负载的包月发布价`，**`ratio < 1` 时不发那句**。
-（今天这一格够不着：最高的包月发布价 ¥9,734.41 仍低于读者自建现金里固定的人力 ¥10,450，
-所以倍数恒 ≥ 1；规则留着，读者填的数一变就可能破线。）
-破线格子不代之以反向陈述（不得写「自建更便宜」），破线所需月成本不印在页面上——
-读者用屏上的两个数自己算得出来。差额行与倍数句同进同退（它是同一条声称的第二个形式）。
-读者**还没填**月成本时也没有倍数句（没有自建现金就没有分子），此时作用域行改成告诉他填什么。
-
-**逐格矩阵**（`tcoCalculator.test.ts` 的 `守卫：逐格破线判定` 钉死这张表；负载 =
-**13B · 8K · 8 并发**，我们的包月发布价 **¥4,867.21**；左边是**读者自己填的月成本**）：
-
-| 读者填的月成本 | 自建现金 | 倍数 | 运维占比 | 判定 |
-|---|---|---|---|---|
-| ¥1,600 | ¥12,161 | 2.499× | 86% | 有句 |
-| ¥3,000 | ¥13,658 | 2.806× | 77% | 有句 |
-| ¥3,200 | ¥13,872 | 2.850× | 75% | 有句 |
-| ¥6,000 | ¥16,867 | 3.465× | 62% | 有句 |
-| ¥6,400 | ¥17,294 | 3.553× | 60% | 有句 |
-| ¥10,000 | ¥21,144 | 4.344× | 49% | 有句 |
-| ¥12,000 | ¥23,283 | 4.784× | 45% | 有句 |
-| ¥12,100 | ¥23,390 | 4.806× | 45% | 有句 |
-| ¥20,000 | ¥31,839 | 6.542× | 33% | 有句 |
-| ¥24,200 | ¥36,331 | 7.464× | 29% | 有句 |
-| ¥40,000 | ¥53,228 | 10.936× | 20% | 有句 |
-| ¥48,400 | ¥62,211 | 12.782× | 17% | 有句 |
-
-**读法**：分母是**声明负载的发布价**，不随读者填的数变。所以同一负载下，倍数**只随读者填的
-月成本单调上升**（那笔钱越大、运维摊得越薄 ⇒ 倍数越大），而**负载越重，我们的发布价越高
-⇒ 倍数越小**。破线因此发生在「声明的负载很重、而读者填的数很小」的那一侧 ——
-**今天这一侧够不着**：最高的包月发布价 ¥9,734.41 仍低于读者自建现金里固定的人力 ¥10,450，
-所以下面每一格都有那句（撤下那条分支今天没有可复算的格子，规则留着）。
-运维占比随设备成本单调下降（86% → 17%）：倍数越大，「差额全在运维人力上」越没有对象。
-**倍数与占比朝相反方向动**，两者不是同一件事的两种说法。
-
-**改动面**：假设值收在 `CALC_ASSUMPTIONS`（只剩读者自己那侧的运维口径，**没有机器形态的
-常量**）；发布价收在产品仓生成的 `src/lib/publicRateCard.generated.ts`。
-改前者等于改对客声称；改后一处是改平台的定价
-（后端改价 + 重新生成 + `pnpm check:public-rate-card`）。
-
-## 4. 公开价从哪来（生成物）
-
-- 真源在产品仓：`F:/InferenceAndTrain/scripts/public-rate-card.ts` 调用
-  `reservedEndpointPriceCents`（**唯一的价格函数**）算 441 个负载点（7 大小档 × 9 上下文档 ×
-  7 并发档），写进本仓 `src/lib/publicRateCard.generated.ts`。
-- 生成物里只有**不透明价类**（`c1`…`cN`）与每个负载点的价类号（没有价的一格是 `null`）；档位、卡数、卡型、供应商、
-  卡时费率、乘数、窗口秒数**一处都没有**（产品仓 `F:/InferenceAndTrain/test/public-rate-card.test.ts` 钉这条，
-  本仓 `src/lib/publicRateCard.test.ts` 再钉一遍）。
-- **不是第二套定价**：它就是平台那个价格函数对平台自己推导出的机器的输出，所以公开价与控制台
-  报价落在同一台机器、同一个数（`preview ≡ bill` 在公开面同样成立）。
-- **落地页价目表的形状**（价目卡底部的口径写明假设：32K 上下文、8 并发）：
-
-  屏幕上是**一次一档**：读者先点时长档（tablist，默认包天），屏上只摊这一档的五个价 ——
-  行 = 规格区间，列 = 当前时长档。四档的价如下（页面一次只显示其中一列）：
-
-| 模型规模 | 包天 | 包周 | 包月 | 包季 |
-|---|---|---|---|---|
-| ≤3B | ¥112.32 | ¥611.53 | ¥2,433.61 | ¥6,458.40 |
-| ≤40B | 按需报价 | 按需报价 | 按需报价 | 按需报价 |
-
-  **平台没有实测的规格档不发布价**（ADR-0074）：那一行写「按需报价」，控制台按读者声明的
-  负载报价（报价走的是同一个价格函数）。发布价是**起价** —— 每一档按平台**最轻的实测形态**定价，
-  任何落在该档的模型都不会比这个价便宜。
-
-  行 = **规格区间**：阶梯上相邻同价档合并成一行，标签取区间上界（`publicSizeIntervals()`，
-  数据驱动 —— 0.5B / 1B / 3B 落在同一价类，所以并成 `≤3B`；30B 与 40B 也落在同一价类，
-  并成 `≤40B`；价一旦散开，合并自动拆回逐档）。区间内任何规格的公开价都等于这一行，
-  所以这一行对区间内每个规格都成立。范围之上（>40B）没有发布价，也没有这一行
-  （ADR-0069 的服务范围）。
-
-- **首屏「起」的两个数**取**全体发布价类的最小值**（不是某一行）：包天 **¥112.32**、
-  包月 **¥2,433.61**（最小的一类，最小负载 0.5B / 1K / 1 并发落在那一类）。价类之间价格
-  **不是单调的**（更贵的一档卡有时反而更便宜），所以起价必须取全体最小。
-
-## 5. 已定：worked example（验收锚点）
-
-- **示例负载 = 13B · 8K · 8 并发**（落地页钩子与 `/calculator` 同一个）：包月发布价
-  **¥4,867.21**（包天 ¥224.64 / 包周 ¥1,223.05 / 包季 ¥12,916.80）。
-- **自建侧的示例值 = 每月 ¥3,000**（落地页钩子里的那个数；`/calculator` 本身**默认留空**）：
-  自建现金合计 **¥13,658**，倍数 **2.806×**，运维占比 **77%**。这三个数同时是落地页示例账盒
-  里那三行（`landing.compare.calcHook.*` + `calculator.ratioNote`），断言在
-  `src/lib/tcoCalculator.test.ts`。该形状恒过线 ⇒ 盒子里恒有那句。
-- 落地页首屏「¥112.32 起 / ¥2,433.61 起」由 `publicStartingPrices()` 派生
-  （`src/pages/landing/hero.tsx`），**不是**文案里写死的数。
-
-## 6. 埋点与口径
-
-**为什么不是访问日志**：落地页 → 计算器是 SPA 客户端导航，不产生 HTTP 请求。nginx / access log
-里只有「文档加载」那一条（直链、刷新、首次进入），站内的入口点击在里面根本不存在 —— 而这正是
-要量的那一半。唯一的真相只能在浏览器里发，因此复用**已公开、已匿名**的信标
-`POST /api/observability/client-events`（`src/lib/report.ts:reportFunnelStep`）。
-
-**三个点位**（`event_kind='funnel_step'`，标签在 `extra->>'step'`）：
-
-| step | 触发处 | 含义 |
-|---|---|---|
-| `calculator_click_pricing` | `src/pages/landing/compare.tsx` 入口 `onClick` | 块 03 算账盒的「打开算账计算器」被点 |
-| `calculator_click_uses` | —— **不再发出**（2026-10-18 用例目录那条退成一行 mono 核法路径，不再是可点入口）；标签仍在闭环词表里（前后端共用同一份 `FUNNEL_STEPS`，所以它合法但不再有量） | 用例目录「算你的配置」被点（历史） |
-| `calculator_view` | `src/pages/Calculator.tsx` 挂载 effect | 页面真被打开（StrictMode 双跑由 2 s 同 step 去重吞掉） |
-
-唯一那个入口与滚动交接共用同一个 `onClick`（`landing/shared.tsx:onCalcEntryClick`）—— 一个动作两半，
-不会一个改了这个忘了那个。标记缺失不报错，`calculator-surface.test.ts` 按文件数钉死。
-
-**行的形态**：只写不读，不含数字也不含身份。落库列 = `event_kind`、`extra->>'step'`、`path`、
-`user_agent`、`app_version`（build id）、`event_id`（客户端 uuid，幂等键）、`occurred_at` /
-`received_at`。`org_id`、`message`、`stack`、`request_id`、`trace_id` 一律 NULL —— 匿名获客面没有
-会话可归因。`channel`/`source` 也不写：那两列属于 acquisition 归因面（ADR-0037），`acq:` 前缀在
-信标入口被拒，这里不去蹭。（传输层面的既有性质，别误读成「请求不带 cookie」：`sendBeacon` 路径按
-规范是 credentials include，同源会带 `session` cookie，只有 fetch 兜底显式 `credentials:'omit'`。
-这个路由不读会话，改的也只是**落库字段**——没有 orgId，也就没有可 join 的身份。）
-
-**词表怎么钉**：合法 step 的唯一裁定在产品仓 analytics 模块（`FUNNEL_STEPS`）；入口对
-`event_kind='funnel_step'` 且 step 不在表内的一律 **400**。规则放在路由 handler 而不是 schema，是因为
-`clientEventFactSchema` 必须是 plain object schema（产品仓 observability 模块对它 `.omit({ kind: true })`，
-`.refine()` 出来的 ZodEffects 没有 `.omit()`）。前端自己抄一份 `FUNNEL_STEPS`，`eventKind` 由
-`EVENT_KIND_PARITY`（`AssertEqual` 对生成的 openapi 类型）钉住 —— 后端 enum 一动，`pnpm typecheck` 即红。
-
-**预算与错误上报双向隔离**：漏斗走独立预算（会话 40 条、同 step 2 s 去重），不吃错误预算
-（60 s 窗口 20 / 会话 50），也不被它挤。两个方向各一条断言（`src/lib/report.test.ts`）：崩溃风暴
-吞不掉获客数据，刷 step 也压不掉错误上报。
-
-**怎么读**（计数一律用服务端 `received_at`，别信客户端时钟）：
-
-```sql
-SELECT extra->>'step' AS step, date_trunc('day', received_at) AS d, count(*)
-  FROM analytics_client_events
- WHERE event_kind = 'funnel_step'
- GROUP BY 1, 2 ORDER BY 2 DESC, 1;
-```
-
-- 浏览量 = `calculator_view`；点击量 = 两个 `calculator_click_*` 之和，分入口看 step。
-- **点击 → 浏览比应当 ≈ 1**。明显低于 1 有两种解释：入口在曝光但没人点进来（改文案），或直链/
-  收藏夹占比高（那 `view` 里混着非漏斗流量，比更要往下修）。先用访问日志的 `/calculator` 文档加载数
-  把直链那部分扣掉，再下结论。
-- **是事件数，不是 UV**：行里没有可去重身份，`count(distinct …)` 无对应列。要 UV 就得引入 cookie
-  或访客 id —— 本页不做，这是口径的一部分，不是待补的洞。
-- **转化不能 join**：漏斗行 `org_id` 为 NULL，注册（`business_funnel` 的 `signup`，域事件派生，
-  不是本页发的）与充值走 acquisition 面，两套行没有公共键。「计算器 → 注册」只能读同期两条曲线的
-  同向变化，**不能**声称跟住了同一个人的路径。
-- 版本对照用 `app_version`（= build id）分段，比按时间猜发版点准。
-  ⚠️ 这个字段此前一直为空：前端发的键叫 `buildId`，ingest schema 里没有它，zod 丢弃未知字段 ——
-  2026-10-12 改成 `appVersion`（`src/lib/report.ts:reportBase`），此后才有数据。
-
-**拆分门槛**（承接 GH #189 的裁定「先只做 calculator，量完再决定」）。满 30 天且累计
-`calculator_view` ≥ 500 之后复评，**三条同时满足**才动手拆下一节：
-
-1. `calculator_view` 达到落地页文档加载数（访问日志的 `/` + `/en/`）的 1/3 以上 —— 说明这确实是一个
-   页面，而不是落地页的一个附属动作；
-2. 落地页在去掉该节后有可感的减负（首屏重量或滚动深度指标变化），否则拆了只是把断点搬远；
-3. 拆出的那节自带入口点击点位（新 step 进 `FUNNEL_STEPS`），否则拆完等于瞎。
-
-只满足 1：把 §0 的入口做得更显眼，不拆。都不满足：瓶颈不在页面重量，停止拆页。
-
-**本地默认静默**：`.env` 的 `VITE_MOCK="true"` 让整个 `src/lib/report.ts` no-op（信标打给真实控制面，
-mock 里没有对应处理）。要在浏览器里看到真上报，得 `VITE_MOCK=false` 起 dev server，
-后端前置见 `docs/deploy.md` §7。
-
-## 7. 复核
+## 6. Validation
 
 ```bash
-pnpm check:public-rate-card && pnpm typecheck \
-  && npx vitest run src/lib/publicRateCard.test.ts src/lib/tcoCalculator.test.ts \
-       src/pages/calculator-selfhost-cost.test.ts src/pages/calculator-surface.test.ts \
-       src/pages/calculator-price-fallback.test.tsx src/lib/report.test.ts
-pnpm check:tokens && pnpm lint
+pnpm check:public-rate-card
+npx vitest run src/lib/publicRateCard.test.ts src/lib/tcoCalculator.test.ts \
+  src/pages/calculator-selfhost-cost.test.ts src/pages/calculator-surface.test.ts \
+  src/pages/calculator-price-fallback.test.tsx src/lib/report.test.ts \
+  src/pages/landing-doc-keys.test.ts src/pages/landing-vocabulary.test.ts
+pnpm check:docs
 ```
 
-- `src/lib/publicRateCard.test.ts` —— 生成物的形状（不透明价类、四档窗、点位布局、向上取整）、
-  装不下时给 null、起价取全体最小，以及**公开面不得出现机器词**的源码扫描
-  （档位阶梯按模式匹配，`24GB` 与 `≥24GB 显存` 这种写法同样拦得住）。
-- `src/lib/tcoCalculator.test.ts` —— 六项明细的算术、读者改月成本后各派生数一起动、
-  **逐格破线矩阵**（12 格，含反向用例）、装不下的负载没有倍数、读者还没填时没有合计。
-- `src/pages/calculator-selfhost-cost.test.ts` —— 自建侧**只有一个输入**：取数机制（挂牌点值 /
-  来源等级 / 基准月 / FX）与那对无出处的派生系数（×0.83 / ×1.39）都不得回来；页面只有一个
-  自建输入框、默认留空；两份 locale 的设备成本明细不得再插值区间上下沿。
-- `src/pages/calculator-surface.test.ts` —— 取数纪律（无业务 API）、路由与入口回退、钩子只派生、
-  公开面文件里不得出现平台档位/卡数/费率。
-- `src/pages/calculator-price-fallback.test.tsx` —— 装不下的负载**不给数**：写「按需报价」而不是
-  破折号，倍数句与差额一起撤下，自建那一侧（六项明细与现金合计）照旧在屏上；
-  读者还没填月成本时自建侧是「—」而不是 ¥0。
-
-发布价随产品仓定价变更而变：改后端的定价，重新生成
-`pnpm --dir ../InferenceAndTrain exec tsx scripts/public-rate-card.ts`，`pnpm check:public-rate-card`
-会告诉你是否漂移。**前端不得再手写价表**（那张表 2026-10-21 已退役）。
-
-## 8. 已知代价（不消解）
-
-- **算账器失去「我们替你算」的省事感**：读者看到的是「你声明一个负载，我告诉你它多少钱、
-  自己拼多少钱」，不是「填个参数量我告诉你买哪档」。容量判断移交控制台向导。
-- **公开价不承诺速度**：价随内存足迹走，读者声明的负载今天可能没有实测依据（控制台可能答
-  「暂不可售」）。页面上那个数是**起价**，承诺在控制台。
-- **两端不再可比到「同一台机器」**：自建侧是读者自己那套的月成本，我们侧是声明负载的发布价。
-  倍数句因此是「你这一套 vs 这个负载的发布价」，不是「同容量的两种买法」。
-- **重负载 + 便宜设备成本那一格没有结论句**（倍数 < 1 时撤下），且不代之以反向陈述。
-- **读者不填，自建侧就没有数**：默认留空 ⇒ 合计是「—」、倍数不出现（屏上不是 ¥0，因为 ¥0 会
-  被读成「自建不要钱」）。代价是落地页示例账盒与计算器页的首屏状态不再一致 —— 盒子里有那句，
-  计算器页要读者先填一个数才出现。
-- **收回了两个已经交出去的出口**：参数档与时长档的建议、「量太小别包端点」的劝退。
-- **零可观测**：这一轮改动会不会少卖多卡，零用户下无从判断。
-
-## 9. 2026-10-21 修订记录（公开面切流）
-
-**改了什么**：读者侧从「挑档位 + 挑卡数」改为「声明负载」；我们侧的价从手抄的档位表改为
-**后端生成的发布费率卡**（`src/lib/publicRateCard.generated.ts`）；自建侧的档位键
-`SelfHostBand`（24G/48G/80G/96G）改名 `SelfHostCardClass`（24GB/48GB/80GB/96GB）—— 那是
-**读者自己的卡**，不是我们的能力档；`src/lib/reservedPackages.ts` 与它的测试整张退役。
-
-**为什么**：档位就是机器（#43「机器全隐，含带」），公开面让读者挑档位等于把机器摆在读者面前；
-而手抄价表还是**第二套定价**，会与平台的真实定价漂移。同一段纪律已经在租户面落地
-（ADR-0052 §部署面 / §账单面 / §训练面），公开面是最后一张还写着机器的桌子。
-
-**决策记录**：产品仓 `docs/adr/0052-requirement-in-package-out-hidden-machine-matching.md`
-（§ The public face's regime）与 §9 的新决策票（公开面价格模型）。
-
-**不变的**：六项成本明细与它们的来源披露、迁移工作量三腿、结论句的条件性
-（`ratio === null` ⇒ 那句话不出现）、两列对照、无竞品单价、纯前端不发业务请求、埋点三点位与
-全部口径。
-
-## 10. 2026-10-21 修订记录（算账页措辞白化第一批）
-
-**改了什么**：`calculator.*` 五处换白话，zh/en 同改，**只换措辞，不加主张**——
-`priceLabel`（该时长窗全含价 → 这段时间的总价）、`priceNote`（整窗计价：上架、冷启动、存储与
-期内保温全含 → 按你选的时长计价：上线、第一次唤醒、存储都含在里面，买的这段时间里模型一直
-给你留着）、`priceUnavailableNote`（公开包络之外 → 公开价目表里没有对应的价）、
-`tierLabel`（时长档 → 时长；en "Duration window" → "Term"，与落地页 `tierPicker` 同一个词）、
-`tierPicked`（你选的这档 → 你选的；en 已是 "your pick"，不动）。
-
-**为什么**：落地页那批白化（`docs/landing-copy.md` §1 规则 9）之后，公开面只剩算账页这一个
-读者群，而它的推销措辞最密：读「该时长窗全含价」要先知道「时长窗」与「全含价」两个词，
-读「整窗计价：上架、冷启动、存储与期内保温全含」要再解码四个。换成白话后，同一个意思在
-落地页与算账页是同一批词（上线 / 第一次唤醒 / 一直给你留着），读者从落地页走到算账页不必
-重新学一遍词表。
-
-**口径一个没丢**（规则 5：口径句不可压缩）：`priceNote` 的四个包含项逐项都在
-（上线 = 原「上架」、第一次唤醒 = 原「冷启动」、存储、模型一直给你留着 = 原「期内保温」），
-「这是起价——控制台的报价才是承诺」原样保留；`priceUnavailableNote` 的三段（为什么没数 /
-公开面不猜价 / 控制台会按你声明的速度、上下文与并发报出价）都在；`priceLabel` 从「全含价」
-变成「这段时间的总价」——「含什么」由紧挨着的 `priceNote` 承担，标签不再自己带一遍。
-
-**留用不动的词，逐条有理由**：
-
-- **「负载」**（zh/en 各 10 处）是公开价格模型的单位（§0：读者声明负载 → 平台发布价格），
-  页面上三个输入（模型规模 × 上下文 × 峰值并发）就是它的内容。换成「这套」更含糊；
-  落地页 `hero.priceFrom` 与 `compare.calcHook.scope` 用的也是「负载」——
-  两个公开页不能各说各话。
-- **「发布价 / 包月发布价」**（`resTitle` / `oursLabel` / `conclusionScope*` / `footnote`）承载
-  §0 的分界：公开价是起价，承诺在控制台。词换了这条分界就没了。
-- **六项明细与来源披露**（`sh.*` / `shDetail.*` / `rentSource.*` / `rentHint`）是读者可复算的
-  行业口径（FTE、人日、点值、挂牌）——白化它们等于删口径，不是换措辞。
-  （**2026-10-24 更新**：`rentSource.*` / `rentHint` 随自建侧的机器形态一起退役（取数机制整体
-  退场，见 §14）；`sh.*` / `shDetail.*` 留着 —— 读者仍要能复算那六项。）
-- **`sh.coldStart`（自建侧的启动等待）**是读者自己机房的运维项，与我们侧的「第一次唤醒」
-  不是一件事：两个词各留各的语境，不要因为上面那处白化就把它一起改。
-- **`priceUnavailable`（按需报价）**是落地页与算账页共用的既有回落语（§0），两边都留。
-
-**没动**：落地页 `landing.compare.rowOpsAllIn`（「运维与全含价」）——那是块 03 对照轴的名字，
-有自己的裁决史（轴为什么不是闲置，见 `docs/landing-copy.md` §2），不在本批。
-
-**代价**：`priceNote` 长二十多字——四个包含项从四个名词变成一句话。读者少解码四个词，
-多读二十多个字。算账页的读者本来就是来算数的，四个词的耐心没有，二十多个字有。
-
-## 11. 2026-10-21 修订记录（英文侧读感与口径对齐）
-
-**改了什么**：**只动 en，zh 一个字没动**，三键——`subtitle`（en 漏了 zh 的「发布价」→
-"the published price of that workload"）、`resTitle`（en 漏了 zh 的「发布价」→
-"The published price for that workload"）、`ratioNote`（en 漏了 zh 的「每月」→ "our monthly
-price"，也漏了「谁也没省下来」→ "— nobody saved that."）。落地页那六键同批改，记在
-`docs/landing-copy.md` §1 规则 9。
-
-**为什么**：§0 的分界是「公开价是起价，承诺在控制台」，zh 用「发布价」两个字承担它。en 侧
-`resTitle` 写的是 "What that workload costs"（一个问句），`subtitle` 写的是 "what that workload
-costs here" —— 两处都没说这是**发布**价，读者会把这一栏当成报价看；而同一页的 `oursLabel`
-本来就写 "this workload's published monthly price"，同一个东西在一个页面上有两个说法。倍数句
-同理：zh 的「每月约是我们的 {{x}} 倍」带「每月」这个限定词，「机器钱两边都在付，谁也没省下来」
-是结论句，en 少一个限定词、少半句结论。
-
-**口径没丢**：倍数句仍然是「差额几乎全在运维人力 + 机器钱两边都在付」，发句条件（自建现金 ≥
-同容量包月价才发，`ratio === null` 不渲染）由 `conclusionScope*` 承担，未动；`footnote`、
-`shDetail.*`、`rentSource.*`、`rentHint` 全是口径，未动。
-（**2026-10-24 更新**：`rentSource.*` / `rentHint` 随自建侧的机器形态一起退役，见 §14；
-`footnote` 与 `shDetail.*` 仍在，倍数的口径没变。）
-
-**zh 没动的理由**：zh 侧本来就没有直译腔（这三句在 zh 里都读得通），且 zh 是本批的准绳 ——
-en 往 zh 靠是把 zh 已有的事实搬回去，不算加主张。
-
-## 12. 2026-10-21 词汇守卫（`src/pages/landing-vocabulary.test.ts`）
-
-算账页的 `calculator.*` 与落地页的 `landing.*` 一起被「同一概念只留一个说法」守卫扫着 ——
-表里六条（时长 / 发布价 / 起价 / 我们侧的第一次唤醒 / 负载 / 闲置那天的价照样算）逐条给出版
-规范说法与禁的同义写法，命中即红。**对本页最要紧的两条**：
-
-- **发布价**：规范说法是「发布价 / published price」，「公开价 / listed price / public price」
-  一律不许回来 —— §0 的分界（公开价是起价、承诺在控制台）就靠这个词撑着；「公开价目表」是
-  那张表的名字，不是第二个价格名，守卫用前瞻把它排除在外。
-- **我们侧的第一次唤醒 vs 读者自建侧的冷启动**：`calculator.sh.coldStart` 与
-  `calculator.footnote` 的「冷启动」是**读者自己机房**的启动等待，与我们侧的
-  「第一次唤醒」不是一件事 —— 这三处是守卫里的键级例外，且例外必须真的含那个词
-  （过期了守卫会红，该删就删）。
-
-术语表与分工见 `docs/landing-copy.md` §1 规则 9 与 §5 守卫清单。
-
-## 13. 本页的键名是契约（2026-10-21 文档↔代码的键漂移守卫）
-
-`src/pages/landing-doc-keys.test.ts` 把两份文档（`docs/landing-copy.md` 与本页）里点名的
-键逐个解析，断言它在 locale 里真的存在。**本页点名的键**：`calculator.resTitle`、
-`calculator.priceLabel`、`calculator.priceNote`、`calculator.priceUnavailableNote`、
-`calculator.tierLabel`、`calculator.ratioNote`、`calculator.sh.*` / `calculator.shDetail.*`、
-以及落地页那侧的 `landing.compare.calcHook.*`（块 03 的算账盒在 compare 下，不在 pricing 下）。
-
-守卫只管公开面（`landing.*` / `calculator.*`）；控制台与法务页的键不在范围内。**退役的键**
-写进守卫里的 `RETIRED` 名单并断言**确实不存在** —— 键复活了、条目过期了都要红。
-解析规则：简写与通配按**按顺序**的子路径解析（本页写 `perUse.spec`，真身是
-`perUse.training.spec` 与 `perUse.eval.spec`）；文件名与控制台的键排除。
-细则见 `docs/landing-copy.md` §1 规则 9 与 §5 守卫清单。
-
-## 14. 2026-10-24 修订记录（自建侧机器形态退役）
-
-**改了什么**：自建侧从「挑卡型 + 挑卡数 + 我们替他取月租点值」改为「**读者只填一个数**：
-他自己那套每月要花多少钱」（`selfHost.machineMonthlyCny`，**默认留空**）。落地页与算账页的
-机器词一并清掉：`calculator.shDetail.rent` → `calculator.shDetail.machine`、
-`calculator.sh.rent` → `calculator.sh.machine`、`calculator.rentHint` /
-`calculator.rentSource.*` / `calculator.cardsUnit.*` / `calculator.selfHostCardLabel` /
-`calculator.selfHostCardsLabel` 整组删除、`calculator.conclusionScopeDefault` 与
-`calculator.conclusionScopeCustom` 并成 `calculator.conclusionScope`、
-`calculator.stack.cloud-gpu` → `calculator.stack.cloud-self`。
-取数机制随之整体退场：`RENT_BASIS`、`RENT_POINT_VALUE_PROVENANCE`、`SELF_HOST_CARD_CLASSES`、
-`SELF_HOST_CARD_COUNTS` 全部删除，`CARD_HOURS_PER_MONTH` → `MACHINE_HOURS_PER_MONTH`，
-`idleShareOfRent` → `idleShareOfMachineCost`。落地页块 03 的 `compare.title`
-（机器钱 → 设备成本）、`compare.colSelf`（自己租卡 → 自己搭一套）、`compare.self.ops`
-（选卡 → 选型）、`compare.calcHook.scope`（去掉「机房的卡 / 我们的机器」）同批改。
-
-**为什么**：那四个显存桶**就是平台自己的档位阶梯** —— 印在公开页上等于把我们的能力表发给
-读者，与 ADR-0052 §公开面「机器全隐」直接冲突。读者自己那侧的机器词同理：自建侧既然只剩
-一个数，「你的卡多大、几张卡、每张多少钱」这套问题就不该再出现在公开面上。
-
-**口径没丢**：六项明细还是六项（设备月成本 / 运维人力 / 闲置浪费 / 驱动与框架维护 / 故障响应 /
-冷启动），每一项的口径仍印在页面上、读者仍能复算；**闲置仍是拆解项**（不重复计入合计），
-**冷启动仍按 720 开机小时摊销**。倍数句的条件性没变（`ratio === null` ⇒ 那句话不出现），
-破线矩阵的十二格只是把左边的键从「卡型 × 卡数」换成「读者填的月成本」——**数一个没变**
-（1,600 → 1.249× … 48,400 → 6.391×，逐格相同——2026-10-24 当时口径、分母是当时的示例负载价；现行矩阵以 §3 的 13B/8K/8 为准）。
-
-**守卫怎么跟着改**：`landing-pitch-copy.test.ts` 的**两张**禁词表合成**一张**（此前算账页那半张
-是「读者自己那侧的机器词必须留着」的例外，现在例外不存在了），并加了显存 / 卡型 / 卡数 /
-每卡 / GPU / 卡时 / 租卡 / 选卡与键名扫描（locale 整本进 bundle，键名同样发出去）；
-`publicRateCard.test.ts` 的档位闸门收紧到 `24GB` 也拦得住；原先那份「自建月租纪律」守卫
-（`calculator-rent`）改名 `src/pages/calculator-selfhost-cost.test.ts`，职责从「月租点值的来源
-纪律」变成「自建侧只有一个输入」。
-
-**代价**：读者不再能「填个参数量就知道大概多少钱」，得自己知道那套环境每月多少钱；算账页的
-首屏因此只有我们这一侧的价，自建侧是「—」（不是 ¥0 —— ¥0 会被读成「自建不要钱」）。
+These guards pin generated-price shape, upward rounding, no-number fallback, the six-line arithmetic, the conditional ratio, one self-host input, no business API, route/entry behavior, public machine-word bans, and locale-key parity.

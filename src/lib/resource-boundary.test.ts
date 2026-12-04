@@ -97,6 +97,29 @@ describe('控制台的 wire 边界 — 形状只在资源层解一次', () => {
     expect(offenders, `这些文件手写了 ?orgId=：\n${offenders.join('\n')}`).toEqual([])
   })
 
+  it('query key 数组只由资源层工厂构造 —— 页面不要手写缓存键', () => {
+    const offenders = files.filter((f) => /queryKey\s*:\s*\[/.test(stripComments(readFileSync(f, 'utf8'))))
+    expect(
+      offenders.map(rel),
+      `这些文件手写了 queryKey 数组：\n${offenders.map(rel).join('\n')}\n` +
+        '改用 src/lib/resources/* 导出的 *Keys 工厂，并交给 useOrgQuery 注入 orgId。',
+    ).toEqual([])
+  })
+
+  it('浏览器存储键字面量只出现在 storageKeys 注册表', () => {
+    const offenders = files.filter((f) => {
+      if (rel(f) === 'lib/storageKeys.ts') return false
+      return /(?:localStorage|sessionStorage)\.(?:getItem|setItem|removeItem)\(\s*['"`]togence[.:]/.test(
+        stripComments(readFileSync(f, 'utf8')),
+      )
+    })
+    expect(
+      offenders.map(rel),
+      `这些文件绕过了存储键注册表：\n${offenders.map(rel).join('\n')}\n` +
+        '把键加入 src/lib/storageKeys.ts 的 SK，再引用 SK.<name>；不要复制字面量。',
+    ).toEqual([])
+  })
+
   it('扫描真的读到了源码（防空转）', () => {
     expect(files.length).toBeGreaterThan(100)
     const resourceOwners = [...API_FETCH_OWNERS].filter((p) => p.startsWith('lib/resources/'))

@@ -100,11 +100,11 @@ export const registryModelRoutes: Route[] = [
       const b = bodyObject(ctx)
       const rawBlobs = Array.isArray(b.blobs) ? (b.blobs as unknown[]) : null
       if (!rawBlobs || rawBlobs.length === 0) {
-        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'blobs:[{sha256,size,originalPath}] is required — a manifestUri-only body is refused (ADR-0051)')
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'blobs:[{sha256,size,originalPath}] is required — a manifestUri-only body is refused (ADR-0558)')
         return
       }
       if (b.lineageType !== 'fine_tune') {
-        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'lineageType must be "fine_tune" — the only legal value (ADR-0051)')
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'lineageType must be "fine_tune" — the only legal value (ADR-0558)')
         return
       }
       const blobRows: Array<{ sha256: string; size: number; originalPath: string }> = []

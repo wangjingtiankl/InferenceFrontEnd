@@ -1,25 +1,8 @@
-# Worker brief — InferenceFrontEnd (Togence console)
+# Worker brief
 
-Everything you need lives in `AGENTS.md` (repo root) — read it first: project
-overview, commands, design constraints, architecture/boundaries, test setup.
-This file only adds worker-workflow rules on top of it.
+Read `AGENTS.md` first. It is the canonical repository guide; this file adds only worker-specific mechanics.
 
-## Setup & verification
-
-```bash
-pnpm install --frozen-lockfile   # node 22 / pnpm 11 already pinned (mise)
-pnpm typecheck && pnpm build && npx vitest run   # full CI gate
-pnpm check:docs                  # doc freshness + relative-link guard
-```
-
-There is no `pnpm test` / `pnpm lint` / `pnpm format` script — do not invent one.
-
-## Worker-workflow rules (beyond AGENTS.md)
-
-- Service dependencies: NONE. The suite is 100% in-process (vitest + jsdom,
-  `mock/` fixtures). Do not stand up Postgres/Redis/S3 and do not write tests
-  that need a network or database — real-backend integration is CI's/human's job.
-- Workers receive only `GH_TOKEN`. This repo must never grow payment/SMS/cloud
-  credentials. If a task seems to need a secret, it is wrong: use the mock
-  fallback (`VITE_MOCK=true`) or stop and write `BLOCKED.md`.
-- Serialize tasks that touch `pnpm-lock.yaml` — every install rewrites it.
+- Tests are in-process (`vitest` + jsdom + `mock/`). Do not start external services or require a network/database.
+- Workers receive only `GH_TOKEN`. Never add payment/SMS/cloud credentials; use `VITE_MOCK=true` or stop and report the blocker.
+- Serialize tasks that touch `pnpm-lock.yaml`; installs rewrite it.
+- Use the focused commands in `AGENTS.md`; run `pnpm verify` only when the sibling backend checkout is available.

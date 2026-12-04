@@ -1,0 +1,557 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "number": "0550",
+      "title": "Frontend ADR-0550: Repository and runtime foundations",
+      "status": "accepted",
+      "file": "0550-repository-and-runtime-foundations.md"
+    },
+    {
+      "number": "0551",
+      "title": "Frontend ADR-0551: Auth closure, release gate, and toolchain policy",
+      "status": "accepted",
+      "file": "0551-auth-closure-release-gate-and-toolchain-policy.md"
+    },
+    {
+      "number": "0552",
+      "title": "Frontend ADR-0552: Hooks, nginx runtime, and demo recording foundations",
+      "status": "accepted",
+      "file": "0552-hooks-nginx-runtime-and-demo-recording-foundations.md"
+    },
+    {
+      "number": "0553",
+      "title": "Frontend ADR-0553: Demo pipeline determinism and edge security",
+      "status": "accepted",
+      "file": "0553-demo-pipeline-determinism-and-edge-security.md"
+    },
+    {
+      "number": "0554",
+      "title": "Frontend ADR-0554: Demo camera, public edge, English entry, and theme bootstrap",
+      "status": "accepted",
+      "file": "0554-demo-camera-public-edge-english-entry-and-theme-bootstrap.md"
+    },
+    {
+      "number": "0555",
+      "title": "Frontend ADR-0555: Fonts, runtime DNS, security headers, and SPA delivery",
+      "status": "accepted",
+      "file": "0555-fonts-runtime-dns-security-headers-and-spa-delivery.md"
+    },
+    {
+      "number": "0556",
+      "title": "Frontend ADR-0556: Proxy boundaries, dependency policy, icons, and design mirror",
+      "status": "accepted",
+      "file": "0556-proxy-boundaries-dependency-policy-icons-and-design-mirror.md"
+    },
+    {
+      "number": "0557",
+      "title": "Frontend ADR-0557: Design mapping and documentation freshness",
+      "status": "accepted",
+      "file": "0557-design-mapping-and-documentation-freshness.md"
+    },
+    {
+      "number": "0558",
+      "title": "Frontend ADR-0558: Documentation exemptions, token guards, and hook policy",
+      "status": "accepted",
+      "file": "0558-documentation-exemptions-token-guards-and-hook-policy.md"
+    },
+    {
+      "number": "0559",
+      "title": "Frontend ADR-0559: Release automation safety and Windows execution",
+      "status": "accepted",
+      "file": "0559-release-automation-safety-and-windows-execution.md"
+    },
+    {
+      "number": "0560",
+      "title": "Frontend ADR-0560: Release verification, OpenAPI sync, and build identity",
+      "status": "accepted",
+      "file": "0560-release-verification-openapi-sync-and-build-identity.md"
+    },
+    {
+      "number": "0561",
+      "title": "Frontend ADR-0561: Design depth, elevation, and theme fallbacks",
+      "status": "accepted",
+      "file": "0561-design-depth-elevation-and-theme-fallbacks.md"
+    },
+    {
+      "number": "0562",
+      "title": "Frontend ADR-0562: Typography, motion, and landing interaction costs",
+      "status": "accepted",
+      "file": "0562-typography-motion-and-landing-interaction-costs.md"
+    },
+    {
+      "number": "0563",
+      "title": "Frontend ADR-0563: Landing motion and closed-loop foundations",
+      "status": "accepted",
+      "file": "0563-landing-motion-and-closed-loop-foundations.md"
+    },
+    {
+      "number": "0564",
+      "title": "Frontend ADR-0564: Landing visibility, texture, and closed-loop geometry",
+      "status": "accepted",
+      "file": "0564-landing-visibility-texture-and-closed-loop-geometry.md"
+    },
+    {
+      "number": "0565",
+      "title": "Frontend ADR-0565: Layout, mock isolation, referral, and transport contracts",
+      "status": "accepted",
+      "file": "0565-layout-mock-isolation-referral-and-transport-contracts.md"
+    },
+    {
+      "number": "0566",
+      "title": "Frontend ADR-0566: Navigation, auth, dataset, deployment, and error semantics",
+      "status": "accepted",
+      "file": "0566-navigation-auth-dataset-deployment-and-error-semantics.md"
+    },
+    {
+      "number": "0567",
+      "title": "Frontend ADR-0567: Evaluation fees, formatting, hashing, keysets, and mock isolation",
+      "status": "accepted",
+      "file": "0567-evaluation-fees-formatting-hashing-keysets-and-mock-isolation.md"
+    },
+    {
+      "number": "0568",
+      "title": "Frontend ADR-0568: Routing, org identity, downloads, locale, and public pricing",
+      "status": "accepted",
+      "file": "0568-routing-org-identity-downloads-locale-and-public-pricing.md"
+    },
+    {
+      "number": "0569",
+      "title": "Frontend ADR-0569: Query scoping, session teardown, telemetry, retries, and state",
+      "status": "accepted",
+      "file": "0569-query-scoping-session-teardown-telemetry-retries-and-state.md"
+    },
+    {
+      "number": "0570",
+      "title": "Frontend ADR-0570: Theme, uploads, motion, panels, gateway keys, and routes",
+      "status": "accepted",
+      "file": "0570-theme-uploads-motion-panels-gateway-keys-and-routes.md"
+    },
+    {
+      "number": "0571",
+      "title": "Frontend ADR-0571: Protected routes, locale, telemetry, CSS, and proxy parity",
+      "status": "accepted",
+      "file": "0571-protected-routes-locale-telemetry-css-and-proxy-parity.md"
+    },
+    {
+      "number": "0572",
+      "title": "Frontend ADR-0572: Asset caching, English documents, and i18n correctness",
+      "status": "accepted",
+      "file": "0572-asset-caching-english-documents-and-i18n-correctness.md"
+    },
+    {
+      "number": "0573",
+      "title": "Frontend ADR-0573: Translation resolution, legal copy, metadata, and refresh",
+      "status": "accepted",
+      "file": "0573-translation-resolution-legal-copy-metadata-and-refresh.md"
+    },
+    {
+      "number": "0574",
+      "title": "Frontend ADR-0574: Mock OTP, auth failures, org identity, and test harnesses",
+      "status": "accepted",
+      "file": "0574-mock-otp-auth-failures-org-identity-and-test-harnesses.md"
+    },
+    {
+      "number": "0575",
+      "title": "Frontend ADR-0575: Response doubles, hook harnesses, and wire aliases",
+      "status": "accepted",
+      "file": "0575-response-doubles-hook-harnesses-and-wire-aliases.md"
+    },
+    {
+      "number": "0576",
+      "title": "Frontend ADR-0576: Schema refinements, errors, model facts, and deployment promises",
+      "status": "accepted",
+      "file": "0576-schema-refinements-errors-model-facts-and-deployment-promises.md"
+    },
+    {
+      "number": "0577",
+      "title": "Frontend ADR-0577: Deployment read models, billing money, and evaluation contracts",
+      "status": "accepted",
+      "file": "0577-deployment-read-models-billing-money-and-evaluation-contracts.md"
+    },
+    {
+      "number": "0578",
+      "title": "Frontend ADR-0578: Evaluation reports, hub import, framework payloads, and API keys",
+      "status": "accepted",
+      "file": "0578-evaluation-reports-hub-import-framework-payloads-and-api-keys.md"
+    },
+    {
+      "number": "0579",
+      "title": "Frontend ADR-0579: Wire assertions, build identity, referral, announcements, and resources",
+      "status": "accepted",
+      "file": "0579-wire-assertions-build-identity-referral-announcements-and-resources.md"
+    },
+    {
+      "number": "0580",
+      "title": "Frontend ADR-0580: Referral, announcements, artifacts, audit, and resource boundaries",
+      "status": "accepted",
+      "file": "0580-referral-announcements-artifacts-audit-and-resource-boundaries.md"
+    },
+    {
+      "number": "0581",
+      "title": "Frontend ADR-0581: Billing snapshots, generated types, totals, deployments, and eval reads",
+      "status": "accepted",
+      "file": "0581-billing-snapshots-generated-types-totals-deployments-and-eval-reads.md"
+    },
+    {
+      "number": "0582",
+      "title": "Frontend ADR-0582: Hub payloads, invoices, members, models, notifications, and projects",
+      "status": "accepted",
+      "file": "0582-hub-payloads-invoices-members-models-notifications-and-projects.md"
+    },
+    {
+      "number": "0583",
+      "title": "Frontend ADR-0583: Reserved purchase, startup evidence, menus, refusals, and renewal",
+      "status": "accepted",
+      "file": "0583-reserved-purchase-startup-evidence-menus-refusals-and-renewal.md"
+    },
+    {
+      "number": "0584",
+      "title": "Frontend ADR-0584: Serverless, training progress, auth closure, and closed-loop localization",
+      "status": "accepted",
+      "file": "0584-serverless-training-progress-auth-closure-and-closed-loop-localization.md"
+    },
+    {
+      "number": "0585",
+      "title": "Frontend ADR-0585: Closed-loop comprehension and command palette behavior",
+      "status": "accepted",
+      "file": "0585-closed-loop-comprehension-and-command-palette-behavior.md"
+    },
+    {
+      "number": "0586",
+      "title": "Frontend ADR-0586: Contact, identifiers, demo video, errors, and health probes",
+      "status": "accepted",
+      "file": "0586-contact-identifiers-demo-video-errors-and-health-probes.md"
+    },
+    {
+      "number": "0587",
+      "title": "Frontend ADR-0587: JSON search, locale, storage, announcements, navigation, and org chrome",
+      "status": "accepted",
+      "file": "0587-json-search-locale-storage-announcements-navigation-and-org-chrome.md"
+    },
+    {
+      "number": "0588",
+      "title": "Frontend ADR-0588: Brand artwork, mock mode, and org routing behavior",
+      "status": "accepted",
+      "file": "0588-brand-artwork-mock-mode-and-org-routing-behavior.md"
+    },
+    {
+      "number": "0589",
+      "title": "Frontend ADR-0589: Org URLs, phone auth, projects, public locale, and referral binding",
+      "status": "accepted",
+      "file": "0589-org-urls-phone-auth-projects-public-locale-and-referral-binding.md"
+    },
+    {
+      "number": "0590",
+      "title": "Frontend ADR-0590: Referral, serverless, wizard state, and shared UI surfaces",
+      "status": "accepted",
+      "file": "0590-referral-serverless-wizard-state-and-shared-ui-surfaces.md"
+    },
+    {
+      "number": "0591",
+      "title": "Frontend ADR-0591: Status charts and closed-loop rendering contracts",
+      "status": "accepted",
+      "file": "0591-status-charts-and-closed-loop-rendering-contracts.md"
+    },
+    {
+      "number": "0592",
+      "title": "Frontend ADR-0592: Closed-loop failure handling, timing, and offscreen playback",
+      "status": "accepted",
+      "file": "0592-closed-loop-failure-handling-timing-and-offscreen-playback.md"
+    },
+    {
+      "number": "0593",
+      "title": "Frontend ADR-0593: Closed-loop localization, narrative timing, and curve math",
+      "status": "accepted",
+      "file": "0593-closed-loop-localization-narrative-timing-and-curve-math.md"
+    },
+    {
+      "number": "0594",
+      "title": "Frontend ADR-0594: Closed-loop geometry, theming, and narrative movement",
+      "status": "accepted",
+      "file": "0594-closed-loop-geometry-theming-and-narrative-movement.md"
+    },
+    {
+      "number": "0595",
+      "title": "Frontend ADR-0595: Closed-loop clocks, readouts, and director timeline",
+      "status": "accepted",
+      "file": "0595-closed-loop-clocks-readouts-and-director-timeline.md"
+    },
+    {
+      "number": "0596",
+      "title": "Frontend ADR-0596: Closed-loop continuity, notifications, identity, and state vocabulary",
+      "status": "accepted",
+      "file": "0596-closed-loop-continuity-notifications-identity-and-state-vocabulary.md"
+    },
+    {
+      "number": "0597",
+      "title": "Frontend ADR-0597: State colors and irreversible confirmation safety",
+      "status": "accepted",
+      "file": "0597-state-colors-and-irreversible-confirmation-safety.md"
+    },
+    {
+      "number": "0598",
+      "title": "Frontend ADR-0598: Accessible controls, descriptions, and modal layering",
+      "status": "accepted",
+      "file": "0598-accessible-controls-descriptions-and-modal-layering.md"
+    },
+    {
+      "number": "0599",
+      "title": "Frontend ADR-0599: Modal focus, skeletons, toasts, state probes, and polling",
+      "status": "accepted",
+      "file": "0599-modal-focus-skeletons-toasts-state-probes-and-polling.md"
+    },
+    {
+      "number": "0600",
+      "title": "Frontend ADR-0600: List counts, announcements, API keys, audit, billing, and calculator",
+      "status": "accepted",
+      "file": "0600-list-counts-announcements-api-keys-audit-billing-and-calculator.md"
+    },
+    {
+      "number": "0601",
+      "title": "Frontend ADR-0601: Settlement, dashboard, datasets, deployment detail, docs, and eval",
+      "status": "accepted",
+      "file": "0601-settlement-dashboard-datasets-deployment-detail-docs-and-eval.md"
+    },
+    {
+      "number": "0602",
+      "title": "Frontend ADR-0602: Evaluation fees, landing structure, pricing guards, and auth authority",
+      "status": "accepted",
+      "file": "0602-evaluation-fees-landing-structure-pricing-guards-and-auth-authority.md"
+    },
+    {
+      "number": "0603",
+      "title": "Frontend ADR-0603: Model deletion, notifications, observability, and member controls",
+      "status": "accepted",
+      "file": "0603-model-deletion-notifications-observability-and-member-controls.md"
+    },
+    {
+      "number": "0604",
+      "title": "Frontend ADR-0604: Playground, projects, training resume, estimates, and eval charges",
+      "status": "accepted",
+      "file": "0604-playground-projects-training-resume-estimates-and-eval-charges.md"
+    },
+    {
+      "number": "0605",
+      "title": "Frontend ADR-0605: Billing detail, inference lines, windows, and invoices",
+      "status": "accepted",
+      "file": "0605-billing-detail-inference-lines-windows-and-invoices.md"
+    },
+    {
+      "number": "0606",
+      "title": "Frontend ADR-0606: Referral rewards, usage aggregates, wallet, and safe checkout",
+      "status": "accepted",
+      "file": "0606-referral-rewards-usage-aggregates-wallet-and-safe-checkout.md"
+    },
+    {
+      "number": "0607",
+      "title": "Frontend ADR-0607: Balance ownership, billing ranges, validation, and test isolation",
+      "status": "accepted",
+      "file": "0607-balance-ownership-billing-ranges-validation-and-test-isolation.md"
+    },
+    {
+      "number": "0608",
+      "title": "Frontend ADR-0608: Reserved promises, refusals, startup waits, purchase, and attribution",
+      "status": "accepted",
+      "file": "0608-reserved-promises-refusals-startup-waits-purchase-and-attribution.md"
+    },
+    {
+      "number": "0609",
+      "title": "Frontend ADR-0609: Reserved wizard lifecycle, live quotes, tiers, and deployment lists",
+      "status": "accepted",
+      "file": "0609-reserved-wizard-lifecycle-live-quotes-tiers-and-deployment-lists.md"
+    },
+    {
+      "number": "0610",
+      "title": "Frontend ADR-0610: Deployment counts, org scoping, counterfactuals, and quote freshness",
+      "status": "accepted",
+      "file": "0610-deployment-counts-org-scoping-counterfactuals-and-quote-freshness.md"
+    },
+    {
+      "number": "0611",
+      "title": "Frontend ADR-0611: Gateway keys, clipboard, dashboard denominators, and reserved summaries",
+      "status": "accepted",
+      "file": "0611-gateway-keys-clipboard-dashboard-denominators-and-reserved-summaries.md"
+    },
+    {
+      "number": "0612",
+      "title": "Frontend ADR-0612: Dashboard readiness, deployment failures, OpenAPI docs, and eval creation",
+      "status": "accepted",
+      "file": "0612-dashboard-readiness-deployment-failures-openapi-docs-and-eval-creation.md"
+    },
+    {
+      "number": "0613",
+      "title": "Frontend ADR-0613: Evaluation configuration and landing interaction contracts",
+      "status": "accepted",
+      "file": "0613-evaluation-configuration-and-landing-interaction-contracts.md"
+    },
+    {
+      "number": "0614",
+      "title": "Frontend ADR-0614: Landing scroll, section rail, closing, and comparison semantics",
+      "status": "accepted",
+      "file": "0614-landing-scroll-section-rail-closing-and-comparison-semantics.md"
+    },
+    {
+      "number": "0615",
+      "title": "Frontend ADR-0615: Landing typography, layout, comparison, and calculator scope",
+      "status": "accepted",
+      "file": "0615-landing-typography-layout-comparison-and-calculator-scope.md"
+    },
+    {
+      "number": "0616",
+      "title": "Frontend ADR-0616: Landing proof sequence, hero action, and visualization independence",
+      "status": "accepted",
+      "file": "0616-landing-proof-sequence-hero-action-and-visualization-independence.md"
+    },
+    {
+      "number": "0617",
+      "title": "Frontend ADR-0617: Hero pricing, mechanism claims, and public price semantics",
+      "status": "accepted",
+      "file": "0617-hero-pricing-mechanism-claims-and-public-price-semantics.md"
+    },
+    {
+      "number": "0618",
+      "title": "Frontend ADR-0618: Public pricing layout, assumptions, fallbacks, and accessibility",
+      "status": "accepted",
+      "file": "0618-public-pricing-layout-assumptions-fallbacks-and-accessibility.md"
+    },
+    {
+      "number": "0619",
+      "title": "Frontend ADR-0619: Per-use pricing, referral honesty, navigation, and primary CTA",
+      "status": "accepted",
+      "file": "0619-per-use-pricing-referral-honesty-navigation-and-primary-cta.md"
+    },
+    {
+      "number": "0620",
+      "title": "Frontend ADR-0620: Landing controls, section shells, calculator entry, and sovereignty",
+      "status": "accepted",
+      "file": "0620-landing-controls-section-shells-calculator-entry-and-sovereignty.md"
+    },
+    {
+      "number": "0621",
+      "title": "Frontend ADR-0621: Adapter uploads, lineage, retrieval, and hub availability",
+      "status": "accepted",
+      "file": "0621-adapter-uploads-lineage-retrieval-and-hub-availability.md"
+    },
+    {
+      "number": "0622",
+      "title": "Frontend ADR-0622: Detection dates, observability, Playground controls, and key UI",
+      "status": "accepted",
+      "file": "0622-detection-dates-observability-playground-controls-and-key-ui.md"
+    },
+    {
+      "number": "0623",
+      "title": "Frontend ADR-0623: Playground output, cold-start feedback, tenant switches, and retry policy",
+      "status": "accepted",
+      "file": "0623-playground-output-cold-start-feedback-tenant-switches-and-retry-policy.md"
+    },
+    {
+      "number": "0624",
+      "title": "Frontend ADR-0624: Inference recovery, SSE, project usage, and training workflow",
+      "status": "accepted",
+      "file": "0624-inference-recovery-sse-project-usage-and-training-workflow.md"
+    },
+    {
+      "number": "0625",
+      "title": "Frontend ADR-0625: Training machine confidentiality, forms, errors, resume, and invalidation",
+      "status": "accepted",
+      "file": "0625-training-machine-confidentiality-forms-errors-resume-and-invalidation.md"
+    },
+    {
+      "number": "0626",
+      "title": "Frontend ADR-0626: Training controls, wording, admission, memoization, and query keys",
+      "status": "accepted",
+      "file": "0626-training-controls-wording-admission-memoization-and-query-keys.md"
+    },
+    {
+      "number": "0627",
+      "title": "Frontend ADR-0627: Training deep links, envelopes, org guards, referrals, notifications, and audit",
+      "status": "accepted",
+      "file": "0627-training-deep-links-envelopes-org-guards-referrals-notifications-and-audit.md"
+    },
+    {
+      "number": "0628",
+      "title": "Frontend ADR-0628: Auth and gateway contracts, operator roster, announcements, and eval products",
+      "status": "accepted",
+      "file": "0628-auth-and-gateway-contracts-operator-roster-announcements-and-eval-products.md"
+    },
+    {
+      "number": "0629",
+      "title": "Frontend ADR-0629: Deployment lifecycle, cold starts, registry behavior, and reserved purchase",
+      "status": "accepted",
+      "file": "0629-deployment-lifecycle-cold-starts-registry-behavior-and-reserved-purchase.md"
+    },
+    {
+      "number": "0630",
+      "title": "Frontend ADR-0630: Billing settlement, projects, mock seeds, referrals, and announcements",
+      "status": "accepted",
+      "file": "0630-billing-settlement-projects-mock-seeds-referrals-and-announcements.md"
+    },
+    {
+      "number": "0631",
+      "title": "Frontend ADR-0631: Announcement URLs, audit filters, phone auth, registration, and refresh",
+      "status": "accepted",
+      "file": "0631-announcement-urls-audit-filters-phone-auth-registration-and-refresh.md"
+    },
+    {
+      "number": "0632",
+      "title": "Frontend ADR-0632: API keys, notifications, member routes, gateway errors, and billing projections",
+      "status": "accepted",
+      "file": "0632-api-keys-notifications-member-routes-gateway-errors-and-billing-projections.md"
+    },
+    {
+      "number": "0633",
+      "title": "Frontend ADR-0633: Inference billing, eval charges, training estimates, checkout, invoices, and contracts",
+      "status": "accepted",
+      "file": "0633-inference-billing-eval-charges-training-estimates-checkout-invoices-and-contracts.md"
+    },
+    {
+      "number": "0634",
+      "title": "Frontend ADR-0634: Grants, dataset attribution, eval views, usage, and observability",
+      "status": "accepted",
+      "file": "0634-grants-dataset-attribution-eval-views-usage-and-observability.md"
+    },
+    {
+      "number": "0635",
+      "title": "Frontend ADR-0635: Project usage ledgers and training projections, limits, and creation",
+      "status": "accepted",
+      "file": "0635-project-usage-ledgers-and-training-projections-limits-and-creation.md"
+    },
+    {
+      "number": "0636",
+      "title": "Frontend ADR-0636: Training detail, resume, artifacts, deployment state, and GPU catalog boundaries",
+      "status": "accepted",
+      "file": "0636-training-detail-resume-artifacts-deployment-state-and-gpu-catalog-boundaries.md"
+    },
+    {
+      "number": "0637",
+      "title": "Frontend ADR-0637: Deployment authorization, hub import, and soft-deleted model reads",
+      "status": "accepted",
+      "file": "0637-deployment-authorization-hub-import-and-soft-deleted-model-reads.md"
+    },
+    {
+      "number": "0638",
+      "title": "Frontend ADR-0638: Adapter registration and reserved quote, purchase, and pricing ownership",
+      "status": "accepted",
+      "file": "0638-adapter-registration-and-reserved-quote-purchase-and-pricing-ownership.md"
+    },
+    {
+      "number": "0639",
+      "title": "Frontend ADR-0639: Reserved startup evidence, wallet debit, menus, renewal, and serverless",
+      "status": "accepted",
+      "file": "0639-reserved-startup-evidence-wallet-debit-menus-renewal-and-serverless.md"
+    },
+    {
+      "number": "0640",
+      "title": "Frontend ADR-0640: Cold-start reads, org isolation, mock planning, deployment projection, and detection",
+      "status": "accepted",
+      "file": "0640-cold-start-reads-org-isolation-mock-planning-deployment-projection-and-detection.md"
+    },
+    {
+      "number": "0641",
+      "title": "Frontend ADR-0641: Training estimate refusal, agent context, and documentation governance",
+      "status": "accepted",
+      "file": "0641-training-estimate-refusal-agent-context-and-documentation-governance.md"
+    }
+  ]
+}

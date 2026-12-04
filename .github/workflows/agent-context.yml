@@ -1,0 +1,31 @@
+name: repo-guards
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  budget:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:agent-context
+      - run: pnpm check:agent-context
+      - run: pnpm test:docs
+      - run: pnpm test:adr-source-comments
+      - run: pnpm test:adr-pre-consolidation
+      - run: pnpm test:consolidated-adrs
+      - run: pnpm check:adr-index
+      - run: pnpm check:adr-source-comments
+      - run: pnpm check:adr-pre-consolidation
+      - run: pnpm check:consolidated-adrs
+      - run: pnpm check:adr-references
+      - run: pnpm check:docs

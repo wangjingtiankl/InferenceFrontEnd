@@ -30,8 +30,8 @@ function code(res: { json(): unknown }): string {
   return (res.json() as { error: { code: string } }).error.code
 }
 
-describe('training face (ADR-0052 §the training face)', () => {
-  it('a method outside the ADR-0045 scope → 400 training-lifecycle.METHOD_OUT_OF_SCOPE', async () => {
+describe('training face (ADR-0558 §the training face)', () => {
+  it('a method outside the ADR-0557 scope → 400 training-lifecycle.METHOD_OUT_OF_SCOPE', async () => {
     const { res } = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, {
       cookie,
       body: { ...BASE, method: 'full_ft' },
@@ -100,7 +100,7 @@ describe('training face (ADR-0052 §the training face)', () => {
     expect(refused.res.statusCode).toBe(400)
   })
 
-  it('the estimate refuses a base over the ADR-0071 bound with no price', async () => {
+  it('the estimate refuses a base over the ADR-0561 bound with no price', async () => {
     const { res } = await callAsync(db, 'POST', `/billing/training/estimate?orgId=${ORG}`, {
       cookie,
       body: { modelSizeB: 70, datasetRows: 10000, method: 'lora', epochs: 3 },

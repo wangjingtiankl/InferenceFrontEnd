@@ -14,7 +14,7 @@ beforeEach(async () => {
 })
 
 describe('billing & observability', () => {
-  it('billing usage returns money plus the customer\'s own count (ADR-0060)', async () => {
+  it('billing usage returns money plus the customer\'s own count (ADR-0559)', async () => {
     const { res } = await callAsync(db, 'GET', `/billing/inference/usage?orgId=${ORG}&startDate=2020-01-01T00:00:00Z&endDate=2030-01-01T00:00:00Z`, { cookie })
     expect(res.statusCode).toBe(200)
     const data = peelEnvelope<{ usage: { chargedCny: number; requestCount: number; periodStart: string; periodEnd: string; linesAvailableFrom: string } }>(res.json())
@@ -26,7 +26,7 @@ describe('billing & observability', () => {
     expect('value' in data.usage).toBe(false)
   })
 
-  it('training usage returns the money the org was charged plus its own job count (ADR-0060)', async () => {
+  it('training usage returns the money the org was charged plus its own job count (ADR-0559)', async () => {
     const { res } = await callAsync(db, 'GET', `/billing/training/usage?orgId=${ORG}&startDate=2020-01-01T00:00:00Z&endDate=2030-01-01T00:00:00Z`, { cookie })
     expect(res.statusCode).toBe(200)
     const data = peelEnvelope<{ usage: { chargedCny: number; jobCount: number; periodStart: string; periodEnd: string } }>(res.json())
@@ -248,7 +248,7 @@ describe('invoice requests', () => {
   })
 })
 
-describe('contract settlement (ADR-0030)', () => {
+describe('contract settlement (ADR-0554)', () => {
   const TERMS_CONFIRMED = 'ord_termsconfirmed000000'
   const TERMS_PAST_DUE = 'ord_termspastdue000000'
 

@@ -12,6 +12,8 @@ dist
 .workbuddy/
 .scratch/
 .codegraph/
+docs/archive/
+docs/adr/archive/
 
 
 .git/

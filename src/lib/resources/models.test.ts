@@ -16,7 +16,7 @@ const versionPayload = {
   },
 }
 
-describe('resources/models — createAdapterVersion (ADR-0045 adapter path)', () => {
+describe('resources/models — createAdapterVersion (ADR-0557 adapter path)', () => {
   const origFetch = globalThis.fetch
 
   afterEach(() => {

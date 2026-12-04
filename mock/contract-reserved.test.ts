@@ -13,7 +13,7 @@ beforeEach(async () => {
   cookie = await demoCookie(db)
 })
 
-describe('reserved endpoints (ADR-0052 / #47)', () => {
+describe('reserved endpoints (ADR-0558 / #47)', () => {
   type Declaration = {
     modelId: string
     versionId: string
@@ -491,7 +491,7 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
   })
 })
 
-describe('reserved speech arm (ADR-0084)', () => {
+describe('reserved speech arm (ADR-0563)', () => {
   type SpeechDeclaration = {
     modelId: string
     versionId: string

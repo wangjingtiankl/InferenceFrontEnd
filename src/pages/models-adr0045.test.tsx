@@ -99,7 +99,7 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-describe('Models page (ADR-0045)', () => {
+describe('Models page (ADR-0557)', () => {
   it('offers the ModelScope import as the only create path — no weight-upload affordance', async () => {
     const { container } = mount(<Models />, ['/models'])
     await settle()
@@ -120,7 +120,7 @@ describe('Models page (ADR-0045)', () => {
   })
 })
 
-describe('ModelDetail (ADR-0045)', () => {
+describe('ModelDetail (ADR-0557)', () => {
   it('renders the adapter-upload panel (file + base picker + submit) instead of weight upload', async () => {
     const { container } = mount(
       <Routes>

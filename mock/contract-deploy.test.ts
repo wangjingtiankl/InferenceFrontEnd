@@ -11,7 +11,7 @@ beforeEach(async () => {
   cookie = await demoCookie(db)
 })
 
-describe('serverless (ADR-0041)', () => {
+describe('serverless (ADR-0556)', () => {
   it('POST /sizing/serverless-estimate answers {estimate} with the four-field view', async () => {
     const { res } = await callAsync(db, 'POST', `/sizing/serverless-estimate?orgId=${ORG}`, {
       cookie,
@@ -84,7 +84,7 @@ describe('serverless (ADR-0041)', () => {
     expect((serverless.res.json() as { error: { code: string } }).error.code).toBe('deployment-lifecycle.OPERATOR_ONLY')
   })
 
-  it('GET /deployments/metered-eligibility answers {meteredCreateAllowed:true} — the demo session IS on the platform-wide operator roster (ADR-0041)', async () => {
+  it('GET /deployments/metered-eligibility answers {meteredCreateAllowed:true} — the demo session IS on the platform-wide operator roster (ADR-0556)', async () => {
     const { res } = await callAsync(db, 'GET', `/deployments/metered-eligibility?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
     const elig = peelEnvelope<{ meteredCreateAllowed: boolean }>(res.json())

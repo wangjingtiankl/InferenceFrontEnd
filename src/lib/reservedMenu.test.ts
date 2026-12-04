@@ -73,7 +73,7 @@ describe('the reserved menu — the console only offers published rungs', () => 
   })
 })
 
-describe('the reserved menu — the SPEECH arm (ADR-0084)', () => {
+describe('the reserved menu — the SPEECH arm (ADR-0563)', () => {
   it('reads the arm off the wire shape: `contexts` is the token arm\'s field', () => {
     expect(reservedMenuArm(MENU)).toBe('llm')
     expect(reservedMenuArm(SPEECH_MENU)).toBe('speech')

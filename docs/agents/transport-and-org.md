@@ -1,36 +1,51 @@
 ---
-last-verified: 2026-12-02
-verified-against: e554d7f615c86f344939c4e2ab2879119762a153
-agent-audience: context
+doc-type: guide
+status: living
+owner: src/lib/
+last-verified: 2026-12-04
+verified-against: 4826d178902f72e7adf5748340186991140c628a
+verified-worktree: true
+watch-paths:
+  - src/lib/api.ts
+  - src/lib/transport.ts
+  - src/lib/upload.ts
+  - src/lib/request-policy.ts
+  - src/lib/session.ts
+  - src/lib/resources/**
+  - src/stores/org.ts
+  - mock/server.ts
+  - mock/handlers/util.ts
+trigger: changing transport, envelopes, org guards, uploads, SSE, polling, or session teardown
 ---
 
 # Transport, org scoping, errors
 
 ## Envelope
-`peelEnvelope` (`src/lib/transport.ts`) is the only transform `apiFetch` runs. It strips layers keyed by the literal `data`, max 4 deep, stopping on missing key / `undefined` / `null` / self-reference, and **stops at the envelope**: once a `{success,data}` layer is consumed nothing below is peeled (a domain field `Notification.data` survives; legacy bare `{data}` still peels). No heuristic peeling — it drops siblings (`{job,progress}` → `job`). Keyed shapes are dug once in `src/lib/resources/*` (`{jobs:T[]}` → `.jobs`). `gatewayFetch` and `presign-download.ts` bypass peeling.
 
-## Org guard (backend) — order of checks
+`peelEnvelope` (`src/lib/transport.ts`) is the only `apiFetch` transform. It removes literal `data` layers, max four deep, stopping on missing key, `undefined`, `null`, or self-reference. Once a `{success,data}` layer is consumed it stops, so domain fields such as `Notification.data` survive. It never guesses among siblings; each `src/lib/resources/*` module digs its named `*Wire` shape once. `gatewayFetch` and `presign-download.ts` bypass peeling.
+
+## Org guard order
+
 | Situation | Answer |
 |---|---|
-| No session | `401 auth.UNAUTHENTICATED` (route's `requireUser`; guard passes through) |
-| `orgId` missing/not a uuid | `400 core.INVALID_ARGUMENT` |
-| Valid uuid, session not a member (or unknown org) | `403 org.NOT_A_MEMBER` (fail-closed) |
-| Row of another org inside your own org | `404` (no existence leak) |
+| No session | `401 auth.UNAUTHENTICATED` |
+| Missing/malformed org uuid | `400 core.INVALID_ARGUMENT` |
+| Valid uuid without membership, including unknown org | `403 org.NOT_A_MEMBER` |
+| Another org's row inside a valid membership | `404`, no existence leak |
 
-- The mock mirrors this: the session gate sits above the router (`mock/server.ts`), `resolveOrg` (`mock/handlers/util.ts`) folds the same order in. **Every org id in `mock/` must be a uuid.**
-- The console separates 400 and 403 by STATUS. `OrgRouteGate` validates the URL org against `GET /orgs` first, so a 403 is a stale-session case.
-- `isOrgId` (`src/lib/org-id.ts`) owns the shape rule; `src/stores/org.ts` drops a stale persisted `activeOrgId`, `src/lib/report.ts` omits it from telemetry.
-- Page-URL `?orgId=` is owned solely by `OrgRouteGate`. The `members` resource is the exception to query injection: orgId rides the path.
+The mock mirrors this in `mock/server.ts` and `mock/handlers/util.ts`; every mock org id must be a uuid. The console separates 400 from 403 by status. `OrgRouteGate` owns page-URL `?orgId=`; `isOrgId` owns shape validation, and the org store drops stale persisted ids. Members are the sole path-scoped exception.
 
 ## Errors
-- `ApiError` vs `GatewayApiError`, classified by one `classifyErrorBody`. Display with `formatApiError(e, fallback)`; no inline ternaries. `Retry-After` parsed only by `parseRetryAfter`.
-- Meaning lives in `src/lib/error-taxonomy.ts`: one `ErrorKind` per failure (`quota`/`cold-start`/`rate-limit`/`auth`/`forbidden`/`not-found`/`validation`/`unknown`). STATUS, not code, picks the kind when a leaf carries two facts: `org.NOT_A_MEMBER` 403 = caller not in org (`forbidden`), 404 = target user not in org (`not-found`).
 
-## Key flows
-- Upload (`src/lib/upload.ts`): worker sha256 → init → PUT → complete; ≥`MULTIPART_THRESHOLD` → multipart with localStorage resume → `POST /models/:id/versions {blobs,lineageType:'fine_tune',parentVersionId}`.
-- Egress: per-blob presigned GET (`presign-download.ts`), streamed to a Blob to keep the filename.
-- Inference: `gatewayFetch` + `readSSE` (`[DONE]` filtered); 503 cold start = hold then **exactly one** retry; 429 honours `Retry-After` (`src/lib/request-policy.ts`).
-- Polling: `useOrgQuery` `pollWhile` until a terminal state from `src/lib/states.ts`.
+`ApiError` and `GatewayApiError` share one `classifyErrorBody`. Render with `formatApiError`; remediation meaning lives in `src/lib/error-taxonomy.ts`. Parse `Retry-After` only with `parseRetryAfter`. Status wins when a code leaf carries two facts: `org.NOT_A_MEMBER` 403 is forbidden, 404 is not-found.
+
+## Flow constraints
+
+- Upload: worker sha256 → init → PUT → complete. Echo `requiredHeaders` verbatim; `exists:true` skips PUT. Multipart resumes through `list-parts` and preserves ETag quotes.
+- Egress: per-blob presigned GET, streamed to a Blob to keep the filename.
+- Inference: `gatewayFetch` + `readSSE`; filter `[DONE]` but keep named and inline error frames. Cold start holds for `Retry-After` then retries exactly once; 429 backs off.
+- Polling: `useOrgQuery`/`pollWhile` until a terminal state from `src/lib/states.ts`; cadence comes from `src/lib/constants.ts`.
 
 ## Session teardown
-Logout, a definitive 401 and every session-establishing call call `teardownSession()` (`src/lib/session.ts`): clears QueryClient, org store, `togence:active-org`, and every `togence:api-key:*` / `togence:mpu:*` key in both storages. The caller clears `useAuth.user`.
+
+Logout, definitive 401, and every session-establishing call invoke `teardownSession()` (`src/lib/session.ts`): clear QueryClient, org store, active-org key, and all API-key/multipart-resume keys in both storages. The auth store clears `user`.

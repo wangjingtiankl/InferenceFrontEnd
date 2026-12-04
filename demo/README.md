@@ -1,3 +1,16 @@
+---
+doc-type: runbook
+status: living
+owner: demo/
+last-verified: 2026-12-04
+verified-against: 4826d178902f72e7adf5748340186991140c628a
+watch-paths:
+  - demo/scripts/**
+  - demo/src/**
+  - demo/package.json
+  - scripts/check-modal.mjs
+---
+
 # demo/ — 产品演示视频管线
 
 全自动"录屏 → Remotion 后制 → 双语 mp4"管线。**Remotion 在本仓库的唯一使用场景**：加工真实录屏；hero 等 UI 动效全部是 CSS/DOM 实现，不在此重建。
@@ -15,7 +28,7 @@ node scripts/check-modal.mjs      # Landing 视频弹层冒烟测试（自起 :5
 ## 三段结构
 
 1. `scripts/record.mjs` — 杀掉本仓库遗留的 :5173 dev server → spawn `pnpm dev`（VITE_MOCK=true，strictPort）→ 轮询 `/ready` → Playwright chromium（viewport 1920×1080 **1:1**、`colorScheme: 'dark'`、locale 钉 zh）按 7 步故事线操作并逐步打时间戳。t0 = context 创建时刻，先空转 1s 再导航，所以 `视频时间 ≈ wall clock - 0`；注入了一个不可见的持续 CSS 动画逼合成器持续产帧（screencast 只在重绘时出帧，否则静默段会被压缩、字幕失对齐）。
-2. `src/` — Remotion 组合（入口 `index.ts` → `registerRoot`；`Root.tsx` 定义 `ProductDemo`，zod schema 校验 props）。`ProductDemo` = 2s 片头卡 + footage（`staticFile` + `OffthreadVideo`，每步按 `focusRect` 做 ≤10% 的轻量 push-in）+ 底部字幕条（黑底/等宽/#6366F1 点缀）+ 2.5s 片尾 CTA。禁止在此重建假 UI。
+2. `demo/src/` — Remotion 组合（入口 `demo/src/index.ts` → `registerRoot`；`Root.tsx` 定义 `ProductDemo`，zod schema 校验 props）。`ProductDemo` = 2s 片头卡 + footage（`staticFile` + `OffthreadVideo`，每步按 `focusRect` 做 ≤10% 的轻量 push-in）+ 底部字幕条（黑底/等宽/#6366F1 点缀）+ 2.5s 片尾 CTA。禁止在此重建假 UI。
 3. `scripts/render.mjs` — ffmpeg 裁掉片头 600ms 空白并转 CFR-30 h264 中间件（webm 的 duration 头不可靠，转码后实测时长传给 `calculateMetadata`）→ `bundle()` 一次 → **每种语言各自 `selectComposition`**（composition 对象会烤住 resolved props，共享会让 en 渲染出 zh 字幕）→ `renderMedia` ×2 → 拷贝到 `../public/media/`。
 
 ## 时间线对齐

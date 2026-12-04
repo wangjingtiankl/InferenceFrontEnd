@@ -8,6 +8,7 @@ import { toConsolePath } from '@/lib/consolePath'
 import { useToast } from '@/components/ui/toast'
 import { createWalletTopup } from '@/lib/resources/billing'
 import { contractsKeys, fetchBalance, fetchBalanceEntries } from '@/lib/resources/contracts'
+import { SK } from '@/lib/storageKeys'
 
 const TOPUP_POLL_MS = 5000
 const TOPUP_POLL_WINDOW_MS = 3 * 60_000
@@ -85,13 +86,13 @@ export function useWallet() {
     if (topupFlow !== 'success' || seenBalance == null) return
     let baseline = 0
     try {
-      const raw = window.sessionStorage.getItem('togence.topupBaselineCents')
+      const raw = window.sessionStorage.getItem(SK.topupBaselineCents)
       if (raw != null && Number.isFinite(Number(raw))) baseline = Number(raw)
     } catch {
     }
     if (seenBalance > baseline) {
       try {
-        window.sessionStorage.removeItem('togence.topupBaselineCents')
+        window.sessionStorage.removeItem(SK.topupBaselineCents)
       } catch {
       }
       toast({ variant: 'success', title: t('billing.wallet.topupSuccess') })
@@ -116,7 +117,7 @@ export function useWallet() {
           return
         }
         try {
-          window.sessionStorage.setItem('togence.topupBaselineCents', String(balance.data?.balance?.balanceCents ?? 0))
+          window.sessionStorage.setItem(SK.topupBaselineCents, String(balance.data?.balance?.balanceCents ?? 0))
         } catch {
         }
         toast({ variant: 'success', title: t('billing.wallet.redirecting') })

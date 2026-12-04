@@ -259,7 +259,7 @@ describe('upload flow', () => {
     expect(peelEnvelope<{ aborted: boolean }>(aborted.res.json()).aborted).toBe(true)
   })
 
-  it('the legal body creates the version available, carrying the base\'s detection (ADR-0051 / ADR-0045)', async () => {
+  it('the legal body creates the version available, carrying the base\'s detection (ADR-0558 / ADR-0557)', async () => {
     const sha = 'e'.repeat(64)
     db.blobs.set(sha, { sha256: sha, orgId: ORG, sizeBytes: 1024, refcount: 1, createdAt: new Date().toISOString() })
     const created = await callAsync(db, 'POST', `/models/mdl_llamademo0000000000000/versions?orgId=${ORG}`, {
@@ -277,7 +277,7 @@ describe('upload flow', () => {
     expect(version?.detectionResult?.family).toBe('llama')
   })
 
-  it('the retired weight body is refused: a manifestUri-only body is 400 core.INVALID_ARGUMENT (ADR-0051)', async () => {
+  it('the retired weight body is refused: a manifestUri-only body is 400 core.INVALID_ARGUMENT (ADR-0558)', async () => {
     const created = await callAsync(db, 'POST', `/models/mdl_qwentest000000000000000/versions?orgId=${ORG}`, {
       cookie,
       body: { orgId: ORG, manifestUri: 'models/x/9/manifest.json', tag: 'v9' },
@@ -286,7 +286,7 @@ describe('upload flow', () => {
     expect((created.res.json() as { error: { code: string } }).error.code).toBe('core.INVALID_ARGUMENT')
   })
 
-  it('console adapter body creates the version: fine_tune + parentVersionId, inherited detection (ADR-0045)', async () => {
+  it('console adapter body creates the version: fine_tune + parentVersionId, inherited detection (ADR-0557)', async () => {
     const sha = 'c'.repeat(64)
     db.blobs.set(sha, { sha256: sha, orgId: ORG, sizeBytes: 4096, refcount: 1, createdAt: new Date().toISOString() })
     const created = await callAsync(db, 'POST', `/models/mdl_llamademo0000000000000/versions?orgId=${ORG}`, {
@@ -331,7 +331,7 @@ describe('upload flow', () => {
   })
 })
 
-describe('hub import (ADR-0026)', () => {
+describe('hub import (ADR-0554)', () => {
   it('POST /hub-import/models creates model+version(source=hub); envelope-peel keeps the multi-part payload', async () => {
     const { res } = await callAsync(db, 'POST', `/hub-import/models?orgId=${ORG}`, {
       cookie,

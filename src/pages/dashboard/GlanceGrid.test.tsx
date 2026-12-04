@@ -89,7 +89,7 @@ describe('一览的额度与余额格（gh #77）', () => {
     expect(meter.getAttribute('aria-valuemax')).toBe(String(TOTAL_CREDIT_CENTS))
   })
 
-  it('累计充值只算付费分录 — 赠款是另一本账（ADR-0037）', async () => {
+  it('累计充值只算付费分录 — 赠款是另一本账（ADR-0556）', async () => {
     const container = await mountGlance(
       [credit('ent_paid', TOTAL_CREDIT_CENTS, 'order-payment'), credit('ent_grant', 500_000, 'grant')],
       REMAINING_CENTS,

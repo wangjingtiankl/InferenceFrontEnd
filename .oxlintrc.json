@@ -84,6 +84,19 @@
     },
     {
       "files": [
+        "mock/contract-reserved.test.ts",
+        "mock/rows.ts",
+        "src/components/closedLoop/render.ts",
+        "src/components/ClosedLoopFigure.tsx",
+        "src/lib/error-taxonomy.test.ts",
+        "scripts/check-docs.mjs"
+      ],
+      "rules": {
+        "max-lines": "off"
+      }
+    },
+    {
+      "files": [
         "mock/**",
         "scripts/**",
         "demo/**",

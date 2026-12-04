@@ -11,7 +11,7 @@ beforeEach(async () => {
   cookie = await demoCookie(db)
 })
 
-describe('acquisition — deposit-gated referral (ADR-0042)', () => {
+describe('acquisition — deposit-gated referral (ADR-0556)', () => {
   const INVITER = 'f47ac10b-58cc-4372-a567-0e02b2c3d479'
 
   it('POST /acquisition/referral-bind binds once, then answers existing — a refusal is never a 5xx', async () => {

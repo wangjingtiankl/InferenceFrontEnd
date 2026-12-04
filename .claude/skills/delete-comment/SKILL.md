@@ -5,11 +5,11 @@ description: Audit repository code comments, remove tautologies and stale notes,
 
 # Delete Comment
 
-Audit `$ARGUMENTS` or the whole tracked first-party codebase. Preserve behavior; this is a comment and documentation cleanup, not a refactor.
+`AGENTS.md` is the canonical repository guide. Audit `$ARGUMENTS` or the whole tracked first-party codebase; preserve behavior and keep this workflow limited to comment/documentation cleanup.
 
 ## Rules
 
-Read `AGENTS.md` and inspect `git status` before editing. Never overwrite unrelated work. Do not edit generated/vendor/dependency files, `openapi.yaml`, generated OpenAPI/rate-card artifacts, or the sibling backend repository.
+Read `AGENTS.md` and inspect `git status` before editing. Never overwrite unrelated work. This audit excludes generated, vendor, and dependency files.
 
 Keep only tool-required comments: shebangs, TypeScript references and suppressions, ESLint/Oxlint/Prettier directives, coverage-ignore directives, source-map/source-URL directives, Docker syntax directives, and license/generated markers. `scripts/check-comments.mjs` owns the exact exemption list.
 

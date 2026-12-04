@@ -84,7 +84,7 @@ describe('i18n locales', () => {
   })
 })
 
-describe('operator locale — the console-only book (ADR-0041 ledger copy)', () => {
+describe('operator locale — the console-only book (ADR-0556 ledger copy)', () => {
 
   it('zh and en operator books have identical key sets', () => {
     expect(Object.keys(flatten(operatorEn)).sort()).toEqual(Object.keys(flatten(operatorZh)).sort())

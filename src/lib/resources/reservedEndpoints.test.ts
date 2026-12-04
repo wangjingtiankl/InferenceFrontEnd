@@ -42,7 +42,7 @@ const UNSELLABLE = {
   ],
 }
 
-describe('resources/reservedEndpoints — the reserved wire contract (ADR-0052)', () => {
+describe('resources/reservedEndpoints — the reserved wire contract (ADR-0558)', () => {
   const origFetch = globalThis.fetch
 
   afterEach(() => {
@@ -167,7 +167,7 @@ describe('resources/reservedEndpoints — the reserved wire contract (ADR-0052)'
   })
 })
 
-describe('resources/reservedEndpoints — the quote startup wait (ADR-0082 / gh #76)', () => {
+describe('resources/reservedEndpoints — the quote startup wait (ADR-0563 / gh #76)', () => {
   it('resolves a P90 as a percentile with no ready time', () => {
     expect(
       resolveReservedStartupWait({
@@ -234,7 +234,7 @@ describe('resources/reservedEndpoints — the refusal verdict (gh #74)', () => {
     expect(reservedRefusalVerdict({ code: 'no_measurement', detail: 'no deliverable capacity' })).toBe('no_measurement')
   })
 
-  it('a cold-start-budget refusal keeps its own verdict (gh #296, ADR-0088)', () => {
+  it('a cold-start-budget refusal keeps its own verdict (gh #296, ADR-0564)', () => {
     expect(
       reservedRefusalVerdict({
         code: 'cold_start_over_budget',

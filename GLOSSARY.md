@@ -1,99 +1,47 @@
 ---
-last-verified: 2026-11-16
-verified-against: 8d2b3a3186220fa0f81efbffe7765a26738aed5b
-agent-audience: context
+doc-type: guide
+status: living
+owner: src/locales/
+last-verified: 2026-12-04
+verified-against: 4826d178902f72e7adf5748340186991140c628a
+verified-worktree: true
+watch-paths:
+  - openapi.yaml
+  - src/lib/states.ts
+  - src/lib/resources/**
+  - src/lib/publicRateCard.generated.ts
+  - src/locales/en.json
+  - src/locales/zh.json
+  - src/locales/operator.en.json
+  - src/locales/operator.zh.json
+trigger: changing customer-facing lifecycle, pricing, eval, or machine-visibility vocabulary
 ---
 
-# Togence 控制台
+# Togence glossary
 
-Togence 是 LLM 生命周期的控制台：模型导入/版本 → 选型与部署规划 → 包时专属端点 → 网关推理 → 数据集/训练/评测。本表只收本产品特有的语言，不收通用工程词。架构决策（ADR）住在后端仓库的 docs/adr，不在本仓库。
+Product-specific language only. Architecture decisions live in backend ADRs; exact wire enums live in `openapi.yaml`.
 
-## Language
-
-**包时（time-package）**:
-按时长购买的专属端点包这一族的统称——它本身不是一档。可售档位只有四档：包天、包周、包月、包季（wire: `day` / `week` / `month` / `quarter`）。
-_Avoid_: 包小时、小时档（ADR-0041 option 5 已否决：一天是最短可售单位）
-
-**按量（metered）**:
-非包时的部署（wire: `billingMode = metered`）——包期位显示「按量」：它是计费模式，不是缺失的数据。
-_Avoid_: 计量、按量计费（一律写「按量」）
-
-**历史包（historical package）**:
-使用侧声明（`declaredSpec`）上线前购买的包——行上没有声明可展示、也没有落库的档位；对客在承诺位显示「历史包」徽标、包期位只显示到期日（#52）。
-_Avoid_: 旧包、迁移包；回填声明、补造档位（均已否决）
-
-**能力带（band）**:
-平台内部的计价与履约单位，不是 SKU，也不出现在用户面（#43：机器全隐，含带）——同带内任一成员卡（或满足同 VRAM 与等级底线的等效卡）都可能服务该部署，按带的单价计费；对客只出现档位与包价。现有五带：24G / 48G / 80G / 96G / 80G-H。
-_Avoid_: 对客说「带」；卡型、GPU 型号（它们是带的成员，不是带本身）
-
-**机器信息（machine info）**:
-对客面一律不出现的机器侧语言：卡型、卡数、能力带、并行配置（TP/PP）、显存、费率与成本构成（成本估计、加价、地板价）、供应商、机器派生单位（GPU·秒）。约束覆盖渲染、接口载荷与导出件——「没渲染」不等于「没露出」；部署面与评测面同此口径（#43、#58）。
-_Avoid_: 按面豁免（只对部署面生效）；只在渲染层隐藏；对客说「GPU·秒」
-
-**版本（version）**:
-模型库里的一个具体交付物——要么是导入的基座权重，要么是挂在某个基座版本上的适配器（自建 LoRA 或训练产出）；部署与购买钉到版本，不是模型。最常见的情况是一个模型只有一个版本。
-_Avoid_: 检查点、权重文件
-
-**速度（speed / TPS）**:
-对客承诺的单请求稳态输出速率（tokens/s/请求），不含首 token 时延、不含输入处理；承诺工况是「用户声明的上下文长度满载」。同一台机器在短请求上更快，但报价与承诺只按满载工况。
-_Avoid_: 吞吐（那是 速度 × 并发 的聚合量）、卡速、延迟
-
-**上下文长度（context length）**:
-用户声明的单请求最长总长度（tokens，输入 + 输出之和）。它同时是服务边界（超出即请求失败）与选型负载点（容量成本随它线性增长）。
-_Avoid_: 窗口、输入长度、max-model-len（那是内部运行时参数名）
-
-**峰值并发（peak concurrency）**:
-容量与定价的承诺规模——同时可服务的请求数，每条流在声明工况下仍达声明的速度。它不是限流门：平台不为它设限流，只为它配机器与报价。但它是承诺的一个轴：承诺按声明并发下的单流速度兑现，平台没在该并发档实测过就没有该档的承诺（暂不可售），可行替代是实测过的更低并发档（ADR-0072）。
-_Avoid_: QPS、限流、并发上限
-
-**实测白名单（measured whitelist）**:
-可以作为速度承诺依据的实测集合——只有「卡型 × 模型规模 × 上下文档」有实测数据的成员卡才能进候选履约；没有实测的组合显式「暂不可售」，禁止用估算值回落。
-_Avoid_: 估算值、rough estimate（ADR-0004 的 throughputEstimate 不再作为承诺依据）
-
-**承诺余量（derate）**:
-实测值到对客承诺之间的折扣——基准常数 0.6 乘一组有界分维修正（证据成熟度 / 并发 / 架构 / 运行时语义；默认 1.0、离散档步进、平台工程单一持有）；承诺 = 实测工况点 × 承诺余量。
-_Avoid_: 安全系数、乐观值
-
-**违约率（breach rate）**:
-校准环里承诺被生产实测跌破的比例——判定底料分两级：订单级（自家同桶样本 ≥20 才出判定，不足 = 显式「无判定」、不静默算过）与切片级（池化同桶 P10 对购买时冻结的承诺，跌破即告警）；预算（≤1%）只作用于全局，分组先拿告警权。
-_Avoid_: 报错率、失败率（那是请求结果，不是承诺兑现）
-
-**余量（headroom）**:
-实测 P10 ÷ 承诺——校准环的上调信号，与违约率互为两侧；分组余量 >2 连续两月才进修正候选。
-_Avoid_: 与「承诺余量（derate）」混用——一个是折扣（乘在承诺上），一个是量出来的富余比率
-
-**超声明（over-declaration）**:
-实际在飞并发高于所声明峰值的流量——平台不为峰值并发设门，所以它是合法流量；校准环只把它当诊断位：按桶归属、不作违约证据。
-_Avoid_: 超卖、超限（那是容量与门禁的话术）
-
-**暂不可售（unsellable）**:
-需求在当前数据 / 容量 / 型号组合下配不出时的状态。对客给显式拒绝与可行替代（降速 / 降上下文 / 降并发 / 换版本 / 换档），永不静默缩水、不排队。替代清单由平台的拒绝包决定——容量类拒绝（`no_capacity`）不带「缩小声明」类建议（gh #74：缩声明买不回卖出的卡）。
-_Avoid_: 自动降级、等待名单
-
-**档位可得性（tier availability）**:
-四档各自的可开通状态——「可立即开通 / 暂不可用」。平台不发布预热状态（ADR-0060）：平台定价的档位一律可开通。对内由容量决定，对客只说可用性，不解释硬件。
-_Avoid_: 库存、卡数、预热天数（不报精确天数）
-
-**梯子（ladder）**:
-三个输入菜单共用的点位集，一律 2 的幂：速度 8/16/…/4096 tok/s、上下文 1k/2k/…/256k、并发 1/2/4/…/64。声明值取最小梯点 ≥ 声明（与测量归桶同一把尺），梯点之外的声明值不存在。
-_Avoid_: 档位（那是包天/包周/包月/包季）、自由数值
-
-**可达（reachable）**:
-菜单只列可达——在当前实测白名单、单节点 8 卡包络与单流上限内能兑现的点；不可达点不出现，全集为空就是不可售那一刻。可达集由与报价同一个反函数算出，客户端本地过滤，报价随改选即算。
-_Avoid_: 暂不可用（那是档位可得性的话术；菜单里的点只有出现或不出现）
-
-**单流上限（single-stream ceiling）**:
-菜单与校梯的上限——单条请求的物理速率界（内存带宽 ÷ 每 token 字节）。只收窄可售点，不产出承诺值；存在的原因是种子实测是饱和口径，低并发下聚合界会卖单流做不到的速度。
-_Avoid_: 承诺值、基准（承诺始终 = 实测白名单点 × 承诺余量）
-
-**评测费用（eval fee）**:
-一次评测对客的唯一金额位（wire: `chargedCny`）——实际扣了多少就是多少：完成 run 是结算时冻结的金额，失败 run 是已扣的腿之和。运行中/排队中为 null，因为还没扣钱。列表、详情、导出件与账单面都只说这一个数，不出现测得成本、费率，也不出现「档位」「实测」（#61）。
-_Avoid_: 成本、单价、实测成本、档位价（一个金额位，一种说法）
-
-**已结腿（settled leg）**:
-一条已经扣过费的评测腿（wire: `settledLegs: [{leg, chargedCny}]`）——腿 ∈ candidate / base / judge。买档位的 run 没有已结腿：它的价一次锁在整次 run 上，对客只说 run 费用（#62）。
-_Avoid_: 腿汇总、计费行（已结腿是「已扣钱的那条腿」）
-
-**部分已结（partially charged）**:
-run 失败、但部分腿已经扣过费的状态（判定：`state === 'failed'` 且费用 > 0）。对客必须说清：钱已经扣了，扣了多少；账单面的这类行 `id` 为 null（没有结算行，只有台账计提）（#62）。
-_Avoid_: 退款、失败扣款、待结算（钱已经花掉了）
+| Term | Meaning | Avoid |
+|---|---|---|
+| **包时** | Dedicated endpoint bought by duration: `day` / `week` / `month` / `quarter`. The family name is not a tier. | 包小时、小时档 |
+| **按量** | Non-package deployment (`billingMode: metered`); a billing mode, not missing data. | 计量、按量计费 |
+| **历史包** | Package bought before `declaredSpec` existed. Show the badge and expiry; never invent a declaration or duration. | 旧包、迁移包、回填声明 |
+| **能力带** | Internal pricing/fulfilment unit, never a SKU or customer-facing term. Exact membership is backend-owned and generated. | 对客说“带”、卡型、GPU 型号 |
+| **机器信息** | Card type/count, band, TP/PP, VRAM, provider, rate, cost basis, markup, floor, GPU-seconds. Hidden in render, payload, and export. | 只隐藏渲染、按面豁免、GPU·秒 |
+| **版本** | Concrete deliverable: imported base weights or an adapter derived from a base version. Deployment pins a version, not a model. | 检查点、权重文件 |
+| **速度** | Committed steady-state output tokens/s per request at declared context and concurrency; excludes TTFT and input processing. | 吞吐、卡速、延迟 |
+| **上下文长度** | Maximum total tokens per request, input + output; both service boundary and pricing load point. | 窗口、输入长度、max-model-len |
+| **峰值并发** | Simultaneous requests promised at the declared per-stream speed. Not a rate-limit gate; unmeasured rungs are unsellable. | QPS、限流、并发上限 |
+| **实测白名单** | Measured card × model-size × context points eligible for a speed promise. No estimate fallback. | rough estimate、估算承诺 |
+| **承诺余量** | Bounded discount from measured point to customer promise; platform-owned constant and corrections. | 安全系数、乐观值 |
+| **违约率** | Share of production measurements below the frozen promise. Order judgement needs ≥20 same-bucket samples; otherwise “无判定.” | 报错率、失败率 |
+| **余量** | Measured P10 ÷ promise; calibration signal, distinct from the discount above. | 与“承诺余量”混用 |
+| **超声明** | In-flight concurrency above the declared peak. Legal traffic and a diagnostic bit, not breach evidence. | 超卖、超限 |
+| **暂不可售** | No evidence/capacity/model combination can fulfil the declaration. Show explicit reasons and platform alternatives; never silently shrink or queue. | 自动降级、等待名单 |
+| **档位可得性** | Whether each duration can be opened now. No warm-up state or hardware explanation is published. | 库存、卡数、预热天数 |
+| **梯子** | Shared power-of-two rungs for speed, context, and concurrency. Declaration snaps up to the smallest published rung. | 自由数值；与包时“档位”混用 |
+| **可达** | Menu points the platform can promise under current evidence and limits. Empty set means unsellable. | 暂不可用（属于档位可得性） |
+| **单流上限** | Physical per-stream rate bound used to narrow sellable points; never itself a promise. | 承诺值、基准 |
+| **评测费用** | The only customer amount: `chargedCny`, what was actually settled. Null while queued/running. | 成本、单价、实测成本、档位价 |
+| **已结腿** | An eval leg already charged: `settledLegs:[{leg,chargedCny}]`. Tier-bought runs settle once at run level. | 腿汇总、计费行 |
+| **部分已结** | Failed run with settled legs and positive fees. State that money was charged; billing row has `id:null`. | 退款、失败扣款、待结算 |

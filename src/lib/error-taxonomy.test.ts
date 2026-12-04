@@ -172,7 +172,7 @@ describe('error taxonomy — invoices family', () => {
 })
 
 describe('error taxonomy — deployments family', () => {
-  it('deployment-lifecycle.OPERATOR_ONLY maps to the ADR-0041 operator-gate guidance copy', () => {
+  it('deployment-lifecycle.OPERATOR_ONLY maps to the ADR-0556 operator-gate guidance copy', () => {
     const x = explainError(api('deployment-lifecycle.OPERATOR_ONLY', 403), { scope: 'deployments', fallback: 'fb', t })
     expect(x.message).toBe('«deployments.error.operatorOnly»')
     expect(explainError(api('other.OPERATOR_ONLY', 403), { scope: 'deployments', fallback: 'fb', t }).message).toBe('other.OPERATOR_ONLY: boom')
@@ -181,7 +181,7 @@ describe('error taxonomy — deployments family', () => {
     )
   })
 
-  it('deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE maps to the ADR-0045 remediation copy', () => {
+  it('deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE maps to the ADR-0557 remediation copy', () => {
     const x = explainError(api('deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE', 502), { scope: 'deployments', fallback: 'fb', t })
     expect(x.message).toBe('«deployments.error.upstreamUnreachable»')
     expect(isUpstreamUnreachableCode('deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE')).toBe(true)
@@ -191,13 +191,13 @@ describe('error taxonomy — deployments family', () => {
     expect(isUpstreamUnreachableCode('')).toBe(false)
   })
 
-  it('deployment-lifecycle.RESERVED_NO_MEASUREMENT maps to the ADR-0052 #56 renewal-refusal copy', () => {
+  it('deployment-lifecycle.RESERVED_NO_MEASUREMENT maps to the ADR-0558 #56 renewal-refusal copy', () => {
     const x = explainError(api('deployment-lifecycle.RESERVED_NO_MEASUREMENT', 409), { scope: 'deployments', fallback: 'fb', t })
     expect(x.message).toBe('«deployments.error.noMeasurement»')
     expect(explainError(api('other.RESERVED_NO_MEASUREMENT', 409), { scope: 'deployments', fallback: 'fb', t }).message).toBe('other.RESERVED_NO_MEASUREMENT: boom')
   })
 
-  it('deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE maps to the ADR-0069/0070 scope copy', () => {
+  it('deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE maps to the ADR-0561/0070 scope copy', () => {
     const x = explainError(api('deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE', 422), { scope: 'deployments', fallback: 'fb', t })
     expect(x.message).toBe('«deployments.error.modelOutOfScope»')
     expect(explainError(api('other.RESERVED_MODEL_OUT_OF_SCOPE', 422), { scope: 'deployments', fallback: 'fb', t }).message).toBe('other.RESERVED_MODEL_OUT_OF_SCOPE: boom')

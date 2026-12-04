@@ -376,7 +376,7 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     step.unmount()
   })
 
-  it('a SPEECH menu draws RTF × concurrency and NO context axis (ADR-0084)', async () => {
+  it('a SPEECH menu draws RTF × concurrency and NO context axis (ADR-0563)', async () => {
     vi.mocked(fetchReservedOptions).mockResolvedValue(SPEECH_MENU as never)
     vi.mocked(quoteReservedEndpoint).mockResolvedValue(SPEECH_QUOTE as never)
     const hook = await setupWizard()

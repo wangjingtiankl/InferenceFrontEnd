@@ -61,15 +61,19 @@ describe('STATE_CONFIG 与 DEPLOYMENT_STATES 的键集对齐', () => {
     return out
   }
 
-  it('deployment 枚举的每个状态都有 STATE_CONFIG 条目，且 labelKey 在 zh/en 两本 locale 里都存在', () => {
-    const zhBook = flatten(zh)
-    const enBook = flatten(en)
+  it('deployment 枚举的每个状态都有 STATE_CONFIG 条目', () => {
     for (const state of DEPLOYMENT_STATES) {
       const cfg = STATE_CONFIG[state]
       expect(cfg, `deployment 状态 ${state} 缺 STATE_CONFIG 条目 —— 真后端答该状态时会回退灰药丸（0249c04）`).toBeDefined()
-      const labelKey = cfg?.labelKey
-      expect(zhBook[labelKey ?? ''], `zh.json 缺 ${labelKey ?? `state.deployment.${state}`}`).toBeDefined()
-      expect(enBook[labelKey ?? ''], `en.json 缺 ${labelKey ?? `state.deployment.${state}`}`).toBeDefined()
+    }
+  })
+
+  it('每个 STATE_CONFIG labelKey 在 zh/en 两本 locale 里都存在', () => {
+    const zhBook = flatten(zh)
+    const enBook = flatten(en)
+    for (const [state, cfg] of Object.entries(STATE_CONFIG)) {
+      expect(zhBook[cfg.labelKey], `zh.json 缺 ${cfg.labelKey}（STATE_CONFIG.${state}）`).toBeDefined()
+      expect(enBook[cfg.labelKey], `en.json 缺 ${cfg.labelKey}（STATE_CONFIG.${state}）`).toBeDefined()
     }
   })
 })

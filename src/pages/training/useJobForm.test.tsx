@@ -66,7 +66,7 @@ function setup() {
   )
 }
 
-describe('useJobForm ADR-0045 narrowing', () => {
+describe('useJobForm ADR-0557 narrowing', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     localStorage.clear()

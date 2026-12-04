@@ -6,6 +6,8 @@ const LOCALES = ['zh', 'en'] as const
 const DOCS = ['landing-copy.md', 'landing-calculator.md'] as const
 
 const docPath = (name: string) => join(import.meta.dirname, '..', '..', 'docs', name)
+const historyPath = join(import.meta.dirname, '..', '..', 'docs', 'archive', 'landing-copy-history.md')
+const calculatorHistoryPath = join(import.meta.dirname, '..', '..', 'docs', 'archive', 'landing-calculator-pre-governance.md')
 
 const loadLocale = (locale: (typeof LOCALES)[number]) =>
   JSON.parse(readFileSync(join(import.meta.dirname, '../locales', `${locale}.json`), 'utf8')) as Record<string, unknown>
@@ -113,7 +115,11 @@ describe('文档点名的键必须真的存在', () => {
   })
 
   it('退役名单不许积灰：每一条都必须还在文档里被提到', () => {
-    const text = DOCS.map((doc) => docText(doc)).join('\n')
+    const text = [
+      ...DOCS.map((doc) => docText(doc)),
+      readFileSync(historyPath, 'utf8'),
+      readFileSync(calculatorHistoryPath, 'utf8'),
+    ].join('\n')
     const stale = Object.keys(RETIRED).filter(
       (token) => !text.includes(`\`${token}\``) && !text.includes(`\`${token}.*\``),
     )

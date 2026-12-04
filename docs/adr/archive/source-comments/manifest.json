@@ -1,0 +1,2730 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "adr": "0002-deterministic-agent-toolchain-pins.md",
+      "archive": "archive/source-comments/0002-deterministic-agent-toolchain-pins.md",
+      "sourceBodySha256": "6bbd83fdc975738f3f5da4da20e36798df384cf3db8f358d773af2729af474c3"
+    },
+    {
+      "adr": "0003-standalone-demo-project-boundary.md",
+      "archive": "archive/source-comments/0003-standalone-demo-project-boundary.md",
+      "sourceBodySha256": "6ecd28743439f7412fc9e2421bc35061516a7ecef343a44e050eff11bec7d211"
+    },
+    {
+      "adr": "0004-api-origin-and-transport-prefix-contract.md",
+      "archive": "archive/source-comments/0004-api-origin-and-transport-prefix-contract.md",
+      "sourceBodySha256": "3c4fc128548226e69e0dc82c482c426efb6bcf02b8799b63bd8b8fc1a59b320f"
+    },
+    {
+      "adr": "0005-mock-runtime-state-and-demo-credentials.md",
+      "archive": "archive/source-comments/0005-mock-runtime-state-and-demo-credentials.md",
+      "sourceBodySha256": "eb35b0cf49a99a52cd50e82e181068d7e0ea1e5c4346ad012ef25050341bcd1e"
+    },
+    {
+      "adr": "0006-closed-auth-ui-flag-is-build-time-state.md",
+      "archive": "archive/source-comments/0006-closed-auth-ui-flag-is-build-time-state.md",
+      "sourceBodySha256": "8580d1980ad04a570e27bdcdfe35e84f229f3503ac1adf620fb0289ac16bda43"
+    },
+    {
+      "adr": "0007-registration-closure-is-backend-authoritative.md",
+      "archive": "archive/source-comments/0007-registration-closure-is-backend-authoritative.md",
+      "sourceBodySha256": "3f8b2d0911f83c4f77ffea5e61204b7f301e5851e0570f2885e4cedaf4d670cf"
+    },
+    {
+      "adr": "0008-compose-runtime-upstream-configuration.md",
+      "archive": "archive/source-comments/0008-compose-runtime-upstream-configuration.md",
+      "sourceBodySha256": "2bb605cad70cc900ad8e4e111d1119aeaba31be1066c15874e6ba672cb166152"
+    },
+    {
+      "adr": "0009-lf-normalization-protects-byte-exact-openapi-checks.md",
+      "archive": "archive/source-comments/0009-lf-normalization-protects-byte-exact-openapi-checks.md",
+      "sourceBodySha256": "485d2b1496bec70aa98ac9ef91aefa0b48ae1f113dc5c301074376a0a73b7f3f"
+    },
+    {
+      "adr": "0010-pre-push-hook-is-the-release-gate.md",
+      "archive": "archive/source-comments/0010-pre-push-hook-is-the-release-gate.md",
+      "sourceBodySha256": "b34c7fdb3485971ecc97180466900e665f4e4eb416008b8959438f9d42c40e33"
+    },
+    {
+      "adr": "0011-zcode-ignore-synchronization-boundary.md",
+      "archive": "archive/source-comments/0011-zcode-ignore-synchronization-boundary.md",
+      "sourceBodySha256": "2f72bc004e1ded29ea9992973486bc19a162db292e4400f48d955746880747cf"
+    },
+    {
+      "adr": "0012-pnpm-build-approval-must-exist-before-install.md",
+      "archive": "archive/source-comments/0012-pnpm-build-approval-must-exist-before-install.md",
+      "sourceBodySha256": "5bd82529923d54cbc7f4f73bb33aeb9f0946a76a67749f0cb8d4b54da2969a74"
+    },
+    {
+      "adr": "0013-prepare-hook-installation-is-a-docker-no-op.md",
+      "archive": "archive/source-comments/0013-prepare-hook-installation-is-a-docker-no-op.md",
+      "sourceBodySha256": "6c16dbb9d2d192ae8150d5a07fc867bfb44d2653be8d20977e41766bbcc704d1"
+    },
+    {
+      "adr": "0014-nginx-runtime-template-substitution.md",
+      "archive": "archive/source-comments/0014-nginx-runtime-template-substitution.md",
+      "sourceBodySha256": "70d99c23210722c38576c17007325e6003006129960443d7aea9c64a4f9d896b"
+    },
+    {
+      "adr": "0015-mock-only-email-login-keeps-the-demo-recordable.md",
+      "archive": "archive/source-comments/0015-mock-only-email-login-keeps-the-demo-recordable.md",
+      "sourceBodySha256": "4f8b03e696e96656645f75556a1705213651ef3b4ea262cccec3c9506763d02b"
+    },
+    {
+      "adr": "0016-demo-recording-viewport-and-wall-clock-timebase.md",
+      "archive": "archive/source-comments/0016-demo-recording-viewport-and-wall-clock-timebase.md",
+      "sourceBodySha256": "8c4466ac91b23070408a20cdd308c5e31b0e67a823026ef4477150f38195c7e6"
+    },
+    {
+      "adr": "0017-repo-owned-stale-dev-server-cleanup.md",
+      "archive": "archive/source-comments/0017-repo-owned-stale-dev-server-cleanup.md",
+      "sourceBodySha256": "0b9502fae853f55147dac357cb791aaaba6b7b427b7ab8262ad0096c12c434c7"
+    },
+    {
+      "adr": "0018-dark-recording-theme-for-terminal-readability.md",
+      "archive": "archive/source-comments/0018-dark-recording-theme-for-terminal-readability.md",
+      "sourceBodySha256": "e89eb8477d0ade63c9e6c188f3e59ce50cdbd5dcd73338e586d022c97e0b2a95"
+    },
+    {
+      "adr": "0019-deterministic-demo-locale-pin.md",
+      "archive": "archive/source-comments/0019-deterministic-demo-locale-pin.md",
+      "sourceBodySha256": "b4e8838461cbd2b002da9ff796e6036f3b6d2221e558af3ebd1b1ac9445b4226"
+    },
+    {
+      "adr": "0020-playwright-keepalive-preserves-media-time.md",
+      "archive": "archive/source-comments/0020-playwright-keepalive-preserves-media-time.md",
+      "sourceBodySha256": "d345d3403c81c4323f7f648c2e857099886cd2f36cb2df8d86773108bbe6cbf0"
+    },
+    {
+      "adr": "0021-short-focus-capture-timeout-avoids-render-stalls.md",
+      "archive": "archive/source-comments/0021-short-focus-capture-timeout-avoids-render-stalls.md",
+      "sourceBodySha256": "16f891e9c7227757d0271c1855c1df52dc556ad92a6f751810f21f47717fed9e"
+    },
+    {
+      "adr": "0022-mock-readiness-timing-and-cookie-forwarding.md",
+      "archive": "archive/source-comments/0022-mock-readiness-timing-and-cookie-forwarding.md",
+      "sourceBodySha256": "1d9938d874f7e6ce6f53f56ca7dbc0c9b9513366fc6e5ae7bd2f7668c3225941"
+    },
+    {
+      "adr": "0023-deterministic-render-transcode-and-trim-contract.md",
+      "archive": "archive/source-comments/0023-deterministic-render-transcode-and-trim-contract.md",
+      "sourceBodySha256": "dd51401c334adf418bf3735c78232f07f8adbd963e06871288398bc0c22e3f9e"
+    },
+    {
+      "adr": "0024-resolve-remotion-composition-per-language.md",
+      "archive": "archive/source-comments/0024-resolve-remotion-composition-per-language.md",
+      "sourceBodySha256": "f3a56e91a006bad801b50befe0485151e3657f7ff4ec18ee5d06d854dfe1ec91"
+    },
+    {
+      "adr": "0025-interior-anchor-demo-camera-push-in.md",
+      "archive": "archive/source-comments/0025-interior-anchor-demo-camera-push-in.md",
+      "sourceBodySha256": "45b271ec7ffa0c5b140b9eee8be55ece90ef9e076395374034a1a05c41d57163"
+    },
+    {
+      "adr": "0026-same-origin-edge-and-csp-connect-origins.md",
+      "archive": "archive/source-comments/0026-same-origin-edge-and-csp-connect-origins.md",
+      "sourceBodySha256": "b3bb581d4b94b9159af83efdac40f9f01c8aea6744be95b875da638695ad2b00"
+    },
+    {
+      "adr": "0027-ipv4-loopback-for-container-health-checks.md",
+      "archive": "archive/source-comments/0027-ipv4-loopback-for-container-health-checks.md",
+      "sourceBodySha256": "2b1061fc3275f9e5465babc9176625c2b7e6ba729e0fbae7e5b8c8e4ea932c21"
+    },
+    {
+      "adr": "0028-external-backend-and-honest-readiness.md",
+      "archive": "archive/source-comments/0028-external-backend-and-honest-readiness.md",
+      "sourceBodySha256": "55d1cc5a2fd9cffe3e035ac13e079ec529b8c57b7231db52c5173ab740c24970"
+    },
+    {
+      "adr": "0029-english-public-entry-and-published-copy.md",
+      "archive": "archive/source-comments/0029-english-public-entry-and-published-copy.md",
+      "sourceBodySha256": "415c7658a6cf1418d1addece0c96b170407406f86258a5a8ae33394de4b3e408"
+    },
+    {
+      "adr": "0030-first-paint-theme-bootstrap-and-legacy-key-compatibility.md",
+      "archive": "archive/source-comments/0030-first-paint-theme-bootstrap-and-legacy-key-compatibility.md",
+      "sourceBodySha256": "75036813eea7435c876366d1c3edade7726409f5905728b6dd31411bd3b916fa"
+    },
+    {
+      "adr": "0031-self-hosted-font-delivery.md",
+      "archive": "archive/source-comments/0031-self-hosted-font-delivery.md",
+      "sourceBodySha256": "b0f8e60b4c9763283f8aee4a75e9f82990ab6c3bcb5a7f586dd0912bb8ba6b9a"
+    },
+    {
+      "adr": "0032-runtime-upstream-dns-resolution.md",
+      "archive": "archive/source-comments/0032-runtime-upstream-dns-resolution.md",
+      "sourceBodySha256": "20e5b429bc878e1de5da52f819709054ecb9c68e9215b8d6b85ba1ed230044c4"
+    },
+    {
+      "adr": "0033-hsts-only-at-the-tls-termination-point.md",
+      "archive": "archive/source-comments/0033-hsts-only-at-the-tls-termination-point.md",
+      "sourceBodySha256": "462e20f3bea337bbb9e1c2f63887a7fc30f02504638cc31113c65c337f39c5bb"
+    },
+    {
+      "adr": "0034-source-maps-remain-private-build-artifacts.md",
+      "archive": "archive/source-comments/0034-source-maps-remain-private-build-artifacts.md",
+      "sourceBodySha256": "a080173fc7af2b978b80f7ee2a5480ce76e6aeacc5c854db34bb5400e0cb8c6d"
+    },
+    {
+      "adr": "0035-spa-html-cache-and-header-inheritance-contract.md",
+      "archive": "archive/source-comments/0035-spa-html-cache-and-header-inheritance-contract.md",
+      "sourceBodySha256": "d2c69309d145b6afe1136fb3496ba384f5120cce6aa5a7eddc5cd53577dd8e35"
+    },
+    {
+      "adr": "0036-spa-fallback-preserves-real-root-assets.md",
+      "archive": "archive/source-comments/0036-spa-fallback-preserves-real-root-assets.md",
+      "sourceBodySha256": "56170685c12e9fa965605e78c6b8d28e77d104c696446d206c39a16c0c8ef221"
+    },
+    {
+      "adr": "0037-boundary-anchored-api-proxy-contract.md",
+      "archive": "archive/source-comments/0037-boundary-anchored-api-proxy-contract.md",
+      "sourceBodySha256": "6bca2e2afe59395ee2e050021aa8ca3fb6d1b2b5f7e8d03710c8d1381043ba79"
+    },
+    {
+      "adr": "0038-patched-undici-line-for-the-test-dependency-chain.md",
+      "archive": "archive/source-comments/0038-patched-undici-line-for-the-test-dependency-chain.md",
+      "sourceBodySha256": "37331816396bb089d1107c5a0d10961abe21ebb063bd3d9176a621a55e2023e9"
+    },
+    {
+      "adr": "0039-apple-touch-icon-uses-an-unrounded-full-bleed-tile.md",
+      "archive": "archive/source-comments/0039-apple-touch-icon-uses-an-unrounded-full-bleed-tile.md",
+      "sourceBodySha256": "36d96e113583d32944ddde95b7ebfe94402fb3fd2f31916c2af1045a71d4cb3f"
+    },
+    {
+      "adr": "0040-standalone-open-graph-card-source-contract.md",
+      "archive": "archive/source-comments/0040-standalone-open-graph-card-source-contract.md",
+      "sourceBodySha256": "8a0b388529d4fb2361ca5f7a9b797507542fdc182baf4a5253b0e9688bdd0e76"
+    },
+    {
+      "adr": "0041-design-token-documentation-mirror-gate.md",
+      "archive": "archive/source-comments/0041-design-token-documentation-mirror-gate.md",
+      "sourceBodySha256": "471c5f844e7114a3a00fdb00399d058f6b85667bcab3260cce0b26e9e1be374b"
+    },
+    {
+      "adr": "0042-design-mirror-scope-and-exclusions.md",
+      "archive": "archive/source-comments/0042-design-mirror-scope-and-exclusions.md",
+      "sourceBodySha256": "8a1eba8cd4a8fd92320fea89adabe07e5e3a10c8b033ecd04f7217bd7f318447"
+    },
+    {
+      "adr": "0043-design-token-key-and-radius-mapping.md",
+      "archive": "archive/source-comments/0043-design-token-key-and-radius-mapping.md",
+      "sourceBodySha256": "009c6573b62f142a48970794aa78652213484ad476bd51ca92f1cd46145387dc"
+    },
+    {
+      "adr": "0044-documentation-guard-policy.md",
+      "archive": "archive/source-comments/0044-documentation-guard-policy.md",
+      "sourceBodySha256": "f7621a513d0fba2a9c84b055d2b0569c9164677b4446ba89fd7ba1119c497d5a"
+    },
+    {
+      "adr": "0045-declared-retired-documentation-paths.md",
+      "archive": "archive/source-comments/0045-declared-retired-documentation-paths.md",
+      "sourceBodySha256": "3178805670af1880e9cfba1c844d272cf36f79e37b2b98625368f83da33dd86b"
+    },
+    {
+      "adr": "0046-body-only-normalized-freshness-comparison.md",
+      "archive": "archive/source-comments/0046-body-only-normalized-freshness-comparison.md",
+      "sourceBodySha256": "a44b3d58712a4f0e51e27357fcd6e6b2579e13074dce826489e114e3fb350c12"
+    },
+    {
+      "adr": "0047-commit-ancestry-rule-for-verification-stamps.md",
+      "archive": "archive/source-comments/0047-commit-ancestry-rule-for-verification-stamps.md",
+      "sourceBodySha256": "a0a8c3de48e8817091ebf40a72dd248539550c102c6a2d2d4a6b09dab4d87416"
+    },
+    {
+      "adr": "0048-working-tree-documentation-verification.md",
+      "archive": "archive/source-comments/0048-working-tree-documentation-verification.md",
+      "sourceBodySha256": "8c3e55968db17f05c3ff88edc89e8fdb6e1ac1c61a198357dd7cef684a9ff8a9"
+    },
+    {
+      "adr": "0049-point-in-time-documentation-exemption.md",
+      "archive": "archive/source-comments/0049-point-in-time-documentation-exemption.md",
+      "sourceBodySha256": "650ade1800a15554d80b5d755e732b6438029b04b10887a5a24003506c553696"
+    },
+    {
+      "adr": "0050-generated-files-are-excluded-from-token-debt.md",
+      "archive": "archive/source-comments/0050-generated-files-are-excluded-from-token-debt.md",
+      "sourceBodySha256": "f0858e9a5acae4e6a12e47aa534b66e4284281fc477c95bb97b84a4fd8400fa3"
+    },
+    {
+      "adr": "0051-color-debt-heuristic-balances-false-positives-and-coverage.md",
+      "archive": "archive/source-comments/0051-color-debt-heuristic-balances-false-positives-and-coverage.md",
+      "sourceBodySha256": "8ebeb10cebc7f063dbaec5a0eb68e9e8e02840447980184dc6caaec92ab3d182"
+    },
+    {
+      "adr": "0052-token-guard-category-exemptions.md",
+      "archive": "archive/source-comments/0052-token-guard-category-exemptions.md",
+      "sourceBodySha256": "f3cd85d1dfb47fa42672b2ff4a98924552460dcb8ec367be6ac6ea63fbe3d87c"
+    },
+    {
+      "adr": "0053-token-baseline-format-compatibility.md",
+      "archive": "archive/source-comments/0053-token-baseline-format-compatibility.md",
+      "sourceBodySha256": "dd5df6610bbc6ec0708de243a4dbb3e52acd85f1525fac935a1516920c78dc04"
+    },
+    {
+      "adr": "0054-hook-installation-is-optional-outside-git-checkouts.md",
+      "archive": "archive/source-comments/0054-hook-installation-is-optional-outside-git-checkouts.md",
+      "sourceBodySha256": "6939b16799d8294b4b1482d3d24136c36357bd9a06760c610d5dd20cd8d91def"
+    },
+    {
+      "adr": "0055-release-automation-addresses-invisible-production-drift.md",
+      "archive": "archive/source-comments/0055-release-automation-addresses-invisible-production-drift.md",
+      "sourceBodySha256": "a2d5b08d7b5e2e9fd5d6340f74f8f10e31ccb70eb42ff1c70c69a653b83f9aca"
+    },
+    {
+      "adr": "0056-release-dry-run-is-the-safe-default.md",
+      "archive": "archive/source-comments/0056-release-dry-run-is-the-safe-default.md",
+      "sourceBodySha256": "4a9687737e44c664a29e11d6646419b322565c4af293848a2a721dcea282aac5"
+    },
+    {
+      "adr": "0057-clear-old-console-chunks-before-image-copy.md",
+      "archive": "archive/source-comments/0057-clear-old-console-chunks-before-image-copy.md",
+      "sourceBodySha256": "13f2b32c201006bd7e11c74642091708127cd1e3b69b22d873da7f8c7c0af5e0"
+    },
+    {
+      "adr": "0058-console-cutover-does-not-rebuild-backend-dependencies.md",
+      "archive": "archive/source-comments/0058-console-cutover-does-not-rebuild-backend-dependencies.md",
+      "sourceBodySha256": "dd0134abc64c5147c5f61ec215dc929f7d4175bae08617cc8c59d1d32bd9b393"
+    },
+    {
+      "adr": "0059-production-flags-are-centralized-in-release-code.md",
+      "archive": "archive/source-comments/0059-production-flags-are-centralized-in-release-code.md",
+      "sourceBodySha256": "01a163b014e5820fb5ed11af0f9ce5b50f666431873b55f6ae54236b15ebbf8c"
+    },
+    {
+      "adr": "0060-windows-command-execution-boundaries.md",
+      "archive": "archive/source-comments/0060-windows-command-execution-boundaries.md",
+      "sourceBodySha256": "d7e8fdd19d9d9e363610fdd19a2cbd8d9735cc50ac3d1216328c2d55c7a55450"
+    },
+    {
+      "adr": "0061-release-only-a-clean-head-build.md",
+      "archive": "archive/source-comments/0061-release-only-a-clean-head-build.md",
+      "sourceBodySha256": "6ff57b60bb4bc27a3e97146b4a86daafbd628273d9c278a079850cd5aa279d71"
+    },
+    {
+      "adr": "0062-verification-runs-again-at-release-time.md",
+      "archive": "archive/source-comments/0062-verification-runs-again-at-release-time.md",
+      "sourceBodySha256": "fd80725ace2f1b9f094b7697d622afce89326362b322af49c120a5d42e098982"
+    },
+    {
+      "adr": "0063-dry-run-and-apply-share-one-cutover-implementation.md",
+      "archive": "archive/source-comments/0063-dry-run-and-apply-share-one-cutover-implementation.md",
+      "sourceBodySha256": "26d87cc2514bbe30a563a9cadaede22bc630df57056d75702a7ff593aa83e7d4"
+    },
+    {
+      "adr": "0064-live-release-verification.md",
+      "archive": "archive/source-comments/0064-live-release-verification.md",
+      "sourceBodySha256": "d1c1f79e0ada173ced150ecec3fe1a61b1ba02d3e5d238cd082fdbbe043389d6"
+    },
+    {
+      "adr": "0065-openapi-synchronization-and-public-filtering.md",
+      "archive": "archive/source-comments/0065-openapi-synchronization-and-public-filtering.md",
+      "sourceBodySha256": "a9d60a74749735b70124111cd606ac0ac3f22107dde99d45aa649578f82f1c39"
+    },
+    {
+      "adr": "0066-observable-build-identity-across-release-surfaces.md",
+      "archive": "archive/source-comments/0066-observable-build-identity-across-release-surfaces.md",
+      "sourceBodySha256": "5130faa0605936bec61cd8c16b365235d5c10cdfb33185e548cd3bb357a43d77"
+    },
+    {
+      "adr": "0067-paper-depth-comes-from-hairlines-before-shadow.md",
+      "archive": "archive/source-comments/0067-paper-depth-comes-from-hairlines-before-shadow.md",
+      "sourceBodySha256": "e8986aa514c087f03ba10df59e313a5b730ad239c76194a17dd0d5f65d0de241"
+    },
+    {
+      "adr": "0068-landing-philosophy-token-source.md",
+      "archive": "archive/source-comments/0068-landing-philosophy-token-source.md",
+      "sourceBodySha256": "aadd036cc1ab4f96d2d44df11e68565509a0e74576b7ec3bd1b491efa0d1547f"
+    },
+    {
+      "adr": "0069-accent-roles-and-alpha-modifier-channel-tokens.md",
+      "archive": "archive/source-comments/0069-accent-roles-and-alpha-modifier-channel-tokens.md",
+      "sourceBodySha256": "701b2b140a03fe85d249bda241af135eaa650ee7d89387bcf203618863a676c3"
+    },
+    {
+      "adr": "0070-light-theme-remapping-keeps-terminal-dark.md",
+      "archive": "archive/source-comments/0070-light-theme-remapping-keeps-terminal-dark.md",
+      "sourceBodySha256": "9fe76b742a6307a750bc5ada33a14cef4533a440c9933687768610a4f7a0e891"
+    },
+    {
+      "adr": "0071-dark-elevation-uses-borders-and-glow.md",
+      "archive": "archive/source-comments/0071-dark-elevation-uses-borders-and-glow.md",
+      "sourceBodySha256": "778b2d45621efc37fdc96372e41ac21ce0a0b13d0f0611468d056546e25c3d19"
+    },
+    {
+      "adr": "0072-dark-fallbacks-for-legacy-white-and-code-surfaces.md",
+      "archive": "archive/source-comments/0072-dark-fallbacks-for-legacy-white-and-code-surfaces.md",
+      "sourceBodySha256": "12577c6f214a1492d0c104bb91254388feb8056a4adc65bd1ebf076717d478c0"
+    },
+    {
+      "adr": "0073-cjk-serif-coverage-and-language-fallback.md",
+      "archive": "archive/source-comments/0073-cjk-serif-coverage-and-language-fallback.md",
+      "sourceBodySha256": "fb216cea8cc2e36ff2d63e530ccf12d476df33bf5927fb08b9826a168a9ed31a"
+    },
+    {
+      "adr": "0074-shared-display-font-stack-source.md",
+      "archive": "archive/source-comments/0074-shared-display-font-stack-source.md",
+      "sourceBodySha256": "fc6aa41cb3090dbe7ec1e4384a477c097e125412b687bf8f7edcf9a8419962f0"
+    },
+    {
+      "adr": "0075-shared-reveal-and-ambient-timing.md",
+      "archive": "archive/source-comments/0075-shared-reveal-and-ambient-timing.md",
+      "sourceBodySha256": "911cd141afe7b02f025416a9417bb61b6aa155e820dd246d299f7e85293cdc9b"
+    },
+    {
+      "adr": "0076-easing-and-stagger-semantics.md",
+      "archive": "archive/source-comments/0076-easing-and-stagger-semantics.md",
+      "sourceBodySha256": "9ece94f7be2c73f0f653a3a396c15759ad0cc0408e4c4d4bc997f0b733e12d67"
+    },
+    {
+      "adr": "0077-hero-gradient-contrast-and-alpha-channels.md",
+      "archive": "archive/source-comments/0077-hero-gradient-contrast-and-alpha-channels.md",
+      "sourceBodySha256": "b785b3536d0f6e4fc3e168e89a8b6cb2612c11a52565d7ed0af53e2a47d03436"
+    },
+    {
+      "adr": "0078-hover-only-chevron-motion-limits-offscreen-cost.md",
+      "archive": "archive/source-comments/0078-hover-only-chevron-motion-limits-offscreen-cost.md",
+      "sourceBodySha256": "c2083dea328011947ba4159735012406d29222a1a0fe96ef5ccd3542350bb90c"
+    },
+    {
+      "adr": "0079-landing-reveal-cascade-ordering.md",
+      "archive": "archive/source-comments/0079-landing-reveal-cascade-ordering.md",
+      "sourceBodySha256": "e9a542fed92a2aaa11cdcfd77086b3be67461ba35b8d7b8d102f5c066c350d4f"
+    },
+    {
+      "adr": "0080-use-case-rotation-timer-and-progress-line-stay-synchronized.md",
+      "archive": "archive/source-comments/0080-use-case-rotation-timer-and-progress-line-stay-synchronized.md",
+      "sourceBodySha256": "e54bc348dd4503d383bd53db7bd5acdb7907937d1a834ca736dfd30da22ee55d"
+    },
+    {
+      "adr": "0081-closed-loop-reduced-motion-terminal-frame.md",
+      "archive": "archive/source-comments/0081-closed-loop-reduced-motion-terminal-frame.md",
+      "sourceBodySha256": "10910dc9becb3748db26f3650a4fe6db1ee28ae779aeb89f6c203baa145c2b31"
+    },
+    {
+      "adr": "0082-stream-ambience-geometry-across-narrow-screens.md",
+      "archive": "archive/source-comments/0082-stream-ambience-geometry-across-narrow-screens.md",
+      "sourceBodySha256": "572b8cae7e2a5fa0769a3aa92642c3e29f1cd1a62c66563edd42d52fb900bb86"
+    },
+    {
+      "adr": "0083-native-control-theming-and-clipping-contract.md",
+      "archive": "archive/source-comments/0083-native-control-theming-and-clipping-contract.md",
+      "sourceBodySha256": "26fe7caeea3afb142eaf656fba5dc32ff988cfb3aace8a6be66b942fc50c9240"
+    },
+    {
+      "adr": "0084-landing-theme-override-beats-all-cascade-sources.md",
+      "archive": "archive/source-comments/0084-landing-theme-override-beats-all-cascade-sources.md",
+      "sourceBodySha256": "87b89abcc7c8cb15f9386151942f659269a0d39713ee6eea55179efa7dc0bdab"
+    },
+    {
+      "adr": "0085-print-and-screenshot-visibility-without-intersectionobserver.md",
+      "archive": "archive/source-comments/0085-print-and-screenshot-visibility-without-intersectionobserver.md",
+      "sourceBodySha256": "c30bfe6221be017296618b7574d64586aba13719c0144eeb5fa2d668d87eeac2"
+    },
+    {
+      "adr": "0086-single-blueprint-paper-texture-and-masking.md",
+      "archive": "archive/source-comments/0086-single-blueprint-paper-texture-and-masking.md",
+      "sourceBodySha256": "0cb8db14519f9bb142efc61a5b2370dd694b33156cced5cc89ca1fcdc3fa1dd8"
+    },
+    {
+      "adr": "0087-crosshair-writes-css-variables-directly.md",
+      "archive": "archive/source-comments/0087-crosshair-writes-css-variables-directly.md",
+      "sourceBodySha256": "da65559e26f7f3a5aabe8e75d84d8d78d57448e96f0f6115d82094889e9362de"
+    },
+    {
+      "adr": "0088-hero-title-sizing-follows-column-width-and-language.md",
+      "archive": "archive/source-comments/0088-hero-title-sizing-follows-column-width-and-language.md",
+      "sourceBodySha256": "b16b251148f942ede7472ffc2d196b0c0ab7be4980d60180e91414aa966de011"
+    },
+    {
+      "adr": "0089-closed-loop-portability-theme-and-timeline-contract.md",
+      "archive": "archive/source-comments/0089-closed-loop-portability-theme-and-timeline-contract.md",
+      "sourceBodySha256": "334ce50d4966814df2b2d6d80378574dc06db33a80eb50570b3091a6842865c7"
+    },
+    {
+      "adr": "0090-closed-loop-responsive-and-svg-geometry-rules.md",
+      "archive": "archive/source-comments/0090-closed-loop-responsive-and-svg-geometry-rules.md",
+      "sourceBodySha256": "d8e4a152af0e5ccd30aa8fb6daa628fe390aac109dbe347107dc36170115c74c"
+    },
+    {
+      "adr": "0091-table-rows-avoid-cross-browser-transforms.md",
+      "archive": "archive/source-comments/0091-table-rows-avoid-cross-browser-transforms.md",
+      "sourceBodySha256": "5ef152e220c49c916dd0120901bb3cf26f4f6fca9c6f1aea0714f2b38f995735"
+    },
+    {
+      "adr": "0092-semantic-type-scale-and-shared-eyebrow.md",
+      "archive": "archive/source-comments/0092-semantic-type-scale-and-shared-eyebrow.md",
+      "sourceBodySha256": "6d80ade823e7868145b42a9a994cb7d2b473bc75a25419e9c7e5e05aa65a80a3"
+    },
+    {
+      "adr": "0093-mock-demo-key-injection-is-mock-only.md",
+      "archive": "archive/source-comments/0093-mock-demo-key-injection-is-mock-only.md",
+      "sourceBodySha256": "a181a6f07523b02ed2eeced45c6c33851b4e94df9137f95a74948ff713b2b495"
+    },
+    {
+      "adr": "0094-mock-mode-ui-strip-is-excluded-from-tests.md",
+      "archive": "archive/source-comments/0094-mock-mode-ui-strip-is-excluded-from-tests.md",
+      "sourceBodySha256": "a2b99eb769ac1b9154c2cb82a73691e49897681e2861d55faa3ea622f9fbf4fd"
+    },
+    {
+      "adr": "0095-referral-attribution-and-deposit-gated-binding.md",
+      "archive": "archive/source-comments/0095-referral-attribution-and-deposit-gated-binding.md",
+      "sourceBodySha256": "6335e32d4d211d976e6fcf0eb41b14efb85306956aabb489925303e69e5fc9ba"
+    },
+    {
+      "adr": "0096-control-plane-and-gateway-transport-contracts.md",
+      "archive": "archive/source-comments/0096-control-plane-and-gateway-transport-contracts.md",
+      "sourceBodySha256": "56c80a9794f784989fbb9ec2317ea2d92bbc4a91a986defdc023ed7b63cbc52d"
+    },
+    {
+      "adr": "0097-console-navigation-target-allowlist.md",
+      "archive": "archive/source-comments/0097-console-navigation-target-allowlist.md",
+      "sourceBodySha256": "c33f187c635b5d6fd50e71d31a96d40c5f1d5de1e99f3b0ec5aa3f48560c047f"
+    },
+    {
+      "adr": "0098-independent-closure-flags-and-shared-runtime-constants.md",
+      "archive": "archive/source-comments/0098-independent-closure-flags-and-shared-runtime-constants.md",
+      "sourceBodySha256": "fdf52905d6ced4a8dd7cf1d3ced4071b1f73b9b7eee4af949e8e0ddfab20100b"
+    },
+    {
+      "adr": "0099-honest-dataset-row-counts.md",
+      "archive": "archive/source-comments/0099-honest-dataset-row-counts.md",
+      "sourceBodySha256": "7fc9a259d13d854cf19f3794814327547afcb01fb8b17a5eeed556a9a689cee9"
+    },
+    {
+      "adr": "0100-deployment-purchase-promise-and-cold-start-views.md",
+      "archive": "archive/source-comments/0100-deployment-purchase-promise-and-cold-start-views.md",
+      "sourceBodySha256": "e517ce281b6408c9e1ee1f2c29b8e80966f9321ac04e9e0753becc017359429b"
+    },
+    {
+      "adr": "0101-reserved-menu-matrix-and-speech-arm.md",
+      "archive": "archive/source-comments/0101-reserved-menu-matrix-and-speech-arm.md",
+      "sourceBodySha256": "e160d27aca4b6e9971b2a138305e2cebac17bfdae23feb2f1efec2339f3ea8c9"
+    },
+    {
+      "adr": "0102-error-meaning-and-remediation-taxonomy.md",
+      "archive": "archive/source-comments/0102-error-meaning-and-remediation-taxonomy.md",
+      "sourceBodySha256": "a32a8bcf668ea0f0495d52f724be3cd39d661c43ff39dafe7ee9ef0ac01cd614"
+    },
+    {
+      "adr": "0103-customer-charged-evaluation-fee-semantics.md",
+      "archive": "archive/source-comments/0103-customer-charged-evaluation-fee-semantics.md",
+      "sourceBodySha256": "cf5cb19c28d866d23c283377d0a7701e9ada0686786991ba23fde0287f3a17aa"
+    },
+    {
+      "adr": "0104-shared-display-formatting-and-clipboard-conventions.md",
+      "archive": "archive/source-comments/0104-shared-display-formatting-and-clipboard-conventions.md",
+      "sourceBodySha256": "379096b4ac22c21cb13ba6e96c1622036b03ff7a14d6c44718729f31052a5bcc"
+    },
+    {
+      "adr": "0105-generated-operator-gpu-band-ledger.md",
+      "archive": "archive/source-comments/0105-generated-operator-gpu-band-ledger.md",
+      "sourceBodySha256": "79cd3ddd041cc4a9d5875364ca6164301e98de82b9d9f1ec6b390d98a3ccad20"
+    },
+    {
+      "adr": "0106-bounded-memory-content-hashing.md",
+      "archive": "archive/source-comments/0106-bounded-memory-content-hashing.md",
+      "sourceBodySha256": "f8ad35e0c5d5910f17a5e11f8b88e1178928e4daa0e0048071852d4b3fdaa184"
+    },
+    {
+      "adr": "0107-keyset-walk-identity-guard.md",
+      "archive": "archive/source-comments/0107-keyset-walk-identity-guard.md",
+      "sourceBodySha256": "f6f9c42fa9e1abc686d15b6ba65d946311357033563c0f73db63b12fe4423435"
+    },
+    {
+      "adr": "0108-mock-mode-visibility-and-test-isolation.md",
+      "archive": "archive/source-comments/0108-mock-mode-visibility-and-test-isolation.md",
+      "sourceBodySha256": "9cfc4e4f1d13cba54b42ed5ba9f9328ec4ebf6c6d99c63dbd52baec7f23819c0"
+    },
+    {
+      "adr": "0109-route-manifest-ownership-and-mobile-reachability.md",
+      "archive": "archive/source-comments/0109-route-manifest-ownership-and-mobile-reachability.md",
+      "sourceBodySha256": "9ad575a6e0a5779aaeec7833101e488afd68e28f60bfbd745a2df23798313308"
+    },
+    {
+      "adr": "0110-uuid-organization-identity-boundary.md",
+      "archive": "archive/source-comments/0110-uuid-organization-identity-boundary.md",
+      "sourceBodySha256": "3b40f5517d6fdd613beafd601aa57a0afc202e32ef74ccf06be00cb77d78bf34"
+    },
+    {
+      "adr": "0111-presigned-download-egress-contract.md",
+      "archive": "archive/source-comments/0111-presigned-download-egress-contract.md",
+      "sourceBodySha256": "e3ffffe67e1cc9e953ccca26c0f0fa8f6495295701fd856c2e3e0ae3bad48177"
+    },
+    {
+      "adr": "0112-public-route-locale-contract.md",
+      "archive": "archive/source-comments/0112-public-route-locale-contract.md",
+      "sourceBodySha256": "90f5476f4fb0c39f53d4eac3ef87d74b2ccc6ad2860b24c790604b049e15589e"
+    },
+    {
+      "adr": "0113-generated-public-rate-card-and-machine-fact-boundary.md",
+      "archive": "archive/source-comments/0113-generated-public-rate-card-and-machine-fact-boundary.md",
+      "sourceBodySha256": "fbe4ea0c44cb61ce3f32cbfb0a591a8b746b3195c281f7534911724755990f61"
+    },
+    {
+      "adr": "0114-public-self-host-calculator-assumptions.md",
+      "archive": "archive/source-comments/0114-public-self-host-calculator-assumptions.md",
+      "sourceBodySha256": "e7707ec66e15cb8c5151ee755d38ef3237b89a2fd121803ecdafa19d9b96cbbd"
+    },
+    {
+      "adr": "0115-org-scoped-query-and-mutation-mechanism.md",
+      "archive": "archive/source-comments/0115-org-scoped-query-and-mutation-mechanism.md",
+      "sourceBodySha256": "33b975a73417ed5eca1d7b56e2ce22be361982a0dcfde86b135d37af79d04e22"
+    },
+    {
+      "adr": "0116-query-cache-singleton-for-session-teardown.md",
+      "archive": "archive/source-comments/0116-query-cache-singleton-for-session-teardown.md",
+      "sourceBodySha256": "5535ad00b6f487da4f55918db5a6da4f58a568dba1ea1f31b06778d677c2332d"
+    },
+    {
+      "adr": "0117-telemetry-privacy-and-delivery-budgets.md",
+      "archive": "archive/source-comments/0117-telemetry-privacy-and-delivery-budgets.md",
+      "sourceBodySha256": "6fd97bc65b5721de000db1e00a3e61f263f1410a8555c7e6707c4396126fc3f1"
+    },
+    {
+      "adr": "0118-gateway-caller-retry-policy.md",
+      "archive": "archive/source-comments/0118-gateway-caller-retry-policy.md",
+      "sourceBodySha256": "ef99dcd6de24d0f96b729a68cb9783e14ac91d051300d4770fe3e387de6f09f1"
+    },
+    {
+      "adr": "0119-resource-lifecycle-state-registry.md",
+      "archive": "archive/source-comments/0119-resource-lifecycle-state-registry.md",
+      "sourceBodySha256": "d462ff13606f80c9a96ab04fa0d68788ac2a044bea0d953cf1be8bc46b6b958d"
+    },
+    {
+      "adr": "0120-persisted-key-registry-and-session-teardown.md",
+      "archive": "archive/source-comments/0120-persisted-key-registry-and-session-teardown.md",
+      "sourceBodySha256": "73ef63a8d30ba862d96116fabc558daeaf9f3d0eef320702da9abcd9344eed59"
+    },
+    {
+      "adr": "0121-theme-initialization-and-cross-tab-synchronization.md",
+      "archive": "archive/source-comments/0121-theme-initialization-and-cross-tab-synchronization.md",
+      "sourceBodySha256": "f856fd7c16f02089ae20bb84bcff566d8b7bfabfd12c764ee1032ddf063a52a8"
+    },
+    {
+      "adr": "0122-upload-orchestration-and-write-once-deduplication.md",
+      "archive": "archive/source-comments/0122-upload-orchestration-and-write-once-deduplication.md",
+      "sourceBodySha256": "d3b1f29e4645bf453346b4e64ff24196956b9cdf6769a6c9985207309c24cb4a"
+    },
+    {
+      "adr": "0123-reduced-motion-count-up-animation.md",
+      "archive": "archive/source-comments/0123-reduced-motion-count-up-animation.md",
+      "sourceBodySha256": "3ad1c35bec3cb14e41eb34782f2af32e0ac33c0c7dfd3bcdcbf36c1b24a7416b"
+    },
+    {
+      "adr": "0124-condition-triggered-panel-opening.md",
+      "archive": "archive/source-comments/0124-condition-triggered-panel-opening.md",
+      "sourceBodySha256": "3ea200bf9843778525b474f7662569c19e2b8f61d1948303512e26567a44becd"
+    },
+    {
+      "adr": "0125-gateway-key-storage-and-safe-navigation-urls.md",
+      "archive": "archive/source-comments/0125-gateway-key-storage-and-safe-navigation-urls.md",
+      "sourceBodySha256": "ee2d3e46bd0091f3e38e9217235becb01884a1bf54b7662bdd0b261b7e23820b"
+    },
+    {
+      "adr": "0126-app-route-loading-and-coverage.md",
+      "archive": "archive/source-comments/0126-app-route-loading-and-coverage.md",
+      "sourceBodySha256": "bd9b88db5d7b786231591868f019f652e737614b7460ef884ba81271b3d9d487"
+    },
+    {
+      "adr": "0127-protected-route-return-destination.md",
+      "archive": "archive/source-comments/0127-protected-route-return-destination.md",
+      "sourceBodySha256": "e22d1eb53ae1572db8b477a5bd482c4da9ec7b19cff40c8b7e2765a66bf23661"
+    },
+    {
+      "adr": "0128-public-language-follows-url-without-changing-preference.md",
+      "archive": "archive/source-comments/0128-public-language-follows-url-without-changing-preference.md",
+      "sourceBodySha256": "3c4aba9d9b12ff6cfad09daa480a714196f03bf409da805e83ddfe04c8e02fbc"
+    },
+    {
+      "adr": "0129-anonymous-protected-route-page-views.md",
+      "archive": "archive/source-comments/0129-anonymous-protected-route-page-views.md",
+      "sourceBodySha256": "c183b67d8dc9c81722e55553cdfd92f8d66f01db9a72f013448815a72e9c1639"
+    },
+    {
+      "adr": "0130-public-admin-and-not-found-route-boundaries.md",
+      "archive": "archive/source-comments/0130-public-admin-and-not-found-route-boundaries.md",
+      "sourceBodySha256": "2f2217127db049ae13b45e39d22064054a1bb3f1e8975565dee2a53ccb9be303"
+    },
+    {
+      "adr": "0131-css-import-order-is-the-cascade.md",
+      "archive": "archive/source-comments/0131-css-import-order-is-the-cascade.md",
+      "sourceBodySha256": "3934705e7b83daa5c756d5eb7ec7e07063e481ced0ab091314ae3351e513f895"
+    },
+    {
+      "adr": "0132-global-client-error-reporting.md",
+      "archive": "archive/source-comments/0132-global-client-error-reporting.md",
+      "sourceBodySha256": "3819d20acb871e3ba8d5513ef91328aa151afb36e087ea03970952bd13c1c42e"
+    },
+    {
+      "adr": "0133-development-and-compose-proxy-parity.md",
+      "archive": "archive/source-comments/0133-development-and-compose-proxy-parity.md",
+      "sourceBodySha256": "6e3837cb1cb5b1c4932a2ed8140c45594fa774a4852389a33fc122b121ab8c1e"
+    },
+    {
+      "adr": "0134-hashed-assets-alone-are-immutable.md",
+      "archive": "archive/source-comments/0134-hashed-assets-alone-are-immutable.md",
+      "sourceBodySha256": "e0a967706a2683690027ef75b0d5ffefb1e8ef431e16bf177cae5f5466934edf"
+    },
+    {
+      "adr": "0135-english-routes-require-the-english-document.md",
+      "archive": "archive/source-comments/0135-english-routes-require-the-english-document.md",
+      "sourceBodySha256": "7481eec7b3da1401d0fc5e19dd264b93252b23bc5fd6dba251e8a6e5ad7baadb"
+    },
+    {
+      "adr": "0136-locale-storage-fails-soft.md",
+      "archive": "archive/source-comments/0136-locale-storage-fails-soft.md",
+      "sourceBodySha256": "c1609a7f839ce4a60998b24a6458b3029fce36c84695ef9265832f2629e0028b"
+    },
+    {
+      "adr": "0137-interpolation-counts-must-render.md",
+      "archive": "archive/source-comments/0137-interpolation-counts-must-render.md",
+      "sourceBodySha256": "43a3c5a444f45f5331df4cfc9cb459b5f02dd8a89853733ca4109d15cf7fad89"
+    },
+    {
+      "adr": "0138-dead-key-detection-models-real-i18next-reads.md",
+      "archive": "archive/source-comments/0138-dead-key-detection-models-real-i18next-reads.md",
+      "sourceBodySha256": "a34c7de08eea53e8b62d10aa24adb66f2301e8541e741ed80343c5aab11ba42b"
+    },
+    {
+      "adr": "0139-static-translation-keys-must-resolve.md",
+      "archive": "archive/source-comments/0139-static-translation-keys-must-resolve.md",
+      "sourceBodySha256": "7589f883d4cecfcfb7279b193f40ac67e1919e23416ff1c4715cbed69350ec3b"
+    },
+    {
+      "adr": "0140-legal-copy-is-language-specific-and-structurally-stable.md",
+      "archive": "archive/source-comments/0140-legal-copy-is-language-specific-and-structurally-stable.md",
+      "sourceBodySha256": "7e8b049d47d2fe720d2a3900812ae33a440c6b4caa8f866deeafa04865a23626"
+    },
+    {
+      "adr": "0141-document-head-copy-exactly-mirrors-visible-copy.md",
+      "archive": "archive/source-comments/0141-document-head-copy-exactly-mirrors-visible-copy.md",
+      "sourceBodySha256": "1019615d6be38bd62ede0eccab6e7d0eb895fec76302858e05c546af1ece1736"
+    },
+    {
+      "adr": "0142-operator-capability-copy-stays-out-of-public-bundles.md",
+      "archive": "archive/source-comments/0142-operator-capability-copy-stays-out-of-public-bundles.md",
+      "sourceBodySha256": "fd3ebb0a88b29c28af75c3a8f636196df2a5ffa831f5caa4270c36cdee991bf5"
+    },
+    {
+      "adr": "0143-dynamic-i18n-keys-retain-autocomplete-safely.md",
+      "archive": "archive/source-comments/0143-dynamic-i18n-keys-retain-autocomplete-safely.md",
+      "sourceBodySha256": "d16ca948a352048c037eb66588fcbbf6a5dac7d90cba31086549aabdc1e0a6d5"
+    },
+    {
+      "adr": "0144-refresh-is-silent-for-an-existing-session.md",
+      "archive": "archive/source-comments/0144-refresh-is-silent-for-an-existing-session.md",
+      "sourceBodySha256": "d512fd83d34c1b356d09f97a0b1f97a3ea51b687c9159a58441ca85bb6b73acd"
+    },
+    {
+      "adr": "0145-mock-otp-codes-never-leak-into-production-typing.md",
+      "archive": "archive/source-comments/0145-mock-otp-codes-never-leak-into-production-typing.md",
+      "sourceBodySha256": "2902b5fd74e4413c438f16a5e822686d1b0c5316837ee269e58c25df83dd412a"
+    },
+    {
+      "adr": "0146-definitive-and-transient-auth-failures-differ.md",
+      "archive": "archive/source-comments/0146-definitive-and-transient-auth-failures-differ.md",
+      "sourceBodySha256": "74bf79a0f930a4ce04d60cb7e1fb074c7d4b105886f59694fee830ec306b7d76"
+    },
+    {
+      "adr": "0147-phone-login-refusal-drives-registration.md",
+      "archive": "archive/source-comments/0147-phone-login-refusal-drives-registration.md",
+      "sourceBodySha256": "dd50c07d700ed4fdce53def614e9233226d178ed8be81e19a8794dbf8cfb3761"
+    },
+    {
+      "adr": "0148-optimistic-locale-changes-roll-back-as-one-unit.md",
+      "archive": "archive/source-comments/0148-optimistic-locale-changes-roll-back-as-one-unit.md",
+      "sourceBodySha256": "8a38da5dfe94601431f2187826f7a389ccd46ad64f020280f4a6a495940f095f"
+    },
+    {
+      "adr": "0149-persisted-org-ids-must-be-legally-sendable.md",
+      "archive": "archive/source-comments/0149-persisted-org-ids-must-be-legally-sendable.md",
+      "sourceBodySha256": "861cf66bd6f68b50d3643869aecc3b5f889515fdb62ea41cd1dc91e1ea6d5db4"
+    },
+    {
+      "adr": "0150-one-shared-fetch-and-xhr-test-double.md",
+      "archive": "archive/source-comments/0150-one-shared-fetch-and-xhr-test-double.md",
+      "sourceBodySha256": "bae355397b77af7c424d7d4af07b5faec20ab3a8c14f0f4de34557820b441c4b"
+    },
+    {
+      "adr": "0151-response-text-and-json-must-describe-one-body.md",
+      "archive": "archive/source-comments/0151-response-text-and-json-must-describe-one-body.md",
+      "sourceBodySha256": "d790d3fcd6b9f99853f85198415c370a9c6d4023bf6dbb3b02d96e1bc6a30647"
+    },
+    {
+      "adr": "0152-unmatched-fetch-stubs-fail-closed.md",
+      "archive": "archive/source-comments/0152-unmatched-fetch-stubs-fail-closed.md",
+      "sourceBodySha256": "20d9f6fc42a62a38e6ed435b3f670a7efd38a74c845e328487047ba2b6e9d03c"
+    },
+    {
+      "adr": "0153-presigned-uploads-use-an-xhr-double.md",
+      "archive": "archive/source-comments/0153-presigned-uploads-use-an-xhr-double.md",
+      "sourceBodySha256": "589b7621b92bc4606f7ed401f48b5a3d46f294b3a09d7e73a488bd11e3cb6d0c"
+    },
+    {
+      "adr": "0154-minimal-react-hook-harness-replaces-testing-library.md",
+      "archive": "archive/source-comments/0154-minimal-react-hook-harness-replaces-testing-library.md",
+      "sourceBodySha256": "63b65585b4f13ed035078096a327363a1bac9defa3c5dd3785ad7267b22e54af"
+    },
+    {
+      "adr": "0155-microtasks-and-macrotasks-are-flushed-separately.md",
+      "archive": "archive/source-comments/0155-microtasks-and-macrotasks-are-flushed-separately.md",
+      "sourceBodySha256": "08671588860da07783742f69d83063cf82ea8088b872d41774b878257d752531"
+    },
+    {
+      "adr": "0156-console-wire-aliases-follow-the-generated-contract.md",
+      "archive": "archive/source-comments/0156-console-wire-aliases-follow-the-generated-contract.md",
+      "sourceBodySha256": "ee63a939dd9ff0b77171d99d02f0a68e8a2c729eb0e775a8f17c673c07c9059b"
+    },
+    {
+      "adr": "0157-hand-refinements-are-limited-to-known-schema-looseness.md",
+      "archive": "archive/source-comments/0157-hand-refinements-are-limited-to-known-schema-looseness.md",
+      "sourceBodySha256": "be6fcf7bbb7ca7aeefebe0a56a4171ab7a10112ec6ba00fa2721e311ea0fdac4"
+    },
+    {
+      "adr": "0158-apierror-uses-a-flattened-envelope.md",
+      "archive": "archive/source-comments/0158-apierror-uses-a-flattened-envelope.md",
+      "sourceBodySha256": "38811ca05756351436704cf22dd19e7dca3914ba9a191ce6811daf82c4381d83"
+    },
+    {
+      "adr": "0159-detection-results-are-required-where-the-ui-dereferences-them.md",
+      "archive": "archive/source-comments/0159-detection-results-are-required-where-the-ui-dereferences-them.md",
+      "sourceBodySha256": "f855975dc8851a217dcea6a57de75b76f6a8a13571150c1f69a0476ffb317397"
+    },
+    {
+      "adr": "0160-model-versions-carry-required-detection-and-lineage-facts.md",
+      "archive": "archive/source-comments/0160-model-versions-carry-required-detection-and-lineage-facts.md",
+      "sourceBodySha256": "fc72dbdd17266daabbbd07af318af0660be5839724002d9648d4e6c51d436dc3"
+    },
+    {
+      "adr": "0161-model-provenance-has-explicit-wire-semantics.md",
+      "archive": "archive/source-comments/0161-model-provenance-has-explicit-wire-semantics.md",
+      "sourceBodySha256": "173d5f13f8777b296008c73f34329394d0b18cd1bb2b2275ed22bdac70c3278b"
+    },
+    {
+      "adr": "0162-reserved-deployment-stores-the-purchased-usage-promise.md",
+      "archive": "archive/source-comments/0162-reserved-deployment-stores-the-purchased-usage-promise.md",
+      "sourceBodySha256": "7d7923e042cf999dd68c7859fd48760e84c4b917e4c859436102fa3005d9af84"
+    },
+    {
+      "adr": "0163-deployment-is-a-purchase-promise-not-machine-facts.md",
+      "archive": "archive/source-comments/0163-deployment-is-a-purchase-promise-not-machine-facts.md",
+      "sourceBodySha256": "8067ec5233feb6538e3e8ecc966e6bf0c629e236a31ea0501e99ac63d8d7e452"
+    },
+    {
+      "adr": "0164-deployment-timeline-and-failure-are-durable-read-models.md",
+      "archive": "archive/source-comments/0164-deployment-timeline-and-failure-are-durable-read-models.md",
+      "sourceBodySha256": "6d0bec182c2ad21d18b28ba46ccb3a1d9cf3a748b3880ccc787304ff89eb514f"
+    },
+    {
+      "adr": "0165-inference-billing-exposes-money-not-cost-basis.md",
+      "archive": "archive/source-comments/0165-inference-billing-exposes-money-not-cost-basis.md",
+      "sourceBodySha256": "e8fe7bb76174332bfa10f3edfce37b9c5398804a54657e82043a242f6569cd80"
+    },
+    {
+      "adr": "0166-eval-charges-have-one-money-slot.md",
+      "archive": "archive/source-comments/0166-eval-charges-have-one-money-slot.md",
+      "sourceBodySha256": "ffba230fc725d8318f11569eee8785293889f3e3329eb706e512f90632079a3c"
+    },
+    {
+      "adr": "0167-eval-quotes-hide-the-price-basis.md",
+      "archive": "archive/source-comments/0167-eval-quotes-hide-the-price-basis.md",
+      "sourceBodySha256": "48e82ea9b7a4845c10c2a0ee225d4c35bc72a2dbf2a9ebd0080330761e42caac"
+    },
+    {
+      "adr": "0168-eval-scorer-configuration-is-discriminated.md",
+      "archive": "archive/source-comments/0168-eval-scorer-configuration-is-discriminated.md",
+      "sourceBodySha256": "8c4629c816889e29f677ae8b5fede28bbf3eb19cb3bf65c5584035da49780a11"
+    },
+    {
+      "adr": "0169-eval-leg-results-and-reports-expose-only-tenant-facts.md",
+      "archive": "archive/source-comments/0169-eval-leg-results-and-reports-expose-only-tenant-facts.md",
+      "sourceBodySha256": "91d3231095203997573e796ab3b8fce845c874caa05054274d2984abf5b5316e"
+    },
+    {
+      "adr": "0170-single-mode-eval-has-no-winner-comparison.md",
+      "archive": "archive/source-comments/0170-single-mode-eval-has-no-winner-comparison.md",
+      "sourceBodySha256": "b3a1322ded71bc611b700e322b4b9dbf8e7960914342c8ba1520535b34c270d5"
+    },
+    {
+      "adr": "0171-eval-run-is-a-promise-and-a-price.md",
+      "archive": "archive/source-comments/0171-eval-run-is-a-promise-and-a-price.md",
+      "sourceBodySha256": "fb4a65dbca234a4382c62aaeba04b4d41b6f693122dfaa70edb4491ab369b0bd"
+    },
+    {
+      "adr": "0172-hub-import-returns-a-complete-multi-part-result.md",
+      "archive": "archive/source-comments/0172-hub-import-returns-a-complete-multi-part-result.md",
+      "sourceBodySha256": "d5c5dbf29367b786c3da23fc789461f801cbae3157925a489e7e74ceb787a196"
+    },
+    {
+      "adr": "0173-framework-payloads-are-hand-written-where-no-schema-exists.md",
+      "archive": "archive/source-comments/0173-framework-payloads-are-hand-written-where-no-schema-exists.md",
+      "sourceBodySha256": "602495b94c0a24e58065cd35121573304f5a20abfffec433d5612bcd028594d0"
+    },
+    {
+      "adr": "0174-api-key-wire-shape-preserves-the-one-time-secret.md",
+      "archive": "archive/source-comments/0174-api-key-wire-shape-preserves-the-one-time-secret.md",
+      "sourceBodySha256": "08a0ce57d7880643ba8240c7f53140ede6d26c8ff6c654e1336d81ac710634d7"
+    },
+    {
+      "adr": "0175-wire-wrappers-are-checked-against-openapi-key-sets.md",
+      "archive": "archive/source-comments/0175-wire-wrappers-are-checked-against-openapi-key-sets.md",
+      "sourceBodySha256": "4af5be9107610a43977c9a281a6505e9ed041ae6964e87d32b31e18103f29eb9"
+    },
+    {
+      "adr": "0176-reserved-quote-verdicts-are-checked-arm-by-arm.md",
+      "archive": "archive/source-comments/0176-reserved-quote-verdicts-are-checked-arm-by-arm.md",
+      "sourceBodySha256": "d5007aba06b7dbdb9a0e60be959fc7b43c9d1de7950ae58d1f4ed54c36c53fe1"
+    },
+    {
+      "adr": "0177-compatibility-wrappers-use-the-matching-assertion-mode.md",
+      "archive": "archive/source-comments/0177-compatibility-wrappers-use-the-matching-assertion-mode.md",
+      "sourceBodySha256": "57fe99db5fe5f2a03a3f28831d3bae1ca7a0b15d6270214d7779b41d436ba357"
+    },
+    {
+      "adr": "0178-domain-specific-wire-subsets-preserve-intentional-omissions.md",
+      "archive": "archive/source-comments/0178-domain-specific-wire-subsets-preserve-intentional-omissions.md",
+      "sourceBodySha256": "21079286baee0c4a3f57c0c934c3a88016965c52491db1151ad2b1069cd40b47"
+    },
+    {
+      "adr": "0179-build-identity-is-injected-and-reported.md",
+      "archive": "archive/source-comments/0179-build-identity-is-injected-and-reported.md",
+      "sourceBodySha256": "6aab7cbb3b35494cf64c13657510f20972d16e41e682864434c88098996bc335"
+    },
+    {
+      "adr": "0180-referral-bind-refusals-are-decision-bodies.md",
+      "archive": "archive/source-comments/0180-referral-bind-refusals-are-decision-bodies.md",
+      "sourceBodySha256": "c4936369b3888f3d6c6bcd06d447cc9e78433a541c55588eeef2dcb91169fe06"
+    },
+    {
+      "adr": "0181-referral-channel-enum-is-pinned-to-the-wire.md",
+      "archive": "archive/source-comments/0181-referral-channel-enum-is-pinned-to-the-wire.md",
+      "sourceBodySha256": "02401aff64a09c382877b3cdc42cce19bc75eb0d029165daacc7664bf9802857"
+    },
+    {
+      "adr": "0182-announcements-are-platform-level-and-cta-safe.md",
+      "archive": "archive/source-comments/0182-announcements-are-platform-level-and-cta-safe.md",
+      "sourceBodySha256": "b83b920c3e82898ae165f5f14c0a2d4e3a8030f42ffe4cb2e6bdec3787297f92"
+    },
+    {
+      "adr": "0183-resource-modules-own-named-wire-wrappers.md",
+      "archive": "archive/source-comments/0183-resource-modules-own-named-wire-wrappers.md",
+      "sourceBodySha256": "ae885fed991ac26af3f2e78ff596a5c42733d15fd51d8b359d2d95c8586857c2"
+    },
+    {
+      "adr": "0184-api-key-creation-validates-presence-not-a-prefix.md",
+      "archive": "archive/source-comments/0184-api-key-creation-validates-presence-not-a-prefix.md",
+      "sourceBodySha256": "f4a8a9ad6487b8df1aa62249f3bd863460fc6dd7ed27c524fdd8b13ba18eb286"
+    },
+    {
+      "adr": "0185-artifact-upload-and-download-preserve-endpoint-specific-payloads.md",
+      "archive": "archive/source-comments/0185-artifact-upload-and-download-preserve-endpoint-specific-payloads.md",
+      "sourceBodySha256": "94457f5c8c3ff4f47cbf1f4e65cf59bdbf2c0c136bfd4af79bfadfd7c8f6492f"
+    },
+    {
+      "adr": "0186-audit-reads-preserve-filter-envelope-and-cursor-semantics.md",
+      "archive": "archive/source-comments/0186-audit-reads-preserve-filter-envelope-and-cursor-semantics.md",
+      "sourceBodySha256": "abccaf52073a9fa4a89844c4dcf290afed379574814d5f0d83f817d1e3a6f9f7"
+    },
+    {
+      "adr": "0187-billing-exposes-money-and-consistent-snapshots.md",
+      "archive": "archive/source-comments/0187-billing-exposes-money-and-consistent-snapshots.md",
+      "sourceBodySha256": "fd1e40313fd47d7c5c7f0896928c33a28e333f73f94b956c626958d70d99d92e"
+    },
+    {
+      "adr": "0188-contract-settlement-keeps-balance-and-grant-facts-separate.md",
+      "archive": "archive/source-comments/0188-contract-settlement-keeps-balance-and-grant-facts-separate.md",
+      "sourceBodySha256": "6c15cee8a2e3c0c22f2c8b94ebd11a0ca6e69f550cb5cb48491a6ec8ff042a53"
+    },
+    {
+      "adr": "0189-generated-types-remain-the-default-source.md",
+      "archive": "archive/source-comments/0189-generated-types-remain-the-default-source.md",
+      "sourceBodySha256": "52771442fcc3897cdef2ee4229d19ac788356da1925cd80d8e0a78a5412ce2a7"
+    },
+    {
+      "adr": "0190-list-totals-are-filtered-org-counts-not-page-caps.md",
+      "archive": "archive/source-comments/0190-list-totals-are-filtered-org-counts-not-page-caps.md",
+      "sourceBodySha256": "9dca0db27b4368a20bd65ce5caf833301117843a2fafdb93cd97a69a44566e7a"
+    },
+    {
+      "adr": "0191-deployment-lifecycle-keeps-reserved-and-metered-boundaries-explicit.md",
+      "archive": "archive/source-comments/0191-deployment-lifecycle-keeps-reserved-and-metered-boundaries-explicit.md",
+      "sourceBodySha256": "487576c02d9081788f1e100ed3574c8c6e03598f2351c740c346303da817868d"
+    },
+    {
+      "adr": "0192-eval-reads-preserve-multi-part-and-charge-semantics.md",
+      "archive": "archive/source-comments/0192-eval-reads-preserve-multi-part-and-charge-semantics.md",
+      "sourceBodySha256": "41182208ee823816e3edc3aa6520056d2bd1a2d1daeff407ca2bd80420567074"
+    },
+    {
+      "adr": "0193-hub-import-returns-the-whole-post-envelope-payload.md",
+      "archive": "archive/source-comments/0193-hub-import-returns-the-whole-post-envelope-payload.md",
+      "sourceBodySha256": "687377c6e6e8b86163fb2c91e4f414faf6d002bdd849c9f31a7722423ceb8dff"
+    },
+    {
+      "adr": "0194-product-invoices-own-their-route-and-trade-identity.md",
+      "archive": "archive/source-comments/0194-product-invoices-own-their-route-and-trade-identity.md",
+      "sourceBodySha256": "20138a5b0deabb0734c2c07e8c23da8fecf2f6fd366123ee70f1572347e5bc06"
+    },
+    {
+      "adr": "0195-member-routes-carry-org-id-in-the-path.md",
+      "archive": "archive/source-comments/0195-member-routes-carry-org-id-in-the-path.md",
+      "sourceBodySha256": "e43db07550ab01fdac881757b57f1f8a8583f92c4cbbfc51fd14a7266422bbe8"
+    },
+    {
+      "adr": "0196-model-deletion-and-adapter-creation-are-explicit.md",
+      "archive": "archive/source-comments/0196-model-deletion-and-adapter-creation-are-explicit.md",
+      "sourceBodySha256": "a4e0a5ff72e68daf8c3eec75f315da3b5d024e86bac53a5abf3c391c26a4b762"
+    },
+    {
+      "adr": "0197-notification-inbox-is-session-scoped-and-cta-safe.md",
+      "archive": "archive/source-comments/0197-notification-inbox-is-session-scoped-and-cta-safe.md",
+      "sourceBodySha256": "3bb0a3fcd2572650299864ee86306bc1154daa50e4693d569d6b758a84fbc22b"
+    },
+    {
+      "adr": "0198-projects-are-attribution-labels-not-platform-users.md",
+      "archive": "archive/source-comments/0198-projects-are-attribution-labels-not-platform-users.md",
+      "sourceBodySha256": "87d84392921b5325aa8fde46d2a08a50c8bba9b1a44d03de25e85bdce3e96813"
+    },
+    {
+      "adr": "0199-reserved-purchase-is-requirement-in-and-package-out.md",
+      "archive": "archive/source-comments/0199-reserved-purchase-is-requirement-in-and-package-out.md",
+      "sourceBodySha256": "0af3617b739ca7cd5b02df4e84985dc7d9e7ecabe292683f8593c33556882eb7"
+    },
+    {
+      "adr": "0200-reserved-startup-class-and-estimate-are-measured-facts.md",
+      "archive": "archive/source-comments/0200-reserved-startup-class-and-estimate-are-measured-facts.md",
+      "sourceBodySha256": "85e63e6cda0dbd8e117b5757713639e86161b6aa00bc30289b809014ac1d51cf"
+    },
+    {
+      "adr": "0201-reserved-menus-and-refusals-use-platform-owned-packets.md",
+      "archive": "archive/source-comments/0201-reserved-menus-and-refusals-use-platform-owned-packets.md",
+      "sourceBodySha256": "900cb228dd9de67e2e0bb7c5edb6bf03af3d3f426eec9f20516fabe6c1ce6cea"
+    },
+    {
+      "adr": "0202-reserved-declarations-have-token-and-speech-arms.md",
+      "archive": "archive/source-comments/0202-reserved-declarations-have-token-and-speech-arms.md",
+      "sourceBodySha256": "456969d5b7c4a1b760612a5de12a5d611a94c299e82728a7a8e208146c8194cf"
+    },
+    {
+      "adr": "0203-reserved-refusal-codes-have-distinct-remedies.md",
+      "archive": "archive/source-comments/0203-reserved-refusal-codes-have-distinct-remedies.md",
+      "sourceBodySha256": "46b34c2c0c26bf0d9d4bf6925b93c52f29332020b2e602ec46eab10458a47ea8"
+    },
+    {
+      "adr": "0204-reserved-price-and-renewal-are-server-owned-operations.md",
+      "archive": "archive/source-comments/0204-reserved-price-and-renewal-are-server-owned-operations.md",
+      "sourceBodySha256": "dc66034518a50232409d871f5183dbeb7ad97f723a8f8c4802f06cb9e4637aa3"
+    },
+    {
+      "adr": "0205-serverless-sizing-keeps-compatibility-without-machine-exposure.md",
+      "archive": "archive/source-comments/0205-serverless-sizing-keeps-compatibility-without-machine-exposure.md",
+      "sourceBodySha256": "96f918d81b42f19fec1519885c20fd6108227b1a4dc0c4dc73f2efbeb6e319fc"
+    },
+    {
+      "adr": "0206-training-detail-has-one-source-for-progress.md",
+      "archive": "archive/source-comments/0206-training-detail-has-one-source-for-progress.md",
+      "sourceBodySha256": "789475c69c0d1219bd9330c822ce360d08803ab7e8369e76f08cd30b633886b0"
+    },
+    {
+      "adr": "0207-authentication-closure-replaces-auth-forms-without-opening-registration.md",
+      "archive": "archive/source-comments/0207-authentication-closure-replaces-auth-forms-without-opening-registration.md",
+      "sourceBodySha256": "57b9cecbf7cd29548d34b7b5fad8b6a9396de2b2dc3669479458fee67db59037"
+    },
+    {
+      "adr": "0208-auth-split-layout-keeps-brand-hierarchy-and-avoids-duplicate-brand-copy.md",
+      "archive": "archive/source-comments/0208-auth-split-layout-keeps-brand-hierarchy-and-avoids-duplicate-brand-copy.md",
+      "sourceBodySha256": "549031158237602244cec23b94213e63d7d649d0971a16d945c574d31ca1fb7e"
+    },
+    {
+      "adr": "0209-auth-lifecycle-demo-is-a-deliberate-subset-with-a-reduced-motion-endpoint.md",
+      "archive": "archive/source-comments/0209-auth-lifecycle-demo-is-a-deliberate-subset-with-a-reduced-motion-endpoint.md",
+      "sourceBodySha256": "9c5b12f9a3a40fec68df03a73126cd8c22666c4d5b74ebd8369bfa9bb5976fdf"
+    },
+    {
+      "adr": "0210-landing-closed-loop-figure-localizes-copy-and-delegates-color-to-css.md",
+      "archive": "archive/source-comments/0210-landing-closed-loop-figure-localizes-copy-and-delegates-color-to-css.md",
+      "sourceBodySha256": "d715fd17b11069c94b140b567d323ac6a0a1faa0c2abdf59b6f3ad19d28da3e1"
+    },
+    {
+      "adr": "0211-closed-loop-text-measurement-and-mobile-fallback-preserve-comprehension.md",
+      "archive": "archive/source-comments/0211-closed-loop-text-measurement-and-mobile-fallback-preserve-comprehension.md",
+      "sourceBodySha256": "2dedbfda900aaac7f8cb4df61b299a49e3d930b2cecc852319bb034a0cd6b642"
+    },
+    {
+      "adr": "0212-closed-loop-payloads-tell-a-single-moving-not-copying-story.md",
+      "archive": "archive/source-comments/0212-closed-loop-payloads-tell-a-single-moving-not-copying-story.md",
+      "sourceBodySha256": "a78cf2590eaae6d21ad8b3b954f2ff0f255b780afb6e6ee97f566170ec028a62"
+    },
+    {
+      "adr": "0213-shockwave-ring-coordinates-are-runtime-derived.md",
+      "archive": "archive/source-comments/0213-shockwave-ring-coordinates-are-runtime-derived.md",
+      "sourceBodySha256": "f29a3db4d20c5e1027e0f69076cb3374c7aed05018791b114c759c196e93f25c"
+    },
+    {
+      "adr": "0214-command-palette-memoization-follows-react-i18next-function-identity.md",
+      "archive": "archive/source-comments/0214-command-palette-memoization-follows-react-i18next-function-identity.md",
+      "sourceBodySha256": "1042ad56499d034d3ea93395094b70bde944efa1ed044adf28701e5a0cdec18d"
+    },
+    {
+      "adr": "0215-command-palette-searches-the-white-labelled-deployment-promise.md",
+      "archive": "archive/source-comments/0215-command-palette-searches-the-white-labelled-deployment-promise.md",
+      "sourceBodySha256": "7b2fe66090ef9cdfe8cc4c55cb97e9e0703c586340bd9c85e1c62252489387fa"
+    },
+    {
+      "adr": "0216-command-palette-clamps-selection-during-render-and-restores-the-visible-trigger.md",
+      "archive": "archive/source-comments/0216-command-palette-clamps-selection-during-render-and-restores-the-visible-trigger.md",
+      "sourceBodySha256": "d6a1fa8a04d3a8cb442b113fbb77e63e27b2e761842e2d2180fa2cf953574832"
+    },
+    {
+      "adr": "0217-contact-dialog-keeps-copy-localizable-and-clipboard-use-compatible.md",
+      "archive": "archive/source-comments/0217-contact-dialog-keeps-copy-localizable-and-clipboard-use-compatible.md",
+      "sourceBodySha256": "f34fae8e8820df7114ce59eca4958db05b5370529e73bfdb4822c29175688d93"
+    },
+    {
+      "adr": "0218-copyable-identifiers-use-one-explicit-truncation-contract.md",
+      "archive": "archive/source-comments/0218-copyable-identifiers-use-one-explicit-truncation-contract.md",
+      "sourceBodySha256": "e662acd706330c5312b4e135c6bac148a927e2ae036d47aa92352be47d50d3f9"
+    },
+    {
+      "adr": "0219-demo-video-is-a-pre-rendered-asset-with-native-accessible-controls.md",
+      "archive": "archive/source-comments/0219-demo-video-is-a-pre-rendered-asset-with-native-accessible-controls.md",
+      "sourceBodySha256": "f3cd6642643441a135589e742068c4f8bbf90a124a2636304a54cd57fc900142"
+    },
+    {
+      "adr": "0220-error-boundary-tests-opt-into-react-19-act-and-suppress-expected-crash-logging.md",
+      "archive": "archive/source-comments/0220-error-boundary-tests-opt-into-react-19-act-and-suppress-expected-crash-logging.md",
+      "sourceBodySha256": "3ea4b88d1791fe88850011718160b0029291f28548a46373b408c0bf3e675555"
+    },
+    {
+      "adr": "0221-route-error-boundary-preserves-chrome-correlation-and-recovery.md",
+      "archive": "archive/source-comments/0221-route-error-boundary-preserves-chrome-correlation-and-recovery.md",
+      "sourceBodySha256": "bf175171c28799e0baa297743a8d97a697077a27f1e8838fb5db2d0a93ded84b"
+    },
+    {
+      "adr": "0222-health-probe-calls-the-root-ready-endpoint-without-org-scoping.md",
+      "archive": "archive/source-comments/0222-health-probe-calls-the-root-ready-endpoint-without-org-scoping.md",
+      "sourceBodySha256": "88d33da7839b9836b7e5585305cab34dc99accc7a75e3cdfe33797f63a25740e"
+    },
+    {
+      "adr": "0223-json-search-highlighting-escapes-data-query-and-replacement-independently.md",
+      "archive": "archive/source-comments/0223-json-search-highlighting-escapes-data-query-and-replacement-independently.md",
+      "sourceBodySha256": "112c155e269f815d90e0aed595edc51de4ed3f3d28e338df0e69eaefda90025d"
+    },
+    {
+      "adr": "0224-language-switch-separates-console-preference-from-public-url-navigation.md",
+      "archive": "archive/source-comments/0224-language-switch-separates-console-preference-from-public-url-navigation.md",
+      "sourceBodySha256": "43147406b8cadf2394e30add3b91cb3a71a70adbe1071e942238e3dd0095825f"
+    },
+    {
+      "adr": "0225-nonessential-ui-preferences-degrade-safely-when-storage-is-unavailable.md",
+      "archive": "archive/source-comments/0225-nonessential-ui-preferences-degrade-safely-when-storage-is-unavailable.md",
+      "sourceBodySha256": "a3d67c751cff9074b9ae458e100fd9973bd83d7c479c8a4ff710846856f3b494"
+    },
+    {
+      "adr": "0226-pinned-announcements-are-the-only-layout-level-interruption.md",
+      "archive": "archive/source-comments/0226-pinned-announcements-are-the-only-layout-level-interruption.md",
+      "sourceBodySha256": "7a20926d8f8fbeebb0cae0b9aafc1a98a0028b601ff584aa53c152f995e807b8"
+    },
+    {
+      "adr": "0227-mobile-navigation-is-manifest-derived-with-explicit-layering.md",
+      "archive": "archive/source-comments/0227-mobile-navigation-is-manifest-derived-with-explicit-layering.md",
+      "sourceBodySha256": "1488e04c9c6e5714581531b2f6d47ea2cbfcbb90ed19838a255069d12a13a341"
+    },
+    {
+      "adr": "0228-console-chrome-makes-mock-mode-and-org-reconciliation-visible.md",
+      "archive": "archive/source-comments/0228-console-chrome-makes-mock-mode-and-org-reconciliation-visible.md",
+      "sourceBodySha256": "7ac291ce70493fd2acbf77c21f421149e2913dd762ffc213541cb7526d1602c0"
+    },
+    {
+      "adr": "0229-brand-artwork-is-approved-currentcolor-aware-and-theme-adaptive.md",
+      "archive": "archive/source-comments/0229-brand-artwork-is-approved-currentcolor-aware-and-theme-adaptive.md",
+      "sourceBodySha256": "7289c4ad177c538dfe1b0eb5c278bc3462e07f64afa7c0328cb4ee93d27d97f0"
+    },
+    {
+      "adr": "0230-mock-mode-is-build-time-isolated-and-visibly-identified.md",
+      "archive": "archive/source-comments/0230-mock-mode-is-build-time-isolated-and-visibly-identified.md",
+      "sourceBodySha256": "ab96f32d939ddbf739e6a2b9675209f6d2f2aba6b68a24d8eacce4340eb167ab"
+    },
+    {
+      "adr": "0231-mock-strip-tests-account-for-react-19-and-announce-status-accessibly.md",
+      "archive": "archive/source-comments/0231-mock-strip-tests-account-for-react-19-and-announce-status-accessibly.md",
+      "sourceBodySha256": "1731b84c5356dbf2a43768d70874807de4027f1e9a64bae6d0349a4c1032a18e"
+    },
+    {
+      "adr": "0232-org-picker-uses-one-event-handoff-with-an-empty-membership-fallback.md",
+      "archive": "archive/source-comments/0232-org-picker-uses-one-event-handoff-with-an-empty-membership-fallback.md",
+      "sourceBodySha256": "094a73a52c53a22469b3647be96f368e981e031adcc84a17cf5697d1db0fd907"
+    },
+    {
+      "adr": "0233-org-guard-owns-shared-spacing-and-distinct-blocked-states.md",
+      "archive": "archive/source-comments/0233-org-guard-owns-shared-spacing-and-distinct-blocked-states.md",
+      "sourceBodySha256": "ad812ae362c2559faa5a7a9e62ec32005a5631251c72a1625d9ee0825497e7bc"
+    },
+    {
+      "adr": "0234-org-route-tests-clean-up-every-mounted-root.md",
+      "archive": "archive/source-comments/0234-org-route-tests-clean-up-every-mounted-root.md",
+      "sourceBodySha256": "2621a66c6cf6f435f4bccaaf3fdea98b1d2c91edab3124a6c141bf6d748c445f"
+    },
+    {
+      "adr": "0235-protected-urls-carry-truthful-validated-org-context.md",
+      "archive": "archive/source-comments/0235-protected-urls-carry-truthful-validated-org-context.md",
+      "sourceBodySha256": "993aa59b8d0a497ac75fbad55967d5a8a05ce54b9e1de17047fa3ce57286c44f"
+    },
+    {
+      "adr": "0236-org-navigation-marker-is-read-during-render-to-prevent-stale-param-reversion.md",
+      "archive": "archive/source-comments/0236-org-navigation-marker-is-read-during-render-to-prevent-stale-param-reversion.md",
+      "sourceBodySha256": "d42c42993447c07c507a8669482f8bf11de3dbc0dba0c67343c9ce0843f3c62c"
+    },
+    {
+      "adr": "0237-org-gate-fallback-stays-local-to-avoid-an-import-cycle.md",
+      "archive": "archive/source-comments/0237-org-gate-fallback-stays-local-to-avoid-an-import-cycle.md",
+      "sourceBodySha256": "303c436c6838f15cf6b173a0363ead98c664b6f15163248315e4d31893cbeed6"
+    },
+    {
+      "adr": "0238-phone-otp-surfaces-are-chosen-before-verification.md",
+      "archive": "archive/source-comments/0238-phone-otp-surfaces-are-chosen-before-verification.md",
+      "sourceBodySha256": "d3de5f7fac89ac85a541333f787f51dcf0b071247941c6e622102d3dfd3ab2f0"
+    },
+    {
+      "adr": "0239-project-attribution-offers-active-projects-and-preserves-the-unattributed-default.md",
+      "archive": "archive/source-comments/0239-project-attribution-offers-active-projects-and-preserves-the-unattributed-default.md",
+      "sourceBodySha256": "28c11451b925c754a16e82125a921e0a5f4cc6596907728ffe98fc0b3dbd0fc2"
+    },
+    {
+      "adr": "0240-public-links-preserve-the-active-public-locale.md",
+      "archive": "archive/source-comments/0240-public-links-preserve-the-active-public-locale.md",
+      "sourceBodySha256": "d972ee22fd0b609b7a16263ee29c25621214e1b58df92ae4f7c00f39820ae032"
+    },
+    {
+      "adr": "0241-referral-binding-is-once-per-org-nonblocking-and-strictmode-safe.md",
+      "archive": "archive/source-comments/0241-referral-binding-is-once-per-org-nonblocking-and-strictmode-safe.md",
+      "sourceBodySha256": "bda2204318432a876cb94850eb94de2aebfa62eb16be7877933c5309894c12d2"
+    },
+    {
+      "adr": "0242-serverless-estimate-and-create-enforce-the-white-label-operator-contract.md",
+      "archive": "archive/source-comments/0242-serverless-estimate-and-create-enforce-the-white-label-operator-contract.md",
+      "sourceBodySha256": "b4d2bc13cf161f403da8cb4eb0f1011277fcd3272366580d2d0674ed5788ae8a"
+    },
+    {
+      "adr": "0243-wizard-done-state-takes-precedence-over-locked-during-deep-links.md",
+      "archive": "archive/source-comments/0243-wizard-done-state-takes-precedence-over-locked-during-deep-links.md",
+      "sourceBodySha256": "bc9cd12afe6c4ea296739d262982c7f7691b9c8011d2adfe68bfe10e3db28c6e"
+    },
+    {
+      "adr": "0244-ambient-streams-use-measured-language-safe-lanes.md",
+      "archive": "archive/source-comments/0244-ambient-streams-use-measured-language-safe-lanes.md",
+      "sourceBodySha256": "fe28365819c67235ac24bd88288f72cea207223c036b4798b79548e96ca005c8"
+    },
+    {
+      "adr": "0245-linked-rows-use-a-stretched-link-with-sibling-controls.md",
+      "archive": "archive/source-comments/0245-linked-rows-use-a-stretched-link-with-sibling-controls.md",
+      "sourceBodySha256": "7196552f82161be6ba58a859fdeb119feede7c4ac4f887185374a48bc72b2b30"
+    },
+    {
+      "adr": "0246-terminal-cards-expose-an-explicit-dark-surface-variant.md",
+      "archive": "archive/source-comments/0246-terminal-cards-expose-an-explicit-dark-surface-variant.md",
+      "sourceBodySha256": "258e970a235e079d1e5847d3a8b2610e5be558a0d89be933dcdf9503d45699e7"
+    },
+    {
+      "adr": "0247-status-charts-preserve-semantic-color-and-total-relative-lengths.md",
+      "archive": "archive/source-comments/0247-status-charts-preserve-semantic-color-and-total-relative-lengths.md",
+      "sourceBodySha256": "5d29a156d94f5a1a6e430ed005607f5d18594ec6055826822edbb55079a57fd8"
+    },
+    {
+      "adr": "0248-closed-loop-dom-writes-use-css-variables-to-survive-the-svg-cascade.md",
+      "archive": "archive/source-comments/0248-closed-loop-dom-writes-use-css-variables-to-survive-the-svg-cascade.md",
+      "sourceBodySha256": "c8ecd2186cc47eef482b91f6cc73012da9f5c58f0368e387de5395c1aa332520"
+    },
+    {
+      "adr": "0249-closed-loop-scene-copy-is-injected-and-flow-light-period-is-path-derived.md",
+      "archive": "archive/source-comments/0249-closed-loop-scene-copy-is-injected-and-flow-light-period-is-path-derived.md",
+      "sourceBodySha256": "b8c2bdda57d043fc5cc5478db329060c7e2d1a00c37876180451d7617c72f7ea"
+    },
+    {
+      "adr": "0250-closed-loop-engine-has-one-timeline-for-live-and-reduced-rendering.md",
+      "archive": "archive/source-comments/0250-closed-loop-engine-has-one-timeline-for-live-and-reduced-rendering.md",
+      "sourceBodySha256": "771aaa27e06d1027bd697d69baebbac5a0f0b3e351517a78ea2a68507fd44497"
+    },
+    {
+      "adr": "0251-css-and-script-animation-durations-share-the-fourteen-second-loop.md",
+      "archive": "archive/source-comments/0251-css-and-script-animation-durations-share-the-fourteen-second-loop.md",
+      "sourceBodySha256": "5e38d316675ac6e588891c8fa68e70e5abe7bfe5b28a48298dce3d420227b21e"
+    },
+    {
+      "adr": "0252-svg-measurement-failure-falls-back-to-the-static-jsx-scene.md",
+      "archive": "archive/source-comments/0252-svg-measurement-failure-falls-back-to-the-static-jsx-scene.md",
+      "sourceBodySha256": "a2d2cf7c3144cf69cae470773a093807dddcaef46239d5ad49b54db7da2d4dc0"
+    },
+    {
+      "adr": "0253-missing-scene-wiring-fails-loudly.md",
+      "archive": "archive/source-comments/0253-missing-scene-wiring-fails-loudly.md",
+      "sourceBodySha256": "eeb06fe0b61fe5e9ae0d81d39b6e4ef0df63571627bbc8b2297c9ce655dcb989"
+    },
+    {
+      "adr": "0254-engine-created-svg-nodes-are-removed-for-strictmode-remounts.md",
+      "archive": "archive/source-comments/0254-engine-created-svg-nodes-are-removed-for-strictmode-remounts.md",
+      "sourceBodySha256": "b6e0a62049f44a5638235933874b7a63c204307fe933c919c7aa65dd2fc41ef4"
+    },
+    {
+      "adr": "0255-deployment-relative-time-removes-the-loop-seam-as-a-special-case.md",
+      "archive": "archive/source-comments/0255-deployment-relative-time-removes-the-loop-seam-as-a-special-case.md",
+      "sourceBodySha256": "b6f48dcb51039d174d7925edb86aac86af6434442c155ef868a4d7aa7b41ffed"
+    },
+    {
+      "adr": "0256-removed-css-animations-are-tolerated-during-timeline-synchronization.md",
+      "archive": "archive/source-comments/0256-removed-css-animations-are-tolerated-during-timeline-synchronization.md",
+      "sourceBodySha256": "5cac7d5f694cf8c1389addf31f7646f9b59b50d2b3fded8dc1f154c2013a6fb1"
+    },
+    {
+      "adr": "0257-reduced-motion-freezes-after-the-three-numbers-reach-home.md",
+      "archive": "archive/source-comments/0257-reduced-motion-freezes-after-the-three-numbers-reach-home.md",
+      "sourceBodySha256": "fb5b5940c18b101d38f4716952ef881f62912ae8a25ae3da260a91925e862899"
+    },
+    {
+      "adr": "0258-offscreen-closed-loop-playback-pauses.md",
+      "archive": "archive/source-comments/0258-offscreen-closed-loop-playback-pauses.md",
+      "sourceBodySha256": "8acdc27aee876063c2eecfe1581db4d86267c14565b09d707c380a55a115b5a5"
+    },
+    {
+      "adr": "0259-engine-can-draw-before-localized-copy-is-ready.md",
+      "archive": "archive/source-comments/0259-engine-can-draw-before-localized-copy-is-ready.md",
+      "sourceBodySha256": "ae86e77c94ae56e8daa5a1cea4bcaa49f1954a51309a4de8e8434f8c40d537f8"
+    },
+    {
+      "adr": "0260-closed-loop-seam-placement-front-loads-the-story.md",
+      "archive": "archive/source-comments/0260-closed-loop-seam-placement-front-loads-the-story.md",
+      "sourceBodySha256": "8ea1512dc712ecb2d64de33e0cded1b8fe6c44da2f096ed11808ee1115090169"
+    },
+    {
+      "adr": "0261-closed-loop-geometry-is-pre-sampled-with-one-typed-array-assertion.md",
+      "archive": "archive/source-comments/0261-closed-loop-geometry-is-pre-sampled-with-one-typed-array-assertion.md",
+      "sourceBodySha256": "4a84e519bfea0f915c30f7e5d406e0e1c92f0275ff1b5918563ccf2c9b4b9668"
+    },
+    {
+      "adr": "0262-ticket-readability-sets-the-reflow-speed.md",
+      "archive": "archive/source-comments/0262-ticket-readability-sets-the-reflow-speed.md",
+      "sourceBodySha256": "82687795bed0ab00aae3a9891721f6f66e073bfaa3c5b1694b1f17e74f62eec3"
+    },
+    {
+      "adr": "0263-phase-and-window-math-wrap-across-the-loop-seam.md",
+      "archive": "archive/source-comments/0263-phase-and-window-math-wrap-across-the-loop-seam.md",
+      "sourceBodySha256": "cffaf1ff6f6756c706b2f093977a1188f8652926ef1271eb2f7b5af9411cab5c"
+    },
+    {
+      "adr": "0264-velocity-transitions-converge-and-short-segments-interpolate-linearly.md",
+      "archive": "archive/source-comments/0264-velocity-transitions-converge-and-short-segments-interpolate-linearly.md",
+      "sourceBodySha256": "148ba65fa2c011c5b10942ea69885b62579d5539c7e3854ba9a1831636bcaf42"
+    },
+    {
+      "adr": "0265-time-and-arc-length-inversion-share-one-sampled-curve.md",
+      "archive": "archive/source-comments/0265-time-and-arc-length-inversion-share-one-sampled-curve.md",
+      "sourceBodySha256": "e1e9b39188d61f734c04e281cea04e0b5a7a9eb985986e89ea1b9407f27235d4"
+    },
+    {
+      "adr": "0266-closed-loop-renderer-keeps-colors-themeable-and-respects-css-geometry-precedence.md",
+      "archive": "archive/source-comments/0266-closed-loop-renderer-keeps-colors-themeable-and-respects-css-geometry-precedence.md",
+      "sourceBodySha256": "75ac494b0bb44655b8770ccbf4ac9c255080511b3388876fc6111a206c051b4a"
+    },
+    {
+      "adr": "0267-text-wipes-use-measured-boundaries-and-stable-anchors.md",
+      "archive": "archive/source-comments/0267-text-wipes-use-measured-boundaries-and-stable-anchors.md",
+      "sourceBodySha256": "5fa781fba9320a0b5cde60871a5241ddbb4395f8e09ddfab174a4cb267b02994"
+    },
+    {
+      "adr": "0268-flow-light-cadence-is-derived-from-path-length.md",
+      "archive": "archive/source-comments/0268-flow-light-cadence-is-derived-from-path-length.md",
+      "sourceBodySha256": "74a1f55c572538152db26cfbc68deba61e0b149a3a0e2945781081300818c2a9"
+    },
+    {
+      "adr": "0269-ticket-fan-spacing-and-orientation-follow-measured-geometry.md",
+      "archive": "archive/source-comments/0269-ticket-fan-spacing-and-orientation-follow-measured-geometry.md",
+      "sourceBodySha256": "1763ede3aaefe78fea67c191d59c57cee8b0ff01b10db48a99c8a6ca218272b7"
+    },
+    {
+      "adr": "0270-package-compression-and-number-movement-preserve-the-narrative.md",
+      "archive": "archive/source-comments/0270-package-compression-and-number-movement-preserve-the-narrative.md",
+      "sourceBodySha256": "2b053e2211c1a0dcb1306feae4845e986d430d94db6b0bd0c11c75e928791171"
+    },
+    {
+      "adr": "0271-ticket-landing-and-training-claims-use-the-wraparound-safe-row-clock.md",
+      "archive": "archive/source-comments/0271-ticket-landing-and-training-claims-use-the-wraparound-safe-row-clock.md",
+      "sourceBodySha256": "5fc8e177c98262c899a381a6a94d79dde10eeb9cc4e0a1b17a0be888bece131f"
+    },
+    {
+      "adr": "0272-dynamic-card-stroke-and-filter-use-custom-properties.md",
+      "archive": "archive/source-comments/0272-dynamic-card-stroke-and-filter-use-custom-properties.md",
+      "sourceBodySha256": "3587b0effb3df7b40de48b250085c99f8d8cff750050e249a2f0d713a70f1b89"
+    },
+    {
+      "adr": "0273-claim-visibility-and-evaluation-reset-are-deliberately-timed.md",
+      "archive": "archive/source-comments/0273-claim-visibility-and-evaluation-reset-are-deliberately-timed.md",
+      "sourceBodySha256": "c2343a4c3fa9ecb018a1907046fbca85fa084156dd04e55117abaa125ac0d890"
+    },
+    {
+      "adr": "0274-readout-wipes-finish-before-the-next-counter-change.md",
+      "archive": "archive/source-comments/0274-readout-wipes-finish-before-the-next-counter-change.md",
+      "sourceBodySha256": "d056931163a94bda606aadfe160bf2f0a37bcb7e70e646201a50d8f204d929a3"
+    },
+    {
+      "adr": "0275-numeric-readout-layout-reserves-physical-card-boundaries.md",
+      "archive": "archive/source-comments/0275-numeric-readout-layout-reserves-physical-card-boundaries.md",
+      "sourceBodySha256": "56f627fc7959097e00aaae2ac4e0fabab582e3edd09f42d0c919d59eb9c2dcba"
+    },
+    {
+      "adr": "0276-closed-loop-timeline-is-a-single-director-table-with-two-explicit-clocks.md",
+      "archive": "archive/source-comments/0276-closed-loop-timeline-is-a-single-director-table-with-two-explicit-clocks.md",
+      "sourceBodySha256": "e407bdb15e19df1ece77e3406a4b802105dcff716501af5b87fc135dd5c225d7"
+    },
+    {
+      "adr": "0277-gate-fade-and-return-flip-timing-protect-readability-and-continuity.md",
+      "archive": "archive/source-comments/0277-gate-fade-and-return-flip-timing-protect-readability-and-continuity.md",
+      "sourceBodySha256": "3646dfcd0953155c7804e6937e368d740ed64c8aff4f4575b847e85805305ef1"
+    },
+    {
+      "adr": "0278-notification-polling-shares-the-shell-cadence.md",
+      "archive": "archive/source-comments/0278-notification-polling-shares-the-shell-cadence.md",
+      "sourceBodySha256": "9a9cb4478551289f35e505530d44922b45e7b668c061f22de738f325b688bc2c"
+    },
+    {
+      "adr": "0279-unread-badge-shares-the-notifications-query-and-reads-the-server-total.md",
+      "archive": "archive/source-comments/0279-unread-badge-shares-the-notifications-query-and-reads-the-server-total.md",
+      "sourceBodySha256": "3e511e496245e4eb1ae06628ca842207307e495b58da13a648e3cd7eae753fed"
+    },
+    {
+      "adr": "0280-synthetic-phone-email-is-not-displayed-as-identity.md",
+      "archive": "archive/source-comments/0280-synthetic-phone-email-is-not-displayed-as-identity.md",
+      "sourceBodySha256": "3f231a28163328a17e9eef897881367ebb07668d8cbf64dc3db1abcb069e2470"
+    },
+    {
+      "adr": "0281-top-bar-responsive-controls-preserve-viewport-space-and-ios-focus-behavior.md",
+      "archive": "archive/source-comments/0281-top-bar-responsive-controls-preserve-viewport-space-and-ios-focus-behavior.md",
+      "sourceBodySha256": "857f72df9a283b5445022fbacc264fe275632113ffe70a0d2c95ccffb080847c"
+    },
+    {
+      "adr": "0282-state-vocabulary-is-domain-aware-and-test-guarded.md",
+      "archive": "archive/source-comments/0282-state-vocabulary-is-domain-aware-and-test-guarded.md",
+      "sourceBodySha256": "e8c8bcd01601d628f86edc017437698f37c705a5b0b1bca05feffdcf5969707f"
+    },
+    {
+      "adr": "0283-decorative-state-colors-use-theme-aware-solid-role-tokens.md",
+      "archive": "archive/source-comments/0283-decorative-state-colors-use-theme-aware-solid-role-tokens.md",
+      "sourceBodySha256": "3c18012f5091b37922236186d814d6f14cfb0498e7dac1e20c9feb83151a8c7a"
+    },
+    {
+      "adr": "0284-confirmation-tests-preserve-real-i18n-and-use-the-native-input-setter.md",
+      "archive": "archive/source-comments/0284-confirmation-tests-preserve-real-i18n-and-use-the-native-input-setter.md",
+      "sourceBodySha256": "37b6111221680a81a9d3a9129a3e3be122b9e4f4470faadb8cd482f9e1c296bb"
+    },
+    {
+      "adr": "0285-confirmation-reset-is-tested-at-assignment-time-not-only-after-effects.md",
+      "archive": "archive/source-comments/0285-confirmation-reset-is-tested-at-assignment-time-not-only-after-effects.md",
+      "sourceBodySha256": "1c81ca29f3b6d97cc7c1c0acbd88d289fc087c88bdf5feb305140f641c38ab6e"
+    },
+    {
+      "adr": "0286-irreversible-confirmation-copy-must-survive-translation-gaps.md",
+      "archive": "archive/source-comments/0286-irreversible-confirmation-copy-must-survive-translation-gaps.md",
+      "sourceBodySha256": "b73bf90d035ee3661fe4c2179d78beb2417745e89e971601b5b7020bce2a0829"
+    },
+    {
+      "adr": "0287-confirmation-risk-is-explicit-and-fails-closed.md",
+      "archive": "archive/source-comments/0287-confirmation-risk-is-explicit-and-fails-closed.md",
+      "sourceBodySha256": "6def4321fbdf9069ff9253c8a7fa6816c46aa33eb2dc7a4ddd82fb79e212e374"
+    },
+    {
+      "adr": "0288-token-and-form-state-reset-during-render-for-safe-reopening.md",
+      "archive": "archive/source-comments/0288-token-and-form-state-reset-during-render-for-safe-reopening.md",
+      "sourceBodySha256": "bea9c37c01d56ac873c8ea29aff5c85b1874278de325270b5f62f3ffbd50729c"
+    },
+    {
+      "adr": "0289-native-button-semantics-define-keyboard-and-double-submit-safety.md",
+      "archive": "archive/source-comments/0289-native-button-semantics-define-keyboard-and-double-submit-safety.md",
+      "sourceBodySha256": "2bdde6b3c46504022beed3f7d009def6b49f3298425a3ea6c2304488f454e9cc"
+    },
+    {
+      "adr": "0290-menu-roots-and-trigger-use-avoid-nested-interactive-controls.md",
+      "archive": "archive/source-comments/0290-menu-roots-and-trigger-use-avoid-nested-interactive-controls.md",
+      "sourceBodySha256": "71ac6a2037b9bf7fcf917a7e8351f17af4c99b1b1063ab7082be966b6deccf19"
+    },
+    {
+      "adr": "0291-icon-only-buttons-must-expose-an-accessible-name.md",
+      "archive": "archive/source-comments/0291-icon-only-buttons-must-expose-an-accessible-name.md",
+      "sourceBodySha256": "9549930cf4fd54d09f1b508c8b8d2e16f4e10da2143d71866bc830fd14848808"
+    },
+    {
+      "adr": "0292-input-descriptions-have-a-unique-stable-dom-association.md",
+      "archive": "archive/source-comments/0292-input-descriptions-have-a-unique-stable-dom-association.md",
+      "sourceBodySha256": "7d40c9b2c24caf31a64e3167c19451d3cadaf1eec478f80cd8daa4d124a360ed"
+    },
+    {
+      "adr": "0293-modal-layering-isolates-background-interaction-and-preserves-trigger-focus.md",
+      "archive": "archive/source-comments/0293-modal-layering-isolates-background-interaction-and-preserves-trigger-focus.md",
+      "sourceBodySha256": "c5d0874468e499e6f30a5bb2a9ad620756bca2639eaf1ae30a19d347a32a045f"
+    },
+    {
+      "adr": "0294-modal-key-and-fallback-capture-work-through-react-transitions.md",
+      "archive": "archive/source-comments/0294-modal-key-and-fallback-capture-work-through-react-transitions.md",
+      "sourceBodySha256": "e6342b646e7f3ed5913ce35fb193517bab3c480af3577d119196acc25f84ba17"
+    },
+    {
+      "adr": "0295-modal-committed-refs-prevent-the-opening-render-from-controlling-focus.md",
+      "archive": "archive/source-comments/0295-modal-committed-refs-prevent-the-opening-render-from-controlling-focus.md",
+      "sourceBodySha256": "bffa95a03090dfd8f728239e295875bbef935f68cb4468b93c3f56774abb7139"
+    },
+    {
+      "adr": "0296-focus-restoration-prefers-the-opener-then-safe-document-candidates.md",
+      "archive": "archive/source-comments/0296-focus-restoration-prefers-the-opener-then-safe-document-candidates.md",
+      "sourceBodySha256": "9ff2f305a346f452657a4eb4bb1a24bc75005dd9ef0c4ab71ed32b678a547a60"
+    },
+    {
+      "adr": "0297-skeleton-rows-avoid-hidden-content-after-mui-hydration.md",
+      "archive": "archive/source-comments/0297-skeleton-rows-avoid-hidden-content-after-mui-hydration.md",
+      "sourceBodySha256": "145c583f9c0390e462dc050399a4ed3007192384f138b0818596b17eb5311cec"
+    },
+    {
+      "adr": "0298-toast-delay-is-bounded-by-dismissal-progress.md",
+      "archive": "archive/source-comments/0298-toast-delay-is-bounded-by-dismissal-progress.md",
+      "sourceBodySha256": "9131eb85018c123e6536cd92a24799786174f98c974a2fb643bc00e25a0ec446"
+    },
+    {
+      "adr": "0299-state-count-probes-pin-the-single-owner-and-complete-union-model.md",
+      "archive": "archive/source-comments/0299-state-count-probes-pin-the-single-owner-and-complete-union-model.md",
+      "sourceBodySha256": "90df9329fb96ce557d025ac3fd09e9b84dee08d1ce563f79af35bcb8f858d613"
+    },
+    {
+      "adr": "0300-polling-ownership-and-list-error-preservation-are-explicit-test-contracts.md",
+      "archive": "archive/source-comments/0300-polling-ownership-and-list-error-preservation-are-explicit-test-contracts.md",
+      "sourceBodySha256": "0bb42b82032d80b66b2ca26d88de1ff0afdcfc39705a0e9db3df624f2f77829c"
+    },
+    {
+      "adr": "0301-first-frame-list-counts-avoid-raw-token-flash-and-account-for-unknown-wire-states.md",
+      "archive": "archive/source-comments/0301-first-frame-list-counts-avoid-raw-token-flash-and-account-for-unknown-wire-states.md",
+      "sourceBodySha256": "7f57d1e80faa7e60b70fe83ff486e9d9d54f147ed60f67d6296dbaf95d8ed7cc"
+    },
+    {
+      "adr": "0302-announcement-administration-is-roster-gated-and-backend-enforced.md",
+      "archive": "archive/source-comments/0302-announcement-administration-is-roster-gated-and-backend-enforced.md",
+      "sourceBodySha256": "7491f5050c7385b4b731e40652641eb8870f5af66303c1b683842263126736dd"
+    },
+    {
+      "adr": "0303-api-key-creation-treats-plaintext-as-a-one-time-secret.md",
+      "archive": "archive/source-comments/0303-api-key-creation-treats-plaintext-as-a-one-time-secret.md",
+      "sourceBodySha256": "d60b8296ecaf5236c0d2f565525c31540e0a9f78a9ab3ed89715ad21a82e848a"
+    },
+    {
+      "adr": "0304-audit-history-is-a-read-only-identity-scoped-keyset-walk.md",
+      "archive": "archive/source-comments/0304-audit-history-is-a-read-only-identity-scoped-keyset-walk.md",
+      "sourceBodySha256": "0c9c879b40ff3598dde1f5894877febd3ca6269a1babfbe15eefa2501df489f9"
+    },
+    {
+      "adr": "0305-billing-separates-tenant-quotes-from-the-operator-card-hour-ledger.md",
+      "archive": "archive/source-comments/0305-billing-separates-tenant-quotes-from-the-operator-card-hour-ledger.md",
+      "sourceBodySha256": "7e9f2a5a60d9ff692fb8bd6fc00ec0f766b4cb0a1d9780a12643680ef2fe0d41"
+    },
+    {
+      "adr": "0306-the-public-calculator-publishes-arithmetic-without-machine-or-capacity-claims.md",
+      "archive": "archive/source-comments/0306-the-public-calculator-publishes-arithmetic-without-machine-or-capacity-claims.md",
+      "sourceBodySha256": "85a6eed07df3b0a1c5dd68bbbf331191645fc5be5f516fb92fc126f91f8350c9"
+    },
+    {
+      "adr": "0307-contract-settlement-keeps-operator-authority-and-tenant-polling-distinct.md",
+      "archive": "archive/source-comments/0307-contract-settlement-keeps-operator-authority-and-tenant-polling-distinct.md",
+      "sourceBodySha256": "a78461377ab385d7421d9b9ed6b1859319c509d4d42b4aedb1f7100947397ec4"
+    },
+    {
+      "adr": "0308-dashboard-cards-preserve-cache-freshness-without-fabricating-metrics.md",
+      "archive": "archive/source-comments/0308-dashboard-cards-preserve-cache-freshness-without-fabricating-metrics.md",
+      "sourceBodySha256": "a02c7e3e977b6b9112a89e3aca70530e5d38a68d71942e39ab0e3092db6ff554"
+    },
+    {
+      "adr": "0309-datasets-use-content-addressed-blobs-and-irreversible-soft-deletion.md",
+      "archive": "archive/source-comments/0309-datasets-use-content-addressed-blobs-and-irreversible-soft-deletion.md",
+      "sourceBodySha256": "feea30708d6e89c297fdba77a9ceadaaec1dc9fb4ca39d18bb2c4778e4f8dabe"
+    },
+    {
+      "adr": "0310-reserved-deployment-detail-preserves-lifecycle-and-money-semantics.md",
+      "archive": "archive/source-comments/0310-reserved-deployment-detail-preserves-lifecycle-and-money-semantics.md",
+      "sourceBodySha256": "7242d4213df39047d0a00364dfae41d22cd90e99cd7012690e6c2dac6e6c491a"
+    },
+    {
+      "adr": "0311-deployment-creation-deep-links-are-one-shot-verbs-on-the-real-list-route.md",
+      "archive": "archive/source-comments/0311-deployment-creation-deep-links-are-one-shot-verbs-on-the-real-list-route.md",
+      "sourceBodySha256": "4113c6e6eacf26a597d738123f679d3f934c45331ae7abddc32df5d3f4c0b5a5"
+    },
+    {
+      "adr": "0312-public-developer-docs-are-locale-correct-and-defensively-rendered.md",
+      "archive": "archive/source-comments/0312-public-developer-docs-are-locale-correct-and-defensively-rendered.md",
+      "sourceBodySha256": "7abdacf4b10a5b114bdf6d190c632059badcb6c34aaf7142edf63a999e8c24be"
+    },
+    {
+      "adr": "0313-evaluation-exposes-one-charged-fee-and-qualified-paired-results.md",
+      "archive": "archive/source-comments/0313-evaluation-exposes-one-charged-fee-and-qualified-paired-results.md",
+      "sourceBodySha256": "8f07f26aebc03467c71d32617c64c752579a9f608e1edc2d6c02d0ebbf917a9e"
+    },
+    {
+      "adr": "0314-landing-composition-has-one-section-model-and-safe-public-navigation.md",
+      "archive": "archive/source-comments/0314-landing-composition-has-one-section-model-and-safe-public-navigation.md",
+      "sourceBodySha256": "8e3df60d78c57baca4aabdee369609ee637213347bcd6da9bd851c716d119965"
+    },
+    {
+      "adr": "0315-landing-navigation-and-content-structure-are-machine-guarded.md",
+      "archive": "archive/source-comments/0315-landing-navigation-and-content-structure-are-machine-guarded.md",
+      "sourceBodySha256": "eeb5efd2d37bf9d62f48e0c6cf8f556f38f29eb365ab996f2a48ed7f4960658d"
+    },
+    {
+      "adr": "0316-public-pricing-and-vocabulary-guards-prevent-claim-drift.md",
+      "archive": "archive/source-comments/0316-public-pricing-and-vocabulary-guards-prevent-claim-drift.md",
+      "sourceBodySha256": "a39adf5961e29d1932b9cdc2c376b4ffc709c1771d10b10e8de4b01fa534adb4"
+    },
+    {
+      "adr": "0317-landing-serif-headings-are-limited-to-the-bundled-glyph-subset.md",
+      "archive": "archive/source-comments/0317-landing-serif-headings-are-limited-to-the-bundled-glyph-subset.md",
+      "sourceBodySha256": "16265708de88f48c8f5afe011d0a089d26c3ea6e8b8989f0240378aa458a8e32"
+    },
+    {
+      "adr": "0318-authentication-closure-and-attribution-preserve-backend-authority.md",
+      "archive": "archive/source-comments/0318-authentication-closure-and-attribution-preserve-backend-authority.md",
+      "sourceBodySha256": "17cc4c59556c3a941834bb8ea26b2ed17ac426174546731df36ff882d11f6cbf"
+    },
+    {
+      "adr": "0319-model-deletion-is-final-while-adapter-lineage-follows-the-base.md",
+      "archive": "archive/source-comments/0319-model-deletion-is-final-while-adapter-lineage-follows-the-base.md",
+      "sourceBodySha256": "9cba5bdbd68f3a02e7a67065993a712e88ebf62b7f9803e993e2a2df8c115b64"
+    },
+    {
+      "adr": "0320-the-model-list-keeps-import-as-its-only-creation-path.md",
+      "archive": "archive/source-comments/0320-the-model-list-keeps-import-as-its-only-creation-path.md",
+      "sourceBodySha256": "d7fb7e61d07c1279520c84804b53db7e839167726c72cf11cf2c8971c03ba889"
+    },
+    {
+      "adr": "0321-console-404-stays-inside-the-product-context.md",
+      "archive": "archive/source-comments/0321-console-404-stays-inside-the-product-context.md",
+      "sourceBodySha256": "b07774622b4b0fcf16f5f994fdddc9c789f7a942e13347d4e687dc9385233a32"
+    },
+    {
+      "adr": "0322-notification-inbox-pages-belong-to-one-org-and-filter-walk.md",
+      "archive": "archive/source-comments/0322-notification-inbox-pages-belong-to-one-org-and-filter-walk.md",
+      "sourceBodySha256": "b514e5f250265254ba8caa0345e54b87becfee39c8f6adaf5ca72eddd1ff9c02"
+    },
+    {
+      "adr": "0323-observability-keeps-customer-copy-free-of-retired-machine-accounting.md",
+      "archive": "archive/source-comments/0323-observability-keeps-customer-copy-free-of-retired-machine-accounting.md",
+      "sourceBodySha256": "434149fc57dc78163c661f2075fa0909106c4b0c5c25558dd744afabf30356d9"
+    },
+    {
+      "adr": "0324-organization-member-controls-fail-closed-behind-a-ui-role-gate.md",
+      "archive": "archive/source-comments/0324-organization-member-controls-fail-closed-behind-a-ui-role-gate.md",
+      "sourceBodySha256": "2ad08b93b032e5d77083391a708a1176a53a6142f3e81fdc170eba0091168548"
+    },
+    {
+      "adr": "0325-playground-resets-tenant-state-and-preserves-apg-tab-semantics.md",
+      "archive": "archive/source-comments/0325-playground-resets-tenant-state-and-preserves-apg-tab-semantics.md",
+      "sourceBodySha256": "1d6e84979c507ec149d3df078e0d917f9e17327f5f665ebe30d0c428d504f943"
+    },
+    {
+      "adr": "0326-projects-are-attribution-labels-with-backend-validated-delivery-references.md",
+      "archive": "archive/source-comments/0326-projects-are-attribution-labels-with-backend-validated-delivery-references.md",
+      "sourceBodySha256": "4a8373c732e916d392a55a7d485b4eff57f5b2c3cdc900ddd4232f5b8705594d"
+    },
+    {
+      "adr": "0327-training-resume-budget-and-recoverability-belong-to-the-wire.md",
+      "archive": "archive/source-comments/0327-training-resume-budget-and-recoverability-belong-to-the-wire.md",
+      "sourceBodySha256": "edfbb6b4295a9a1503cd1b048d6e60d2131eb6af5dc057fea6f5870f2066c8ca"
+    },
+    {
+      "adr": "0328-public-legal-pages-keep-localized-facts-and-shared-footer-identity.md",
+      "archive": "archive/source-comments/0328-public-legal-pages-keep-localized-facts-and-shared-footer-identity.md",
+      "sourceBodySha256": "c9dc7172a54272af476abccbc0f0899384293eac28582b0474cc4e9988bcad92"
+    },
+    {
+      "adr": "0329-training-estimates-expose-job-price-with-honest-provenance.md",
+      "archive": "archive/source-comments/0329-training-estimates-expose-job-price-with-honest-provenance.md",
+      "sourceBodySha256": "1602f8ddf6bf0b50b22c41a9a530494ded93471a49418063d609a3f2fdd50c41"
+    },
+    {
+      "adr": "0330-eval-charges-are-totals-only-and-partial-failures-remain-visible.md",
+      "archive": "archive/source-comments/0330-eval-charges-are-totals-only-and-partial-failures-remain-visible.md",
+      "sourceBodySha256": "a66adc7975ed43285027c34b18f3910d3c537510f36868ef0ce1ef4c8599572b"
+    },
+    {
+      "adr": "0331-collapsed-billing-detail-stays-mounted-so-its-queries-run.md",
+      "archive": "archive/source-comments/0331-collapsed-billing-detail-stays-mounted-so-its-queries-run.md",
+      "sourceBodySha256": "6c14b6ece14cc4aac26265398d5d8d3e57f701bc845494cb1c77fc34efb3ac15"
+    },
+    {
+      "adr": "0332-inference-lines-use-one-identity-guarded-keyset-walk.md",
+      "archive": "archive/source-comments/0332-inference-lines-use-one-identity-guarded-keyset-walk.md",
+      "sourceBodySha256": "7c5223b0895e2a4108ab2d49e0d837ce2d678e5883b37a92fe831e1a007cc4f8"
+    },
+    {
+      "adr": "0333-partial-deployment-windows-understate-inference-line-sums.md",
+      "archive": "archive/source-comments/0333-partial-deployment-windows-understate-inference-line-sums.md",
+      "sourceBodySha256": "d4a8123124ad9435d32a285b1e6bcaf831d3fc82c1bf4f09d1107a43d7416ec9"
+    },
+    {
+      "adr": "0334-purchased-window-inference-usage-has-no-per-unit-charge.md",
+      "archive": "archive/source-comments/0334-purchased-window-inference-usage-has-no-per-unit-charge.md",
+      "sourceBodySha256": "6246e13bf3a38804c7935495f49ebb67e9b915cd18b71d90979f60fba705247e"
+    },
+    {
+      "adr": "0335-stable-empty-constants-preserve-memoized-derivations.md",
+      "archive": "archive/source-comments/0335-stable-empty-constants-preserve-memoized-derivations.md",
+      "sourceBodySha256": "25b56c040995951a999c41a4853a34d6b67ed261829a8be5ae3ad7c9fd6ece4c"
+    },
+    {
+      "adr": "0336-invoice-v1-uses-manual-alipay-order-lookup.md",
+      "archive": "archive/source-comments/0336-invoice-v1-uses-manual-alipay-order-lookup.md",
+      "sourceBodySha256": "7926319a18cbcab628bfaea977091edc25f08dedf7b0836791495eaafbb6a503"
+    },
+    {
+      "adr": "0337-referral-rewards-follow-deposit-gated-grant-rules.md",
+      "archive": "archive/source-comments/0337-referral-rewards-follow-deposit-gated-grant-rules.md",
+      "sourceBodySha256": "20479d730cca8f29b86061a9f923ffa6884d20c8f09d55c72c7ee3488ca85d5f"
+    },
+    {
+      "adr": "0338-billing-usage-aggregates-expose-settled-money-only.md",
+      "archive": "archive/source-comments/0338-billing-usage-aggregates-expose-settled-money-only.md",
+      "sourceBodySha256": "6306064e724989100e632b2d05f94ae4dd7a65715f9eb7c13ed74de9aff805e2"
+    },
+    {
+      "adr": "0339-prepaid-wallet-balance-is-a-hard-cap-with-separate-expiring-grants.md",
+      "archive": "archive/source-comments/0339-prepaid-wallet-balance-is-a-hard-cap-with-separate-expiring-grants.md",
+      "sourceBodySha256": "67cd032cdde4ac1e5424ffa32bf8a71d8b7fc9113ba3b2f62d5b5d52c80e9753"
+    },
+    {
+      "adr": "0340-wallet-runway-uses-pooled-trailing-day-debit-burn.md",
+      "archive": "archive/source-comments/0340-wallet-runway-uses-pooled-trailing-day-debit-burn.md",
+      "sourceBodySha256": "598642ee6c8def0af9f2727909ec8d79ebeb172c374be362fc31c70397c1e56a"
+    },
+    {
+      "adr": "0341-top-up-deep-links-prefill-only-and-disclose-clamping.md",
+      "archive": "archive/source-comments/0341-top-up-deep-links-prefill-only-and-disclose-clamping.md",
+      "sourceBodySha256": "617e1a30510956217f2b1c299d28032b26f4407b0b4ef918972e803d0dd7808e"
+    },
+    {
+      "adr": "0342-checkout-navigation-accepts-only-safe-targets.md",
+      "archive": "archive/source-comments/0342-checkout-navigation-accepts-only-safe-targets.md",
+      "sourceBodySha256": "cabc20d3ecf663968bf31f2af96001cef13a100021f8fddcbee6b2e9f226568d"
+    },
+    {
+      "adr": "0343-balance-cache-and-no-row-wire-state-have-one-owner.md",
+      "archive": "archive/source-comments/0343-balance-cache-and-no-row-wire-state-have-one-owner.md",
+      "sourceBodySha256": "3ab90ec58ae9641d54e9d6b70dc4dba2bae6cbf85dfbf1f9981ff50b23cc1b05"
+    },
+    {
+      "adr": "0344-billing-ranges-commit-explicitly-and-stay-mount-stable.md",
+      "archive": "archive/source-comments/0344-billing-ranges-commit-explicitly-and-stay-mount-stable.md",
+      "sourceBodySha256": "30dfe76029b08377910206980026140fa25105c3d9bf63129c8476bd0b96431c"
+    },
+    {
+      "adr": "0345-invoice-validation-mirrors-backend-tax-rules.md",
+      "archive": "archive/source-comments/0345-invoice-validation-mirrors-backend-tax-rules.md",
+      "sourceBodySha256": "3dfa65f4eb0b1cbf138ca0182292050206378c4314f9b4907b7f7e52288e165a"
+    },
+    {
+      "adr": "0346-tests-isolate-mounted-hooks-and-asynchronous-observers.md",
+      "archive": "archive/source-comments/0346-tests-isolate-mounted-hooks-and-asynchronous-observers.md",
+      "sourceBodySha256": "dfccf6396ca38b364ab563548dc5ca570c7ac9e82187977f4547add7821c0f70"
+    },
+    {
+      "adr": "0347-translation-test-doubles-preserve-resolved-key-semantics.md",
+      "archive": "archive/source-comments/0347-translation-test-doubles-preserve-resolved-key-semantics.md",
+      "sourceBodySha256": "93f65c0e64eeffa688404eb15dbc670785452474972bf3ad4de87bbd7b814864"
+    },
+    {
+      "adr": "0348-checkout-tests-prevent-jsdom-navigation.md",
+      "archive": "archive/source-comments/0348-checkout-tests-prevent-jsdom-navigation.md",
+      "sourceBodySha256": "2c432bb4081d520f9c8b90b31a5ba3c322a597901f20bb25eb7e1e6039be4d50"
+    },
+    {
+      "adr": "0349-reserved-deployments-expose-usage-promises-never-machines.md",
+      "archive": "archive/source-comments/0349-reserved-deployments-expose-usage-promises-never-machines.md",
+      "sourceBodySha256": "a8b95d2d8866d4f9003bc2bf92c8b6093f27c7da504d0f60b0f7e1c6b2e8bac6"
+    },
+    {
+      "adr": "0350-reserved-refusals-are-authoritative-actionable-bodies.md",
+      "archive": "archive/source-comments/0350-reserved-refusals-are-authoritative-actionable-bodies.md",
+      "sourceBodySha256": "999c4e2df3f48cc72291f6c3b3352d3e4f54b2472512d19787908018d2200a6d"
+    },
+    {
+      "adr": "0351-startup-waits-report-measured-windows-without-invented-etas.md",
+      "archive": "archive/source-comments/0351-startup-waits-report-measured-windows-without-invented-etas.md",
+      "sourceBodySha256": "333e587348418d7dbd74fad2c826f1f890418855ba12a2a9ffd629488783102b"
+    },
+    {
+      "adr": "0352-reserved-purchase-uses-the-quote-handle-and-starts-deployment-once.md",
+      "archive": "archive/source-comments/0352-reserved-purchase-uses-the-quote-handle-and-starts-deployment-once.md",
+      "sourceBodySha256": "ce60e86747e2b6ddb1891de9ba8b373e16e5fb25b2b29e17599db96055674a90"
+    },
+    {
+      "adr": "0353-deployment-price-preview-equals-the-four-tier-purchase-bill.md",
+      "archive": "archive/source-comments/0353-deployment-price-preview-equals-the-four-tier-purchase-bill.md",
+      "sourceBodySha256": "d54ab45109089efcdebba79639652818f88839c466b8d09fd6e2e1f965292c83"
+    },
+    {
+      "adr": "0354-optional-project-attribution-is-omitted-when-absent.md",
+      "archive": "archive/source-comments/0354-optional-project-attribution-is-omitted-when-absent.md",
+      "sourceBodySha256": "b0261314db71e8c94311b31f24bedaa2efc636697dd2e0dc60e9567b348de3bf"
+    },
+    {
+      "adr": "0355-the-wizard-owns-steps-while-the-reserved-hook-owns-quote-lifecycle.md",
+      "archive": "archive/source-comments/0355-the-wizard-owns-steps-while-the-reserved-hook-owns-quote-lifecycle.md",
+      "sourceBodySha256": "d987c3a40bc8c67961209ff091abf46de3da12bed2d18810be9d5672ec0193d1"
+    },
+    {
+      "adr": "0356-only-a-sellable-live-quote-unlocks-purchase.md",
+      "archive": "archive/source-comments/0356-only-a-sellable-live-quote-unlocks-purchase.md",
+      "sourceBodySha256": "8703485f640808a96136effd006bdcf45cb9f857cd679f3f72bfdb9931912cea"
+    },
+    {
+      "adr": "0357-deployment-errors-preserve-product-boundary-guidance.md",
+      "archive": "archive/source-comments/0357-deployment-errors-preserve-product-boundary-guidance.md",
+      "sourceBodySha256": "33888645cea93ffb10fb4fdfe0bcb8b4dbb87e110edd375e3286a4cce6f1b24e"
+    },
+    {
+      "adr": "0358-expert-and-guided-modes-share-one-reserved-step-model.md",
+      "archive": "archive/source-comments/0358-expert-and-guided-modes-share-one-reserved-step-model.md",
+      "sourceBodySha256": "b7eff41082c1be25f3b2c9b1f1e6afb7f80d2f7d63e61b66948b5aaf4eb5da8f"
+    },
+    {
+      "adr": "0359-deployment-filters-partition-states-and-keep-one-live-indicator.md",
+      "archive": "archive/source-comments/0359-deployment-filters-partition-states-and-keep-one-live-indicator.md",
+      "sourceBodySha256": "c87bcb3bea9b4a4b69c8b2c20085d0db16ead0f924702d9a07247f29412aa7ab"
+    },
+    {
+      "adr": "0360-deployment-rows-preserve-package-window-and-metered-compatibility.md",
+      "archive": "archive/source-comments/0360-deployment-rows-preserve-package-window-and-metered-compatibility.md",
+      "sourceBodySha256": "a2e6dd3a8191a77a1756811896e5fe71eb6cc400fb7c4aa52dfbaded65900623"
+    },
+    {
+      "adr": "0361-deployment-counts-use-org-wide-probes-with-page-fallback.md",
+      "archive": "archive/source-comments/0361-deployment-counts-use-org-wide-probes-with-page-fallback.md",
+      "sourceBodySha256": "ed7c62f7da3214a2599e5a24a74299581786a70d41848fa75ee53e872639a7fb"
+    },
+    {
+      "adr": "0362-org-scoping-is-injected-by-query-hooks.md",
+      "archive": "archive/source-comments/0362-org-scoping-is-injected-by-query-hooks.md",
+      "sourceBodySha256": "9a88692edf7d26f79438e66cc08f940d1a92220c24be1611d0bd186299449800"
+    },
+    {
+      "adr": "0363-counterfactual-adoption-uses-raw-setters-and-batched-functional-updates.md",
+      "archive": "archive/source-comments/0363-counterfactual-adoption-uses-raw-setters-and-batched-functional-updates.md",
+      "sourceBodySha256": "73d34f494fc34c6a0e479de84d3c7d9ecd0af8b5d0dc3a292b536b0f8634b463"
+    },
+    {
+      "adr": "0364-a-quote-is-a-single-expiring-mutation.md",
+      "archive": "archive/source-comments/0364-a-quote-is-a-single-expiring-mutation.md",
+      "sourceBodySha256": "4849f1f312769f37bf3b09864fdbd3f3f8750cdab2e0b4f549d7ca4ad9010ab4"
+    },
+    {
+      "adr": "0365-unavailable-quote-tiers-fall-back-to-an-offered-window.md",
+      "archive": "archive/source-comments/0365-unavailable-quote-tiers-fall-back-to-an-offered-window.md",
+      "sourceBodySha256": "1ebc9beb8e3b155ab96a6d705b85cff41eb3b9494e285d1a29a462c7476b7c95"
+    },
+    {
+      "adr": "0366-only-the-quote-for-the-current-declaration-remains-buyable.md",
+      "archive": "archive/source-comments/0366-only-the-quote-for-the-current-declaration-remains-buyable.md",
+      "sourceBodySha256": "ff71cf448c0692ba11ef80a5bd380cfb4240f7197ccc4d4e882adb46668cf014"
+    },
+    {
+      "adr": "0367-revoking-a-gateway-key-clears-the-playground-copy.md",
+      "archive": "archive/source-comments/0367-revoking-a-gateway-key-clears-the-playground-copy.md",
+      "sourceBodySha256": "64779b02d90f3f9cc606bcfede394e8d8469c86586fa9d7dd2ceb7718b3ffe6d"
+    },
+    {
+      "adr": "0368-clipboard-feedback-follows-the-actual-copy-result.md",
+      "archive": "archive/source-comments/0368-clipboard-feedback-follows-the-actual-copy-result.md",
+      "sourceBodySha256": "f73acc18adfe20a2a822b987bbc341c5563fde9e70e6db49d012477ec50a31ff"
+    },
+    {
+      "adr": "0369-gateway-key-shape-and-masking-do-not-assume-a-fixed-platform-prefix.md",
+      "archive": "archive/source-comments/0369-gateway-key-shape-and-masking-do-not-assume-a-fixed-platform-prefix.md",
+      "sourceBodySha256": "ed22ec69fa6c66ac4c15a5fed3788c8a806e76640807abb514c79c29d34de5d9"
+    },
+    {
+      "adr": "0370-dashboard-balance-and-paid-consumption-use-different-denominators.md",
+      "archive": "archive/source-comments/0370-dashboard-balance-and-paid-consumption-use-different-denominators.md",
+      "sourceBodySha256": "7ae1f8be9e9e0e9b80ca3f120046afc9f94693661f5c029062c2d7bb3cbbc1ff"
+    },
+    {
+      "adr": "0371-dashboard-fetch-failures-remain-visible-when-lists-are-empty.md",
+      "archive": "archive/source-comments/0371-dashboard-fetch-failures-remain-visible-when-lists-are-empty.md",
+      "sourceBodySha256": "1ea50a2367ed6b3d1166fbac530ecf1eaf1217a345005fe76c31a5da44fb9989"
+    },
+    {
+      "adr": "0372-reserved-deployment-summaries-promise-purchase-not-machine-inventory.md",
+      "archive": "archive/source-comments/0372-reserved-deployment-summaries-promise-purchase-not-machine-inventory.md",
+      "sourceBodySha256": "486ef141bcb7d81ac92eccdf4891871c18b30aea3b1027bbd534d667768ed12c"
+    },
+    {
+      "adr": "0373-workflow-readiness-depends-on-all-required-upstream-facts.md",
+      "archive": "archive/source-comments/0373-workflow-readiness-depends-on-all-required-upstream-facts.md",
+      "sourceBodySha256": "558247b810d0ab25d83350f7eb97f669d8659f84c8fbe267c0ad9920cff415bf"
+    },
+    {
+      "adr": "0374-dashboard-count-up-effects-live-inside-the-card-component.md",
+      "archive": "archive/source-comments/0374-dashboard-count-up-effects-live-inside-the-card-component.md",
+      "sourceBodySha256": "7b53659b29e6a173bd8904e228541bfadb875a32240ad5393db7920d9683da9f"
+    },
+    {
+      "adr": "0375-deployment-failure-details-use-durable-platform-facts.md",
+      "archive": "archive/source-comments/0375-deployment-failure-details-use-durable-platform-facts.md",
+      "sourceBodySha256": "e7d112f86609ef9167919446740d98421336ac6d461958f05b02c6bc195afd2f"
+    },
+    {
+      "adr": "0376-openapi-rendering-is-defensive-and-preserves-unknown-spec-data.md",
+      "archive": "archive/source-comments/0376-openapi-rendering-is-defensive-and-preserves-unknown-spec-data.md",
+      "sourceBodySha256": "21b61583984d558137cec7a9fc242878c671b54500c80cf8bd99c6e2dc8b259e"
+    },
+    {
+      "adr": "0377-evaluation-creation-uses-jsonl-datasets-and-the-backend-sample-limit-default.md",
+      "archive": "archive/source-comments/0377-evaluation-creation-uses-jsonl-datasets-and-the-backend-sample-limit-default.md",
+      "sourceBodySha256": "d6551f21b85158b10e23be284bebf12213011ddf99728712cc69e6352bce3e1a"
+    },
+    {
+      "adr": "0378-evaluation-deep-links-only-advance-wizard-state.md",
+      "archive": "archive/source-comments/0378-evaluation-deep-links-only-advance-wizard-state.md",
+      "sourceBodySha256": "11d11ebca37b3a9983252abf861705469c0d64a25baef4aef19fbb488339ccc9"
+    },
+    {
+      "adr": "0379-evaluation-judge-configuration-preserves-the-selected-scorer.md",
+      "archive": "archive/source-comments/0379-evaluation-judge-configuration-preserves-the-selected-scorer.md",
+      "sourceBodySha256": "7728d47c1f04b59f5513df5f057cfea49b63f7d6619019d6076d2f446c40e96c"
+    },
+    {
+      "adr": "0380-optional-project-attribution-is-omitted-when-blank.md",
+      "archive": "archive/source-comments/0380-optional-project-attribution-is-omitted-when-blank.md",
+      "sourceBodySha256": "be5a8eb387b140aeb613cfb64388bc8ad44fee566df0b2bc11be8901164a2424"
+    },
+    {
+      "adr": "0381-landing-use-case-rotation-is-deterministic-and-accessible.md",
+      "archive": "archive/source-comments/0381-landing-use-case-rotation-is-deterministic-and-accessible.md",
+      "sourceBodySha256": "c325c07f8318b5339673da370f540664fcd47cee2a5fe8577cc8e67748db2a93"
+    },
+    {
+      "adr": "0382-landing-use-case-examples-avoid-invented-metrics.md",
+      "archive": "archive/source-comments/0382-landing-use-case-examples-avoid-invented-metrics.md",
+      "sourceBodySha256": "ea529b9ab4e95f34836ca5119b2c11a659a6203ca3b2d579ef568fe3ecadda30"
+    },
+    {
+      "adr": "0383-landing-comparison-band-owns-responsive-reading-order.md",
+      "archive": "archive/source-comments/0383-landing-comparison-band-owns-responsive-reading-order.md",
+      "sourceBodySha256": "b361350a9b99a886a9d85173bdc9aa57223ee64f8804367251757be91a1ebf60"
+    },
+    {
+      "adr": "0384-landing-reveal-animation-is-opt-in-and-reduced-motion-aware.md",
+      "archive": "archive/source-comments/0384-landing-reveal-animation-is-opt-in-and-reduced-motion-aware.md",
+      "sourceBodySha256": "76a3e3812630ed0772835d17a1f0fa05992917d685562aaf69d236d086bcb84a"
+    },
+    {
+      "adr": "0385-landing-scroll-progress-is-isolated-per-page-instance.md",
+      "archive": "archive/source-comments/0385-landing-scroll-progress-is-isolated-per-page-instance.md",
+      "sourceBodySha256": "c8f2eda1bbea999e889d47a8ccb5bc9b15782db74b6239e76f41b16b5c22f112"
+    },
+    {
+      "adr": "0386-landing-section-rail-uses-one-shared-index-contract.md",
+      "archive": "archive/source-comments/0386-landing-section-rail-uses-one-shared-index-contract.md",
+      "sourceBodySha256": "665a3596ee8175fab3a908a2edb25b4cbab997847164fba410985774b22f8ad1"
+    },
+    {
+      "adr": "0387-landing-header-clock-is-localized-for-the-active-locale.md",
+      "archive": "archive/source-comments/0387-landing-header-clock-is-localized-for-the-active-locale.md",
+      "sourceBodySha256": "210e97c242e183bff3a33dabeb8fbfbb16feef20373148e7ffae16d3b4d7e0a7"
+    },
+    {
+      "adr": "0388-landing-headings-allow-natural-chinese-line-wrapping.md",
+      "archive": "archive/source-comments/0388-landing-headings-allow-natural-chinese-line-wrapping.md",
+      "sourceBodySha256": "b95eb5849d117e3f81eaf3e4a2e32b8dc78cb7f70a9f4ff93a1c6e76e9bb6d4a"
+    },
+    {
+      "adr": "0389-landing-closing-is-an-unnumbered-signature-section.md",
+      "archive": "archive/source-comments/0389-landing-closing-is-an-unnumbered-signature-section.md",
+      "sourceBodySha256": "e56107aa1d79658df436b4c86588b785314022b15f5849b97ed771ecd2c2d9f8"
+    },
+    {
+      "adr": "0390-landing-closing-copy-avoids-unsupported-capacity-promises.md",
+      "archive": "archive/source-comments/0390-landing-closing-copy-avoids-unsupported-capacity-promises.md",
+      "sourceBodySha256": "afc071a636e9c4ad44554ec99ea9dbc6cc89367dcb5c5fe09a52656b31478725"
+    },
+    {
+      "adr": "0391-landing-closing-typography-follows-the-single-h1-and-subset-constraints.md",
+      "archive": "archive/source-comments/0391-landing-closing-typography-follows-the-single-h1-and-subset-constraints.md",
+      "sourceBodySha256": "84c66db48ad1255d0d5a346a69171ed1a9d4315161d25575191c160dabea9367"
+    },
+    {
+      "adr": "0392-landing-closing-layout-and-reveal-share-one-alignment-grid.md",
+      "archive": "archive/source-comments/0392-landing-closing-layout-and-reveal-share-one-alignment-grid.md",
+      "sourceBodySha256": "3a3f98db6a4e5c18d8b2ee7842eb88ed102337d0f66b9ed3693ecac4572b4d0c"
+    },
+    {
+      "adr": "0393-landing-comparison-axes-compare-operations-not-idle-utilization.md",
+      "archive": "archive/source-comments/0393-landing-comparison-axes-compare-operations-not-idle-utilization.md",
+      "sourceBodySha256": "0e54fed62f4b8c392ed01f24a3aa76dbc13222088e51a729f71ec28e6cea5e8c"
+    },
+    {
+      "adr": "0394-landing-comparison-and-calculator-share-one-pricing-model.md",
+      "archive": "archive/source-comments/0394-landing-comparison-and-calculator-share-one-pricing-model.md",
+      "sourceBodySha256": "7ce5dd5650f83f9d8f8dc4de2c8cc231a7995feaf6b0c684018fb0a6c83f9a7e"
+    },
+    {
+      "adr": "0395-landing-comparison-ratios-require-a-meaningful-cash-cost-baseline.md",
+      "archive": "archive/source-comments/0395-landing-comparison-ratios-require-a-meaningful-cash-cost-baseline.md",
+      "sourceBodySha256": "b40c1262763b45cd76217c5078221b685c0a6dd8568ad81bd098e484f1f40379"
+    },
+    {
+      "adr": "0396-landing-comparison-examples-declare-workload-and-self-host-input.md",
+      "archive": "archive/source-comments/0396-landing-comparison-examples-declare-workload-and-self-host-input.md",
+      "sourceBodySha256": "2a0de47fb20c3e0a8dd38498f6b2895569f49485880816ab2a42f968212bed5f"
+    },
+    {
+      "adr": "0397-landing-comparison-stays-a-teaser-with-no-calculator-scope-duplication.md",
+      "archive": "archive/source-comments/0397-landing-comparison-stays-a-teaser-with-no-calculator-scope-duplication.md",
+      "sourceBodySha256": "1805324fc186c201aeecdca1ca6685006764c9018c7486fe3e863c287f8c6f3c"
+    },
+    {
+      "adr": "0398-landing-use-case-content-order-encodes-the-proof-sequence.md",
+      "archive": "archive/source-comments/0398-landing-use-case-content-order-encodes-the-proof-sequence.md",
+      "sourceBodySha256": "74b05397fc4dfff17182a73141c41faed7bbbaa947cdb8b59a5ee2e0621c72d7"
+    },
+    {
+      "adr": "0399-landing-shared-typography-comes-from-the-loaded-subset-tokens.md",
+      "archive": "archive/source-comments/0399-landing-shared-typography-comes-from-the-loaded-subset-tokens.md",
+      "sourceBodySha256": "327645e434898ece3029d78e8f61beabb1d2cb09a72691dce51c47eacef91899"
+    },
+    {
+      "adr": "0400-landing-section-indices-are-the-single-narrative-source-of-truth.md",
+      "archive": "archive/source-comments/0400-landing-section-indices-are-the-single-narrative-source-of-truth.md",
+      "sourceBodySha256": "7f58012f9f34da93dec0d79af597e2d7e787f4e9614bc41878daa1b911c3f2a3"
+    },
+    {
+      "adr": "0401-landing-hero-exposes-one-auth-aware-primary-action.md",
+      "archive": "archive/source-comments/0401-landing-hero-exposes-one-auth-aware-primary-action.md",
+      "sourceBodySha256": "acaf5da0c929b8abd6a14d22311bfef9e96140c58d781aa94df8eaaf528fe3eb"
+    },
+    {
+      "adr": "0402-landing-hero-crosshair-uses-direct-dom-updates.md",
+      "archive": "archive/source-comments/0402-landing-hero-crosshair-uses-direct-dom-updates.md",
+      "sourceBodySha256": "622200455f532486616ffd264ff2d82bd251021ec1bf63f9328bd1aa026a98ec"
+    },
+    {
+      "adr": "0403-landing-hero-prices-come-from-the-public-generated-rate-card.md",
+      "archive": "archive/source-comments/0403-landing-hero-prices-come-from-the-public-generated-rate-card.md",
+      "sourceBodySha256": "9e64a230da2581337eb36ad819577edb0cdda0ff90027ac45735f2bfe4895f25"
+    },
+    {
+      "adr": "0404-landing-hero-layout-keeps-text-and-streaming-visualization-independent.md",
+      "archive": "archive/source-comments/0404-landing-hero-layout-keeps-text-and-streaming-visualization-independent.md",
+      "sourceBodySha256": "a6aefde327e1efb22e4b794071928e2fcb54db0b2a7cd53ab7917a979fbd6d92"
+    },
+    {
+      "adr": "0405-landing-hero-closed-loop-copy-remains-explicit-on-mobile.md",
+      "archive": "archive/source-comments/0405-landing-hero-closed-loop-copy-remains-explicit-on-mobile.md",
+      "sourceBodySha256": "afde677a0f0da97bd6a6bde720d83a855bbba7471cff87505ecb22383a0bfd70"
+    },
+    {
+      "adr": "0406-landing-hero-secondary-indicators-avoid-false-live-data-claims.md",
+      "archive": "archive/source-comments/0406-landing-hero-secondary-indicators-avoid-false-live-data-claims.md",
+      "sourceBodySha256": "e28a49f2e75592961d9b2ec60df3cea0bc494feb7b6bed901ea3cd6e4e80dbe4"
+    },
+    {
+      "adr": "0407-landing-mechanism-explains-the-reserved-access-model-without-invented-guarantees.md",
+      "archive": "archive/source-comments/0407-landing-mechanism-explains-the-reserved-access-model-without-invented-guarantees.md",
+      "sourceBodySha256": "09b935753a9b946a04788e12fe4727ee77139963f172068d809bd0cbd1f75e88"
+    },
+    {
+      "adr": "0408-landing-mechanism-uses-a-consistent-three-step-vocabulary.md",
+      "archive": "archive/source-comments/0408-landing-mechanism-uses-a-consistent-three-step-vocabulary.md",
+      "sourceBodySha256": "ddc7b7445c8139134042ecb5daa923275b4fe5d02da937bb334e3bd7ed64e601"
+    },
+    {
+      "adr": "0409-landing-mechanism-chain-layout-preserves-cascade-and-connection-order.md",
+      "archive": "archive/source-comments/0409-landing-mechanism-chain-layout-preserves-cascade-and-connection-order.md",
+      "sourceBodySha256": "d07e7f4034de4301f542ebf930c71bfe965cbf1717bfd71bedf305c43cc663ec"
+    },
+    {
+      "adr": "0410-public-landing-prices-describe-workload-not-machine-inventory.md",
+      "archive": "archive/source-comments/0410-public-landing-prices-describe-workload-not-machine-inventory.md",
+      "sourceBodySha256": "717c5253ad033fd1a53157074197afe34c00152781eaad55b88fda9f4197d657"
+    },
+    {
+      "adr": "0411-public-pricing-merges-adjacent-equal-price-model-sizes.md",
+      "archive": "archive/source-comments/0411-public-pricing-merges-adjacent-equal-price-model-sizes.md",
+      "sourceBodySha256": "9299aa5b73e3289f962024d5233c7d167888fe3004f4970e93d2c3bf5d8d3a60"
+    },
+    {
+      "adr": "0412-public-pricing-tier-selector-is-single-choice-and-accessible.md",
+      "archive": "archive/source-comments/0412-public-pricing-tier-selector-is-single-choice-and-accessible.md",
+      "sourceBodySha256": "08273992484756d104be1aeef45e51ab55d046ab1645b41f2c49baa1ca3fb8ab"
+    },
+    {
+      "adr": "0413-public-pricing-assumptions-and-edition-claims-stay-explicit.md",
+      "archive": "archive/source-comments/0413-public-pricing-assumptions-and-edition-claims-stay-explicit.md",
+      "sourceBodySha256": "176d79701395f973d53dbe3fa75f260e9289c9e93af235012a1854bc848560c8"
+    },
+    {
+      "adr": "0414-missing-public-prices-use-quotation-fallback-and-accessible-transitions.md",
+      "archive": "archive/source-comments/0414-missing-public-prices-use-quotation-fallback-and-accessible-transitions.md",
+      "sourceBodySha256": "0dddf4197c6235743c62dc10c31a8db1adc6bdf6e2286ed1e061c0cc925e1bd7"
+    },
+    {
+      "adr": "0415-per-use-pricing-cards-expose-billing-shape-without-unimplemented-amounts.md",
+      "archive": "archive/source-comments/0415-per-use-pricing-cards-expose-billing-shape-without-unimplemented-amounts.md",
+      "sourceBodySha256": "cb8e069f0937c49341b4f65f5341afb4b59b767485d9c7821be84900f434e33e"
+    },
+    {
+      "adr": "0416-public-pricing-visual-layout-keeps-model-groups-and-notes-scannable.md",
+      "archive": "archive/source-comments/0416-public-pricing-visual-layout-keeps-model-groups-and-notes-scannable.md",
+      "sourceBodySha256": "bcfcf43ff134ffe751e4030985af40ef53d962ebdda201d283bfc9be7ba93654"
+    },
+    {
+      "adr": "0417-public-pricing-terms-cta-and-referral-behavior-remain-honest.md",
+      "archive": "archive/source-comments/0417-public-pricing-terms-cta-and-referral-behavior-remain-honest.md",
+      "sourceBodySha256": "945df9f4293eb295484f02cecb4371244988e8a55721560d339fe7e2d9b15bcd"
+    },
+    {
+      "adr": "0418-landing-shared-cards-use-hover-as-progressive-enhancement.md",
+      "archive": "archive/source-comments/0418-landing-shared-cards-use-hover-as-progressive-enhancement.md",
+      "sourceBodySha256": "fbbf3e9cc0c67895cc615bf7a916c9220b435f2ba6783ed17c443931d9ebd029"
+    },
+    {
+      "adr": "0419-signed-out-signup-attribution-is-recorded-once.md",
+      "archive": "archive/source-comments/0419-signed-out-signup-attribution-is-recorded-once.md",
+      "sourceBodySha256": "96c0616671ae5c3708f0e61b2fc3afb764fb2acbf38024a2f5e6a1538b8027cf"
+    },
+    {
+      "adr": "0420-landing-primary-cta-branches-on-authentication-and-registration-state.md",
+      "archive": "archive/source-comments/0420-landing-primary-cta-branches-on-authentication-and-registration-state.md",
+      "sourceBodySha256": "7bbd4d518c0c1e5a44af56eef3ca186a428144d26087d22dc3d58c04404dcc25"
+    },
+    {
+      "adr": "0421-landing-tier-controls-share-one-class-and-selection-contract.md",
+      "archive": "archive/source-comments/0421-landing-tier-controls-share-one-class-and-selection-contract.md",
+      "sourceBodySha256": "1ebe0eb70008a90d469c2f8b26284989a932ad1d01f0f028a8f733252be08f93"
+    },
+    {
+      "adr": "0422-landing-navigation-links-share-one-styling-contract.md",
+      "archive": "archive/source-comments/0422-landing-navigation-links-share-one-styling-contract.md",
+      "sourceBodySha256": "670e8e88b064d4d58a244628e0b570f498487529391e4f6395c754bcf6479ce5"
+    },
+    {
+      "adr": "0423-landing-section-shells-own-labels-and-blueprint-decoration.md",
+      "archive": "archive/source-comments/0423-landing-section-shells-own-labels-and-blueprint-decoration.md",
+      "sourceBodySha256": "ac6294b0274fa5f7ea949925dbb06f8e01232377f0de7770442b089b7a5757fe"
+    },
+    {
+      "adr": "0424-calculator-entry-preserves-history-scroll-and-funnel-attribution-as-one-action.md",
+      "archive": "archive/source-comments/0424-calculator-entry-preserves-history-scroll-and-funnel-attribution-as-one-action.md",
+      "sourceBodySha256": "31df6bc87b8d127f0cdb57c6c20a279e3ec30bae0eb6bb109eceadc5141d9d04"
+    },
+    {
+      "adr": "0425-landing-sovereignty-order-supports-bounded-privacy-claims.md",
+      "archive": "archive/source-comments/0425-landing-sovereignty-order-supports-bounded-privacy-claims.md",
+      "sourceBodySha256": "af629ce8678bc70a7cd6f6877fd09c77116b9af98921c721a7203c73e68719f9"
+    },
+    {
+      "adr": "0426-sovereignty-paired-panels-clarify-the-privacy-boundary.md",
+      "archive": "archive/source-comments/0426-sovereignty-paired-panels-clarify-the-privacy-boundary.md",
+      "sourceBodySha256": "ede9c721ff724b0dfbafaa3319187cf406cf56fabb24c8a73ffbf0620a4e9d12"
+    },
+    {
+      "adr": "0427-adapter-upload-progress-remains-visible-during-synchronous-setup.md",
+      "archive": "archive/source-comments/0427-adapter-upload-progress-remains-visible-during-synchronous-setup.md",
+      "sourceBodySha256": "25bf6c88fbf10907063f882080d7e910c0c2ac6654cabe55adcd3bcf94080597"
+    },
+    {
+      "adr": "0428-adapter-versions-inherit-base-detection-facts-with-provenance.md",
+      "archive": "archive/source-comments/0428-adapter-versions-inherit-base-detection-facts-with-provenance.md",
+      "sourceBodySha256": "c9848827b0431a03c28749c78ba5e3f92241bcfae0aad2a50fbd2668b88da6f0"
+    },
+    {
+      "adr": "0429-retrieval-filenames-and-downloads-follow-presigned-blob-semantics.md",
+      "archive": "archive/source-comments/0429-retrieval-filenames-and-downloads-follow-presigned-blob-semantics.md",
+      "sourceBodySha256": "28fb9dac53ea29de2bad264e41d6c0f96032418ed8a63a579743f098c3f774bd"
+    },
+    {
+      "adr": "0430-retrieval-dialog-fetch-and-download-lifetimes-are-bounded.md",
+      "archive": "archive/source-comments/0430-retrieval-dialog-fetch-and-download-lifetimes-are-bounded.md",
+      "sourceBodySha256": "00822856179ee147a217d85ec8d8133acfd615f7c541e358bb158c45c3d95a45"
+    },
+    {
+      "adr": "0431-version-cards-preserve-domain-labels-across-responsive-layouts.md",
+      "archive": "archive/source-comments/0431-version-cards-preserve-domain-labels-across-responsive-layouts.md",
+      "sourceBodySha256": "a1743108f7e76128a4e0e6da691607e29f0ed06d8fd84a38880855b27b4d66c8"
+    },
+    {
+      "adr": "0432-hub-availability-means-deployable-and-retrievable-weights.md",
+      "archive": "archive/source-comments/0432-hub-availability-means-deployable-and-retrievable-weights.md",
+      "sourceBodySha256": "17bbf190a218afd780576918a91925ce38a2c13d37509f6f0ad7d1afda08495e"
+    },
+    {
+      "adr": "0433-detection-timestamps-render-as-local-calendar-days.md",
+      "archive": "archive/source-comments/0433-detection-timestamps-render-as-local-calendar-days.md",
+      "sourceBodySha256": "ef3f16242ddc7ee50d87d37d6c4f38314147279798702a908d3dabcb7962087b"
+    },
+    {
+      "adr": "0434-observability-inspection-exposes-purchase-facts-not-hidden-machine-details.md",
+      "archive": "archive/source-comments/0434-observability-inspection-exposes-purchase-facts-not-hidden-machine-details.md",
+      "sourceBodySha256": "2e8647149c669b8b20053f55ee1ea949a9eb59592ca19e34aa4e9eb816a9d009"
+    },
+    {
+      "adr": "0435-playground-mobile-controls-reopen-after-deployment-fetch-failure.md",
+      "archive": "archive/source-comments/0435-playground-mobile-controls-reopen-after-deployment-fetch-failure.md",
+      "sourceBodySha256": "624df9f4cd071b1967f53c34941bdfb39566548e29c56c68c7a5a436968da1d5"
+    },
+    {
+      "adr": "0436-playground-run-gating-prevents-known-invalid-requests.md",
+      "archive": "archive/source-comments/0436-playground-run-gating-prevents-known-invalid-requests.md",
+      "sourceBodySha256": "88cf087d670ba5700c998123c13bbe130f70498663274cad43109098d896168d"
+    },
+    {
+      "adr": "0437-playground-advanced-preferences-use-best-effort-browser-storage.md",
+      "archive": "archive/source-comments/0437-playground-advanced-preferences-use-best-effort-browser-storage.md",
+      "sourceBodySha256": "578c76032937e6dbc5da23b7adadefe964568fbeb91a408d68eb791fc3b45f04"
+    },
+    {
+      "adr": "0438-playground-keys-ui-shares-one-organization-scoped-component.md",
+      "archive": "archive/source-comments/0438-playground-keys-ui-shares-one-organization-scoped-component.md",
+      "sourceBodySha256": "30f0cfbfa120aa1cd54349ecea1cf4f7a5a3164ba736bcb87c3af6cb503bc669"
+    },
+    {
+      "adr": "0439-playground-output-preserves-empty-and-long-raw-states.md",
+      "archive": "archive/source-comments/0439-playground-output-preserves-empty-and-long-raw-states.md",
+      "sourceBodySha256": "7eb955b1e83b8ffa3e2a735975a406fe8b704cb6048927a9c07782a639c64e6a"
+    },
+    {
+      "adr": "0440-cold-start-feedback-has-one-countdown-owner.md",
+      "archive": "archive/source-comments/0440-cold-start-feedback-has-one-countdown-owner.md",
+      "sourceBodySha256": "dd68fdc8a00300df207ad795ceeeaff8350015488e3fd937dd8d951d87cbcc0b"
+    },
+    {
+      "adr": "0441-playground-errors-use-one-raw-code-taxonomy.md",
+      "archive": "archive/source-comments/0441-playground-errors-use-one-raw-code-taxonomy.md",
+      "sourceBodySha256": "b9d02f56217f92a89f7a76ce2e5e9fed3320d3614940ada33d65e4efca1db64b"
+    },
+    {
+      "adr": "0442-playground-mock-key-construction-stays-injectable.md",
+      "archive": "archive/source-comments/0442-playground-mock-key-construction-stays-injectable.md",
+      "sourceBodySha256": "cee4bc27483895331785354c07f7e6b4b7917ba637de086f829be3081cbe143e"
+    },
+    {
+      "adr": "0443-tenant-switches-cancel-saved-key-timers-and-active-inference.md",
+      "archive": "archive/source-comments/0443-tenant-switches-cancel-saved-key-timers-and-active-inference.md",
+      "sourceBodySha256": "96f9ef625fb4768faf35645c02b0e0c4840b68fc5bcbe14f1eb851c85faaeacd"
+    },
+    {
+      "adr": "0444-playground-auto-follow-jumps-instantly-under-reduced-motion.md",
+      "archive": "archive/source-comments/0444-playground-auto-follow-jumps-instantly-under-reduced-motion.md",
+      "sourceBodySha256": "65e8363579f07d4bbe74979b5a6cebc75422aa745fe46c1841e2748b3dc23af4"
+    },
+    {
+      "adr": "0445-inference-request-policy-owns-cold-start-and-one-retry-semantics.md",
+      "archive": "archive/source-comments/0445-inference-request-policy-owns-cold-start-and-one-retry-semantics.md",
+      "sourceBodySha256": "5b288e28e5513ad41e0ba6aaa6e6678320077212afbc9606eff84bd7134ffc66"
+    },
+    {
+      "adr": "0446-mock-inference-401-recovery-replaces-stale-demo-keys-only.md",
+      "archive": "archive/source-comments/0446-mock-inference-401-recovery-replaces-stale-demo-keys-only.md",
+      "sourceBodySha256": "90dc0feadab7e044bd3f4163e52778345d86980fb2e401510550e8ea51ddda94"
+    },
+    {
+      "adr": "0447-inference-sse-preserves-named-frames-and-skips-non-delta-json.md",
+      "archive": "archive/source-comments/0447-inference-sse-preserves-named-frames-and-skips-non-delta-json.md",
+      "sourceBodySha256": "f1acee7a59116d0a71c389ddacbaefbf66612f9ceb6832f0e5f6816d82aed30c"
+    },
+    {
+      "adr": "0448-project-usage-reconciles-allocation-and-actual-consumption.md",
+      "archive": "archive/source-comments/0448-project-usage-reconciles-allocation-and-actual-consumption.md",
+      "sourceBodySha256": "8dcd49594ce76a31ca7080e26811d526d43bfac864638790e0b05c6b99dffc10"
+    },
+    {
+      "adr": "0449-training-error-hints-use-the-shared-backend-taxonomy.md",
+      "archive": "archive/source-comments/0449-training-error-hints-use-the-shared-backend-taxonomy.md",
+      "sourceBodySha256": "c28af94fff1d96b74b36a8c083a67021a68ac40f663e20590453373d5d831084"
+    },
+    {
+      "adr": "0450-training-wizard-blocks-advancement-until-required-choices-are-valid.md",
+      "archive": "archive/source-comments/0450-training-wizard-blocks-advancement-until-required-choices-are-valid.md",
+      "sourceBodySha256": "abacd278f80aa832d5e7ac609f406070f5dec898ae04afc0e220ecb43b2e9213"
+    },
+    {
+      "adr": "0451-training-submission-and-summaries-never-name-machine-type-or-count.md",
+      "archive": "archive/source-comments/0451-training-submission-and-summaries-never-name-machine-type-or-count.md",
+      "sourceBodySha256": "bbc9fbdd5a2c748b6871cb51b70064503affc1f0454d6fd34e05665ec750a44b"
+    },
+    {
+      "adr": "0452-training-form-and-mutation-state-have-separate-owners.md",
+      "archive": "archive/source-comments/0452-training-form-and-mutation-state-have-separate-owners.md",
+      "sourceBodySha256": "e15b5c0ac947ff70ceaada05bf5ce76987b3811e2e8aeb572e2958eb209071a0"
+    },
+    {
+      "adr": "0453-training-errors-are-isolated-per-surface.md",
+      "archive": "archive/source-comments/0453-training-errors-are-isolated-per-surface.md",
+      "sourceBodySha256": "b6963883373343313fd24f21e622eb450702011f3643fd40724b13f2212cf425"
+    },
+    {
+      "adr": "0454-training-failures-are-classified-from-raw-backend-fields.md",
+      "archive": "archive/source-comments/0454-training-failures-are-classified-from-raw-backend-fields.md",
+      "sourceBodySha256": "7e6d397282e2c7b22da7870fc984d259a39956b4ab287372ff793da5fb1da18c"
+    },
+    {
+      "adr": "0455-training-resume-verdicts-have-distinct-meanings.md",
+      "archive": "archive/source-comments/0455-training-resume-verdicts-have-distinct-meanings.md",
+      "sourceBodySha256": "9aaee13fbfb367236f3594f6829e69552d66392594b60c4e373f3d83c57edbc0"
+    },
+    {
+      "adr": "0456-training-mutations-invalidate-the-full-domain-prefix-query-family.md",
+      "archive": "archive/source-comments/0456-training-mutations-invalidate-the-full-domain-prefix-query-family.md",
+      "sourceBodySha256": "1d4d06c91e01ee93ba60f69449c0053bf20738c7928c0fc7a629f0d19a41c160"
+    },
+    {
+      "adr": "0457-advanced-training-controls-stay-outside-the-step-accordion.md",
+      "archive": "archive/source-comments/0457-advanced-training-controls-stay-outside-the-step-accordion.md",
+      "sourceBodySha256": "0e302f7211e0ce1834c094d8a949ea15c54fafbad30c45db5acd9e503c26a6ec"
+    },
+    {
+      "adr": "0458-training-list-wording-and-prices-follow-domain-state.md",
+      "archive": "archive/source-comments/0458-training-list-wording-and-prices-follow-domain-state.md",
+      "sourceBodySha256": "be3aaa31746e824e37236e9d27f2c308b72bd01936573d03fb43bb477e2742b5"
+    },
+    {
+      "adr": "0459-training-admission-supports-lora-qlora-and-measured-bases-up-to-16b.md",
+      "archive": "archive/source-comments/0459-training-admission-supports-lora-qlora-and-measured-bases-up-to-16b.md",
+      "sourceBodySha256": "d50b5ba6cdede0b962f5aaa0f8d2335b2edd4855c730aee1ce5f765cda7c5303"
+    },
+    {
+      "adr": "0460-training-memoized-empty-collections-use-stable-module-identities.md",
+      "archive": "archive/source-comments/0460-training-memoized-empty-collections-use-stable-module-identities.md",
+      "sourceBodySha256": "efcadcfecf255faaec6bf704be392ab08cc47308e5ef826fc1fa6ae09368f299"
+    },
+    {
+      "adr": "0461-training-list-state-probes-preserve-explicit-empty-and-error-states.md",
+      "archive": "archive/source-comments/0461-training-list-state-probes-preserve-explicit-empty-and-error-states.md",
+      "sourceBodySha256": "8d99953734fe46300d23a88e3ad47c32fa9ea7cedd936b3ec30354c519da2837"
+    },
+    {
+      "adr": "0462-training-query-key-hierarchy-supports-scoped-list-invalidation.md",
+      "archive": "archive/source-comments/0462-training-query-key-hierarchy-supports-scoped-list-invalidation.md",
+      "sourceBodySha256": "ac05b700c6e5c779fae6b948d14cf37e301e575f8aedec84ae233821ccb82824"
+    },
+    {
+      "adr": "0463-training-dataset-deep-links-only-move-the-form-forward.md",
+      "archive": "archive/source-comments/0463-training-dataset-deep-links-only-move-the-form-forward.md",
+      "sourceBodySha256": "13cddcfe5b320b527ba8e56122930b9c87edc3e312602942f3e82b13be1a9d43"
+    },
+    {
+      "adr": "0464-standard-envelope-peeling-and-endpoint-payload-wrappers.md",
+      "archive": "archive/source-comments/0464-standard-envelope-peeling-and-endpoint-payload-wrappers.md",
+      "sourceBodySha256": "c43378092accb3185b44044c3d03441c1a164e7a547d9261b0b8dde4cae76057"
+    },
+    {
+      "adr": "0465-organization-identifier-shape-and-guard-ordering.md",
+      "archive": "archive/source-comments/0465-organization-identifier-shape-and-guard-ordering.md",
+      "sourceBodySha256": "2e0535a5eec6325dfcc94cf6e032980595dacaa9e40e8075fba5d92280934e6c"
+    },
+    {
+      "adr": "0466-referral-binding-and-delayed-reward-facts.md",
+      "archive": "archive/source-comments/0466-referral-binding-and-delayed-reward-facts.md",
+      "sourceBodySha256": "202f374c58ec5621c4ae2d9d917490f005fe34b89f5c9d9231cf19dc3f7a221a"
+    },
+    {
+      "adr": "0467-notification-badge-counts-and-action-links.md",
+      "archive": "archive/source-comments/0467-notification-badge-counts-and-action-links.md",
+      "sourceBodySha256": "d5f01bfe9a501d08adaff2d37ce19fb525a944b464698ecd12bb6f7b86d53587"
+    },
+    {
+      "adr": "0468-audit-ledger-pagination-row-families-and-identifiers.md",
+      "archive": "archive/source-comments/0468-audit-ledger-pagination-row-families-and-identifiers.md",
+      "sourceBodySha256": "0452a59c77eddc231711c17214b2645adb4bc8385329e11ae7765cb4d82cadaa"
+    },
+    {
+      "adr": "0469-authentication-api-key-and-gateway-wire-contracts.md",
+      "archive": "archive/source-comments/0469-authentication-api-key-and-gateway-wire-contracts.md",
+      "sourceBodySha256": "882243755a44366ba966e2f2e7bf1c2ae20b205d27f1bdab454ba6e91a6eab77"
+    },
+    {
+      "adr": "0470-operator-roster-and-non-operator-test-sessions.md",
+      "archive": "archive/source-comments/0470-operator-roster-and-non-operator-test-sessions.md",
+      "sourceBodySha256": "9c4f1bf7400656e83bf33c4e438cef2c51708d0db9ffbbac76fc36f3b752f274"
+    },
+    {
+      "adr": "0471-announcement-visibility-projection-and-operator-boundary.md",
+      "archive": "archive/source-comments/0471-announcement-visibility-projection-and-operator-boundary.md",
+      "sourceBodySha256": "6e98e30dc808039cdd446bbe768ea10873e5c0011a478dab567c0019bf582124"
+    },
+    {
+      "adr": "0472-mock-middleware-routing-session-gate-and-direct-test-dispatch.md",
+      "archive": "archive/source-comments/0472-mock-middleware-routing-session-gate-and-direct-test-dispatch.md",
+      "sourceBodySha256": "95f500286f0f55d44ce697b7fb61897f4828b3dac239cf8bef022bb99e7122b9"
+    },
+    {
+      "adr": "0473-tenant-facing-machine-data-confidentiality.md",
+      "archive": "archive/source-comments/0473-tenant-facing-machine-data-confidentiality.md",
+      "sourceBodySha256": "1e8574b8c143ef31abcf326bf3a31a206658167339eca306f39fe4e5cfc1a677"
+    },
+    {
+      "adr": "0474-evaluation-products-reports-and-accrued-charges.md",
+      "archive": "archive/source-comments/0474-evaluation-products-reports-and-accrued-charges.md",
+      "sourceBodySha256": "dafcd3a6b8827fb7162a156a67f31ab0394013ac6458bdac4e63a0daab5dc67d"
+    },
+    {
+      "adr": "0475-deployment-lifecycle-outbox-events-and-demo-timing.md",
+      "archive": "archive/source-comments/0475-deployment-lifecycle-outbox-events-and-demo-timing.md",
+      "sourceBodySha256": "0c1f946707cc2fbfadea694238ead0d1012533e5a20cb0d2d439cd3fa5a1717e"
+    },
+    {
+      "adr": "0476-cold-start-estimate-branches-and-warming-visibility.md",
+      "archive": "archive/source-comments/0476-cold-start-estimate-branches-and-warming-visibility.md",
+      "sourceBodySha256": "3f65ec8d4fe66d3bfcb7633f8c0c8b42a9c7a94b934b451c92b837423a3733b9"
+    },
+    {
+      "adr": "0477-registry-deletion-deduplication-hub-import-and-adapter-inheritance.md",
+      "archive": "archive/source-comments/0477-registry-deletion-deduplication-hub-import-and-adapter-inheritance.md",
+      "sourceBodySha256": "d0230b5728f63900a91e9e5f99120f0a630d1b47a93daea78d26cf416df61588"
+    },
+    {
+      "adr": "0478-reserved-quote-promise-purchase-replay-and-renewal.md",
+      "archive": "archive/source-comments/0478-reserved-quote-promise-purchase-replay-and-renewal.md",
+      "sourceBodySha256": "ef3f840edb18c3b731112155296af90589b0def6e6495fd2b20601c50faabb23"
+    },
+    {
+      "adr": "0479-reserved-speech-declaration-arm.md",
+      "archive": "archive/source-comments/0479-reserved-speech-declaration-arm.md",
+      "sourceBodySha256": "8fefb508fdcc0efb9741552c17b469ed36c28c6325e1cb28b9cd7e0249eda344"
+    },
+    {
+      "adr": "0480-training-allow-list-projection-and-resume-verdicts.md",
+      "archive": "archive/source-comments/0480-training-allow-list-projection-and-resume-verdicts.md",
+      "sourceBodySha256": "370638042d089f5600a9b4d04ae9192dffd33aaeab16f5675eaa23995b1428aa"
+    },
+    {
+      "adr": "0481-billing-invoices-trades-and-contract-settlement.md",
+      "archive": "archive/source-comments/0481-billing-invoices-trades-and-contract-settlement.md",
+      "sourceBodySha256": "9dd8c662bbb9d894dc06768c0214bc4ee428848a6eddf97952bb468367db4a7c"
+    },
+    {
+      "adr": "0482-project-attribution-and-delivery-manifests.md",
+      "archive": "archive/source-comments/0482-project-attribution-and-delivery-manifests.md",
+      "sourceBodySha256": "4e7a904d3622b1957b2eb3305a5a1029862ba080fc092b57cbc081b1c525aa8a"
+    },
+    {
+      "adr": "0483-seed-orchestration-and-phone-only-demo-identity.md",
+      "archive": "archive/source-comments/0483-seed-orchestration-and-phone-only-demo-identity.md",
+      "sourceBodySha256": "9a47db099e2be129b3312739c6afb1cc348a79fa29eb65e8713139a62302d06c"
+    },
+    {
+      "adr": "0484-supplemental-seed-constraints-omitted-by-the-ast-inventory.md",
+      "archive": "archive/source-comments/0484-supplemental-seed-constraints-omitted-by-the-ast-inventory.md",
+      "sourceBodySha256": "4aa917933ccc40a4d1409ebbab31f12017bdb5dbad0608284d54b783f82fea4e"
+    },
+    {
+      "adr": "0485-referral-binding-is-an-idempotent-non-monetary-acquisition-decision.md",
+      "archive": "archive/source-comments/0485-referral-binding-is-an-idempotent-non-monetary-acquisition-decision.md",
+      "sourceBodySha256": "b27213c98596e71c421c261e1ea273c522904c086960398fdfbf44511eb0089b"
+    },
+    {
+      "adr": "0486-announcements-are-platform-level-and-operator-mutations-are-roster-gated.md",
+      "archive": "archive/source-comments/0486-announcements-are-platform-level-and-operator-mutations-are-roster-gated.md",
+      "sourceBodySha256": "da74e7db27653636da872b8b28d43b1364c44daa1aea2905f1ba0965b37f43d7"
+    },
+    {
+      "adr": "0487-announcement-action-urls-duplicate-the-console-safe-path-whitelist.md",
+      "archive": "archive/source-comments/0487-announcement-action-urls-duplicate-the-console-safe-path-whitelist.md",
+      "sourceBodySha256": "c26ced9ca85fb57a5041ff25b78f30bfd936a6ae23902e3387c89964b3c33fd1"
+    },
+    {
+      "adr": "0488-announcement-live-windows-and-patch-field-presence-are-wire-contracts.md",
+      "archive": "archive/source-comments/0488-announcement-live-windows-and-patch-field-presence-are-wire-contracts.md",
+      "sourceBodySha256": "e5fb395c8451f038bb6c3e708f1f8cfb70dd2073c7a119565615afac8321ef3f"
+    },
+    {
+      "adr": "0489-audit-reads-are-member-visible-read-only-filtered-and-keyset-paginated.md",
+      "archive": "archive/source-comments/0489-audit-reads-are-member-visible-read-only-filtered-and-keyset-paginated.md",
+      "sourceBodySha256": "3995d8d07dd61c9cf711d02d30e69ae393ef2466a631a974c573d2de13ce1600"
+    },
+    {
+      "adr": "0490-audit-date-time-filters-compare-instants-rather-than-text.md",
+      "archive": "archive/source-comments/0490-audit-date-time-filters-compare-instants-rather-than-text.md",
+      "sourceBodySha256": "4a9cedb64be1a36b92c5e66019b833af72e1f0a96371173dda9a60dda0e67ec8"
+    },
+    {
+      "adr": "0491-phone-authentication-normalizes-and-consumes-otps-with-replay-safe-semantics.md",
+      "archive": "archive/source-comments/0491-phone-authentication-normalizes-and-consumes-otps-with-replay-safe-semantics.md",
+      "sourceBodySha256": "801a47e46e45b91e117743021debb727cae0ec9206088be860217a5bab74b3d4"
+    },
+    {
+      "adr": "0492-auth-system-probes-registration-and-refresh-preserve-their-distinct-wire-contracts.md",
+      "archive": "archive/source-comments/0492-auth-system-probes-registration-and-refresh-preserve-their-distinct-wire-contracts.md",
+      "sourceBodySha256": "30ff4d20bdfcbdcca7dafc79759d0425bd4f6b36000e739a29221cab8fbffd1f"
+    },
+    {
+      "adr": "0493-api-key-wire-shapes-and-default-scopes-match-production-compatibility.md",
+      "archive": "archive/source-comments/0493-api-key-wire-shapes-and-default-scopes-match-production-compatibility.md",
+      "sourceBodySha256": "43be0ce567fa9582b4006b3540db1ef083928b9055ec82de54a45f4e51abf03e"
+    },
+    {
+      "adr": "0494-notification-inbox-identity-pagination-badges-and-no-leak-reads-are-fixed.md",
+      "archive": "archive/source-comments/0494-notification-inbox-identity-pagination-badges-and-no-leak-reads-are-fixed.md",
+      "sourceBodySha256": "ca8efce37b55041fc905f1d8f36ff0b83c6425f7c0609e3a7aadccb85c755ffd"
+    },
+    {
+      "adr": "0495-organization-member-routes-distinguish-caller-membership-from-target-membership.md",
+      "archive": "archive/source-comments/0495-organization-member-routes-distinguish-caller-membership-from-target-membership.md",
+      "sourceBodySha256": "59e1f637bb0a8a246aa902d59a5915eace3194e82621983df26a3e7810e77174"
+    },
+    {
+      "adr": "0496-gateway-authentication-scope-refusal-and-error-envelopes-are-distinct.md",
+      "archive": "archive/source-comments/0496-gateway-authentication-scope-refusal-and-error-envelopes-are-distinct.md",
+      "sourceBodySha256": "1b159c469a97f84a2703772e3f1c2fd8abf68dfd4f8e3e16d97a7e5a5064ac44"
+    },
+    {
+      "adr": "0497-gateway-mock-text-demo-failures-cold-starts-and-anthropic-streams-preserve-exercisable-b.md",
+      "archive": "archive/source-comments/0497-gateway-mock-text-demo-failures-cold-starts-and-anthropic-streams-preserve-exercisable-b.md",
+      "sourceBodySha256": "7be5008cd72904f258623d1bc90e736c9ca69a3d3fea084054ad9f5baa3ecd89"
+    },
+    {
+      "adr": "0498-tenant-billing-projections-publish-money-and-customer-counts-not-machine-economics.md",
+      "archive": "archive/source-comments/0498-tenant-billing-projections-publish-money-and-customer-counts-not-machine-economics.md",
+      "sourceBodySha256": "c91cf4e9b012bf42132571d024b6c2d0864dcb2a62c87aa67e4886b9022bbd81"
+    },
+    {
+      "adr": "0499-inference-billing-lines-use-snapshot-bound-keyset-pagination.md",
+      "archive": "archive/source-comments/0499-inference-billing-lines-use-snapshot-bound-keyset-pagination.md",
+      "sourceBodySha256": "bf7f9096b0ca48c7dacdfb8a390fc3b63a2a3152bbe5c7a5bb65b0680e7aae53"
+    },
+    {
+      "adr": "0500-evaluation-billing-exposes-completed-and-partially-charged-failed-runs.md",
+      "archive": "archive/source-comments/0500-evaluation-billing-exposes-completed-and-partially-charged-failed-runs.md",
+      "sourceBodySha256": "863c41cdcec31e96ffa2b9c1c447fb12a6a8658973943e0ca9fc1337977dd175"
+    },
+    {
+      "adr": "0501-training-estimation-uses-a-bounded-mock-machine-heuristic-behind-a-price-only-wire.md",
+      "archive": "archive/source-comments/0501-training-estimation-uses-a-bounded-mock-machine-heuristic-behind-a-price-only-wire.md",
+      "sourceBodySha256": "d6d26dca93ba83b1cc2c954f4aaa8c6d3d014c44b51886aa2aeb2491d17c1400"
+    },
+    {
+      "adr": "0502-mock-checkout-settlement-is-immediate-idempotent-and-returns-to-safe-relative-urls.md",
+      "archive": "archive/source-comments/0502-mock-checkout-settlement-is-immediate-idempotent-and-returns-to-safe-relative-urls.md",
+      "sourceBodySha256": "0900173d1fb0a933f30332acc9c6c0053348aafd8de44f3fff405aa5869c7162"
+    },
+    {
+      "adr": "0503-invoice-requests-are-tenant-safe-schema-driven-and-idempotent-by-trade.md",
+      "archive": "archive/source-comments/0503-invoice-requests-are-tenant-safe-schema-driven-and-idempotent-by-trade.md",
+      "sourceBodySha256": "c214432c07a03efe3424430e09e6bbded83fc78dc58ff44412e0268ed1ebf189"
+    },
+    {
+      "adr": "0504-contract-overdue-state-is-derived-and-tenant-confirmation-routes-stay-absent.md",
+      "archive": "archive/source-comments/0504-contract-overdue-state-is-derived-and-tenant-confirmation-routes-stay-absent.md",
+      "sourceBodySha256": "4cb6f3f558b55d77bcee7b7fcd42f06a508613396f9bd2336689d273ecfd6d3d"
+    },
+    {
+      "adr": "0505-grant-credit-remains-separate-from-paid-balance-and-has-no-expiry-field.md",
+      "archive": "archive/source-comments/0505-grant-credit-remains-separate-from-paid-balance-and-has-no-expiry-field.md",
+      "sourceBodySha256": "f8b8df1cd565e552d12e24ed9abc715f613d3c46d5e8f2ca17c5308138299b4e"
+    },
+    {
+      "adr": "0506-dataset-project-attribution-uses-the-shared-active-project-gate.md",
+      "archive": "archive/source-comments/0506-dataset-project-attribution-uses-the-shared-active-project-gate.md",
+      "sourceBodySha256": "db2c4387d97c54e1767301c875d76b75c8876db0022b24d6708ca8ae9e613fba"
+    },
+    {
+      "adr": "0507-evaluation-tenant-views-expose-scores-and-charges-while-hiding-machine-and-cost-basis.md",
+      "archive": "archive/source-comments/0507-evaluation-tenant-views-expose-scores-and-charges-while-hiding-machine-and-cost-basis.md",
+      "sourceBodySha256": "09fa657fb373a3183770bf3e9913777fdcd36f6a8e2c5b4e2c3937d6ab22d843"
+    },
+    {
+      "adr": "0508-evaluation-mode-scorer-errors-export-and-project-attribution-are-explicit-contracts.md",
+      "archive": "archive/source-comments/0508-evaluation-mode-scorer-errors-export-and-project-attribution-are-explicit-contracts.md",
+      "sourceBodySha256": "2d2a31e680d265dfa29d2815c0c2c385dca644c59af1991c53be944bf13d999f"
+    },
+    {
+      "adr": "0509-metered-usage-wire-values-are-settled-money-plus-customer-owned-counts.md",
+      "archive": "archive/source-comments/0509-metered-usage-wire-values-are-settled-money-plus-customer-owned-counts.md",
+      "sourceBodySha256": "dcc6b141423b76315232c237f8c8d5ba4767a19cc5ca1691cbdb97ecb7dab58a"
+    },
+    {
+      "adr": "0510-observability-preserves-the-full-usage-envelope-and-names-no-training-machine.md",
+      "archive": "archive/source-comments/0510-observability-preserves-the-full-usage-envelope-and-names-no-training-machine.md",
+      "sourceBodySha256": "b0c11b3ebe1b88be3acc92f32534e7357f1c57af9183ec5af5b7c4910f166aae"
+    },
+    {
+      "adr": "0511-project-usage-is-a-lazily-materialized-idempotent-settlement-ledger-rollup.md",
+      "archive": "archive/source-comments/0511-project-usage-is-a-lazily-materialized-idempotent-settlement-ledger-rollup.md",
+      "sourceBodySha256": "c42b48d20ad822321008ae23e370df8ebe94aeb1f4ac5fc34c1a4d026da0ba4d"
+    },
+    {
+      "adr": "0512-project-charge-line-refs-and-white-label-exports-preserve-tenant-boundaries.md",
+      "archive": "archive/source-comments/0512-project-charge-line-refs-and-white-label-exports-preserve-tenant-boundaries.md",
+      "sourceBodySha256": "f1672a2ecd250705daf9197c1dd3771a10f5308b1e72472b18acc20f42d466ce"
+    },
+    {
+      "adr": "0513-training-tenant-projections-are-explicit-allow-lists-with-derived-resume-budget.md",
+      "archive": "archive/source-comments/0513-training-tenant-projections-are-explicit-allow-lists-with-derived-resume-budget.md",
+      "sourceBodySha256": "bf998b3f32a2a4937d9e961aa18f90727d4a2f60629af7007bf73e649de64f5c"
+    },
+    {
+      "adr": "0514-training-machine-selection-is-an-internal-mock-approximation.md",
+      "archive": "archive/source-comments/0514-training-machine-selection-is-an-internal-mock-approximation.md",
+      "sourceBodySha256": "936e318161ca5f998a041e3c2cf08eab52206a7d7ab4bb96d2c4543ff9df3b82"
+    },
+    {
+      "adr": "0515-training-creation-enforces-method-base-project-and-upstream-constraints.md",
+      "archive": "archive/source-comments/0515-training-creation-enforces-method-base-project-and-upstream-constraints.md",
+      "sourceBodySha256": "436f3fde3f28734ca7f0c1302d79931acdd97d06301d6b69fe68693ea86e1556"
+    },
+    {
+      "adr": "0516-training-limits-report-platform-concurrency-and-active-jobs-only.md",
+      "archive": "archive/source-comments/0516-training-limits-report-platform-concurrency-and-active-jobs-only.md",
+      "sourceBodySha256": "0a3a1fd826a18f667c62f5cb3d25216e4385b6491dc3580e466d282249b2d92b"
+    },
+    {
+      "adr": "0517-training-detail-keeps-viewer-only-progress-siblings-outside-the-exact-job-projection.md",
+      "archive": "archive/source-comments/0517-training-detail-keeps-viewer-only-progress-siblings-outside-the-exact-job-projection.md",
+      "sourceBodySha256": "2cceb5b935b27513638d902c8c647e7252a38fc2faff706e019545ef292b9c8f"
+    },
+    {
+      "adr": "0518-training-resume-requires-a-saved-checkpoint-before-restarting.md",
+      "archive": "archive/source-comments/0518-training-resume-requires-a-saved-checkpoint-before-restarting.md",
+      "sourceBodySha256": "dbe8dbe14ee763d6360025aa41234852c1058471b1930c18230d0c5b4d64ffb5"
+    },
+    {
+      "adr": "0519-artifact-single-shot-and-multipart-uploads-preserve-backend-wire-behavior.md",
+      "archive": "archive/source-comments/0519-artifact-single-shot-and-multipart-uploads-preserve-backend-wire-behavior.md",
+      "sourceBodySha256": "03ae9b6e04e00536c6a47445bad697a477d2b9edd6a4cc11eef1263f339ce5bd"
+    },
+    {
+      "adr": "0520-artifact-manifest-retrieval-is-content-addressed-and-backfills-blob-urls.md",
+      "archive": "archive/source-comments/0520-artifact-manifest-retrieval-is-content-addressed-and-backfills-blob-urls.md",
+      "sourceBodySha256": "58c6c6481b4bdc5398b6ffde8170c00e19e15da0a11db91eed36e73afbdcbe02"
+    },
+    {
+      "adr": "0521-deployment-domains-state-values-and-tenant-promises-stay-runtime-decoupled.md",
+      "archive": "archive/source-comments/0521-deployment-domains-state-values-and-tenant-promises-stay-runtime-decoupled.md",
+      "sourceBodySha256": "a3a5ae9a681df8665a7328c70ea4fb8f2b0ce4fe4495f70fe6cc3521cee8727d"
+    },
+    {
+      "adr": "0522-gpu-catalog-is-an-operator-compatibility-surface-not-a-tenant-selector.md",
+      "archive": "archive/source-comments/0522-gpu-catalog-is-an-operator-compatibility-surface-not-a-tenant-selector.md",
+      "sourceBodySha256": "662577ecdc552d90ed65116b260900f25f7f8fce1df436113e2f1a5ab7c9dc6d"
+    },
+    {
+      "adr": "0523-deployment-list-validation-metered-eligibility-and-create-authorization-match-the-backen.md",
+      "archive": "archive/source-comments/0523-deployment-list-validation-metered-eligibility-and-create-authorization-match-the-backen.md",
+      "sourceBodySha256": "753b4f2b2b33e4c67aaf9e584e1c2ee246bde91589444400306454e19e7a938f"
+    },
+    {
+      "adr": "0524-deployment-creation-accepts-the-wizard-shape-while-preserving-billing-and-event-contract.md",
+      "archive": "archive/source-comments/0524-deployment-creation-accepts-the-wizard-shape-while-preserving-billing-and-event-contract.md",
+      "sourceBodySha256": "d54ea83b3fff447e829cf1e2a32d77d00b75f6ad74cce253613f496c572e9161"
+    },
+    {
+      "adr": "0525-reserved-route-ordering-and-durable-deployment-failure-facts-are-intentional.md",
+      "archive": "archive/source-comments/0525-reserved-route-ordering-and-durable-deployment-failure-facts-are-intentional.md",
+      "sourceBodySha256": "35836c70410c24caeac218f6fef5ab61539d756e76f1d943d1ca33c9291d96ca"
+    },
+    {
+      "adr": "0526-hub-import-accepts-modelscope-identifiers-and-simulates-pending-metadata-verification.md",
+      "archive": "archive/source-comments/0526-hub-import-accepts-modelscope-identifiers-and-simulates-pending-metadata-verification.md",
+      "sourceBodySha256": "2fd484e77a3f039274a4921b7a8dae92c2a8e8864301b4e2d23e6829d8eea71f"
+    },
+    {
+      "adr": "0527-model-reads-preserve-soft-deleted-visibility-while-writes-hide-deleted-rows.md",
+      "archive": "archive/source-comments/0527-model-reads-preserve-soft-deleted-visibility-while-writes-hide-deleted-rows.md",
+      "sourceBodySha256": "e3072de35b20411643ca57250af99e350fdfd03c4add5d59adcfcd962bbc1a7d"
+    },
+    {
+      "adr": "0528-list-versions-is-a-frontend-only-mock-surface-with-soft-delete-read-parity.md",
+      "archive": "archive/source-comments/0528-list-versions-is-a-frontend-only-mock-surface-with-soft-delete-read-parity.md",
+      "sourceBodySha256": "5572679570272408737306dc8ed738dd5dabb4e0ed31841af96a3ce45d3a1380"
+    },
+    {
+      "adr": "0529-version-registration-is-lora-adapter-only-and-inherits-base-detection-facts.md",
+      "archive": "archive/source-comments/0529-version-registration-is-lora-adapter-only-and-inherits-base-detection-facts.md",
+      "sourceBodySha256": "420864c1de7b8440bcfc87f1cf065a588b104b2ca596ed0d649569176149b275"
+    },
+    {
+      "adr": "0530-reserved-quotes-accept-requirements-return-verdicts-and-bind-the-declaration-to-the-vers.md",
+      "archive": "archive/source-comments/0530-reserved-quotes-accept-requirements-return-verdicts-and-bind-the-declaration-to-the-vers.md",
+      "sourceBodySha256": "6372f5e9245898bdb66e24ea5f998e9dcbd3a46f007b7ea59e4f9b180e95c7ac"
+    },
+    {
+      "adr": "0531-sellable-reserved-quotes-publish-rounded-rungs-full-echoes-tiers-and-startup-evidence.md",
+      "archive": "archive/source-comments/0531-sellable-reserved-quotes-publish-rounded-rungs-full-echoes-tiers-and-startup-evidence.md",
+      "sourceBodySha256": "a0dc724e06a7a0560c5a7cc672df85a8aaf1d1f0a88f0f2b97c37719186e9488"
+    },
+    {
+      "adr": "0532-reserved-purchase-handles-are-opaque-tenant-safe-replay-safe-and-drift-safe.md",
+      "archive": "archive/source-comments/0532-reserved-purchase-handles-are-opaque-tenant-safe-replay-safe-and-drift-safe.md",
+      "sourceBodySha256": "2b98d31b894388ff3f6e938f2be3d9f187693db2dce2e065a0d2cb79d650c4ce"
+    },
+    {
+      "adr": "0533-reserved-purchase-debits-strictly-before-creation-and-starts-provisioning-immediately.md",
+      "archive": "archive/source-comments/0533-reserved-purchase-debits-strictly-before-creation-and-starts-provisioning-immediately.md",
+      "sourceBodySha256": "1d527ea141cabaf8161cf0f941be80dc57fd82ff094df2d7ba1ac489a11bf626"
+    },
+    {
+      "adr": "0534-reserved-pricing-has-one-owner-and-production-shaped-ladders-and-duration-economics.md",
+      "archive": "archive/source-comments/0534-reserved-pricing-has-one-owner-and-production-shaped-ladders-and-duration-economics.md",
+      "sourceBodySha256": "af732d7765a27901af7619da50bc4645dd830e8951cc3d93f2bbaae731eea796"
+    },
+    {
+      "adr": "0535-reserved-startup-estimates-refusal-vocabulary-and-counterfactuals-are-wire-contracts.md",
+      "archive": "archive/source-comments/0535-reserved-startup-estimates-refusal-vocabulary-and-counterfactuals-are-wire-contracts.md",
+      "sourceBodySha256": "22654c916fc56f3a97a225187f6c445c22fd200268cd310fe20d7355cda9ff17"
+    },
+    {
+      "adr": "0536-reserved-wallet-debit-is-strict-idempotent-attributable-and-refuses-missing-balances.md",
+      "archive": "archive/source-comments/0536-reserved-wallet-debit-is-strict-idempotent-attributable-and-refuses-missing-balances.md",
+      "sourceBodySha256": "a8489d4bd5ce5dc6d7685bcce33ebfdf22936e38586a2ef34a94322f5d05bdf2"
+    },
+    {
+      "adr": "0537-reserved-options-are-a-coupled-menu-matrix-not-independent-selector-lists.md",
+      "archive": "archive/source-comments/0537-reserved-options-are-a-coupled-menu-matrix-not-independent-selector-lists.md",
+      "sourceBodySha256": "8ca6b6a50dcff8044e25015633f96854ff5fada50db02b75b1f77014680d87a1"
+    },
+    {
+      "adr": "0538-unmeasured-reserved-menus-return-a-platform-refusal-packet-and-arm-correct-easiest-decla.md",
+      "archive": "archive/source-comments/0538-unmeasured-reserved-menus-return-a-platform-refusal-packet-and-arm-correct-easiest-decla.md",
+      "sourceBodySha256": "246ae81886100e8c74d100aa114034b6ccd84309a02349257df43a5531738b33"
+    },
+    {
+      "adr": "0539-reserved-renewal-uses-expectedreserveduntil-as-cas-and-idempotency-base.md",
+      "archive": "archive/source-comments/0539-reserved-renewal-uses-expectedreserveduntil-as-cas-and-idempotency-base.md",
+      "sourceBodySha256": "b1c59d41ecd5537f0a9023fe0b0a20165d981481657538ed7c3d61c158bb1600"
+    },
+    {
+      "adr": "0540-serverless-estimate-and-create-preserve-mapped-200-verdicts-and-operator-gating.md",
+      "archive": "archive/source-comments/0540-serverless-estimate-and-create-preserve-mapped-200-verdicts-and-operator-gating.md",
+      "sourceBodySha256": "acdb11b6cbaf3d8f22bab5cc44f216364809888ce84eb0163b48b892563e3e08"
+    },
+    {
+      "adr": "0541-cold-start-estimates-duplicate-state-gates-deliberately-and-recompute-ready-time-at-read.md",
+      "archive": "archive/source-comments/0541-cold-start-estimates-duplicate-state-gates-deliberately-and-recompute-ready-time-at-read.md",
+      "sourceBodySha256": "d7ceaa302eff253f0198715c898cc5cf5102d270274c70fc49ea56ec3bb430ba"
+    },
+    {
+      "adr": "0542-organization-guards-enforce-session-shape-membership-and-resource-isolation-in-order.md",
+      "archive": "archive/source-comments/0542-organization-guards-enforce-session-shape-membership-and-resource-isolation-in-order.md",
+      "sourceBodySha256": "280469a654128716003e386019d778ffcc958986c08f048b66acdb4b76aeacc1"
+    },
+    {
+      "adr": "0543-cross-org-not-found-and-active-project-attribution-share-one-contract.md",
+      "archive": "archive/source-comments/0543-cross-org-not-found-and-active-project-attribution-share-one-contract.md",
+      "sourceBodySha256": "a8fb7892721c0e5e9963eca5cd4e315476134ded6c85ec9274608d35664b36d2"
+    },
+    {
+      "adr": "0544-mock-planning-and-serverless-estimation-expose-only-the-facts-their-routes-consume.md",
+      "archive": "archive/source-comments/0544-mock-planning-and-serverless-estimation-expose-only-the-facts-their-routes-consume.md",
+      "sourceBodySha256": "9df04677b83a4f03d5dd32da074ee28097ddb18de6de950638a20cbab1cf9a7f"
+    },
+    {
+      "adr": "0545-tenant-deployment-projection-publishes-the-promise-never-fulfillment-hardware.md",
+      "archive": "archive/source-comments/0545-tenant-deployment-projection-publishes-the-promise-never-fulfillment-hardware.md",
+      "sourceBodySha256": "b534b165c7423913ec5b2da2d76ecdc32061b475ec4d943e4489a9c00229a85a"
+    },
+    {
+      "adr": "0546-fallback-detection-budgets-fp16-weights-plus-activation-headroom.md",
+      "archive": "archive/source-comments/0546-fallback-detection-budgets-fp16-weights-plus-activation-headroom.md",
+      "sourceBodySha256": "dbd84da3cfeec85339ce82983d43ea39e3a8ea2e4ed0c12a7c47acbeb35ce1b6"
+    }
+  ]
+}

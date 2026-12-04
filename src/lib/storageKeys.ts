@@ -15,6 +15,7 @@ export const SK = {
   acquisitionEntry: `${NS}acq-entry`,
   acquisitionSource: `${NS}acq-source`,
   acquisitionRef: `${NS}acq-ref`,
+  topupBaselineCents: `${NS}topup-baseline-cents`,
   storeVersion: `${NS}store-version`,
 } as const
 

@@ -198,7 +198,7 @@ export const mlopsTrainingRoutes: Route[] = [
         return
       }
       if (method !== 'lora' && method !== 'qlora') {
-        fail(ctx, 400, 'training-lifecycle.METHOD_OUT_OF_SCOPE', `method ${method} is outside the ADR-0045 training scope — lora|qlora only`)
+        fail(ctx, 400, 'training-lifecycle.METHOD_OUT_OF_SCOPE', `method ${method} is outside the ADR-0557 training scope — lora|qlora only`)
         return
       }
       const dataset = ctx.db.datasets.find((d) => d.id === b.datasetId && d.orgId === org.orgId && !d.deletedAt)
@@ -207,7 +207,7 @@ export const mlopsTrainingRoutes: Route[] = [
       if (!version) return void notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
       const paramB = version.detectionResult?.parameterCount ?? 0
       if (version.detectionResult == null || paramB > 16) {
-        fail(ctx, 400, 'training-lifecycle.BASE_MODEL_OUT_OF_SCOPE', 'base model is outside the ADR-0071 scope — ≤16B parameters and a detection result')
+        fail(ctx, 400, 'training-lifecycle.BASE_MODEL_OUT_OF_SCOPE', 'base model is outside the ADR-0561 scope — ≤16B parameters and a detection result')
         return
       }
       let projectId: string | null = null
