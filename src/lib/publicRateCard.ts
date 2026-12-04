@@ -89,7 +89,7 @@ export function publicSizeIntervals(): PublicSizeInterval[] {
   for (const sizeB of PUBLIC_SIZE_LADDER) {
     const prices = publicSizeRowPrices(sizeB)
     const last = intervals[intervals.length - 1]
-    if (last && sameTierPrices(last.prices, prices)) {
+    if (last && prices.length > 0 && sameTierPrices(last.prices, prices)) {
       last.maxSizeB = sizeB
     } else {
       intervals.push({ maxSizeB: sizeB, prices })

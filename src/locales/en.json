@@ -1984,6 +1984,18 @@
         "title": "Deploy & call",
         "desc": "Deploy on order — the OpenAI / Anthropic-compatible API plugs straight in."
       },
+      "proof": {
+        "deploy": {
+          "title": "Declare the workload, see four prices",
+          "desc": "Once speed, context and peak concurrency are set, the console quotes four orderable terms.",
+          "alt": "Console deployment quote: 64 tok/s, 8192 context and 8 concurrent requests with four prices"
+        },
+        "eval": {
+          "title": "Compare two versions on one question set",
+          "desc": "Verdict, per-example results and charges live on one page, with a report you can export.",
+          "alt": "Console eval report: candidate average score 0.88 versus base 0.68, with report export"
+        }
+      },
       "scaleLimits": {
         "title": "The families we recognize, the bases you can fine-tune with LoRA / QLoRA",
         "families": "Supports 13 mainstream model families including Qwen, DeepSeek, Llama and GLM — unrecognized architectures report the exact reason on import.",

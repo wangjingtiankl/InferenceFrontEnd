@@ -40,6 +40,7 @@ const RETIRED: Record<string, string> = {
   'hero.topBadge': '旧 hero 徽章（现在只有 `hero.authBadges`）',
   'hero.exitLine': '旧 hero 收尾句',
   'mechanism.verifyNote': '已删的校验说明',
+  'proof.subtitle': '旧用例证明段副标题已删；现在的 mechanism.proof 是控制台截图证明',
   'sovereignty.verifyNote': '已删的校验说明',
   'mechanism.useCase.pathNote': '已删的用例路径说明',
   'mechanism.curlCard': '2026-10-18 命令卡整张删除（含 curlCard.*）',

@@ -14,7 +14,22 @@ const STEPS: ReadonlyArray<{ icon: LucideIcon; titleKey: string; descKey: string
 ]
 
 export function MechanismSection() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
+  const proofItems = [
+    {
+      key: 'deploy',
+      src: `/media/console-deploy-quote.${locale}.png`,
+      width: 975,
+      height: locale === 'zh' ? 726 : 774,
+    },
+    {
+      key: 'eval',
+      src: `/media/console-eval-report.${locale}.png`,
+      width: 1150,
+      height: 700,
+    },
+  ] as const
   return (
     <section id="mechanism" aria-labelledby="mechanism-title" className={sectionShell}>
       <div className="px-4 sm:px-6">
@@ -53,6 +68,37 @@ export function MechanismSection() {
           )
         })}
       </RevealGrid>
+
+      <div className="mx-auto mt-16 grid max-w-5xl gap-4 px-4 sm:px-6 lg:grid-cols-2">
+        {proofItems.map((item) => (
+          <figure key={item.key} className={`${cardCls} overflow-hidden`}>
+            <a
+              href={item.src}
+              target="_blank"
+              rel="noreferrer"
+              className="block bg-enterprise-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-enterprise-indigo"
+            >
+              <img
+                src={item.src}
+                alt={String(t(`landing.mechanism.proof.${item.key}.alt`))}
+                width={item.width}
+                height={item.height}
+                loading="lazy"
+                decoding="async"
+                className="block h-auto w-full border-b border-enterprise-border"
+              />
+            </a>
+            <figcaption className="p-5">
+              <h3 className="font-serif text-lg leading-tight tracking-tight text-enterprise-text">
+                {t(`landing.mechanism.proof.${item.key}.title`)}
+              </h3>
+              <p className="mt-2 text-sm leading-6 text-enterprise-muted">
+                {t(`landing.mechanism.proof.${item.key}.desc`)}
+              </p>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
 
       <div className="mx-auto mt-16 grid max-w-4xl gap-3 px-4 sm:px-6 lg:grid-cols-2">
         <div className={cardCls + ' flex flex-col p-6'}>

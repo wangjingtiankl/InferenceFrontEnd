@@ -5,10 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import i18n from '@/i18n'
-import { flush } from '@/test/testkit'
+import { flush, flushTask } from '@/test/testkit'
 import { useAuth } from '@/stores/auth'
 import type * as ConstantsModule from '@/lib/constants'
 import type * as AnnouncementsModule from '@/lib/resources/announcements'
+import { fetchPublicAnnouncements, type PublicAnnouncement } from '@/lib/resources/announcements'
 import { Register } from './Register'
 import { Login } from './Login'
 import { Landing } from './Landing'
@@ -59,7 +60,7 @@ async function mountAt(path: string, element: ReactElement) {
     root.render(tree)
   })
   await flush()
-  await act(async () => {})
+  await flushTask()
   const unmount = () =>
     act(() => {
       root.unmount()
@@ -114,5 +115,28 @@ describe('注册关闭时控制台不再承诺一条走不通的路', () => {
     expect(page.text()).toContain('预约开通 · 微信咨询')
     expect(page.text()).not.toContain('邀请好友')
     expect(page.text()).not.toContain('首充等额送')
+  })
+
+  it('注册关闭时动态促销公告不能盖住邀请制提示', async () => {
+    vi.mocked(fetchPublicAnnouncements).mockResolvedValueOnce([
+      {
+        id: 'ann_promo',
+        kind: 'activity',
+        pinned: true,
+        titleZh: '首充返现',
+        bodyZh: '限时活动',
+        titleEn: 'Top-up match',
+        bodyEn: 'Limited offer',
+        actionUrl: null,
+        startsAt: null,
+        endsAt: null,
+        createdAt: '2026-12-01T00:00:00.000Z',
+      } satisfies PublicAnnouncement,
+    ])
+    const page = await mountAt('/', <Landing />)
+
+    expect(page.text()).toContain('当前限量邀请开放中')
+    expect(page.text()).not.toContain('首充返现')
+    expect(page.text()).not.toContain('限时活动')
   })
 })

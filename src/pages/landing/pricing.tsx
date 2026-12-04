@@ -32,7 +32,7 @@ function cellPrice(prices: PublicTierPrice[], tier: PublicTier): number | null {
 
 const DEFAULT_TIER: PublicTier = 'day'
 
-function TierPriceList() {
+function TierPriceList({ onOpenContact }: { onOpenContact: () => void }) {
   const { t, i18n } = useTranslation()
   const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
   const [tier, setTier] = useState<PublicTier>(DEFAULT_TIER)
@@ -117,7 +117,13 @@ function TierPriceList() {
                   className="min-w-4 flex-1 translate-y-1 border-b border-dotted border-enterprise-border-strong"
                 />
                 {price === null ? (
-                  <span className="font-mono text-sm text-enterprise-subtle">{String(t('landing.pricing.onDemand'))}</span>
+                  <button
+                    type="button"
+                    onClick={onOpenContact}
+                    className="font-mono text-sm text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                  >
+                    {String(t('landing.pricing.onDemand'))}
+                  </button>
                 ) : (
                   <>
                     <span className="sr-only">{String(t(`landing.pricing.tier.${tier}`))} </span>
@@ -184,7 +190,7 @@ export function PricingSection({ onOpenContact }: { onOpenContact: () => void })
       <div className="mx-auto mt-16 max-w-4xl px-4 sm:px-6">
         <div className="grid gap-6 lg:grid-cols-2">
           <div className={cardCls + ' p-5 sm:p-6 lg:col-start-1 lg:row-start-1'}>
-            <TierPriceList />
+            <TierPriceList onOpenContact={onOpenContact} />
             <div className="mt-6 space-y-2 border-t border-enterprise-border pt-5">
               <p className="font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.tableNote')}</p>
               <p className="font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.tierNote')}</p>

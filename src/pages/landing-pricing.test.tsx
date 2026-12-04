@@ -1,6 +1,6 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import i18n from '@/i18n'
 import { flush, flushTask, makeQueryClient, withQueryClient } from '@/test/testkit'
@@ -14,7 +14,7 @@ import { PricingSection } from './landing/pricing'
 
 const mounted: Array<() => void> = []
 
-async function mountPricing() {
+async function mountPricing(onOpenContact: () => void = () => {}) {
   await i18n.changeLanguage('zh')
   const container = document.createElement('div')
   document.body.appendChild(container)
@@ -23,7 +23,7 @@ async function mountPricing() {
     root.render(
       withQueryClient(makeQueryClient())(
         <MemoryRouter initialEntries={['/']}>
-          <PricingSection onOpenContact={() => {}} />
+          <PricingSection onOpenContact={onOpenContact} />
         </MemoryRouter>,
       ),
     )
@@ -56,6 +56,22 @@ describe('落地页价目表的形状', () => {
     expect(rows.map((row) => row.firstElementChild?.textContent?.trim())).toEqual(
       intervals.map((interval) => `≤${interval.maxSizeB}B`),
     )
+  })
+
+  it('常见规模逐行展示，暂无发布价的档位可直接进入询价', async () => {
+    const onOpenContact = vi.fn()
+    const container = await mountPricing(onOpenContact)
+    const rows = rowsOf(container)
+
+    expect(rows.map((row) => row.firstElementChild?.textContent?.trim())).toEqual(['≤3B', '≤7B', '≤13B', '≤30B', '≤40B'])
+    const quoteButtons = [...container.querySelectorAll<HTMLButtonElement>('#pricing [role="tabpanel"] button')]
+    expect(quoteButtons).toHaveLength(4)
+    expect(quoteButtons.every((button) => button.textContent?.trim() === '按需报价')).toBe(true)
+
+    act(() => {
+      quoteButtons[0]!.click()
+    })
+    expect(onOpenContact).toHaveBeenCalledTimes(1)
   })
 
   it('屏上价格数 = 有价的行数：一次只显示一个时长档，不是 20 个格子', async () => {

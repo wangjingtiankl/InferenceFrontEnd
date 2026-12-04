@@ -142,11 +142,17 @@ describe('价目表的行 —— 相邻同价档合并成一个规格区间', ()
     }
   })
 
-  it('相邻两个区间的价不相同（价散开了就合并不了——不许留下两行一样的数字）', () => {
-    const intervals = publicSizeIntervals()
+  it('相邻两个有价区间的价不相同（价散开了就合并不了——不许留下两行一样的数字）', () => {
+    const intervals = publicSizeIntervals().filter((interval) => interval.prices.length > 0)
     for (let i = 1; i < intervals.length; i += 1) {
       expect(intervals[i]!.prices.map((p) => p.cents)).not.toEqual(intervals[i - 1]!.prices.map((p) => p.cents))
     }
+  })
+
+  it('没有发布价的常见规模逐行保留，不合并成一个看不出档位的「按需报价」', () => {
+    const rows = publicSizeIntervals()
+    expect(rows.map((row) => row.maxSizeB)).toEqual([3, 7, 13, 30, 40])
+    expect(rows.slice(1).every((row) => row.prices.length === 0)).toBe(true)
   })
 
   it('区间比阶梯短（阶梯上今天有同价档，合并才有意义）', () => {

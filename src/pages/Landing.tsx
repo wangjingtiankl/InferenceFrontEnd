@@ -41,17 +41,19 @@ export function Landing() {
   const navigationType = useNavigationType()
   const { refresh } = useAuth()
   const { user, onSignupCta } = useSignupCta()
+  const inviteOnly = REGISTRATION_CLOSED && !user
   const [demoOpen, setDemoOpen] = useState(false)
   const [contactOpen, setContactOpen] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const announcementsQ = useQuery({
     queryKey: announcementsKeys.public,
     queryFn: fetchPublicAnnouncements,
+    enabled: !inviteOnly,
     staleTime: 5 * 60_000,
     retry: 1,
     refetchOnWindowFocus: false,
   })
-  const topAnnouncement = announcementsQ.data?.[0] ?? null
+  const topAnnouncement = inviteOnly ? null : announcementsQ.data?.[0] ?? null
 
   const [dismissedAnnouncement, setDismissedAnnouncement] = useState<string | null>(() => {
     try {
@@ -142,7 +144,7 @@ export function Landing() {
                 <>
                   <span className="mr-2 inline-flex items-center gap-1.5">
                     <span className={statusDot} aria-hidden="true" />
-                    <span className="text-enterprise-text">{t(REGISTRATION_CLOSED && !user ? 'landing.inviteOnly' : 'landing.newUserGift')}</span>
+                    <span className="text-enterprise-text">{t(inviteOnly ? 'landing.inviteOnly' : 'landing.newUserGift')}</span>
                   </span>
                   <span className="hidden mx-2 text-enterprise-subtle sm:inline" aria-hidden="true">·</span>
                   <span className="hidden sm:inline">{t('landing.coldStart')}</span>
