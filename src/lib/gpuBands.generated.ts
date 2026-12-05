@@ -7,9 +7,10 @@
 // Verify     (in the console repo): pnpm check:gpu-bands
 
 export const GPU_BAND_TABLE = {
-  order: ['24G', '48G', '80G', '96G', '80G-H'],
+  order: ['24G', '32G', '48G', '80G', '96G', '80G-H'],
   rates: {
     '24G': 2.6,
+    '32G': 4.55,
     '48G': 5.5,
     '80G': 18,
     '96G': 18,

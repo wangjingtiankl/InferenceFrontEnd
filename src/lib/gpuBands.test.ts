@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { GPU_BANDS, GPU_BAND_ORDER } from './gpuBands'
 
 describe('GPU band rates', () => {
-  it('covers exactly the five published bands', () => {
-    expect(Object.keys(GPU_BANDS).sort()).toEqual(['24G', '48G', '80G', '80G-H', '96G'])
+  it('covers exactly the six published bands', () => {
+    expect(Object.keys(GPU_BANDS).sort()).toEqual(['24G', '32G', '48G', '80G', '80G-H', '96G'])
   })
 
   it('every band carries a finite positive card-hour rate', () => {
