@@ -173,7 +173,7 @@ components:
     DetectionResult:
       type: object
       properties:
-        family: { type: string, enum: [llama, mistral, qwen, gemma, phi, chatglm, baichuan, yi, deepseek, mixtral, stablelm, falcon, internlm, other] }
+        family: { type: string, enum: [llama, mistral, qwen, gemma, phi, chatglm, baichuan, yi, deepseek, mixtral, stablelm, falcon, internlm, inkling, other] }
         architecture: { type: string, nullable: true, example: "LlamaForCausalLM" }
         parameterCount: { type: number, example: 7 }
         confidence: { type: string, enum: [high, medium, low, very_low] }
@@ -352,7 +352,7 @@ components:
         modelId: { type: string }
         versionId: { type: string }
         speedTps: { type: number, exclusiveMinimum: 0, description: "Promised tokens/s for ONE stream, at the declared peak concurrency and with the declared context fully loaded. Quantized UP to the nearest ladder rung (8…4096)." }
-        contextLength: { type: integer, minimum: 1, description: "Context window the endpoint must serve, in tokens. Quantized UP to the nearest ladder rung (1 KiB…256 KiB)." }
+        contextLength: { type: integer, minimum: 1, description: "Context window the endpoint must serve, in tokens. Quantized UP to the nearest ladder rung (1 KiB…1 MiB)." }
         peakConcurrency: { type: integer, minimum: 1, description: "Peak simultaneous streams. Quantized UP to the nearest ladder rung (1…64). A declared value beyond the ladder is NOT a validation error — the quote answers 200 with the `over_limit` verdict." }
 
     ReservedSpeechDeclaration:
@@ -445,7 +445,10 @@ components:
             loaded (ADR-0072). An unmeasured low-speed entry sold on the
             ceiling_estimate floor (ADR-0096) says it is backed by the card's
             memory-bandwidth ceiling at <=25%, never that a load was measured
-            on this card. Advisory notes that do not block the purchase.
+            on this card. An entry sold on the smoke_floor basis (ADR-0099)
+            says it is backed by an unmeasured gateway smoke of this exact
+            arrangement (<=25% of the smoke rate), not a load measurement.
+            Advisory notes that do not block the purchase.
         startupClass:
           type: string
           enum: [hot, cold]
@@ -1843,8 +1846,8 @@ paths:
   /api/sizing/quote:
     post:
       tags: [Sizing]
-      # ADR-0036: one rate per capability band in card-hours (24G ¥2.6 | 48G ¥5.5
-      # | 80G ¥18 | 80G-H ¥33 | 96G ¥18) — no platform fee and no per-plan pricing basis.
+      # ADR-0036: one rate per capability band in card-hours (24G ¥2.6 | 32G ¥4.55
+      # | 48G ¥5.5 | 80G ¥18 | 80G-H ¥33 | 96G ¥18; 32G added 2026-12-03, ADR-0097) — no platform fee and no per-plan pricing basis.
       # This estimate is the metered charge only.
       # ADR-0041 (2026-10-10): that rate is the INTERNAL cost ledger — the route
       # returns monthly totals + billed hours and never the rate itself. This
@@ -1901,7 +1904,7 @@ paths:
                       gpuUsageCnyPerMonth: { type: number, description: "Billed card-hours × the deployment band's internal card-hour rate (ADR-0041 cost ledger; CNY/month)" }
                       monthlyTotalCny: { type: number, description: "Equals gpuUsageCnyPerMonth — nothing is added: no platform fee and no subscription charge (ADR-0036)" }
                       billedGpuHoursPerMonth: { type: number, description: "Billed card-hours/month (1 card-hour = 1 GPU-hour): the runtime `ready` → release window, idle inside that window included" }
-                      deployment: { type: object, properties: { gpuType: { type: string, description: "Catalog GPU type the estimate sized; resolves to one published capability band (24G | 48G | 80G | 80G-H | 96G, ADR-0036)" }, gpuCount: { type: integer } } }
+                      deployment: { type: object, properties: { gpuType: { type: string, description: "Catalog GPU type the estimate sized; resolves to one published capability band (24G | 32G | 48G | 80G | 80G-H | 96G, ADR-0036; 32G added by ADR-0097)" }, gpuCount: { type: integer } } }
                       breakdown: { type: object, properties: { billedGpuSecondsPerMonth: { type: number, description: "Chargeable seconds per month — the runtime `ready` → release window" }, coldStartGpuSecondsPerMonth: { type: number, description: "Bring-up seconds per month: measured and reported, never charged (ADR-0036 decision 3)" } } }
                       assumptions: { type: array, items: { type: string } }
                       warnings: { type: array, items: { type: string } }

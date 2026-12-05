@@ -2405,7 +2405,7 @@ export interface paths {
                                 /** @description Billed card-hours/month (1 card-hour = 1 GPU-hour): the runtime `ready` → release window, idle inside that window included */
                                 billedGpuHoursPerMonth?: number;
                                 deployment?: {
-                                    /** @description Catalog GPU type the estimate sized; resolves to one published capability band (24G | 48G | 80G | 80G-H | 96G, ADR-0036) */
+                                    /** @description Catalog GPU type the estimate sized; resolves to one published capability band (24G | 32G | 48G | 80G | 80G-H | 96G, ADR-0036; 32G added by ADR-0097) */
                                     gpuType?: string;
                                     gpuCount?: number;
                                 };
@@ -7868,7 +7868,7 @@ export interface components {
         };
         DetectionResult: {
             /** @enum {string} */
-            family?: "llama" | "mistral" | "qwen" | "gemma" | "phi" | "chatglm" | "baichuan" | "yi" | "deepseek" | "mixtral" | "stablelm" | "falcon" | "internlm" | "other";
+            family?: "llama" | "mistral" | "qwen" | "gemma" | "phi" | "chatglm" | "baichuan" | "yi" | "deepseek" | "mixtral" | "stablelm" | "falcon" | "internlm" | "inkling" | "other";
             /** @example LlamaForCausalLM */
             architecture?: string | null;
             /** @example 7 */
@@ -8077,7 +8077,7 @@ export interface components {
             versionId: string;
             /** @description Promised tokens/s for ONE stream, at the declared peak concurrency and with the declared context fully loaded. Quantized UP to the nearest ladder rung (8…4096). */
             speedTps: number;
-            /** @description Context window the endpoint must serve, in tokens. Quantized UP to the nearest ladder rung (1 KiB…256 KiB). */
+            /** @description Context window the endpoint must serve, in tokens. Quantized UP to the nearest ladder rung (1 KiB…1 MiB). */
             contextLength: number;
             /** @description Peak simultaneous streams. Quantized UP to the nearest ladder rung (1…64). A declared value beyond the ladder is NOT a validation error — the quote answers 200 with the `over_limit` verdict. */
             peakConcurrency: number;
@@ -8135,7 +8135,7 @@ export interface components {
             echo: components["schemas"]["ReservedDeclaration"];
             /** @description The four package tiers, day → week → month → quarter. */
             tiers: components["schemas"]["ReservedQuoteTier"][];
-            /** @description The promise in one sentence, in the quote's own numbers: per-stream, at the declared peak concurrency, with the declared context fully loaded (ADR-0072). An unmeasured low-speed entry sold on the ceiling_estimate floor (ADR-0096) says it is backed by the card's memory-bandwidth ceiling at <=25%, never that a load was measured on this card. Advisory notes that do not block the purchase. */
+            /** @description The promise in one sentence, in the quote's own numbers: per-stream, at the declared peak concurrency, with the declared context fully loaded (ADR-0072). An unmeasured low-speed entry sold on the ceiling_estimate floor (ADR-0096) says it is backed by the card's memory-bandwidth ceiling at <=25%, never that a load was measured on this card. An entry sold on the smoke_floor basis (ADR-0099) says it is backed by an unmeasured gateway smoke of this exact arrangement (<=25% of the smoke rate), not a load measurement. Advisory notes that do not block the purchase. */
             warnings: string[];
             /**
              * @description ADR-0082 decision 7 — the class the FIRST load will have: 'hot' only when every weight sha the version's pinned hub commit names is an attested replica on EVERY provider that could seat this arrangement (any cold seat could take the first load); 'cold' otherwise, including every unknown. A delivery property, not a machine fact. This is the conservative ALL-seat verdict before a seat is chosen, not a prediction of the seat that will win: the deployment row's `startupClass` is the owning provider's verdict, so `cold` here → `hot` on the row is expected and must be labelled as the seat being chosen.
