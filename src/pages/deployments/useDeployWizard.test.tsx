@@ -246,18 +246,18 @@ describe('useDeployWizard', () => {
     await flush()
     await flushTask()
 
-    expect(result.current.reservedSpeedTps).toBe(64)
-    expect(result.current.reservedContextLength).toBe(8192)
-    expect(result.current.reservedConcurrency).toBe(8)
+    expect(result.current.reservedSpeedTps).toBe(32)
+    expect(result.current.reservedContextLength).toBe(4096)
+    expect(result.current.reservedConcurrency).toBe(2)
 
     act(() => {
       result.current.setReservedContextLength(32_768)
     })
     await flush()
-    expect(result.current.reservedContextLength).toBe(8192)
-    expect(result.current.reservedConcurrency).toBe(8)
+    expect(result.current.reservedContextLength).toBe(4096)
+    expect(result.current.reservedConcurrency).toBe(2)
     const last = vi.mocked(quoteReservedEndpoint).mock.calls.at(-1)!
-    expect(last[1]).toMatchObject({ speedTps: 64, contextLength: 8192, peakConcurrency: 8 })
+    expect(last[1]).toMatchObject({ speedTps: 32, contextLength: 4096, peakConcurrency: 2 })
   })
 
   it('the quote re-solves on every change of the declaration (§#51)', async () => {

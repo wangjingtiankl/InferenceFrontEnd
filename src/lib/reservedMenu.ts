@@ -17,7 +17,7 @@ export function isSpeechUsage(usage: ReservedUsage): usage is ReservedSpeechUsag
   return 'speedRtf' in usage
 }
 
-export const RESERVED_LLM_USAGE_DEFAULT: ReservedLlmUsage = { speedTps: 64, contextLength: 8192, peakConcurrency: 8 }
+export const RESERVED_LLM_USAGE_DEFAULT: ReservedLlmUsage = { speedTps: 8, contextLength: 1024, peakConcurrency: 1 }
 export const RESERVED_SPEECH_USAGE_DEFAULT: ReservedSpeechUsage = { speedRtf: 1, peakConcurrency: 1 }
 
 export type ReservedMenuArm = 'llm' | 'speech'
@@ -66,8 +66,37 @@ export function menuSpeechConcurrency(menu: ReservedMenu, speedRtf: number): num
   return [...speed.peakConcurrency].sort((a, b) => a - b)
 }
 
+function lowestLlmUsage(menu: ReservedMenu): ReservedLlmUsage | null {
+  const speedTps = menuSpeeds(menu)[0]
+  if (speedTps === undefined) return null
+  const contextLength = menuContexts(menu, speedTps)[0]
+  if (contextLength === undefined) return null
+  const peakConcurrency = menuConcurrency(menu, speedTps, contextLength)[0]
+  if (peakConcurrency === undefined) return null
+  return { speedTps, contextLength, peakConcurrency }
+}
+
+function lowestSpeechUsage(menu: ReservedMenu): ReservedSpeechUsage | null {
+  const speedRtf = menuSpeechSpeeds(menu)[0]
+  if (speedRtf === undefined) return null
+  const peakConcurrency = menuSpeechConcurrency(menu, speedRtf)[0]
+  if (peakConcurrency === undefined) return null
+  return { speedRtf, peakConcurrency }
+}
+
+export function lowestUsageFrom(menu: ReservedMenu): ReservedUsage | null {
+  switch (reservedMenuArm(menu)) {
+    case 'llm':
+      return lowestLlmUsage(menu)
+    case 'speech':
+      return lowestSpeechUsage(menu)
+    default:
+      return null
+  }
+}
+
 function snapLlmUsage(menu: ReservedMenu, usage: ReservedUsage): ReservedLlmUsage | null {
-  const wanted = isSpeechUsage(usage) ? RESERVED_LLM_USAGE_DEFAULT : usage
+  const wanted = isSpeechUsage(usage) ? (lowestLlmUsage(menu) ?? RESERVED_LLM_USAGE_DEFAULT) : usage
   const speedTps = nearestRung(menuSpeeds(menu), wanted.speedTps)
   if (speedTps === null) return null
   const contextLength = nearestRung(menuContexts(menu, speedTps), wanted.contextLength)
@@ -78,7 +107,7 @@ function snapLlmUsage(menu: ReservedMenu, usage: ReservedUsage): ReservedLlmUsag
 }
 
 function snapSpeechUsage(menu: ReservedMenu, usage: ReservedUsage): ReservedSpeechUsage | null {
-  const wanted = isSpeechUsage(usage) ? usage : RESERVED_SPEECH_USAGE_DEFAULT
+  const wanted = isSpeechUsage(usage) ? usage : (lowestSpeechUsage(menu) ?? RESERVED_SPEECH_USAGE_DEFAULT)
   const speedRtf = nearestRung(menuSpeechSpeeds(menu), wanted.speedRtf)
   if (speedRtf === null) return null
   const peakConcurrency = nearestRung(menuSpeechConcurrency(menu, speedRtf), wanted.peakConcurrency)

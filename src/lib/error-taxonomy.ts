@@ -144,7 +144,7 @@ type MessageRule = {
 
 const SCOPE_NS: Record<ErrorScope, readonly string[]> = {
   auth: ['auth', 'core'],
-  members: ['org'],
+  members: ['org', 'core'],
   models: ['model-registry'],
   contracts: ['contract-settlement', 'contractSettlement'],
   invoices: ['invoicing'],
@@ -213,6 +213,7 @@ const AUTH_RULES: readonly MessageRule[] = [
 const SCOPE_RULES: Record<ErrorScope, readonly MessageRule[]> = {
   auth: AUTH_RULES,
   members: [
+    { codes: ['INVALID_ARGUMENT'], copy: { key: 'members.errors.invalidUserId' } },
     { codes: ['ALREADY_MEMBER'], copy: { key: 'members.errors.alreadyMember' } },
     { codes: ['LAST_OWNER'], copy: { key: 'members.errors.lastOwner' } },
     { codes: ['USER_NOT_FOUND'], copy: { key: 'members.errors.userNotFound' } },
@@ -361,6 +362,7 @@ const EVAL_RUN_ERROR_KEYS: readonly { codes: readonly string[]; key: string }[] 
   { codes: ['RECOVERY_EXHAUSTED'], key: 'eval.runErrors.RECOVERY_EXHAUSTED' },
   { codes: ['NO_CAPACITY'], key: 'eval.runErrors.NO_CAPACITY' },
   { codes: ['EVAL_EXECUTION_FAILED'], key: 'eval.runErrors.EVAL_EXECUTION_FAILED' },
+  { codes: ['DATASET_UNAVAILABLE'], key: 'eval.runErrors.DATASET_UNAVAILABLE' },
 ]
 
 export function explainEvalRunError(code: string | null | undefined, t: TranslateFn | undefined, fallback: string): string {

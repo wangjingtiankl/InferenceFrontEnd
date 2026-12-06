@@ -552,7 +552,11 @@
       "edit": "编辑"
     },
     "pickModel": {
-      "desc": "选一个模型继续。",
+      "desc": "选一个模型继续；默认版本显示最低声明的包天参考价。",
+      "priceLoading": "查询包价…",
+      "priceFromDay": "默认版本最低声明 {{price}}/天",
+      "priceAfterVersion": "选择版本后查看包价",
+      "priceUnavailable": "默认版本暂不可售",
       "empty": "暂无模型 — 请先创建一个。",
       "goToModels": "去模型 →",
       "selected": "已选",
@@ -677,7 +681,7 @@
       "tierColumn": "时长",
       "priceColumn": "包价",
       "stateColumn": "开通状态",
-      "pricesNote": "四档价格已包含冷启动、上架与存储；购买时按所选档位一次性扣款，报价与账单同源。",
+      "pricesNote": "四档价格已包含冷启动、上架与存储；购买时按所选档位一次性扣款。包价由模型规模与当前可售声明共同决定，改动声明后平台会重新报价；若四档价格不变，表示当前声明仍落在同一价格档。",
       "availability": {
         "available": "可立即开通",
         "unavailable": "暂不可用"
@@ -1208,6 +1212,7 @@
       "RECOVERY_EXHAUSTED": "评测在多次恢复尝试后仍未完成，已终止 — 可以重新发起。",
       "NO_CAPACITY": "当前没有可用容量，评测未能执行 — 请稍后重试。",
       "EVAL_EXECUTION_FAILED": "评测执行失败 — 请重新发起；若持续失败请联系支持。",
+      "DATASET_UNAVAILABLE": "评测数据集不可读 — 请检查数据集内容后重新发起。",
       "UNCODED_FAILURE": "评测未能完成，请查看原始记录了解详情。",
       "UNKNOWN_FAILURE": "评测未能完成 — 请重新发起；若持续失败请联系支持。"
     },
@@ -1347,10 +1352,10 @@
     "selectOrgHint": "在页头切换器中创建或选择组织",
     "readOnlyHint": "仅所有者和管理员可以管理成员 — 下方表格为只读",
     "inviteTitle": "邀请成员",
-    "inviteSubtitle": "粘贴目标用户的 ID — 不支持按邮箱/手机号查找",
+    "inviteSubtitle": "粘贴目标用户的 36 位 UUID — 不支持按邮箱/手机号查找",
     "inviteCollapse": "收起",
     "userIdLabel": "用户 ID",
-    "userIdPlaceholder": "usr_…",
+    "userIdPlaceholder": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
     "roleLabel": "角色",
     "invite": "邀请",
     "myUserId": "你的用户 ID",
@@ -1391,6 +1396,7 @@
       "failedToInvite": "邀请成员失败",
       "failedToUpdateRole": "更新角色失败",
       "failedToRemove": "移除成员失败",
+      "invalidUserId": "用户 ID 应为 UUID（36 位）",
       "alreadyMember": "该用户已是本组织成员",
       "lastOwner": "不能降级或移除组织的最后一位所有者",
       "userNotFound": "没有该 ID 对应的注册用户 — 请对方先注册",
@@ -1486,6 +1492,7 @@
       "cycleBreakdown": "冷启动 {{cold}} 秒 · 空闲 {{idle}} 秒",
       "grantRetired": "赠金抵扣 {{amount}}（{{reasons}}）",
       "windowCovered": "包内计费 — 该单元已含在购买的专享窗口里",
+      "windowCoveredShort": "已含在包期",
       "grantReasons": {
         "launch": "启动赠金",
         "licence": "许可赠金",
@@ -2418,6 +2425,8 @@
     "termsPeriod": "{{days}} 天账期",
     "cancelTitle": "取消订单",
     "cancelDesc": "取消订单 {{id}}？已入账的收款回执保留在余额池中。",
+    "cancelConfirm": "确认取消订单",
+    "cancelKeep": "保留订单",
     "toasts": {
       "createdTitle": "订单已创建",
       "createdDesc": "草稿订单已录入。",

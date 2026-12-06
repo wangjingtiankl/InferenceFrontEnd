@@ -34,9 +34,9 @@ export function UpdatesSection({
       className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4"
     >
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-section text-enterprise-text">
+        <h2 className="text-section text-enterprise-text">
           {t('dashboard.updates.title', { defaultValue: '最新动态' })}
-        </h3>
+        </h2>
         <span className="font-mono text-xs text-enterprise-subtle">
           {t('dashboard.updates.count', { defaultValue: '{{count}} 条', count: announcementsQ.data!.length })}
         </span>

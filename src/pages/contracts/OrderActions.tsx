@@ -23,17 +23,10 @@ export function OrderActions({
   const { t } = useTranslation()
   return (
     <div className="flex items-center justify-end gap-2">
-      {order.state === 'draft' ? (
-        order.settlementPeriodDays === null ? (
-          <>
-            <Button variant="secondary" size="sm" onClick={() => onPay(order.id)} disabled={paying} className="text-xs">
-              {t('contracts.payNow')}
-            </Button>
-            <span className="text-xs text-enterprise-muted">{t('contracts.payHintPrepay')}</span>
-          </>
-        ) : (
-          <span className="text-xs text-enterprise-muted">{t('contracts.operatorActionHint')}</span>
-        )
+      {order.state === 'draft' && order.settlementPeriodDays === null ? (
+        <Button variant="secondary" size="sm" onClick={() => onPay(order.id)} disabled={paying} className="text-xs">
+          {t('contracts.payNow')}
+        </Button>
       ) : null}
       {(order.state === 'confirmed' || order.state === 'settled') && !invoiced ? (
         <Button variant="outline" size="sm" onClick={() => onInvoice(order.id)} disabled={invoicing} className="text-xs">

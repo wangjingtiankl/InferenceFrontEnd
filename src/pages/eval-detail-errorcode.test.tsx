@@ -130,6 +130,27 @@ describe('EvalDetail — a failed run shows localised copy plus the quotable err
     })
   })
 
+  it('maps DATASET_UNAVAILABLE to localized copy and keeps the raw sentence in the payload', async () => {
+    state.response = {
+      run: failedRun({ errorCode: 'eval.DATASET_UNAVAILABLE', error: 'Dataset ds-internal is not readable' }),
+      report: null,
+      settledLegs: null,
+    }
+    const { root, container } = await renderDetail()
+
+    expect(container.textContent).toContain('«eval.runErrors.DATASET_UNAVAILABLE»')
+    expect(container.textContent).not.toContain('Dataset ds-internal is not readable')
+    const rawPayloadToggle = [...container.querySelectorAll('button')].find((button) => button.textContent?.includes('«common.rawPayload»'))
+    expect(rawPayloadToggle).toBeDefined()
+    await act(async () => {
+      rawPayloadToggle!.click()
+    })
+    expect(container.textContent).toContain('Dataset ds-internal is not readable')
+    await act(async () => {
+      root.unmount()
+    })
+  })
+
   it('settlement and fee copy use version vocabulary and sub-yuan precision', async () => {
     state.response = { run: failedRun(), report: null, settledLegs: [{ leg: 'candidate', chargedCny: 0.002 }] }
     const { root, container } = await renderDetail()

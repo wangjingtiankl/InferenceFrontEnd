@@ -90,6 +90,18 @@ describe('Eval list — failed run copy', () => {
     await act(async () => root.unmount())
   })
 
+  it('maps DATASET_UNAVAILABLE to localized copy instead of the raw dataset sentence', async () => {
+    mocks.fetchEvalRuns.mockResolvedValue({
+      runs: [failedRun({ errorCode: 'eval.DATASET_UNAVAILABLE', error: 'Dataset ds-internal is not readable' })],
+      total: 1,
+    })
+    const { root, container } = await renderEval()
+
+    expect(container.textContent).toContain('«eval.runErrors.DATASET_UNAVAILABLE»')
+    expect(container.textContent).not.toContain('Dataset ds-internal is not readable')
+    await act(async () => root.unmount())
+  })
+
   it('uses a localized fallback for legacy rows without an errorCode', async () => {
     mocks.fetchEvalRuns.mockResolvedValue({ runs: [failedRun({ errorCode: null })], total: 1 })
     const { root, container } = await renderEval()

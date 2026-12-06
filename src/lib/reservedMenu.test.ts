@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  lowestUsageFrom,
   menuConcurrency,
   menuContexts,
   menuSpeechConcurrency,
@@ -34,6 +35,12 @@ const SPEECH_MENU: ReservedMenu = {
 }
 
 describe('the reserved menu — the console only offers published rungs', () => {
+  it('selects the lowest complete declaration for price hints and defaults', () => {
+    expect(lowestUsageFrom(MENU)).toEqual({ speedTps: 32, contextLength: 4096, peakConcurrency: 2 })
+    expect(lowestUsageFrom(SPEECH_MENU)).toEqual({ speedRtf: 1, peakConcurrency: 1 })
+    expect(lowestUsageFrom({ sellable: false, speeds: [] })).toBeNull()
+  })
+
   it('lists the rungs of the matrix, per speed and per context', () => {
     expect(menuSpeeds(MENU)).toEqual([32, 64, 128])
     expect(menuContexts(MENU, 128)).toEqual([8192, 16384])
@@ -107,9 +114,9 @@ describe('the reserved menu — the SPEECH arm (ADR-0563)', () => {
       peakConcurrency: 1,
     })
     expect(snapUsageFrom(MENU, { speedRtf: 4, peakConcurrency: 4 })).toEqual({
-      speedTps: 64,
-      contextLength: 8192,
-      peakConcurrency: 8,
+      speedTps: 32,
+      contextLength: 4096,
+      peakConcurrency: 2,
     })
   })
 })

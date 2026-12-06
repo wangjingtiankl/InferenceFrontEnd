@@ -48,9 +48,9 @@ export function GlanceGrid({
     <BlueprintGrid cols={2} className="gap-px bg-enterprise-border border-0 border-b border-enterprise-border">
       <BlueprintGridCell className="bg-enterprise-surface p-4">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-section text-enterprise-text">
+          <h2 className="text-section text-enterprise-text">
             {t('dashboard.glance.deployments', { defaultValue: '部署状态' })}
-          </h3>
+          </h2>
           <Link
             to="/deployments"
             className="inline-flex min-h-7 items-center text-xs font-medium text-enterprise-muted underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
@@ -101,9 +101,9 @@ export function GlanceGrid({
       </BlueprintGridCell>
       <BlueprintGridCell className="bg-enterprise-surface p-4">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-section text-enterprise-text">
+          <h2 className="text-section text-enterprise-text">
             {t('dashboard.glance.usage', { defaultValue: '额度与余额' })}
-          </h3>
+          </h2>
           <Link
             to="/billing"
             className="inline-flex min-h-7 items-center text-xs font-medium text-enterprise-muted underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"

@@ -25,6 +25,8 @@ import { ListError, ListSkeleton, ListEmpty } from '@/components/ui/list-row'
 import { ChevronDown } from 'lucide-react'
 import type { OrgMember, OrgMemberRole } from '@/types/api'
 
+const USER_ID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 const ROLE_VARIANT: Record<OrgMemberRole, 'default' | 'info' | 'secondary'> = {
   owner: 'default',
   admin: 'info',
@@ -141,6 +143,7 @@ export function OrgMembers() {
   }
 
   const trimmedInvite = inviteUserId.trim()
+  const inviteUserIdInvalid = trimmedInvite.length > 0 && !USER_ID_SHAPE.test(trimmedInvite)
 
   const joinedLabel = (m: OrgMember): string => {
     try {
@@ -251,7 +254,7 @@ export function OrgMembers() {
 
   const handleInviteSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (!trimmedInvite || invite.isPending) return
+    if (!trimmedInvite || inviteUserIdInvalid || invite.isPending) return
     invite.mutate({ userId: trimmedInvite, role: inviteRole })
   }
 
@@ -312,11 +315,23 @@ export function OrgMembers() {
                   <Input
                     id="member-user-id"
                     value={inviteUserId}
-                    onChange={(e) => setInviteUserId(e.target.value)}
+                    onChange={(e) => {
+                      setInviteUserId(e.target.value)
+                      setInviteErr(null)
+                    }}
                     placeholder={t('members.userIdPlaceholder')}
-                    maxLength={64}
+                    maxLength={36}
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-invalid={inviteUserIdInvalid || undefined}
+                    aria-describedby={inviteUserIdInvalid ? 'member-user-id-error' : undefined}
                     className="font-mono text-xs tabular-nums"
                   />
+                  {inviteUserIdInvalid ? (
+                    <p id="member-user-id-error" role="alert" className="text-xs leading-5 text-enterprise-danger">
+                      {t('members.errors.invalidUserId')}
+                    </p>
+                  ) : null}
                 </div>
                 <div className="flex items-end gap-2">
                   <div className="space-y-1.5">
@@ -334,7 +349,7 @@ export function OrgMembers() {
                       {isOwner ? <option value="owner">{t('members.role.owner')}</option> : null}
                     </Select>
                   </div>
-                  <Button type="submit" loading={invite.isPending} disabled={!trimmedInvite}>
+                  <Button type="submit" loading={invite.isPending} disabled={!trimmedInvite || inviteUserIdInvalid}>
                     {t('members.invite')}
                   </Button>
                 </div>

@@ -68,7 +68,6 @@ function ToastViewport({
     <div
       aria-live="polite"
       aria-atomic="false"
-      aria-label="Notifications"
       className="pointer-events-none fixed inset-x-4 bottom-20 z-50 flex flex-col gap-2 md:inset-x-auto md:bottom-4 md:right-4 md:max-w-sm md:w-full"
     >
       {toasts.map((t) => (

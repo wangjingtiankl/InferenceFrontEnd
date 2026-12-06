@@ -32,7 +32,7 @@ export function CapabilityCard({
         <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-bg font-mono text-xs font-bold text-enterprise-text">
           {index}
         </span>
-        <h3 className="text-section text-enterprise-text">{title}</h3>
+        <h2 className="text-section text-enterprise-text">{title}</h2>
       </div>
       <p className="mt-1 min-h-10 text-xs leading-5 text-enterprise-muted">{desc}</p>
       <div className="mt-4 flex-1 space-y-3">
@@ -114,7 +114,7 @@ export function TuningIncrementCard({ jobId, metrics }: { jobId?: unknown; metri
     <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
       <BlueprintGridCell className="bg-enterprise-surface p-6">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-section text-enterprise-text">{t('dashboard.increment.title', { defaultValue: '调优效果增量' })}</h3>
+          <h2 className="text-section text-enterprise-text">{t('dashboard.increment.title', { defaultValue: '调优效果增量' })}</h2>
           <Badge variant="success" className="font-mono text-xs">{t('dashboard.increment.completed', { defaultValue: '已完成' })}</Badge>
         </div>
         <p className="mt-1 text-xs leading-5 text-enterprise-muted">

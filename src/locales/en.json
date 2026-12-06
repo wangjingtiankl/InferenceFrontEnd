@@ -552,7 +552,11 @@
       "edit": "Edit"
     },
     "pickModel": {
-      "desc": "Select a model to continue.",
+      "desc": "Select a model to continue; the default version shows a day-price hint at the lowest declaration.",
+      "priceLoading": "Checking price…",
+      "priceFromDay": "Default version, lowest declaration: {{price}}/day",
+      "priceAfterVersion": "Pick a version to see its price",
+      "priceUnavailable": "Default version is not sellable",
       "empty": "No models yet — create one first.",
       "goToModels": "Go to Models →",
       "selected": "selected",
@@ -677,7 +681,7 @@
       "tierColumn": "Duration",
       "priceColumn": "Price",
       "stateColumn": "Availability",
-      "pricesNote": "Each price includes cold start, staging and storage. The tier you pick is what the purchase debits — the quote and the bill come from one number.",
+      "pricesNote": "Each price includes cold start, staging and storage. The tier you pick is what the purchase debits. Model size and the sellable declaration determine the price; changing the declaration requests a fresh quote. If all four prices stay the same, the declaration still falls in the same price class.",
       "availability": {
         "available": "Available now",
         "unavailable": "Not available"
@@ -1208,6 +1212,7 @@
       "RECOVERY_EXHAUSTED": "The run did not complete after repeated recovery attempts and was stopped — submit it again.",
       "NO_CAPACITY": "No capacity was available, so the run could not execute — try again shortly.",
       "EVAL_EXECUTION_FAILED": "The run failed while executing — re-run it; contact support if it persists.",
+      "DATASET_UNAVAILABLE": "The evaluation dataset is not readable — check the dataset and submit it again.",
       "UNCODED_FAILURE": "The evaluation did not complete. Check the raw record for details.",
       "UNKNOWN_FAILURE": "The evaluation did not complete — submit it again; contact support if it keeps failing."
     },
@@ -1347,10 +1352,10 @@
     "selectOrgHint": "Create or choose an organization in the header switcher first",
     "readOnlyHint": "Only owners and admins can manage members — the table below is read-only",
     "inviteTitle": "Invite member",
-    "inviteSubtitle": "Paste the target user's id — there is no email/phone lookup",
+    "inviteSubtitle": "Paste the target user's 36-character UUID — there is no email/phone lookup",
     "inviteCollapse": "Collapse",
     "userIdLabel": "User id",
-    "userIdPlaceholder": "usr_…",
+    "userIdPlaceholder": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
     "roleLabel": "Role",
     "invite": "Invite",
     "myUserId": "Your user id",
@@ -1391,6 +1396,7 @@
       "failedToInvite": "Failed to invite member",
       "failedToUpdateRole": "Failed to update role",
       "failedToRemove": "Failed to remove member",
+      "invalidUserId": "User id must be a UUID (36 characters)",
       "alreadyMember": "This user is already a member of the organization",
       "lastOwner": "Cannot demote or remove the last owner of the organization",
       "userNotFound": "No registered user with this id — ask them to sign up first",
@@ -1486,6 +1492,7 @@
       "cycleBreakdown": "cold {{cold}}s · idle {{idle}}s",
       "grantRetired": "grant −{{amount}} ({{reasons}})",
       "windowCovered": "covered by the purchased window — this unit is inside it",
+      "windowCoveredShort": "included in package",
       "grantReasons": {
         "launch": "launch grant",
         "licence": "licence grant",
@@ -2418,6 +2425,8 @@
     "termsPeriod": "{{days}}-day terms",
     "cancelTitle": "Cancel order",
     "cancelDesc": "Cancel order {{id}}? Confirmed receipts already recorded stay in the balance pool.",
+    "cancelConfirm": "Confirm cancellation",
+    "cancelKeep": "Keep order",
     "toasts": {
       "createdTitle": "Order created",
       "createdDesc": "Draft order recorded.",

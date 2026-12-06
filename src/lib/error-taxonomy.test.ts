@@ -104,6 +104,10 @@ describe('error taxonomy — auth family', () => {
 })
 
 describe('error taxonomy — members family', () => {
+  it('core.INVALID_ARGUMENT maps to the UUID field copy', () => {
+    expect(explainError(api('core.INVALID_ARGUMENT', 400), { scope: 'members', t }).message).toBe('«members.errors.invalidUserId»')
+  })
+
   it('org.* member codes map to members copy with not-found/validation kinds', () => {
     expect(explainError(api('org.ALREADY_MEMBER', 409), { scope: 'members', t }).message).toBe('«members.errors.alreadyMember»')
     expect(explainError(api('org.LAST_OWNER', 400), { scope: 'members', t }).message).toBe('«members.errors.lastOwner»')
@@ -432,6 +436,7 @@ describe('error taxonomy — eval run errorCode copy', () => {
       ['eval.RECOVERY_EXHAUSTED', 'eval.runErrors.RECOVERY_EXHAUSTED'],
       ['eval.NO_CAPACITY', 'eval.runErrors.NO_CAPACITY'],
       ['eval.EVAL_EXECUTION_FAILED', 'eval.runErrors.EVAL_EXECUTION_FAILED'],
+      ['eval.DATASET_UNAVAILABLE', 'eval.runErrors.DATASET_UNAVAILABLE'],
     ]
     const seen = new Set<string>()
     for (const [code, key] of cases) {
@@ -477,6 +482,7 @@ describe('error taxonomy — locale keys exist (no new keys)', () => {
     'auth.errors.checkDetails',
     'auth.errors.serverError',
     'auth.errors.networkError',
+    'members.errors.invalidUserId',
     'members.errors.alreadyMember',
     'members.errors.lastOwner',
     'members.errors.userNotFound',
@@ -510,6 +516,7 @@ describe('error taxonomy — locale keys exist (no new keys)', () => {
     'eval.runErrors.RECOVERY_EXHAUSTED',
     'eval.runErrors.NO_CAPACITY',
     'eval.runErrors.EVAL_EXECUTION_FAILED',
+    'eval.runErrors.DATASET_UNAVAILABLE',
     'eval.runErrors.UNKNOWN_FAILURE',
     'trainingDetail.notFoundTitle',
     'trainingDetail.oomNonRecoverable',

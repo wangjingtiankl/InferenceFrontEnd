@@ -159,6 +159,11 @@ export type ReservedPriceTable = {
   tiers: ReservedTier[]
 }
 
+export const reservedEndpointKeys = {
+  modelPriceHint: (orgId: string | null, modelId: string, versionId: string) =>
+    ['deployments', 'model-price-hint', orgId, modelId, versionId] as const,
+}
+
 export function quoteReservedEndpoint(
   orgId: string,
   input: ReservedDeclarationInput,

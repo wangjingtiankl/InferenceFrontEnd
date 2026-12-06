@@ -182,8 +182,8 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
 
     const step = mountStep(hook.result.current)
     expect(optionsOf(step.container, 'res-speed')).toEqual(['32', '64', '128'])
-    expect(optionsOf(step.container, 'res-context')).toEqual(['8192'])
-    expect(optionsOf(step.container, 'res-concurrency')).toEqual(['4', '8'])
+    expect(optionsOf(step.container, 'res-context')).toEqual(['4096'])
+    expect(optionsOf(step.container, 'res-concurrency')).toEqual(['2', '4'])
     step.unmount()
   })
 

@@ -179,6 +179,10 @@ export function Contracts() {
 
   const orderRows = orders.data ?? []
   const bal = balance.data?.balance ?? null
+  const orderHints = Array.from(new Set(orderRows.flatMap((order) => {
+    if (order.state !== 'draft') return []
+    return [order.settlementPeriodDays === null ? 'contracts.payHintPrepay' : 'contracts.operatorActionHint']
+  })))
 
   const columns: Column<ContractOrder>[] = [
     {
@@ -390,10 +394,14 @@ export function Contracts() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-semibold text-enterprise-text">{t('contracts.listTitle')}</h2>
-              <span className="text-xs text-enterprise-muted">{t('contracts.orderCount', { count: orderRows.length })}</span>
+              <span className="text-xs tabular-nums text-enterprise-muted">{t('contracts.orderCount', { count: orderRows.length })}</span>
             </div>
           </div>
-
+          {orderHints.length > 0 ? (
+            <div className="space-y-1 border-b border-enterprise-border bg-enterprise-bg px-4 py-2">
+              {orderHints.map((key) => <p key={key} className="text-xs leading-5 text-enterprise-muted">{t(key)}</p>)}
+            </div>
+          ) : null}
           {orders.isLoading ? (
             <div className="p-4">
               <ListSkeleton count={3} />
@@ -477,18 +485,14 @@ export function Contracts() {
 
       <ConfirmDialog
         open={!!confirmCancel}
-        onOpenChange={(open) => {
-          if (!open) setConfirmCancel(null)
-        }}
+        onOpenChange={(open) => !open && setConfirmCancel(null)}
         title={t('contracts.cancelTitle')}
         description={t('contracts.cancelDesc', { id: confirmCancel ? shortId(confirmCancel.id, 8) : '' })}
-        confirmText={t('contracts.cancel')}
-        cancelText={t('common.cancel')}
+        confirmText={t('contracts.cancelConfirm')}
+        cancelText={t('contracts.cancelKeep')}
         variant="destructive"
         loading={cancel.isPending}
-        onConfirm={() => {
-          if (confirmCancel) cancel.mutate(confirmCancel.id)
-        }}
+        onConfirm={() => confirmCancel && cancel.mutate(confirmCancel.id)}
         onCancel={() => setConfirmCancel(null)}
       />
     </BlueprintShell>

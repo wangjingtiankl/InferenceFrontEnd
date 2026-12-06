@@ -77,6 +77,8 @@ describe('一览的额度与余额格（gh #77）', () => {
     expect(text).toContain('10,561.60')
     expect(text.indexOf('可用余额')).toBeLessThan(text.indexOf('已消耗额度'))
     expect(text).not.toContain('合约余额')
+    expect(container.querySelectorAll('h2')).toHaveLength(2)
+    expect(container.querySelector('h3')).toBeNull()
   })
 
   it('带条的那一行标的是消耗，数字对得上余额', async () => {

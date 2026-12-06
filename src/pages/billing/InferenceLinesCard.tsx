@@ -89,8 +89,9 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
           return (
             <span className="flex flex-col">
               {l.costCny === null ? (
-                <span className="text-enterprise-muted" title={t('billing.lines.windowCovered')}>
-                  —
+                <span className="inline-flex flex-wrap items-baseline gap-1" title={t('billing.lines.windowCovered')}>
+                  <span className="font-mono tabular-nums">{formatPrice(0, { locale })}</span>
+                  <span className="text-xs text-enterprise-muted">{t('billing.lines.windowCoveredShort')}</span>
                 </span>
               ) : (
                 <span className="font-mono tabular-nums">{formatPrice(l.costCny, { locale })}</span>
