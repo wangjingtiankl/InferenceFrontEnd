@@ -4,6 +4,7 @@ import type { ReactElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, useSearchParams } from 'react-router-dom'
 import { QueryClientProvider } from '@tanstack/react-query'
+import { ApiError } from '@/lib/api'
 import { fetchObservabilityDeployment, fetchObservabilityTraining } from '@/lib/resources/observability'
 import { flush, flushTask, makeQueryClient, resetOrg, seedOrg } from '@/test/testkit'
 import { InspectSection } from './InspectSection'
@@ -119,6 +120,44 @@ describe('InspectSection — manual id lookup', () => {
 
     expect(fetchObservabilityTraining).toHaveBeenCalledWith('org-1', 'job-1')
     expect(container.querySelector('[data-testid="search-params"]')?.textContent).toContain('jobId=job-1')
+    await act(async () => root.unmount())
+  })
+
+  it('renders localized copy for a missing deployment instead of the raw API error', async () => {
+    vi.mocked(fetchObservabilityDeployment).mockRejectedValueOnce(
+      new ApiError({ code: 'observability.DEPLOYMENT_NOT_FOUND', message: 'Deployment not found: dep-missing', status: 404 }),
+    )
+    const { root, container } = await renderInspect()
+
+    await typeInto(inputById(container, 'obs-deploymentId'), 'dep-missing')
+    await act(async () => {
+      buttonByLabel(container, '«observability.fetchDeploymentAria»').click()
+    })
+    await flush()
+    await flushTask()
+
+    expect(container.textContent).toContain('«deploymentDetail.notFound404»')
+    expect(container.textContent).not.toContain('observability.DEPLOYMENT_NOT_FOUND')
+    expect(container.textContent).not.toContain('Deployment not found: dep-missing')
+    await act(async () => root.unmount())
+  })
+
+  it('renders localized copy for a missing training job instead of the raw API error', async () => {
+    vi.mocked(fetchObservabilityTraining).mockRejectedValueOnce(
+      new ApiError({ code: 'observability.JOB_NOT_FOUND', message: 'Training job not found: job-missing', status: 404 }),
+    )
+    const { root, container } = await renderInspect()
+
+    await typeInto(inputById(container, 'obs-jobId'), 'job-missing')
+    await act(async () => {
+      buttonByLabel(container, '«observability.fetchTrainingAria»').click()
+    })
+    await flush()
+    await flushTask()
+
+    expect(container.textContent).toContain('«trainingDetail.notFoundTitle»')
+    expect(container.textContent).not.toContain('observability.JOB_NOT_FOUND')
+    expect(container.textContent).not.toContain('Training job not found: job-missing')
     await act(async () => root.unmount())
   })
 })

@@ -375,6 +375,21 @@ describe('error taxonomy — projects family', () => {
   })
 })
 
+describe('error taxonomy — observability family', () => {
+  it('maps observability deployment and training not-found codes to localized copy', () => {
+    const deployment = explainError(api('observability.DEPLOYMENT_NOT_FOUND', 404), { scope: 'observability', fallback: 'fb', t })
+    expect(deployment.kind).toBe('not-found')
+    expect(deployment.message).toBe('«deploymentDetail.notFound404»')
+
+    const training = explainError(api('observability.JOB_NOT_FOUND', 404), { scope: 'observability', fallback: 'fb', t })
+    expect(training.kind).toBe('not-found')
+    expect(training.message).toBe('«trainingDetail.notFoundTitle»')
+    expect(explainError(api('other.DEPLOYMENT_NOT_FOUND', 404), { scope: 'observability', fallback: 'fb', t }).message).toBe(
+      'other.DEPLOYMENT_NOT_FOUND: boom',
+    )
+  })
+})
+
 describe('error taxonomy — eval run errorCode copy', () => {
   it('maps the documented run-level codes to their own localised sentences', () => {
     const cases: readonly [string, string][] = [
@@ -401,10 +416,13 @@ describe('error taxonomy — eval run errorCode copy', () => {
     expect(en.eval.runErrors.EVAL_OUTPUT_TRUNCATED).not.toContain('it is unbilled')
   })
 
-  it('unknown codes and legacy null rows fall back to the stored sentence', () => {
+  it('unknown codes fall back to the stored sentence', () => {
     expect(explainEvalRunError('eval.SOMETHING_ELSE', t, 'raw sentence')).toBe('raw sentence')
-    expect(explainEvalRunError(null, t, 'raw sentence')).toBe('raw sentence')
-    expect(explainEvalRunError(undefined, t, 'raw sentence')).toBe('raw sentence')
+  })
+
+  it('legacy rows without an errorCode use localized fallback copy', () => {
+    expect(explainEvalRunError(null, t, 'raw sentence')).toBe('«eval.runErrors.UNCODED_FAILURE»')
+    expect(explainEvalRunError(undefined, t, 'raw sentence')).toBe('«eval.runErrors.UNCODED_FAILURE»')
   })
 })
 

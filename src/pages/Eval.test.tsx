@@ -90,12 +90,12 @@ describe('Eval list — failed run copy', () => {
     await act(async () => root.unmount())
   })
 
-  it('keeps the stored sentence for legacy rows without an errorCode', async () => {
+  it('uses a localized fallback for legacy rows without an errorCode', async () => {
     mocks.fetchEvalRuns.mockResolvedValue({ runs: [failedRun({ errorCode: null })], total: 1 })
     const { root, container } = await renderEval()
 
-    expect(container.textContent).toContain('1024-token output cap')
-    expect(container.textContent).not.toContain('«eval.runErrors.EVAL_OUTPUT_TRUNCATED»')
+    expect(container.textContent).toContain('«eval.runErrors.UNCODED_FAILURE»')
+    expect(container.textContent).not.toContain('1024-token output cap')
     await act(async () => root.unmount())
   })
 })

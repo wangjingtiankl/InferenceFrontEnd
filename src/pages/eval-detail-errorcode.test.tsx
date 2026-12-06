@@ -96,12 +96,18 @@ describe('EvalDetail — a failed run shows localised copy plus the quotable err
     })
   })
 
-  it('legacy rows without an errorCode keep the stored sentence and print no code line', async () => {
+  it('legacy rows use localized fallback copy and keep the stored sentence only in the raw payload', async () => {
     state.response = { run: failedRun({ errorCode: null }), report: null, settledLegs: null }
     const { root, container } = await renderDetail()
 
-    expect(container.textContent).toContain('1024-token output cap')
+    expect(container.textContent).toContain('«eval.runErrors.UNCODED_FAILURE»')
     expect(container.textContent).not.toContain('«eval.detail.errorCodeLabel»')
+    const rawPayloadToggle = [...container.querySelectorAll('button')].find((button) => button.textContent?.includes('«common.rawPayload»'))
+    expect(rawPayloadToggle).toBeDefined()
+    await act(async () => {
+      rawPayloadToggle!.click()
+    })
+    expect(container.textContent).toContain('1024-token output cap')
     await act(async () => {
       root.unmount()
     })

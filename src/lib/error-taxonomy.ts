@@ -4,7 +4,7 @@ export type ErrorKind = 'quota' | 'cold-start' | 'rate-limit' | 'auth' | 'forbid
 
 export type ErrorAction = 'focus-model-field' | 'focus-api-key' | 'select-org'
 
-export type ErrorScope = 'auth' | 'members' | 'contracts' | 'invoices' | 'deployments' | 'projects' | 'training'
+export type ErrorScope = 'auth' | 'members' | 'contracts' | 'invoices' | 'deployments' | 'projects' | 'training' | 'observability'
 
 export type FieldHint = 'email' | 'password' | 'phone'
 
@@ -147,6 +147,7 @@ const SCOPE_NS: Record<ErrorScope, readonly string[]> = {
   deployments: ['deployment-lifecycle', 'contract-settlement'],
   projects: ['projects'],
   training: ['training-lifecycle'],
+  observability: ['observability'],
 }
 
 function rateLimitedCopy(f: RawFields): Copy {
@@ -243,6 +244,10 @@ const SCOPE_RULES: Record<ErrorScope, readonly MessageRule[]> = {
     { codes: ['CHECKPOINT_NOT_FOUND'], copy: { key: 'trainingDetail.noCheckpoint' } },
     { codes: ['BASE_MODEL_OUT_OF_SCOPE'], copy: { key: 'training.errors.baseOutOfScope' } },
   ],
+  observability: [
+    { codes: ['DEPLOYMENT_NOT_FOUND'], copy: { key: 'deploymentDetail.notFound404' } },
+    { codes: ['JOB_NOT_FOUND'], copy: { key: 'trainingDetail.notFoundTitle' } },
+  ],
 }
 
 function ruleMatches(rule: MessageRule, f: RawFields): boolean {
@@ -315,7 +320,7 @@ const EVAL_RUN_ERROR_KEYS: readonly { codes: readonly string[]; key: string }[] 
 ]
 
 export function explainEvalRunError(code: string | null | undefined, t: TranslateFn | undefined, fallback: string): string {
-  if (!code) return fallback
+  if (!code) return tr(t, 'eval.runErrors.UNCODED_FAILURE', fallback)
   const rule = EVAL_RUN_ERROR_KEYS.find((r) => r.codes.some((leaf) => leafMatches(code, leaf)))
   return rule ? tr(t, rule.key, fallback) : fallback
 }

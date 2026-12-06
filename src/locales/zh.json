@@ -1183,7 +1183,8 @@
       "EVAL_OUTPUT_TRUNCATED": "本次评测的输出达到平台的长度上限，结果无法代表模型质量 — 未完成的版本不计费；已完成并结算的版本照常计费。",
       "RECOVERY_EXHAUSTED": "评测在多次恢复尝试后仍未完成，已终止 — 可以重新发起。",
       "NO_CAPACITY": "当前没有可用容量，评测未能执行 — 请稍后重试。",
-      "EVAL_EXECUTION_FAILED": "评测执行失败 — 请重新发起；若持续失败请联系支持。"
+      "EVAL_EXECUTION_FAILED": "评测执行失败 — 请重新发起；若持续失败请联系支持。",
+      "UNCODED_FAILURE": "评测未能完成，请查看原始记录了解详情。"
     },
     "verdict": {
       "label": "评测结论",

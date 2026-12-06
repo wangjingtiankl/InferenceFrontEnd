@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { formatApiError } from '@/lib/api'
+import { explainError } from '@/lib/error-taxonomy'
 import { useOrgQuery } from '@/lib/queries'
 import { observabilityKeys, fetchObservabilityDeployment, fetchObservabilityTraining } from '@/lib/resources/observability'
 import { Button } from '@/components/ui/button'
@@ -101,7 +101,7 @@ export function InspectSection({ deploymentOptions, jobOptions }: { deploymentOp
       )
     }
     if (deployment.isLoading) return <ListSkeleton count={3} />
-    if (deployment.isError) return <ListError message={formatApiError(deployment.error, String(deployment.error))} onRetry={() => void deployment.refetch()} />
+    if (deployment.isError) return <ListError message={explainError(deployment.error, { scope: 'observability', t, fallback: t('deploymentDetail.loadFailed') }).message} onRetry={() => void deployment.refetch()} />
     const d = deployment.data
     if (!d)
       return (
@@ -161,7 +161,7 @@ export function InspectSection({ deploymentOptions, jobOptions }: { deploymentOp
       )
     }
     if (training.isLoading) return <ListSkeleton count={3} />
-    if (training.isError) return <ListError message={formatApiError(training.error, String(training.error))} onRetry={() => void training.refetch()} />
+    if (training.isError) return <ListError message={explainError(training.error, { scope: 'observability', t, fallback: t('trainingDetail.failedTitle') }).message} onRetry={() => void training.refetch()} />
     const j = training.data?.job
     if (!j)
       return (
