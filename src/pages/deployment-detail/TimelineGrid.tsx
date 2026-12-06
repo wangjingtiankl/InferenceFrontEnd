@@ -46,16 +46,6 @@ export function TimelineGrid({ timelineQ }: { timelineQ: UseQueryResult<Deployme
                           <dd className="break-all">{timelineQ.data.failure.cause}</dd>
                         </div>
                       ) : null}
-                      {timelineQ.data.failure.logTail ? (
-                        <div className="mt-1">
-                          <dt className="font-sans text-enterprise-danger/70">{t('deploymentDetail.timeline.failureLogTail')}</dt>
-                          <dd>
-                            <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-none border border-enterprise-border bg-enterprise-surface p-2 text-[11px] leading-5 text-enterprise-text">
-                              {timelineQ.data.failure.logTail}
-                            </pre>
-                          </dd>
-                        </div>
-                      ) : null}
                     </dl>
                   </div>
                 ) : null}

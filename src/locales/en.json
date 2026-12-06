@@ -797,7 +797,6 @@
       "failureTitle": "Failure detail",
       "failureCode": "Code",
       "failureCause": "Cause",
-      "failureLogTail": "Log tail",
       "kinds": {
         "created": "Created",
         "ready": "Ready",
