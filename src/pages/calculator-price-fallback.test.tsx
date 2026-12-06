@@ -1,6 +1,6 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { ReactElement } from 'react'
+import type { ComponentProps, ReactElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { Calculator } from './Calculator'
@@ -37,12 +37,12 @@ if (typeof window !== 'undefined' && !window.matchMedia) {
 
 const mounted: Array<() => void> = []
 
-function mount() {
+function mount(initialEntries: ComponentProps<typeof MemoryRouter>['initialEntries'] = ['/calculator']) {
   const container = document.createElement('div')
   document.body.appendChild(container)
   const root = createRoot(container)
   const tree: ReactElement = (
-    <MemoryRouter initialEntries={['/calculator']}>
+    <MemoryRouter initialEntries={initialEntries}>
       <Calculator />
     </MemoryRouter>
   )
@@ -109,6 +109,38 @@ describe('/calculator 自建侧：读者填了才有数', () => {
     expect(text()).toContain('calculator.differenceLabel')
     expect(text()).toContain('calculator.conclusionScope')
     expect(text()).not.toContain('calculator.conclusionScopePending')
+  })
+})
+
+describe('/calculator 落地页带入的询价参数', () => {
+  it('按落地页选择的规模、上下文、并发与档位预填', () => {
+    mount([{
+      pathname: '/calculator',
+      state: {
+        from: 'landing',
+        workload: { modelSizeB: 40, contextTokens: 32768, peakConcurrency: 16 },
+        tier: 'quarter',
+      },
+    }])
+    expect((document.getElementById('calc-model-size') as HTMLSelectElement).value).toBe('40')
+    expect((document.getElementById('calc-context') as HTMLSelectElement).value).toBe('32768')
+    expect((document.getElementById('calc-concurrency') as HTMLSelectElement).value).toBe('16')
+    expect((document.getElementById('calc-tier') as HTMLSelectElement).value).toBe('quarter')
+  })
+
+  it('忽略非法档位并回退默认值', () => {
+    mount([{
+      pathname: '/calculator',
+      state: {
+        from: 'landing',
+        workload: { modelSizeB: 999, contextTokens: 1, peakConcurrency: 0 },
+        tier: 'invalid',
+      },
+    }])
+    expect((document.getElementById('calc-model-size') as HTMLSelectElement).value).toBe('13')
+    expect((document.getElementById('calc-context') as HTMLSelectElement).value).toBe('8192')
+    expect((document.getElementById('calc-concurrency') as HTMLSelectElement).value).toBe('8')
+    expect((document.getElementById('calc-tier') as HTMLSelectElement).value).toBe('month')
   })
 })
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigationType } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -13,6 +13,7 @@ import { Logo } from '@/components/Logo'
 import { DemoVideoModal } from '@/components/DemoVideoModal'
 import { ContactModal } from '@/components/ContactModal'
 import { captureReferralCode } from '@/lib/acquisition'
+import { initLandingRum } from '@/lib/rum'
 import { announcementsKeys, announcementTitle, announcementBody, announcementPublicActionPath, fetchPublicAnnouncements } from '@/lib/resources/announcements'
 import { LANDING_SECTIONS, sectionIndex } from './landing/content'
 import { ScrollProgress, SectionRail } from './landing/chrome'
@@ -25,16 +26,18 @@ import {
   footerLink,
   beianLink,
   statusDot,
-  blueprintLabel,
 } from './landing/shared'
 import { HeroSection } from './landing/hero'
 import { SovereigntySection } from './landing/sovereignty'
-import { MechanismSection } from './landing/mechanism'
-import { CompareSection } from './landing/compare'
-import { PricingSection } from './landing/pricing'
-import { ClosingSection } from './landing/closing'
 import { applyLandingMeta } from './landing/meta'
+import { DeferredSection } from './landing/DeferredSection'
 
+const MechanismSection = lazy(() => import('./landing/mechanism').then((m) => ({ default: m.MechanismSection })))
+const CompareSection = lazy(() => import('./landing/compare').then((m) => ({ default: m.CompareSection })))
+const PricingSection = lazy(() => import('./landing/pricing').then((m) => ({ default: m.PricingSection })))
+const FaqSection = lazy(() => import('./landing/faq').then((m) => ({ default: m.FaqSection })))
+const ClosingSection = lazy(() => import('./landing/closing').then((m) => ({ default: m.ClosingSection })))
+const SECTION_FALLBACK = <div aria-hidden="true" className="min-h-[640px]" />
 
 export function Landing() {
   const { t, i18n } = useTranslation()
@@ -66,13 +69,14 @@ export function Landing() {
   useEffect(() => {
     void refresh()
     captureReferralCode(window.location.search)
+    initLandingRum()
   }, [refresh])
 
   useEffect(() => {
     const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
     applyLandingMeta({
-      title: `${String(t('landing.hero.title1'))}${String(t('landing.hero.title2'))}`,
-      description: String(t('landing.hero.subtitle')),
+      title: String(t('landing.meta.title')),
+      description: String(t('landing.meta.description')),
       locale,
     })
   }, [i18n.language, t])
@@ -110,6 +114,7 @@ export function Landing() {
     { href: '#mechanism', label: t('landing.nav.mechanism') },
     { href: '#compare', label: t('landing.nav.compare') },
     { href: '#pricing', label: t('landing.nav.pricing') },
+    { href: '#faq', label: t('landing.nav.faq') },
   ]
 
   return (
@@ -222,10 +227,31 @@ export function Landing() {
 
         <HeroSection onWatchDemo={() => setDemoOpen(true)} onOpenContact={() => setContactOpen(true)} />
         <SovereigntySection />
-        <MechanismSection />
-        <CompareSection />
-        <PricingSection onOpenContact={() => setContactOpen(true)} />
-        <ClosingSection onOpenContact={() => setContactOpen(true)} />
+        <DeferredSection>
+          <Suspense fallback={SECTION_FALLBACK}>
+            <MechanismSection />
+          </Suspense>
+        </DeferredSection>
+        <DeferredSection>
+          <Suspense fallback={SECTION_FALLBACK}>
+            <CompareSection />
+          </Suspense>
+        </DeferredSection>
+        <DeferredSection minHeight={900}>
+          <Suspense fallback={SECTION_FALLBACK}>
+            <PricingSection onOpenContact={() => setContactOpen(true)} />
+          </Suspense>
+        </DeferredSection>
+        <DeferredSection minHeight={520}>
+          <Suspense fallback={SECTION_FALLBACK}>
+            <FaqSection />
+          </Suspense>
+        </DeferredSection>
+        <DeferredSection minHeight={440}>
+          <Suspense fallback={SECTION_FALLBACK}>
+            <ClosingSection onOpenContact={() => setContactOpen(true)} />
+          </Suspense>
+        </DeferredSection>
 
         <footer className="border-t border-enterprise-border">
           <div className="grid gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
@@ -233,6 +259,8 @@ export function Landing() {
               <span className="flex items-center gap-2.5 text-xs tracking-wide text-enterprise-text">
                 <Logo className="h-9 w-auto" />
               </span>
+              <p className="mt-4 max-w-[32ch] font-sans text-sm leading-6 text-enterprise-muted">{t('landing.hero.subtitle')}</p>
+              <p className="mt-3 font-sans text-xs leading-5 text-enterprise-subtle">{t('landing.footer.entity')}</p>
             </div>
             {([
               { titleKey: 'colProduct', items: [
@@ -240,13 +268,18 @@ export function Landing() {
                 { label: t('landing.nav.mechanism'), href: '#mechanism' },
                 { label: t('landing.nav.compare'), href: '#compare' },
                 { label: t('landing.nav.pricing'), href: '#pricing' },
+                { label: t('landing.nav.faq'), href: '#faq' },
               ] },
               { titleKey: 'colResources', items: [
+                { label: t('landing.nav.docs'), href: '/docs' },
+                { label: t('landing.nav.faq'), href: '#faq' },
+                { label: t('landing.footer.security'), href: '#faq' },
                 { label: t('landing.hero.watchDemo'), action: 'demo' as const },
                 ...(AUTH_CLOSED || REGISTRATION_CLOSED || user ? [] : [{ label: t('landing.nav.register'), href: '/register' }]),
               ] },
               { titleKey: 'colCompany', items: [
                 { label: t('landing.nav.contact'), action: 'contact' as const },
+                { label: t('landing.footer.email'), href: `mailto:${String(t('landing.contact.email'))}`, external: true },
               ] },
               { titleKey: 'colLegal', items: [
                 { label: t('landing.footer.terms'), href: '/terms' },
@@ -255,7 +288,7 @@ export function Landing() {
             ]).map((group) => (
               <nav key={group.titleKey} aria-label={String(t(`landing.footer.${group.titleKey}`))}>
                 <h4 className="text-sm font-semibold text-enterprise-text">{t(`landing.footer.${group.titleKey}`)}</h4>
-                <ul className="mt-3 flex flex-col gap-2 font-mono text-xs">
+                <ul className="mt-3 flex flex-col gap-2 font-sans text-sm">
                   {group.items.map((item) => (
                     <li key={item.label}>
                       {'action' in item && item.action === 'demo' ? (
@@ -273,18 +306,11 @@ export function Landing() {
               </nav>
             ))}
           </div>
-          <div className="grid grid-cols-2 gap-px border-t border-enterprise-border bg-enterprise-border font-mono text-xs leading-5">
-            <div className="min-w-0 bg-enterprise-bg px-4 py-3">
-              <p aria-hidden="true" className={blueprintLabel}>TITLE</p>
-              <p className="mt-1 truncate text-enterprise-text">Togence Console</p>
-            </div>
-            <div className="min-w-0 bg-enterprise-bg px-4 py-3">
-              <p aria-hidden="true" className={blueprintLabel}>LEGAL</p>
-              <p className="mt-1 text-enterprise-text">{t('landing.footer.copy')}</p>
-              <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-enterprise-subtle">
-                <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer" className={beianLink}>{t('landing.footer.icp')}</a>
-                <a href="http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=51015602002020" target="_blank" rel="noreferrer" className={beianLink}>{t('landing.footer.gongan')}</a>
-              </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-enterprise-border px-4 py-4 font-sans text-sm text-enterprise-subtle sm:px-6">
+            <span>{t('landing.footer.copy')}</span>
+            <div className="flex flex-wrap gap-x-4 gap-y-2 sm:ml-auto">
+              <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer" className={beianLink}>{t('landing.footer.icp')}</a>
+              <a href="http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=51015602002020" target="_blank" rel="noreferrer" className={beianLink}>{t('landing.footer.gongan')}</a>
             </div>
           </div>
         </footer>

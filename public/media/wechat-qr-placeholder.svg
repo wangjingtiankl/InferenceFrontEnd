@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="WeChat QR placeholder">
+  <rect width="120" height="120" fill="#fff"/>
+  <g fill="#0b0b0f">
+    <path d="M12 12h28v28H12zm6 6v16h16V18zM82 12h28v28H82zm6 6v16h16V18zM12 82h28v28H12zm6 6v16h16V88z"/>
+    <path d="M50 14h6v6h-6zm12 0h6v12h-6zm12 0h6v6h-6zM48 30h6v6h-6zm12 0h18v6H60zM48 42h6v12h-6zm12 0h6v6h-6zm12 0h6v12h-6zM14 50h12v6H14zm18 0h6v12h-6zm12 0h12v6H44zm18 0h6v6h-6zm12 0h18v6H74zM48 60h6v6h-6zm12 0h6v12h-6zm12 0h12v6H72zM14 66h6v12h-6zm12 0h12v6H26zm18 0h6v6h-6zM82 48h6v12h-6zm12 0h6v6h-6zM48 78h6v6h-6zm12 0h12v6H60zm18 0h6v12h-6zM82 78h6v6h-6zm12 0h6v12h-6zM50 96h18v6H50zm24 0h6v6h-6z"/>
+  </g>
+  <rect x="28" y="28" width="64" height="64" rx="4" fill="#fff" stroke="#0b0b0f" stroke-width="2"/>
+  <text x="60" y="55" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#0b0b0f">微信二维码</text>
+  <text x="60" y="72" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#0b0b0f">待替换</text>
+</svg>

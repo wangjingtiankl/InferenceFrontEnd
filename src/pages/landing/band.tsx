@@ -13,7 +13,7 @@ export function CompareBand({ rows, oursIndex }: { rows: ReadonlyArray<BandRow>;
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-enterprise-border bg-enterprise-surface-raised px-5 py-4 sm:px-6">
             <p className="text-base font-medium leading-6 text-enterprise-text sm:text-lg">{t(row.labelKey)}</p>
             {row.bandTagKey ? (
-              <span className="border border-enterprise-border px-2 py-0.5 font-mono text-eyebrow text-enterprise-subtle">
+              <span className="border border-enterprise-border px-2 py-0.5 font-sans text-eyebrow text-enterprise-subtle">
                 {t(row.bandTagKey)}
               </span>
             ) : null}
@@ -35,7 +35,7 @@ export function CompareBand({ rows, oursIndex }: { rows: ReadonlyArray<BandRow>;
                       <X className="h-4 w-4 text-enterprise-danger" aria-label="✕" />
                     )}
                   </span>
-                  <span className={`font-mono text-xs leading-5 ${isOurs ? 'font-medium text-enterprise-text' : 'text-enterprise-subtle'}`}>
+                  <span className={`font-sans text-sm leading-6 ${isOurs ? 'font-medium text-enterprise-text' : 'text-enterprise-subtle'}`}>
                     {t(cell.labelKey)}
                   </span>
                   <span className={`col-start-2 text-sm leading-6 sm:col-start-3 ${isOurs ? 'text-enterprise-text' : 'text-enterprise-muted'}`}>

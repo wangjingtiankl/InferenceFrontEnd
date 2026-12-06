@@ -110,7 +110,7 @@ export default {
         aux: ['0.875rem', { lineHeight: '1.5', letterSpacing: '0.02em', fontWeight: '500' }],
         mono: ['0.875rem', { lineHeight: '1.5', fontWeight: '400' }],
 
-        eyebrow: ['0.6875rem', { lineHeight: '1.5', letterSpacing: '0.16em', fontWeight: '400' }],
+        eyebrow: ['0.75rem', { lineHeight: '1.5', letterSpacing: '0.16em', fontWeight: '400' }],
       },
       fontFamily: {
 

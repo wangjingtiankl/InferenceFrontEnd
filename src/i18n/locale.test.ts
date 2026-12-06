@@ -44,42 +44,62 @@ describe('i18n locales', () => {
     }
   })
 
-  it('the two HTML entries mirror landing.hero.subtitle verbatim', () => {
-    const entries: Array<[string, { landing: { hero: { subtitle: string } } }]> = [
+  it('the two HTML entries mirror landing.meta.description verbatim', () => {
+    const entries: Array<[string, { landing: { meta: { description: string } } }]> = [
       ['../../index.html', zh],
       ['../../en/index.html', en],
     ]
     for (const [file, dict] of entries) {
       const html = readFileSync(join(import.meta.dirname, file), 'utf8')
-      const subtitle = dict.landing.hero.subtitle
+      const description = dict.landing.meta.description
       const desc = html.match(/<meta\s+name="description"\s+content="([^"]*)"/)?.[1]
       const og = html.match(/<meta\s+property="og:description"\s+content="([^"]*)"/)?.[1]
-      expect(desc, `${file}: meta description 与 landing.hero.subtitle 已漂移`).toBe(subtitle)
-      expect(og, `${file}: og:description 与 landing.hero.subtitle 已漂移`).toBe(subtitle)
+      expect(desc, `${file}: meta description 与 landing.meta.description 已漂移`).toBe(description)
+      expect(og, `${file}: og:description 与 landing.meta.description 已漂移`).toBe(description)
     }
   })
 
-  it('the two HTML entries mirror the hero title (tab title, og:title, og:image:alt, OG card)', () => {
+  it('the HTML entries mirror landing.meta.title while OG cards keep the hero title', () => {
     const squeeze = (s: string) => s.replace(/\s+/g, '')
     const entries: Array<
-      [string, string, { landing: { hero: { title1: string; title2: string } } }]
+      [string, string, { landing: { meta: { title: string }; hero: { title1: string; title2: string } } }]
     > = [
       ['../../index.html', '../../public/brand/og-card.html', zh],
       ['../../en/index.html', '../../public/brand/og-card-en.html', en],
     ]
     for (const [file, cardFile, dict] of entries) {
       const html = readFileSync(join(import.meta.dirname, file), 'utf8')
+      const metaTitle = squeeze(dict.landing.meta.title)
       const hero = squeeze(`${dict.landing.hero.title1}${dict.landing.hero.title2}`)
       const title = html.match(/<title>([^<]*)<\/title>/)?.[1] ?? ''
       const ogTitle = html.match(/<meta\s+property="og:title"\s+content="([^"]*)"/)?.[1] ?? ''
       const ogAlt = html.match(/<meta\s+property="og:image:alt"\s+content="([^"]*)"/)?.[1] ?? ''
-      expect(squeeze(ogTitle), `${file}: og:title 与 hero 标题已漂移`).toBe(hero)
-      expect(squeeze(title), `${file}: 标签页标题与 hero 标题已漂移`).toBe(`Togence—${hero}`)
-      expect(squeeze(ogAlt).startsWith(`Togence—${hero}`), `${file}: og:image:alt 与 hero 标题已漂移`).toBe(true)
+      expect(squeeze(ogTitle), `${file}: og:title 与 landing.meta.title 已漂移`).toBe(metaTitle)
+      expect(squeeze(title), `${file}: 标签页标题与 landing.meta.title 已漂移`).toBe(`Togence—${metaTitle}`)
+      expect(squeeze(ogAlt).startsWith(`Togence—${metaTitle}`), `${file}: og:image:alt 与 landing.meta.title 已漂移`).toBe(true)
       expect(ogAlt, `${file}: og:image:alt 丢了终端条`).toContain('curl https://togence.com/api/v1/chat/completions')
       const card = readFileSync(join(import.meta.dirname, cardFile), 'utf8')
       const h1 = card.match(/<h1>([\s\S]*?)<\/h1>/)?.[1] ?? ''
       expect(squeeze(h1.replace(/<[^>]+>/g, '')), `${cardFile}: OG 卡标题与 hero 标题已漂移`).toBe(hero)
+    }
+  })
+
+  it('the HTML entries declare canonical URLs and FAQ schema matching visible copy', () => {
+    const entries: Array<[string, string, typeof zh]> = [
+      ['../../index.html', 'https://togence.com/', zh],
+      ['../../en/index.html', 'https://togence.com/en/', en],
+    ]
+    for (const [file, canonical, dict] of entries) {
+      const html = readFileSync(join(import.meta.dirname, file), 'utf8')
+      expect(html).toContain(`<link rel="canonical" href="${canonical}" />`)
+      const jsonLd = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1]
+      expect(jsonLd, `${file}: missing JSON-LD`).toBeTruthy()
+      const graph = JSON.parse(jsonLd ?? '{}') as { '@graph': Array<{ '@type': string; mainEntity?: Array<{ name: string; acceptedAnswer: { text: string } }> }> }
+      const faq = graph['@graph'].find((node) => node['@type'] === 'FAQPage')
+      expect(faq?.mainEntity?.map((question) => ({
+        q: question.name,
+        a: question.acceptedAnswer.text,
+      }))).toEqual(dict.landing.faq.items)
     }
   })
 })

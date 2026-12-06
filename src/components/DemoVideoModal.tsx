@@ -34,12 +34,16 @@ export function DemoVideoModal({ open, onClose, lang }: { open: boolean; onClose
       </div>
       <video
         controls
-        preload="none"
+        autoPlay
+        muted
         playsInline
-        poster={lang === 'zh' ? '/og-card.png' : '/og-card-en.png'}
+        preload="metadata"
+        poster={lang === 'zh' ? '/media/console-deploy-quote.zh.png' : '/media/console-deploy-quote.en.png'}
         src={`/media/demo.${lang}.mp4`}
         className="block aspect-video w-full bg-black"
-      />
+      >
+        <track kind="captions" src={`/media/demo.${lang}.vtt`} srcLang={lang === 'zh' ? 'zh' : 'en'} label={lang === 'zh' ? '中文' : 'English'} default />
+      </video>
     </Modal>
   )
 }

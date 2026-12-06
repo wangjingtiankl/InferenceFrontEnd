@@ -1,22 +1,13 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Copy, MessageCircle, X } from 'lucide-react'
-import { copyText } from '@/lib/unwrap'
+import { X } from 'lucide-react'
 import { IconButton } from '@/components/ui/icon-button'
 import { Modal } from '@/components/ui/modal'
+import { ContactOptions } from '@/components/ContactOptions'
 
 export function ContactModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation()
   const closeRef = useRef<HTMLButtonElement>(null)
-  const [copied, setCopied] = useState(false)
-  const wechatId = String(t('landing.contact.wechatId'))
-
-  const handleCopy = async () => {
-    if (await copyText(wechatId)) {
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 2000)
-    }
-  }
 
   return (
     <Modal
@@ -29,7 +20,7 @@ export function ContactModal({ open, onClose }: { open: boolean; onClose: () => 
       className="w-full max-w-md border border-enterprise-border bg-enterprise-bg"
     >
       <div className="flex h-11 items-center justify-between gap-2 border-b border-enterprise-border px-4">
-        <h2 id="contact-modal-title" className="truncate font-mono text-sm font-semibold text-enterprise-text">
+        <h2 id="contact-modal-title" className="truncate font-sans text-sm font-semibold text-enterprise-text">
           {t('landing.contact.title')}
         </h2>
         <IconButton
@@ -43,25 +34,8 @@ export function ContactModal({ open, onClose }: { open: boolean; onClose: () => 
         </IconButton>
       </div>
       <div className="p-6">
-        <div className="flex items-center gap-3">
-          <MessageCircle className="h-5 w-5 shrink-0 text-enterprise-indigo" aria-hidden="true" />
-          <div className="min-w-0 flex-1">
-            <p className="font-mono text-xs text-enterprise-subtle">{t('landing.contact.wechatLabel')}</p>
-            <p className="mt-0.5 select-all font-mono text-lg font-semibold tracking-wide text-enterprise-text">{wechatId}</p>
-          </div>
-          <IconButton
-            type="button"
-            onClick={handleCopy}
-            aria-label={String(t('landing.contact.copy'))}
-            className="text-enterprise-muted hover:text-enterprise-text focus-visible:ring-enterprise-indigo"
-          >
-            <Copy className="h-4 w-4" aria-hidden="true" />
-          </IconButton>
-        </div>
-        <p className="mt-4 text-sm leading-6 text-enterprise-muted">{t('landing.contact.guidance')}</p>
-        <p className="mt-3 min-h-5 font-mono text-xs text-enterprise-success" role="status">
-          {copied ? t('landing.contact.copied') : ''}
-        </p>
+        <ContactOptions />
+        <p className="mt-5 border-t border-enterprise-border pt-4 text-sm leading-6 text-enterprise-muted">{t('landing.contact.guidance')}</p>
       </div>
     </Modal>
   )

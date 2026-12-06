@@ -3,9 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Togence — You pick the model, we take it from there.</title>
-
-    <meta name="description" content="Paste a ModelScope link — grab a coffee, it’s up and running." />
+    <title>Togence — Open-source model fine-tuning, evaluation and deployment</title>
+    <link rel="canonical" href="https://togence.com/en/" />
+    <meta name="description" content="Togence fine-tunes, evaluates and deploys open-source models. Import from ModelScope, train a new version, quote by workload, and call it through OpenAI / Anthropic-compatible APIs." />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0b0f" />
     <link rel="alternate" hreflang="zh" href="https://togence.com/" />
@@ -14,12 +14,12 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Togence" />
     <meta property="og:url" content="https://togence.com/en/" />
-    <meta property="og:title" content="You pick the model, we take it from there." />
-    <meta property="og:description" content="Paste a ModelScope link — grab a coffee, it’s up and running." />
+    <meta property="og:title" content="Open-source model fine-tuning, evaluation and deployment" />
+    <meta property="og:description" content="Togence fine-tunes, evaluates and deploys open-source models. Import from ModelScope, train a new version, quote by workload, and call it through OpenAI / Anthropic-compatible APIs." />
     <meta property="og:image" content="https://togence.com/og-card-en.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Togence — You pick the model, we take it from there. Terminal strip below: curl https://togence.com/api/v1/chat/completions" />
+    <meta property="og:image:alt" content="Togence — Open-source model fine-tuning, evaluation and deployment. Terminal strip below: curl https://togence.com/api/v1/chat/completions" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:locale:alternate" content="zh_CN" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -27,6 +27,52 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "name": "Togence",
+            "url": "https://togence.com/",
+            "logo": "https://togence.com/favicon.svg"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "Togence Console",
+            "url": "https://togence.com/en/",
+            "applicationCategory": "DeveloperApplication",
+            "operatingSystem": "Web",
+            "description": "Fine-tuning, evaluation and deployment for open-source models with OpenAI / Anthropic-compatible APIs."
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Which models are supported?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Qwen, DeepSeek, Llama, GLM and 12 other mainstream families are supported. Fine-tuning bases are limited to 16B. Unrecognized architectures report the reason during import." }
+              },
+              {
+                "@type": "Question",
+                "name": "Who owns the model and data?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Base weights stay on ModelScope. Your LoRA / QLoRA adapters and stored versions can be downloaded. Prompts and answers are used only for the current request and are not stored or logged." }
+              },
+              {
+                "@type": "Question",
+                "name": "How is pricing calculated?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Published prices are starting prices. The console quotes the final price from your declared model size, context, concurrency and term. Training is billed per job and evaluation per run." }
+              },
+              {
+                "@type": "Question",
+                "name": "How do I get access, including from outside mainland China?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Access is currently invite-only. Request access through WeChat or email. Overseas users should use email and include model size, context and concurrency. Prices are currently settled in CNY." }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
 
     <script src="/theme-init.js"></script>
 

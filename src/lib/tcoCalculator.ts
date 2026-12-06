@@ -23,6 +23,11 @@ export const CALC_ASSUMPTIONS = {
   coldStartMinutes: 5,
 } as const
 
+export const COMPARE_ASSUMPTION_DEFAULTS = {
+  machineMonthlyCny: 3_000,
+  opsFte: CALC_ASSUMPTIONS.opsFte,
+} as const
+
 export interface CalculatorInput {
   stack: StackOption
   workload: PublicWorkload
@@ -47,8 +52,22 @@ export interface SelfHostEstimate {
   opsSharePct: number | null
 }
 
-export function estimateSelfHostCost(machineMonthlyCny: number | null): SelfHostEstimate {
-  const a = CALC_ASSUMPTIONS
+export type SelfHostAssumptionOverrides = Partial<{
+  idleShareOfMachineCost: number
+  loadedEngineerMonthlyCny: number
+  opsFte: number
+  manDayCny: number
+  driverMaintenanceManDays: number
+  incidentManDays: number
+  coldStartsPerDay: number
+  coldStartMinutes: number
+}>
+
+export function estimateSelfHostCost(
+  machineMonthlyCny: number | null,
+  overrides: SelfHostAssumptionOverrides = {},
+): SelfHostEstimate {
+  const a = { ...CALC_ASSUMPTIONS, ...overrides }
   const laborCny = Math.round(a.loadedEngineerMonthlyCny * a.opsFte)
   const driverCny = a.driverMaintenanceManDays * a.manDayCny
   const incidentCny = a.incidentManDays * a.manDayCny
@@ -91,12 +110,15 @@ export interface MonthlyComparison {
   ratio: number | null
 }
 
-export function monthlyComparison(input: CalculatorInput): MonthlyComparison {
+export function monthlyComparison(
+  input: CalculatorInput,
+  assumptions: SelfHostAssumptionOverrides = {},
+): MonthlyComparison {
   const { workload, tier } = input
   const raw = input.selfHost.machineMonthlyCny
   const machineMonthlyCny =
     typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? raw : null
-  const selfHost = estimateSelfHostCost(machineMonthlyCny)
+  const selfHost = estimateSelfHostCost(machineMonthlyCny, assumptions)
   const packageCents = publicPriceCents(workload, 'month')
   const packageCny = packageCents === undefined ? undefined : packageCents / 100
   const cashTotalCny = selfHost.cashTotalCny

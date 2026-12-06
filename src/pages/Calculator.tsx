@@ -6,6 +6,7 @@ import { Logo } from '@/components/Logo'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { PublicLink } from '@/components/PublicLink'
+import { ContactModal } from '@/components/ContactModal'
 import { useAuth } from '@/stores/auth'
 import { AUTH_CLOSED, REGISTRATION_CLOSED } from '@/lib/constants'
 import { markAcquisitionEntry } from '@/lib/acquisition'
@@ -28,7 +29,7 @@ import {
   type StackOption,
 } from '@/lib/tcoCalculator'
 import { SectionHeader } from './landing/chrome'
-import { closedCtaBtn, primaryBtn, sectionShellPapered, eyebrowLabel, footerLink, navPill } from './landing/shared'
+import { type CalculatorEntryState, primaryBtn, sectionShellPapered, eyebrowLabel, footerLink, navPill } from './landing/shared'
 import { cn } from '@/lib/utils'
 
 export function Calculator() {
@@ -47,12 +48,23 @@ export function Calculator() {
     document.title = `${String(t('calculator.title'))} · Togence`
   }, [t])
 
+  const entryState = location.state as CalculatorEntryState | null | undefined
+  const entryWorkload = entryState?.from === 'landing' ? entryState.workload : undefined
   const [stack, setStack] = useState<StackOption>('cloud-self')
-  const [modelSizeB, setModelSizeB] = useState<number>(13)
-  const [contextTokens, setContextTokens] = useState<number>(8192)
-  const [peakConcurrency, setPeakConcurrency] = useState<number>(8)
-  const [tier, setTier] = useState<PublicTier>('month')
+  const [modelSizeB, setModelSizeB] = useState<number>(() =>
+    entryWorkload && (PUBLIC_SIZE_LADDER as readonly number[]).includes(entryWorkload.modelSizeB) ? entryWorkload.modelSizeB : 13,
+  )
+  const [contextTokens, setContextTokens] = useState<number>(() =>
+    entryWorkload && (PUBLIC_CONTEXT_LADDER as readonly number[]).includes(entryWorkload.contextTokens) ? entryWorkload.contextTokens : 8192,
+  )
+  const [peakConcurrency, setPeakConcurrency] = useState<number>(() =>
+    entryWorkload && (PUBLIC_CONCURRENCY_LADDER as readonly number[]).includes(entryWorkload.peakConcurrency) ? entryWorkload.peakConcurrency : 8,
+  )
+  const [tier, setTier] = useState<PublicTier>(() =>
+    entryState?.from === 'landing' && entryState.tier && PUBLIC_TIER_ORDER.includes(entryState.tier) ? entryState.tier : 'month',
+  )
   const [machineCostRaw, setMachineCostRaw] = useState('')
+  const [contactOpen, setContactOpen] = useState(false)
 
   const input: CalculatorInput = {
     stack,
@@ -112,6 +124,13 @@ export function Calculator() {
             <Logo className="h-9 w-auto sm:h-10" />
           </PublicLink>
           <div className="flex items-center gap-1 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => setContactOpen(true)}
+              className="inline-flex h-9 items-center rounded-full border border-enterprise-border px-3 text-sm text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+            >
+              {t('landing.nav.contact')}
+            </button>
             <LanguageSwitch compact className="hidden sm:inline-flex" />
             <ThemeToggle compact className="hidden sm:inline-flex" />
             {user ? (
@@ -387,15 +406,15 @@ export function Calculator() {
                   {t('calculator.cta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
                 </PublicLink>
               ) : (
-                <span aria-disabled="true" className={cn(closedCtaBtn, 'self-start')}>
-                  {t('landing.closedCta')}
-                </span>
+                <button type="button" onClick={() => setContactOpen(true)} className={cn(primaryBtn, 'self-start')}>
+                  {t('landing.contactCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+                </button>
               )}
             </div>
           </div>
         </main>
 
-        <footer className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-enterprise-border px-4 py-4 font-mono text-xs text-enterprise-subtle sm:px-6">
+        <footer className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-enterprise-border px-4 py-4 font-sans text-sm text-enterprise-subtle sm:px-6">
           <PublicLink to="/" className={footerLink}>
             {t('calculator.backToLanding')}
           </PublicLink>
@@ -405,9 +424,13 @@ export function Calculator() {
           <PublicLink to="/privacy" className={footerLink}>
             {t('landing.footer.privacy')}
           </PublicLink>
+          <a href={`mailto:${String(t('landing.contact.email'))}`} className={footerLink}>
+            {t('landing.footer.email')}
+          </a>
           <span className="ml-auto">{t('landing.footer.copy')}</span>
         </footer>
       </div>
+      <ContactModal open={contactOpen} onClose={() => setContactOpen(false)} />
       <div className="landing-grain" aria-hidden="true" />
     </div>
   )

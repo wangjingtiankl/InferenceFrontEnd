@@ -3,9 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Togence — 模型你选，剩下的我们跑。</title>
-
-    <meta name="description" content="贴一个 ModelScope 链接——喝杯咖啡，开用。" />
+    <title>Togence — 开源模型微调、评测与部署平台</title>
+    <link rel="canonical" href="https://togence.com/" />
+    <meta name="description" content="Togence 提供开源模型微调、评测与部署：导入 ModelScope 模型，训练新版本，按负载报价，并通过 OpenAI / Anthropic 兼容接口直接调用。" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0b0f" />
     <link rel="alternate" hreflang="zh" href="https://togence.com/" />
@@ -14,12 +14,12 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Togence" />
     <meta property="og:url" content="https://togence.com/" />
-    <meta property="og:title" content="模型你选，剩下的我们跑。" />
-    <meta property="og:description" content="贴一个 ModelScope 链接——喝杯咖啡，开用。" />
+    <meta property="og:title" content="开源模型微调、评测与部署平台" />
+    <meta property="og:description" content="Togence 提供开源模型微调、评测与部署：导入 ModelScope 模型，训练新版本，按负载报价，并通过 OpenAI / Anthropic 兼容接口直接调用。" />
     <meta property="og:image" content="https://togence.com/og-card.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Togence — 模型你选，剩下的我们跑。下方终端条：curl https://togence.com/api/v1/chat/completions" />
+    <meta property="og:image:alt" content="Togence — 开源模型微调、评测与部署平台。下方终端条：curl https://togence.com/api/v1/chat/completions" />
     <meta property="og:locale" content="zh_CN" />
     <meta property="og:locale:alternate" content="en_US" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -27,6 +27,52 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href="/fonts/noto-serif-sc-subset.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "name": "Togence",
+            "url": "https://togence.com/",
+            "logo": "https://togence.com/favicon.svg"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "Togence Console",
+            "url": "https://togence.com/",
+            "applicationCategory": "DeveloperApplication",
+            "operatingSystem": "Web",
+            "description": "开源模型微调、评测与部署平台，支持 OpenAI / Anthropic 兼容接口。"
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "支持哪些模型？",
+                "acceptedAnswer": { "@type": "Answer", "text": "原生支持 Qwen、DeepSeek、Llama、GLM 等 13 个主流模型家族；微调底座上限为 16B。未识别的架构会在导入时提示原因。" }
+              },
+              {
+                "@type": "Question",
+                "name": "模型和数据归谁？",
+                "acceptedAnswer": { "@type": "Answer", "text": "底座权重继续留在 ModelScope；你微调出的 LoRA / QLoRA 适配器和自己存入的版本可以取回。请求与回答只用于当次调用，不落盘、不写日志。" }
+              },
+              {
+                "@type": "Question",
+                "name": "价格怎么计算？",
+                "acceptedAnswer": { "@type": "Answer", "text": "页面价格是发布起价，控制台按你声明的模型规模、上下文、并发和时长给出最终报价。训练按作业、评测按次结算。" }
+              },
+              {
+                "@type": "Question",
+                "name": "如何开通？海外用户怎么联系？",
+                "acceptedAnswer": { "@type": "Answer", "text": "当前为邀请制，可通过微信或联系邮箱预约开通。海外用户建议使用邮箱，并注明模型规模、上下文和并发需求；当前价格以人民币结算。" }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
 
     <script src="/theme-init.js"></script>
 

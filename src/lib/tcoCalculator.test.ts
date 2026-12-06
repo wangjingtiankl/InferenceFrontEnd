@@ -43,6 +43,20 @@ describe('estimateSelfHostCost — 六项明细可复算，不重复计入', () 
     expect(cheap.opsSharePct).toBeGreaterThan(dear.opsSharePct as number)
   })
 
+  it('读者修改运维 FTE 时，只重算人力与派生项', () => {
+    const est = estimateSelfHostCost(3_000, { opsFte: 0.5 })
+    const byKey = Object.fromEntries(est.lines.map((line) => [line.key, line]))
+    expect(byKey.machine?.cny).toBe(3_000)
+    expect(byKey.labor?.cny).toBe(12_500)
+    expect(est.cashTotalCny).toBe(19_908)
+  })
+
+  it('比较倍数随读者修改的运维 FTE 变化', () => {
+    const quarter = monthlyComparison(base, { opsFte: 0.25 })
+    const half = monthlyComparison(base, { opsFte: 0.5 })
+    expect(half.ratio).toBeGreaterThan(quarter.ratio as number)
+  })
+
   it('还没填（null）：没有合计也没有占比，但人的时间那三项照旧有值', () => {
     const est = estimateSelfHostCost(null)
     expect(est.cashTotalCny).toBeNull()

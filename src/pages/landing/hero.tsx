@@ -76,7 +76,7 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
           ) : null}
         </div>
         {starting && day !== undefined && month !== undefined ? (
-          <p className="mt-4 font-mono text-xs text-enterprise-muted">
+          <p className="mt-4 font-mono text-sm text-enterprise-muted">
             {t('landing.hero.priceFrom', { size: starting.maxSizeB, day: yuan(day / 100), month: yuan(month / 100) })}
           </p>
         ) : null}
@@ -84,7 +84,7 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
 
       <ClosedLoopFigure />
 
-      <div className="landing-hero-reveal-ruler -mx-4 grid grid-cols-1 gap-px border-t border-enterprise-border bg-enterprise-border font-mono text-xs sm:-mx-6 sm:grid-cols-2 lg:col-span-2 lg:grid-cols-[auto_minmax(0,1fr)]">
+      <div className="landing-hero-reveal-ruler -mx-4 grid grid-cols-1 gap-px border-t border-enterprise-border bg-enterprise-border font-sans text-sm sm:-mx-6 sm:grid-cols-2 lg:col-span-2 lg:grid-cols-[auto_minmax(0,1fr)]">
         <div className="flex min-w-0 items-center gap-2 bg-enterprise-bg px-4 py-2.5">
           <span aria-hidden="true" className={blueprintLabel}>API</span>
           <span className="truncate text-enterprise-text">OpenAI · Anthropic</span>
@@ -98,6 +98,12 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
             </span>
           ))}
         </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-enterprise-border px-4 py-3 font-sans text-sm text-enterprise-muted sm:px-6 lg:col-span-2">
+        <span className="text-eyebrow uppercase text-enterprise-subtle">{t('landing.hero.supportedModelsLabel')}</span>
+        {(t('landing.hero.supportedModels', { returnObjects: true }) as unknown as string[]).map((model) => (
+          <span key={model} className="rounded-pill border border-enterprise-border px-2.5 py-1 text-enterprise-text">{model}</span>
+        ))}
       </div>
       <div ref={crossRef} className="landing-crosshair hidden lg:block" aria-hidden="true">
         <span ref={coordRef} className="landing-crosshair-tag" />

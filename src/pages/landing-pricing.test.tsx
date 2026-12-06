@@ -7,6 +7,7 @@ import { flush, flushTask, makeQueryClient, withQueryClient } from '@/test/testk
 import { formatCnyWhole } from '@/lib/format'
 import {
   publicSizeIntervals,
+  publicPriceCents,
   publicTableStartingRow,
   PUBLIC_RATE_CARD_PUBLISHED_AT,
 } from '@/lib/publicRateCard'
@@ -43,6 +44,16 @@ const rowsOf = (container: HTMLElement) => [...container.querySelectorAll('#pric
 
 const tabsOf = (container: HTMLElement) => [...container.querySelectorAll<HTMLButtonElement>('#pricing [role="tab"]')]
 
+function setSelect(id: string, value: string) {
+  const el = document.getElementById(id) as HTMLSelectElement | null
+  if (!el) throw new Error(`no select #${id}`)
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value')?.set
+  setter?.call(el, value)
+  act(() => {
+    el.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+}
+
 describe('落地页价目表的形状', () => {
   afterEach(() => {
     while (mounted.length) mounted.pop()!()
@@ -58,20 +69,15 @@ describe('落地页价目表的形状', () => {
     )
   })
 
-  it('常见规模逐行展示，暂无发布价的档位可直接进入询价', async () => {
-    const onOpenContact = vi.fn()
-    const container = await mountPricing(onOpenContact)
+  it('常见规模逐行展示，暂无发布价的档位进入带参数的询价计算器', async () => {
+    const container = await mountPricing()
     const rows = rowsOf(container)
 
     expect(rows.map((row) => row.firstElementChild?.textContent?.trim())).toEqual(['≤3B', '≤7B', '≤13B', '≤30B', '≤40B'])
-    const quoteButtons = [...container.querySelectorAll<HTMLButtonElement>('#pricing [role="tabpanel"] button')]
-    expect(quoteButtons).toHaveLength(4)
-    expect(quoteButtons.every((button) => button.textContent?.trim() === '按需报价')).toBe(true)
-
-    act(() => {
-      quoteButtons[0]!.click()
-    })
-    expect(onOpenContact).toHaveBeenCalledTimes(1)
+    const quoteLinks = [...container.querySelectorAll<HTMLAnchorElement>('#pricing [role="tabpanel"] a')]
+    expect(quoteLinks).toHaveLength(4)
+    expect(quoteLinks.every((link) => link.textContent?.trim() === '按需报价')).toBe(true)
+    expect(quoteLinks.every((link) => link.getAttribute('href') === '/calculator')).toBe(true)
   })
 
   it('屏上价格数 = 有价的行数：一次只显示一个时长档，不是 20 个格子', async () => {
@@ -145,5 +151,27 @@ describe('落地页价目表的形状', () => {
     expect(line).toBeDefined()
     expect(line!.textContent).toContain(PUBLIC_RATE_CARD_PUBLISHED_AT)
     expect(PUBLIC_RATE_CARD_PUBLISHED_AT).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+
+  it('快速询价按负载读同一费率卡，装不下时转为联系', async () => {
+    const onOpenContact = vi.fn()
+    const container = await mountPricing(onOpenContact)
+    const start = publicTableStartingRow()!
+    setSelect('quick-model-size', String(start.workload.modelSizeB))
+    setSelect('quick-context', String(start.workload.contextTokens))
+    setSelect('quick-concurrency', String(start.workload.peakConcurrency))
+    setSelect('quick-term', 'month')
+    const cents = publicPriceCents(start.workload, 'month')
+    expect(cents).toBeDefined()
+    expect(container.textContent).toContain(formatCnyWhole(cents! / 100))
+
+    setSelect('quick-model-size', '40')
+    setSelect('quick-context', '1048576')
+    setSelect('quick-concurrency', '64')
+    expect(container.textContent).toContain('这个负载还没有发布价')
+    const contact = [...container.querySelectorAll<HTMLButtonElement>('#pricing button')].find((button) => button.textContent?.includes('询价'))
+    expect(contact).toBeDefined()
+    act(() => contact!.click())
+    expect(onOpenContact).toHaveBeenCalledTimes(1)
   })
 })

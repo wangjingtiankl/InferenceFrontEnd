@@ -18,7 +18,7 @@ export function SovereigntySection() {
           titleId="sovereignty-title"
         />
       </div>
-      <div className="mx-auto mt-16 max-w-4xl px-4 sm:px-6">
+      <div className="mx-auto mt-10 max-w-4xl px-4 sm:px-6">
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="flex min-w-0 flex-col rounded-none border border-enterprise-border bg-enterprise-surface p-6 shadow-hairline">
             <span className="inline-flex h-9 w-9 items-center justify-center border border-enterprise-border bg-enterprise-bg text-enterprise-indigo">

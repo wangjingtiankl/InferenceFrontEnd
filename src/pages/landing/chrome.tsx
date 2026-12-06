@@ -109,7 +109,7 @@ export function SectionRail({
             className={`h-px transition-all duration-base ${active === s.id ? 'w-5 bg-enterprise-indigo' : 'w-2.5 bg-enterprise-dim group-hover:bg-enterprise-subtle'}`}
           />
           <span
-            className={`font-mono text-eyebrow tabular-nums leading-none transition-colors ${active === s.id ? 'text-enterprise-indigo' : 'text-enterprise-subtle group-hover:text-enterprise-text'}`}
+            className={`font-sans text-xs tabular-nums leading-none transition-colors ${active === s.id ? 'text-enterprise-indigo' : 'text-enterprise-subtle group-hover:text-enterprise-text'}`}
           >
             {s.index}
           </span>
@@ -137,7 +137,7 @@ export function SectionHeader({
   eyebrow,
   title,
   subtitle,
-  align = 'center',
+  align = 'left',
   index,
   titleId,
 }: {
@@ -156,7 +156,7 @@ export function SectionHeader({
       className={`landing-head-reveal ${inView ? 'landing-head-in' : ''} ${centered ? 'mx-auto max-w-[64ch] text-center' : 'max-w-[64ch]'}`}
     >
       <div
-        className="landing-head-pill inline-flex items-center rounded-pill border border-enterprise-border bg-enterprise-surface px-3 py-1 font-mono text-xs tracking-wide text-enterprise-subtle"
+        className="landing-head-pill inline-flex items-center rounded-pill border border-enterprise-border bg-enterprise-surface px-3 py-1 font-sans text-xs tracking-wide text-enterprise-subtle"
         aria-hidden="true"
       >
         {index ? <span className="mr-2 text-enterprise-indigo">{index}</span> : null}

@@ -9,7 +9,7 @@ export const USE_CASES: ReadonlyArray<{ tagKey: string; titleKey: string; descKe
 
 export const HEAD_FONT = 'var(--font-head)'
 
-export const LANDING_SECTIONS = ['sovereignty', 'mechanism', 'compare', 'pricing'] as const
+export const LANDING_SECTIONS = ['sovereignty', 'mechanism', 'compare', 'pricing', 'faq'] as const
 
 export type LandingSectionId = (typeof LANDING_SECTIONS)[number]
 

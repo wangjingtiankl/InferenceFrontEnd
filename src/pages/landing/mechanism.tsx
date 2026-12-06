@@ -1,6 +1,8 @@
-import { Fragment } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { GraduationCap, Layers, Rocket, ScanSearch, Upload } from 'lucide-react'
+import { GraduationCap, Layers, Rocket, ScanSearch, Upload, X, ZoomIn } from 'lucide-react'
+import { IconButton } from '@/components/ui/icon-button'
+import { Modal } from '@/components/ui/modal'
 import type { LucideIcon } from 'lucide-react'
 import { RevealGrid, SectionHeader } from './chrome'
 import { UseCaseDirectory } from './UseCaseDirectory'
@@ -30,6 +32,8 @@ export function MechanismSection() {
       height: 700,
     },
   ] as const
+  const [preview, setPreview] = useState<(typeof proofItems)[number] | null>(null)
+  const closePreviewRef = useRef<HTMLButtonElement>(null)
   return (
     <section id="mechanism" aria-labelledby="mechanism-title" className={sectionShell}>
       <div className="px-4 sm:px-6">
@@ -72,11 +76,11 @@ export function MechanismSection() {
       <div className="mx-auto mt-16 grid max-w-5xl gap-4 px-4 sm:px-6 lg:grid-cols-2">
         {proofItems.map((item) => (
           <figure key={item.key} className={`${cardCls} overflow-hidden`}>
-            <a
-              href={item.src}
-              target="_blank"
-              rel="noreferrer"
-              className="block bg-enterprise-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-enterprise-indigo"
+            <button
+              type="button"
+              onClick={() => setPreview(item)}
+              aria-label={String(t(`landing.mechanism.proof.${item.key}.alt`))}
+              className="group relative block aspect-[16/10] w-full overflow-hidden bg-black text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-enterprise-indigo"
             >
               <img
                 src={item.src}
@@ -85,9 +89,15 @@ export function MechanismSection() {
                 height={item.height}
                 loading="lazy"
                 decoding="async"
-                className="block h-auto w-full border-b border-enterprise-border"
+                className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02] motion-reduce:transition-none"
               />
-            </a>
+              <span className="absolute left-3 top-3 rounded-pill border border-white/20 bg-black/70 px-2.5 py-1 font-sans text-xs text-white">
+                {t(`landing.mechanism.proof.${item.key}.annotation`)}
+              </span>
+              <span className="absolute bottom-3 right-3 inline-flex h-8 w-8 items-center justify-center rounded-pill border border-white/20 bg-black/70 text-white">
+                <ZoomIn className="h-4 w-4" aria-hidden="true" />
+              </span>
+            </button>
             <figcaption className="p-5">
               <h3 className="font-serif text-lg leading-tight tracking-tight text-enterprise-text">
                 {t(`landing.mechanism.proof.${item.key}.title`)}
@@ -123,7 +133,7 @@ export function MechanismSection() {
             </h3>
           </div>
           <p className="mt-4 text-sm leading-7 text-enterprise-muted">{t('landing.mechanism.evalGate.desc')}</p>
-          <p className="mt-auto pt-4 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.mechanism.evalGate.foot')}</p>
+          <p className="mt-auto pt-4 font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.mechanism.evalGate.foot')}</p>
         </div>
       </div>
 
@@ -140,6 +150,38 @@ export function MechanismSection() {
           <UseCaseDirectory />
         </div>
       </div>
+      <Modal
+        open={preview !== null}
+        onClose={() => setPreview(null)}
+        label={preview ? String(t(`landing.mechanism.proof.${preview.key}.title`)) : ''}
+        initialFocusRef={closePreviewRef}
+        backdropClassName="bg-black/80"
+        className="w-full max-w-6xl border border-enterprise-border bg-black"
+      >
+        <div className="flex h-11 items-center justify-between gap-2 border-b border-white/10 px-4">
+          <h2 className="truncate font-sans text-sm font-semibold text-white">
+            {preview ? t(`landing.mechanism.proof.${preview.key}.title`) : ''}
+          </h2>
+          <IconButton
+            ref={closePreviewRef}
+            type="button"
+            onClick={() => setPreview(null)}
+            aria-label={t('common.close')}
+            className="text-white/70 hover:text-white focus-visible:ring-white/40"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </IconButton>
+        </div>
+        {preview ? (
+          <img
+            src={preview.src}
+            alt={String(t(`landing.mechanism.proof.${preview.key}.alt`))}
+            width={preview.width}
+            height={preview.height}
+            className="block h-auto max-h-[80vh] w-full object-contain"
+          />
+        ) : null}
+      </Modal>
     </section>
   )
 }

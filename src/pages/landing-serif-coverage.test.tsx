@@ -138,10 +138,15 @@ async function mountZh() {
 
 describe('落地页衬线标题的字形覆盖', () => {
   beforeEach(() => {
+    vi.stubGlobal('IntersectionObserver', class {
+      observe() {}
+      disconnect() {}
+    })
     act(() => { useAuth.setState({ user: null, refresh: async () => {} } as never) })
   })
   afterEach(() => {
     while (mounted.length) mounted.pop()!()
+    vi.unstubAllGlobals()
   })
 
   it('子集本身读得出字形（解析器没坏）', () => {

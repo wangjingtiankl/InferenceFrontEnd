@@ -488,12 +488,12 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 .cl-node-glow { fill: #5B4BFF; filter: url(#closedLoopFGlow); }
 .cl-node-title { font-size: 13.5px; font-weight: 600; fill: var(--cl-txt); }
 .cl-node-badge {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 10px; fill: var(--cl-txt-2); letter-spacing: 0.04em;
+  font-family: "Public Sans", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 12px; fill: var(--cl-txt-2); letter-spacing: 0.02em;
 }
 .cl-node-tag {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 9px; fill: var(--cl-txt-2); letter-spacing: 0.02em;
+  font-family: "Public Sans", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 12px; fill: var(--cl-txt-2); letter-spacing: 0.01em;
 }
 .cl-node-score {
   font-family: "JetBrains Mono", ui-monospace, monospace;
@@ -502,12 +502,12 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 .cl-node-score.cl-hi { fill: var(--cl-glow); }
 .cl-node-num {
   font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
+  font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em; fill: var(--cl-mint-txt);
 }
 .cl-node-mini {
   font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 11px; font-weight: 600; letter-spacing: 0.02em; fill: var(--cl-mint-txt);
+  font-size: 12px; font-weight: 600; letter-spacing: 0.02em; fill: var(--cl-mint-txt);
 }
 .cl-node-sq { fill: var(--sqFill, var(--cl-tick-off)); }
 

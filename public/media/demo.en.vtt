@@ -1,0 +1,16 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.500
+Import a model and detect its structure automatically
+
+00:00:05.500 --> 00:00:12.000
+Pick a model and version, then start deployment
+
+00:00:12.000 --> 00:00:18.000
+Review the workload estimate and configure the deployment
+
+00:00:18.000 --> 00:00:24.100
+Create the deployment and return to the deployment list
+
+00:00:24.100 --> 00:00:34.400
+Call the model in the Playground and stream the answer

@@ -169,8 +169,8 @@
     "goRegister": "Create account",
     "goLogin": "Sign in",
     "phone": "Phone",
-    "phoneSub": "Mainland China (+86)",
-    "phonePlaceholder": "13800138000",
+    "phoneSub": "with country code",
+    "phonePlaceholder": "+86 13800138000",
     "code": "SMS code",
     "codePlaceholder": "6-digit code",
     "sendCode": "Send code",
@@ -1911,19 +1911,26 @@
       "register": "Sign up",
       "deploy": "Deploy",
       "contact": "Contact us",
+      "faq": "FAQ",
       "openNav": "Open navigation menu",
       "closeNav": "Close navigation menu",
       "mobileNav": "Mobile navigation",
       "mainNav": "Main navigation",
       "sectionRail": "Section navigation"
     },
+    "meta": {
+      "title": "Open-source model fine-tuning, evaluation and deployment",
+      "description": "Togence fine-tunes, evaluates and deploys open-source models. Import from ModelScope, train a new version, quote by workload, and call it through OpenAI / Anthropic-compatible APIs."
+    },
     "hero": {
       "title1": "You pick the model,",
       "title2": "we take it from there.",
-      "subtitle": "Paste a ModelScope link — grab a coffee, it’s up and running.",
+      "subtitle": "Fine-tuning, evaluation and deployment for open-source models. Import from ModelScope, train and evaluate a new version, then call it through OpenAI / Anthropic-compatible APIs.",
+      "supportedModelsLabel": "Supported model families",
+      "supportedModels": ["Qwen", "DeepSeek", "Llama", "GLM", "13 families"],
       "watchDemo": "Watch demo",
       "priceFrom": "Workload up to {{size}}B: from {{day}}/day · from {{month}}/month",
-      "figureLabel": "Closed-loop animation: one version package travels through training, evaluation and deployment, and only three numbers are left online; those three numbers fly back through the gate into the training slot and become the next round's input.",
+      "figureLabel": "Closed-loop animation: one version package travels through training, evaluation and deployment. Three online metrics fly back through the gate into the training slot and become the next round's input.",
       "closedLoop": {
         "train": "Train",
         "eval": "Eval",
@@ -1932,13 +1939,13 @@
         "badgeRun": "per run",
         "badgeHour": "per term",
         "lastRound": "Last round",
-        "onlineOnly": "Only 3 numbers",
+        "onlineOnly": "3 metrics",
         "roundLabel": "This round",
         "gateFront": "Whole package",
-        "gateBack": "Only 3 numbers",
+        "gateBack": "3 metrics",
         "metric": {
           "version": "v2",
-          "three": "3 numbers",
+          "three": "3 metrics",
           "delta": "Δ +13.7",
           "none": "—"
         },
@@ -1949,7 +1956,7 @@
             "label": "Live"
           },
           "reflow": {
-            "stage": "Reflowing",
+            "stage": "Feedback",
             "detail": "tokens · latency · errors",
             "label": "Kept online"
           },
@@ -1964,7 +1971,7 @@
             "label": "Train rounds"
           },
           "handoffEval": {
-            "stage": "Handing off",
+            "stage": "Handoff",
             "detail": "Version to eval",
             "label": "Version"
           },
@@ -1974,7 +1981,7 @@
             "label": "Score delta"
           },
           "handoffDeploy": {
-            "stage": "Handing off",
+            "stage": "Handoff",
             "detail": "Version to deploy",
             "label": "Version"
           }
@@ -2013,12 +2020,14 @@
         "deploy": {
           "title": "Declare the workload, see four prices",
           "desc": "Once speed, context and peak concurrency are set, the console quotes four orderable terms.",
-          "alt": "Console deployment quote: 64 tok/s, 8192 context and 8 concurrent requests with four prices"
+          "alt": "Console deployment quote: 64 tok/s, 8192 context and 8 concurrent requests with four prices",
+          "annotation": "Four prices for one workload"
         },
         "eval": {
           "title": "Compare two versions on one question set",
           "desc": "Verdict, per-example results and charges live on one page, with a report you can export.",
-          "alt": "Console eval report: candidate average score 0.88 versus base 0.68, with report export"
+          "alt": "Console eval report: candidate average score 0.88 versus base 0.68, with report export",
+          "annotation": "Compare two versions on one set"
         }
       },
       "scaleLimits": {
@@ -2034,9 +2043,12 @@
       "useCase": {
         "eyebrow": "Use cases",
         "title": "Common workflows, runnable in the console.",
-        "subtitle": "Every one maps to a real flow, from import and training to deployment and inference in the console.",
-        "ioIn": "Example input",
-        "ioOut": "Example output"
+        "subtitle": "Every one maps to a complete flow, from import and training to deployment and inference in the console.",
+        "ioIn": "Example prompt",
+        "ioOut": "Fine-tuned answer (example)",
+        "baseOut": "Base answer (example)",
+        "demoLabel": "Demo case",
+        "demoNote": "The figures below are illustrative and show the evaluation format; they are not a customer commitment."
       },
       "uc1Tag": "E-commerce · Support",
       "uc1Title": "Ticket-answering bot",
@@ -2067,7 +2079,9 @@
       "uc5Desc": "The model you trained for a client runs on a dedicated service; after sign-off everything transfers — it all belongs to the client.",
       "uc5Foot": "You get · the eval report + adapters and stored versions",
       "uc5In": "Delivery ticket: base model + 5k in-domain samples; acceptance = the eval report.",
+      "uc5BaseOut": "The base model answers general questions, but industry terminology, policy wording and output format remain inconsistent and need manual review.",
       "uc5Out": "Job done → v2 and the eval report; the report is the acceptance pack, and the adapters and stored versions download as a package.",
+      "uc5CaseMetrics": "Same 200-question eval set: 0.68 → 0.88 after fine-tuning; format match rate 61% → 94%.",
       "uc6Tag": "Internal · Knowledge base",
       "uc6Title": "Move off public APIs",
       "uc6Desc": "Internal Q&A used to call a public LLM, and the corpus can’t be sent to a public API — fine-tune on your own data instead; the interface is compatible, so swapping the base URL is the whole migration.",
@@ -2091,15 +2105,36 @@
         "caption": "An example bill — also computed in your browser",
         "example": "e.g.",
         "cta": "Open the cost calculator",
+        "ratioCaption": "Self-hosting costs more; most of the gap is ops labour.",
+        "noSavings": "With these assumptions, Togence is not cheaper than self-hosting.",
+        "opsCaption": "This share of the self-host total is people's time.",
+        "migrationCaption": "Estimated migration effort from the selected starting point.",
         "opsShare": "{{cny}} of the self-host cash total is people's time ({{pct}}%) — labour, upgrades and incident response.",
         "migration": "Moving from {{stack}}: {{days}} {{unit}}.",
-        "scope": "What this bill covers: the same declared workload and the same term; the self-host column is your own setup and your own people."
+        "scope": "What this bill covers: the same declared workload and the same term; the self-host column is your own setup and your own people.",
+        "assumptionsTitle": "Adjust self-host assumptions",
+        "machineCostLabel": "Monthly equipment cost (CNY)",
+        "opsFteLabel": "Ops effort (FTE)",
+        "assumptionsNote": "Defaults: {{fte}} FTE and {{machine}} per month. The ratio and ops share update immediately."
       }
     },
     "pricing": {
       "eyebrow": "Pricing",
       "title": "Model size × four terms — see the price before you decide.",
       "subtitle": "Day, week, month or quarter — tell us the model size, the context length and the peak concurrency you need, and you get one price; going live, taking it down and the first wake-up are all included.",
+      "quickQuote": {
+        "title": "Price your workload",
+        "modelSize": "Model size",
+        "context": "Context",
+        "concurrency": "Peak concurrency",
+        "term": "Term",
+        "result": "Published price",
+        "unavailable": "No published price for this workload yet",
+        "cta": "Request access",
+        "contactCta": "Send workload for a quote",
+        "note": "This is a published starting price; the console quote is the final commitment."
+      },
+      "overseasNote": "Outside mainland China? Email us. Prices are currently quoted and settled in CNY.",
       "tableNote": "The day rate is the idle-day rate — idle time still bills. Specs round up to the nearest row.",
       "tier": {
         "day": "Day",
@@ -2180,22 +2215,53 @@
         "No guessing at the size.",
         "No bill-watching."
       ],
-      "cta": "Contact us"
+      "contactTitle": "Talk to us",
+      "contactHint": "WeChat is fastest for quick questions; email works better for overseas users and detailed requirements."
     },
     "contact": {
-      "title": "WeChat inquiry",
+      "title": "Contact us",
       "wechatLabel": "WeChat",
       "wechatId": "togence-sales",
+      "emailLabel": "Email",
+      "email": "contact@example.com",
+      "qrAlt": "Placeholder WeChat QR code; replace with the real code",
+      "placeholderNote": "The QR code and email are placeholders. Remove this note when real contact assets are configured.",
       "guidance": "Tell us your model size and concurrency needs so we can help size the deployment and open access.",
       "copy": "Copy",
       "copied": "✓ Copied"
     },
+    "faq": {
+      "title": "Frequently asked questions",
+      "kicker": "Before access",
+      "subtitle": "The questions we answer before access is opened.",
+      "items": [
+        {
+          "q": "Which models are supported?",
+          "a": "Qwen, DeepSeek, Llama, GLM and 12 other mainstream families are supported. Fine-tuning bases are limited to 16B. Unrecognized architectures report the reason during import."
+        },
+        {
+          "q": "Who owns the model and data?",
+          "a": "Base weights stay on ModelScope. Your LoRA / QLoRA adapters and stored versions can be downloaded. Prompts and answers are used only for the current request and are not stored or logged."
+        },
+        {
+          "q": "How is pricing calculated?",
+          "a": "Published prices are starting prices. The console quotes the final price from your declared model size, context, concurrency and term. Training is billed per job and evaluation per run."
+        },
+        {
+          "q": "How do I get access, including from outside mainland China?",
+          "a": "Access is currently invite-only. Request access through WeChat or email. Overseas users should use email and include model size, context and concurrency. Prices are currently settled in CNY."
+        }
+      ]
+    },
     "footer": {
       "copy": "© 2026 Togence",
+      "entity": "Togence operations team (legal entity to be added)",
       "colProduct": "Product",
       "colResources": "Resources",
       "colCompany": "Company",
       "colLegal": "Legal",
+      "security": "Data custody & security",
+      "email": "Email",
       "terms": "Terms of Service",
       "privacy": "Privacy Policy",
       "icp": "蜀ICP备2025171500号-2",

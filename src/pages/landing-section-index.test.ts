@@ -8,20 +8,21 @@ const SECTION_FILES: ReadonlyArray<{ file: string; id: string }> = [
   { file: 'landing/mechanism.tsx', id: 'mechanism' },
   { file: 'landing/compare.tsx', id: 'compare' },
   { file: 'landing/pricing.tsx', id: 'pricing' },
+  { file: 'landing/faq.tsx', id: 'faq' },
 ]
 
 const read = (rel: string) => readFileSync(join(import.meta.dirname, rel), 'utf8')
 
 describe('落地页图号单源', () => {
   it('图号 = 数组下标 +1，连续且不重复', () => {
-    expect(LANDING_SECTIONS.length).toBe(4)
+    expect(LANDING_SECTIONS.length).toBe(5)
     LANDING_SECTIONS.forEach((id, i) => {
       expect(sectionIndex(id)).toBe(String(i + 1).padStart(2, '0'))
     })
     expect(new Set(LANDING_SECTIONS).size).toBe(LANDING_SECTIONS.length)
   })
 
-  it('四个 section 各自从 sectionIndex 取号 —— 不再手写 index="0N"', () => {
+  it('五个 section 各自从 sectionIndex 取号 —— 不再手写 index="0N"', () => {
     for (const { file, id } of SECTION_FILES) {
       const src = read(file)
       expect(src, `${file} 未从真源取 ${id} 的图号`).toContain(`sectionIndex('${id}')`)

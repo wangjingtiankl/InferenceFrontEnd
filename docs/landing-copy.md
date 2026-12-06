@@ -2,8 +2,9 @@
 doc-type: guide
 status: living
 owner: src/pages/landing/
-last-verified: 2026-12-04
-verified-against: 4826d178902f72e7adf5748340186991140c628a
+last-verified: 2026-12-06
+verified-against: e66b052a7337d4e2cd5629fe0b8e0604536221ec
+verified-worktree: true
 watch-paths:
   - src/pages/Landing.tsx
   - src/pages/landing/**
@@ -31,7 +32,7 @@ trigger: editing landing or calculator copy, structure, pricing, metadata, or pu
 3. **同一主张最多出现两次**：归属段 + 一个条款/对比位，其余删除。
 4. **删重复，不删事实**：可读性靠拆句，不靠砍条件、边界和数字。
 5. **口径句不可压缩**：计费、赠额、法务措辞按原文保留；压缩会改变承诺。
-6. **单一目标**：主 CTA 只指向注册或联系；注册关闭时撤掉注册入口，换成关闭提示 + 登录出口。
+6. **单一目标**：主 CTA 只指向注册或联系；注册关闭时撤掉注册入口，换成联系入口。联系卡只保留微信、邮箱与复制动作，不再堆第二个 CTA。
 7. **按物件分权动词**：底座权重写“导入 / 粘贴 ModelScope 链接”；“上传”只用于 LoRA 适配器和数据集。
 8. **家族数只认 OpenAPI**：当前是 13 个具名家族 + `other`，不写旧数字。
 9. **写给买方，不写给运维**：推销措辞换白话；术语只在它是可运行物件或可核字段时保留。
@@ -41,14 +42,15 @@ trigger: editing landing or calculator copy, structure, pricing, metadata, or pu
 
 | 区块 | 唯一主张 | 当前实现约束 |
 |---|---|---|
-| `hero` | 贴一个链接就能开始，训练/部署/调用由平台完成 | `landing.hero.title1` / `landing.hero.title2` / `landing.hero.subtitle` 与页面 head 逐字镜像；主 CTA 走 `usePrimaryCta`；右栏是 `ClosedLoopFigure`；起价来自 `landing.hero.priceFrom` 与生成费率卡 |
+| `hero` | 开源模型微调、评测与部署由平台完成 | `landing.meta.title` / `landing.meta.description` 与页面 head 逐字镜像；`landing.hero.subtitle` 说明流程；主 CTA 走 `usePrimaryCta`；右栏保留 `ClosedLoopFigure`；起价来自 `landing.hero.priceFrom` 与生成费率卡 |
 | `01 sovereignty` | 你投进来的东西随时能带走；底座权重始终留在 ModelScope | 只承诺可取证的范围；`landing.sovereignty.retrieval` 是唯一取回说明；边界三段保留 |
-| `02 mechanism` | 贴一个链接能跑起来；微调有没有用，跑一次就知道 | 三步链 + 两句上限 + 用例目录 + 控制台截图；`mechanism.uc1Foot` 等用例脚注只回声既有流程；落地页不放 curl |
-| `03 compare` | 省下来的是运维，不是机器钱；只与自建比 | 轴是 `landing.compare.rowOpsAllIn`；两列文案走 `landing.compare.self.ops` / `landing.compare.ours.ops`；算账盒走 `landing.compare.calcHook.*`；不写竞品单价，不写“闲置免费” |
-| `04 pricing` | 模型规模 × 四种时长，先看到价格再决定 | 行是规格区间；时长一次显示一档，默认包天；价格读 `publicSizeIntervals()`；`landing.pricing.tierNote` / `landing.pricing.assumptionNote` / `landing.pricing.tableNote` 保留口径与假设负载 |
-| `closing` | 无新主张，只复述 | `landing.closing.lines` 三行复述 + 两个 CTA；不编号、不进 `LANDING_SECTIONS`；不再扩大成“不用运维”或“比自建省 X” |
+| `02 mechanism` | 贴一个链接能跑起来；微调有没有用，跑一次就知道 | 三步链 + 两句上限 + 用例目录 + 控制台截图；`mechanism.uc1Foot` 等用例脚注只回声既有流程；首个用例只展示明确标注的演示案例，`uc5BaseOut` 与 `uc5CaseMetrics` 不得包装成客户承诺；落地页不放 curl |
+| `03 compare` | 省下来的是运维，不是机器钱；只与自建比 | 轴是 `landing.compare.rowOpsAllIn`；两列文案走 `landing.compare.self.ops` / `landing.compare.ours.ops`；算账盒走 `landing.compare.calcHook.*`；机器月成本可编辑，运维 FTE 可改且无效输入回退默认值；不写竞品单价，不写“闲置免费” |
+| `04 pricing` | 模型规模 × 四种时长，先看到价格再决定 | 行是规格区间；时长一次显示一档，默认包天；价格读 `publicSizeIntervals()`；`landing.pricing.tierNote` / `landing.pricing.assumptionNote` / `landing.pricing.tableNote` 保留口径与假设负载；`quickQuote` 只读同一费率卡，`按需报价` 跳 `/calculator` 并带负载与档位 |
+| `05 faq` | 开通前必须回答的问题 | 只列 `landing.faq.items` 四项：模型、归属、价格、开通与海外联系；与静态 JSON-LD 逐字对应 |
+| `closing` | 无新主张，只复述 | `landing.closing.lines` 三行复述 + 一个主 CTA + 联系卡；不编号、不进 `LANDING_SECTIONS`；不再扩大成“不用运维”或“比自建省 X” |
 
-页面节序的真源是 `src/pages/landing/content.ts` 的 `LANDING_SECTIONS`：**主权 → 机制 → 对照 → 价格**。hero 与 closing 都是承诺/签名，不是读者的第 N 个决定，因此不编号。
+页面节序的真源是 `src/pages/landing/content.ts` 的 `LANDING_SECTIONS`：**主权 → 机制 → 对照 → 价格 → FAQ**。hero 与 closing 都是承诺/签名，不是读者的第 N 个决定，因此不编号。首屏以下区块通过 `DeferredSection` 接近视口再加载，不改变节序与锚点。
 
 ## 3. 价格与公开面约束
 
@@ -64,7 +66,10 @@ trigger: editing landing or calculator copy, structure, pricing, metadata, or pu
 
 - 底座权重以 ModelScope 链接常驻，平台不保存权重副本；可带走的是 LoRA/QLoRA 适配器和租户自己上传的版本。
 - `landing.hero.closedLoop.metric.*` 是**演示值**，不是线上指标；改这些数字前必须重新审查其“只留三个数”的叙事作用。
-- `index.html` / `en/index.html` 的 title、description、OG 字段逐字镜像 hero 文案；`src/i18n/locale.test.ts` 负责锁定。
+- `index.html` / `en/index.html` 的 title、description、OG 字段逐字镜像 `landing.meta.*`；canonical 与 JSON-LD 只陈述组织、产品和 FAQ 中已有事实；`src/i18n/locale.test.ts` 负责锁定。
+- 微信二维码与联系邮箱在素材到位前只能是明确标注的占位；不得改成看似真实的个人二维码或客户承诺。
+- 演示视频去掉登录与空档、静音自动播放、带字幕与真实控制台封面；不得重新加入未经脱敏的控制台画面。
+- `VITE_RUM_ENDPOINT` 未配置时不发送任何数据；配置后通过 `navigator.sendBeacon` 上报 LCP、INP、CLS 与页面路径。
 - zh hero 标题使用衬线字体子集；改标题必须通过 `landing-serif-coverage.test.tsx`，不能直接放开 CSS。
 - 落地页不承载控制台操作指引；`/calculator` 与 `/docs` 的出口必须是可点链接，不能写让读者抄的纯文本路径。
 - 真实桶下载的 CORS 与 CSP 连接源无法由 mock 或 CI 完整覆盖，上线前必须手验一次。
@@ -78,7 +83,7 @@ pnpm check:docs
 
 关键守卫：
 
-- `src/i18n/locale.test.ts`：zh/en 键对称、meta/OG 与 hero 逐字一致。
+- `src/i18n/locale.test.ts`：zh/en 键对称、meta/OG 与 `landing.meta.*` 逐字一致。
 - `src/pages/sovereignty-claims.test.ts`：主权措辞只能在已背书集合内。
 - `src/pages/landing-pitch-copy.test.ts`：公开面禁词与机器词。
 - `src/pages/landing-vocabulary.test.ts`：同一概念只能有一个规范说法。

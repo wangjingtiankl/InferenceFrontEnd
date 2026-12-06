@@ -98,7 +98,7 @@ export function UseCaseDirectory() {
                 }
               }}
               className={
-                'group relative shrink-0 whitespace-nowrap rounded-pill border px-3.5 py-2 font-mono text-xs leading-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ' +
+                'group relative shrink-0 whitespace-nowrap rounded-pill border px-3.5 py-2 font-sans text-sm leading-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ' +
                 'lg:w-full lg:whitespace-normal lg:rounded-none lg:border-0 lg:border-b lg:py-3.5 lg:pl-5 lg:pr-4 lg:text-left ' +
                 (selected
                   ? 'border-enterprise-indigo bg-enterprise-surface text-enterprise-indigo lg:border-enterprise-border lg:bg-transparent lg:text-enterprise-text'
@@ -130,20 +130,33 @@ export function UseCaseDirectory() {
         className={cardCls + ' mt-4 flex min-h-[300px] flex-col overflow-hidden p-6 sm:min-h-[320px] sm:p-8 lg:mt-0'}
       >
         <div key={active} className="landing-fade-in flex flex-1 flex-col">
-          <p className="font-mono text-eyebrow uppercase text-enterprise-subtle">{t(`landing.mechanism.${uc.tagKey}`)}</p>
+          <p className="font-sans text-eyebrow uppercase text-enterprise-subtle">{t(`landing.mechanism.${uc.tagKey}`)}</p>
           <h3 className="mt-3 font-serif font-medium text-2xl leading-tight tracking-tight text-enterprise-text sm:text-3xl">{t(`landing.mechanism.${uc.titleKey}`)}</h3>
           <p className="mt-4 max-w-[60ch] text-sm leading-6 text-enterprise-muted sm:text-base sm:leading-7">{t(`landing.mechanism.${uc.descKey}`)}</p>
+          {active === 0 ? (
+            <div className="mt-5 border border-enterprise-border bg-enterprise-surface p-4">
+              <p className="font-sans text-xs font-semibold uppercase tracking-wide text-enterprise-indigo">{t('landing.mechanism.useCase.demoLabel')}</p>
+              <p className="mt-2 text-sm leading-6 text-enterprise-text">{t('landing.mechanism.uc5CaseMetrics')}</p>
+              <p className="mt-2 text-xs leading-5 text-enterprise-subtle">{t('landing.mechanism.useCase.demoNote')}</p>
+            </div>
+          ) : null}
           <div className="mt-5 overflow-hidden rounded-control border border-enterprise-border bg-enterprise-bg">
             <div className="border-b border-enterprise-border px-4 py-2.5">
-              <p className="font-mono text-eyebrow uppercase text-enterprise-subtle">{t('landing.mechanism.useCase.ioIn')}</p>
+              <p className="font-sans text-eyebrow uppercase text-enterprise-subtle">{t('landing.mechanism.useCase.ioIn')}</p>
               <p className="mt-1 text-sm leading-6 text-enterprise-muted">{t(`landing.mechanism.${uc.inKey}`)}</p>
             </div>
+            {active === 0 ? (
+              <div className="border-b border-enterprise-border px-4 py-2.5">
+                <p className="font-sans text-eyebrow uppercase text-enterprise-subtle">{t('landing.mechanism.useCase.baseOut')}</p>
+                <p className="mt-1 text-sm leading-6 text-enterprise-muted">{t('landing.mechanism.uc5BaseOut')}</p>
+              </div>
+            ) : null}
             <div className="px-4 py-2.5">
-              <p className="font-mono text-eyebrow uppercase text-enterprise-subtle">{t('landing.mechanism.useCase.ioOut')}</p>
+              <p className="font-sans text-eyebrow uppercase text-enterprise-subtle">{t('landing.mechanism.useCase.ioOut')}</p>
               <p className="mt-1 text-sm leading-6 text-enterprise-text">{t(`landing.mechanism.${uc.outKey}`)}</p>
             </div>
           </div>
-          <p className="mt-auto border-t border-enterprise-border pt-3 font-mono text-xs text-enterprise-indigo">{t(`landing.mechanism.${uc.footKey}`)}</p>
+          <p className="mt-auto border-t border-enterprise-border pt-3 font-sans text-sm text-enterprise-indigo">{t(`landing.mechanism.${uc.footKey}`)}</p>
         </div>
       </div>
     </div>

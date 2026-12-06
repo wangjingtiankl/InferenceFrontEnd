@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Calculator as CalculatorIcon } from 'lucide-react'
 import { PublicLink } from '@/components/PublicLink'
+import { Input, Label } from '@/components/ui/input'
 import { formatCnyWhole } from '@/lib/format'
-import { estimateMigration, monthlyComparison, type CalculatorInput } from '@/lib/tcoCalculator'
+import { COMPARE_ASSUMPTION_DEFAULTS, estimateMigration, monthlyComparison, type CalculatorInput } from '@/lib/tcoCalculator'
 import { CompareBand, type BandRow } from './band'
 import { SectionHeader } from './chrome'
 import { sectionIndex } from './content'
@@ -11,7 +13,7 @@ import { CALC_ENTRY_STATE, eyebrowLabel, onCalcEntryClick, secondaryBtn, section
 const HOOK_EXAMPLE: CalculatorInput = {
   stack: 'cloud-self',
   workload: { modelSizeB: 13, contextTokens: 8192, peakConcurrency: 8 },
-  selfHost: { machineMonthlyCny: 3000 },
+  selfHost: { machineMonthlyCny: COMPARE_ASSUMPTION_DEFAULTS.machineMonthlyCny },
   tier: 'month',
 }
 
@@ -28,8 +30,18 @@ const ROWS: ReadonlyArray<BandRow> = [
 export function CompareSection() {
   const { t, i18n } = useTranslation()
   const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
+  const [machineCost, setMachineCost] = useState(String(COMPARE_ASSUMPTION_DEFAULTS.machineMonthlyCny))
+  const [opsFte, setOpsFte] = useState(String(COMPARE_ASSUMPTION_DEFAULTS.opsFte))
   const yuan = (cny: number) => formatCnyWhole(cny, { locale })
-  const hook = monthlyComparison(HOOK_EXAMPLE)
+  const parsedFte = Number(opsFte)
+  const safeFte = Number.isFinite(parsedFte) && parsedFte >= 0 ? parsedFte : COMPARE_ASSUMPTION_DEFAULTS.opsFte
+  const hook = monthlyComparison(
+    {
+      ...HOOK_EXAMPLE,
+      selfHost: { machineMonthlyCny: machineCost.trim() === '' ? null : Number(machineCost) },
+    },
+    { opsFte: safeFte },
+  )
   const opsShare = hook.selfHost ? { cny: yuan(hook.selfHost.opsCny), pct: hook.selfHost.opsSharePct } : null
   const migration = estimateMigration(HOOK_EXAMPLE.stack)
   const days = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1))
@@ -63,54 +75,79 @@ export function CompareSection() {
               <p className={eyebrowLabel}>{t('landing.compare.calcHook.caption')}</p>
               {hookRow ? (
                 <>
-                  <p className="group mt-2 font-mono text-xs leading-5 text-enterprise-muted">
+                  <p className="group mt-2 font-sans text-sm leading-6 text-enterprise-muted">
                     {t('landing.compare.calcHook.example')}{' '}
                     <span className="tabular-nums text-enterprise-text">{hookRow.cap}</span>{' '}
                     <span aria-hidden="true" className="landing-chev">→</span>{' '}
                     <span className="tabular-nums text-enterprise-text">{hookRow.price}</span>
                   </p>
-                  <div
-                    className={`mt-4 grid gap-px border border-enterprise-border bg-enterprise-border ${
-                      hook.ratio != null ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
-                    }`}
-                  >
-                    {hook.ratio != null ? (
-                      <div className="bg-enterprise-bg p-3.5">
-                        <p className="font-mono text-xl font-semibold tabular-nums text-enterprise-indigo">
-                          {`${hook.ratio.toFixed(1)}×`}
-                        </p>
-                        <p className="mt-1 text-xs leading-5 text-enterprise-muted">
-                          {t('calculator.ratioNote', { x: hook.ratio.toFixed(1) })}
-                        </p>
-                      </div>
-                    ) : null}
-                    {opsShare ? (
-                      <div className="bg-enterprise-bg p-3.5">
-                        <p className="font-mono text-xl font-semibold tabular-nums text-enterprise-text">
-                          {`${opsShare.pct}%`}
-                        </p>
-                        <p className="mt-1 text-xs leading-5 text-enterprise-muted">
-                          {t('landing.compare.calcHook.opsShare', { cny: opsShare.cny, pct: opsShare.pct })}
-                        </p>
-                      </div>
-                    ) : null}
+                  <div className="mt-4 grid gap-px border border-enterprise-border bg-enterprise-border sm:grid-cols-3">
+                    <div className="bg-enterprise-bg p-3.5">
+                      <p className="font-mono text-xl font-semibold tabular-nums text-enterprise-indigo">
+                        {hook.ratio != null ? `${hook.ratio.toFixed(1)}×` : '—'}
+                      </p>
+                      <p className="mt-1 text-sm leading-6 text-enterprise-muted">
+                        {t(hook.ratio != null ? 'landing.compare.calcHook.ratioCaption' : 'landing.compare.calcHook.noSavings')}
+                      </p>
+                    </div>
+                    <div className="bg-enterprise-bg p-3.5">
+                      <p className="font-mono text-xl font-semibold tabular-nums text-enterprise-text">
+                        {opsShare?.pct != null ? `${opsShare.pct}%` : '—'}
+                      </p>
+                      <p className="mt-1 text-sm leading-6 text-enterprise-muted">
+                        {t('landing.compare.calcHook.opsCaption')}
+                      </p>
+                    </div>
                     <div className="bg-enterprise-bg p-3.5">
                       <p className="font-mono text-xl font-semibold tabular-nums text-enterprise-text">
                         {`${days(migration.minDays)}–${days(migration.maxDays)}`}
                         <span className="ml-1 text-xs font-normal text-enterprise-muted">{t('calculator.manDay')}</span>
                       </p>
-                      <p className="mt-1 text-xs leading-5 text-enterprise-muted">
-                        {t('landing.compare.calcHook.migration', {
-                          stack: t(`calculator.stack.${HOOK_EXAMPLE.stack}`),
-                          days: `${days(migration.minDays)}–${days(migration.maxDays)}`,
-                          unit: t('calculator.manDay'),
-                        })}
+                      <p className="mt-1 text-sm leading-6 text-enterprise-muted">
+                        {t('landing.compare.calcHook.migrationCaption')}
                       </p>
                     </div>
                   </div>
+                  <details className="mt-4 border-t border-enterprise-border pt-3">
+                    <summary className="cursor-pointer font-sans text-sm text-enterprise-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+                      {t('landing.compare.calcHook.assumptionsTitle')}
+                    </summary>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <Label htmlFor="compare-machine-cost">{t('landing.compare.calcHook.machineCostLabel')}</Label>
+                        <Input
+                          id="compare-machine-cost"
+                          type="number"
+                          min="0"
+                          step="100"
+                          value={machineCost}
+                          onChange={(event) => setMachineCost(event.target.value)}
+                          className="mt-1.5 rounded-none"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="compare-ops-fte">{t('landing.compare.calcHook.opsFteLabel')}</Label>
+                        <Input
+                          id="compare-ops-fte"
+                          type="number"
+                          min="0"
+                          step="0.05"
+                          value={opsFte}
+                          onChange={(event) => setOpsFte(event.target.value)}
+                          className="mt-1.5 rounded-none"
+                        />
+                      </div>
+                    </div>
+                    <p className="mt-2 font-sans text-xs leading-5 text-enterprise-subtle">
+                      {t('landing.compare.calcHook.assumptionsNote', {
+                        fte: COMPARE_ASSUMPTION_DEFAULTS.opsFte,
+                        machine: yuan(COMPARE_ASSUMPTION_DEFAULTS.machineMonthlyCny),
+                      })}
+                    </p>
+                  </details>
                 </>
               ) : null}
-              <p className="mt-3 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.compare.calcHook.scope')}</p>
+              <p className="mt-3 font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.compare.calcHook.scope')}</p>
               <PublicLink
                 to="/calculator"
                 state={CALC_ENTRY_STATE}

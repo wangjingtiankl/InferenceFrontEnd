@@ -4,6 +4,7 @@ import { markAcquisitionEntry } from '@/lib/acquisition'
 import { AUTH_CLOSED, REGISTRATION_CLOSED } from '@/lib/constants'
 import { reportFunnelStep, type FunnelStep } from '@/lib/report'
 import { SK } from '@/lib/storageKeys'
+import type { PublicTier, PublicWorkload } from '@/lib/publicRateCard'
 
 export const cardCls =
   'min-w-0 rounded-none border border-enterprise-border bg-enterprise-surface shadow-hairline transition-colors duration-fast hover:border-enterprise-border-strong hover:bg-enterprise-raised'
@@ -38,30 +39,36 @@ export const closedCtaBtn =
 export const tierTrack =
   'grid w-full grid-cols-4 gap-1 rounded-full border border-enterprise-border bg-enterprise-surface p-1'
 export const tierSegment =
-  'inline-flex h-9 min-h-[44px] items-center justify-center rounded-full px-2 font-mono text-xs tracking-wide text-enterprise-muted transition-colors duration-fast hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-surface motion-reduce:transition-none sm:min-h-0'
+  'inline-flex h-9 min-h-[44px] items-center justify-center rounded-full px-2 font-sans text-xs tracking-wide text-enterprise-muted transition-colors duration-fast hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-surface motion-reduce:transition-none sm:min-h-0'
 export const tierSegmentActive =
-  'inline-flex h-9 min-h-[44px] items-center justify-center rounded-full bg-enterprise-indigo px-2 font-mono text-xs tracking-wide text-enterprise-on-accent transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-surface motion-reduce:transition-none sm:min-h-0'
+  'inline-flex h-9 min-h-[44px] items-center justify-center rounded-full bg-enterprise-indigo px-2 font-sans text-xs tracking-wide text-enterprise-on-accent transition-colors duration-fast hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-surface motion-reduce:transition-none sm:min-h-0'
 
 export const statusDot = 'h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo landing-status-pulse'
 export const navLinkDesktop =
-  'hidden whitespace-nowrap px-2 py-1 font-mono text-xs text-enterprise-muted transition-transform duration-fast hover:-translate-y-px hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none lg:inline-flex'
+  'hidden whitespace-nowrap px-2 py-1 font-sans text-sm text-enterprise-muted transition-transform duration-fast hover:-translate-y-px hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none lg:inline-flex'
 export const navLinkMobile =
-  'px-4 py-2.5 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset'
+  'px-4 py-2.5 font-sans text-sm text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset'
 export const navPill =
-  'inline-flex h-9 min-h-[44px] shrink-0 whitespace-nowrap sm:min-h-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tracking-wide text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
+  'inline-flex h-9 min-h-[44px] shrink-0 whitespace-nowrap sm:min-h-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 text-sm font-medium tracking-wide text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
 export const footerLink =
   'text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
 export const beianLink =
   'hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
 
-export const sectionShell = 'scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24'
+export const sectionShell = 'scroll-mt-20 border-b border-enterprise-border py-14 sm:py-20'
 export const sectionShellPapered = `relative isolate ${sectionShell}`
 export const tileIcon =
   'inline-flex h-9 w-9 items-center justify-center border border-enterprise-border bg-enterprise-bg text-enterprise-indigo'
-export const eyebrowLabel = 'font-mono text-xs tracking-wide text-enterprise-subtle'
+export const eyebrowLabel = 'font-sans text-xs tracking-wide text-enterprise-subtle'
 export const blueprintLabel = 'text-eyebrow uppercase text-enterprise-subtle'
 
-export const CALC_ENTRY_STATE = { from: 'landing' } as const
+export type CalculatorEntryState = {
+  from: 'landing'
+  workload?: PublicWorkload
+  tier?: PublicTier
+}
+
+export const CALC_ENTRY_STATE: CalculatorEntryState = { from: 'landing' }
 
 function rememberLandingScroll() {
   window.sessionStorage.setItem(SK.landingScroll, String(Math.round(window.scrollY)))

@@ -2,11 +2,16 @@ import { useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Users } from 'lucide-react'
 import { PublicLink } from '@/components/PublicLink'
+import { Label, Select } from '@/components/ui/input'
 import { formatCnyWhole } from '@/lib/format'
 import {
+  PUBLIC_CONCURRENCY_LADDER,
+  PUBLIC_CONTEXT_LADDER,
   PUBLIC_RATE_CARD_PUBLISHED_AT,
+  PUBLIC_SIZE_LADDER,
   PUBLIC_TABLE_ASSUMPTION,
   PUBLIC_TIER_ORDER,
+  publicPriceCents,
   publicSizeIntervals,
   publicTableStartingRow,
   type PublicTier,
@@ -15,8 +20,11 @@ import {
 import { SectionHeader } from './chrome'
 import { sectionIndex } from './content'
 import {
+  CALC_ENTRY_STATE,
+  type CalculatorEntryState,
   cardCls,
   eyebrowLabel,
+  onCalcEntryClick,
   primaryBtn,
   sectionShellPapered,
   tierSegment,
@@ -32,7 +40,7 @@ function cellPrice(prices: PublicTierPrice[], tier: PublicTier): number | null {
 
 const DEFAULT_TIER: PublicTier = 'day'
 
-function TierPriceList({ onOpenContact }: { onOpenContact: () => void }) {
+function TierPriceList() {
   const { t, i18n } = useTranslation()
   const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
   const [tier, setTier] = useState<PublicTier>(DEFAULT_TIER)
@@ -82,7 +90,7 @@ function TierPriceList({ onOpenContact }: { onOpenContact: () => void }) {
         })}
       </div>
 
-      <div className="mt-4 space-y-1 border-b border-enterprise-border pb-3 font-mono text-xs leading-5 text-enterprise-subtle">
+      <div className="mt-4 space-y-1 border-b border-enterprise-border pb-3 font-sans text-sm leading-6 text-enterprise-subtle">
         <p>{t('landing.pricing.publishedAt', { date: PUBLIC_RATE_CARD_PUBLISHED_AT })}</p>
         <p>
           {t('landing.pricing.assumptionNote', {
@@ -117,13 +125,22 @@ function TierPriceList({ onOpenContact }: { onOpenContact: () => void }) {
                   className="min-w-4 flex-1 translate-y-1 border-b border-dotted border-enterprise-border-strong"
                 />
                 {price === null ? (
-                  <button
-                    type="button"
-                    onClick={onOpenContact}
+                  <PublicLink
+                    to="/calculator"
+                    state={{
+                      ...CALC_ENTRY_STATE,
+                      workload: {
+                        modelSizeB: interval.maxSizeB,
+                        contextTokens: PUBLIC_TABLE_ASSUMPTION.contextTokens,
+                        peakConcurrency: PUBLIC_TABLE_ASSUMPTION.peakConcurrency,
+                      },
+                      tier,
+                    } satisfies CalculatorEntryState}
+                    onClick={onCalcEntryClick('calculator_click_pricing')}
                     className="font-mono text-sm text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                   >
                     {String(t('landing.pricing.onDemand'))}
-                  </button>
+                  </PublicLink>
                 ) : (
                   <>
                     <span className="sr-only">{String(t(`landing.pricing.tier.${tier}`))} </span>
@@ -158,7 +175,7 @@ function PerUseCard({ cardKey }: { cardKey: 'training' | 'eval' }) {
       <p className="mt-3 text-base leading-7 text-enterprise-muted">{p('desc')}</p>
       <div className="mt-5 border-t border-enterprise-border pt-4">
         <p className={eyebrowLabel}>{p('specTitle')}</p>
-        <dl className="mt-2.5 space-y-1.5 font-mono text-xs leading-5">
+        <dl className="mt-2.5 space-y-1.5 font-sans text-sm leading-6">
           {spec.map((row) => (
             <div key={row.k} className="flex gap-3">
               <dt className="w-14 shrink-0 text-enterprise-subtle">{row.k}</dt>
@@ -167,7 +184,68 @@ function PerUseCard({ cardKey }: { cardKey: 'training' | 'eval' }) {
           ))}
         </dl>
       </div>
-      <p className="mt-auto pt-6 font-mono text-xs leading-5 text-enterprise-subtle">{p('note')}</p>
+      <p className="mt-auto pt-6 font-sans text-sm leading-6 text-enterprise-subtle">{p('note')}</p>
+    </div>
+  )
+}
+
+function QuickQuote({ onOpenContact }: { onOpenContact: () => void }) {
+  const { t, i18n } = useTranslation()
+  const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
+  const cta = usePrimaryCta()
+  const [modelSizeB, setModelSizeB] = useState<number>(PUBLIC_SIZE_LADDER[0]!)
+  const [contextTokens, setContextTokens] = useState<number>(PUBLIC_CONTEXT_LADDER[0]!)
+  const [peakConcurrency, setPeakConcurrency] = useState<number>(PUBLIC_CONCURRENCY_LADDER[0]!)
+  const [tier, setTier] = useState<PublicTier>('day')
+  const cents = publicPriceCents({ modelSizeB, contextTokens, peakConcurrency }, tier)
+
+  return (
+    <div className={cardCls + ' p-5 sm:p-6'}>
+      <p className={eyebrowLabel}>{t('landing.pricing.quickQuote.title')}</p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div>
+          <Label htmlFor="quick-model-size">{t('landing.pricing.quickQuote.modelSize')}</Label>
+          <Select id="quick-model-size" value={modelSizeB} onChange={(event) => setModelSizeB(Number(event.target.value))} className="mt-1.5 rounded-none">
+            {PUBLIC_SIZE_LADDER.map((size) => <option key={size} value={size}>{`${size}B`}</option>)}
+          </Select>
+        </div>
+        <div>
+          <Label htmlFor="quick-context">{t('landing.pricing.quickQuote.context')}</Label>
+          <Select id="quick-context" value={contextTokens} onChange={(event) => setContextTokens(Number(event.target.value))} className="mt-1.5 rounded-none">
+            {PUBLIC_CONTEXT_LADDER.map((context) => <option key={context} value={context}>{`${context / 1024}K`}</option>)}
+          </Select>
+        </div>
+        <div>
+          <Label htmlFor="quick-concurrency">{t('landing.pricing.quickQuote.concurrency')}</Label>
+          <Select id="quick-concurrency" value={peakConcurrency} onChange={(event) => setPeakConcurrency(Number(event.target.value))} className="mt-1.5 rounded-none">
+            {PUBLIC_CONCURRENCY_LADDER.map((concurrency) => <option key={concurrency} value={concurrency}>{concurrency}</option>)}
+          </Select>
+        </div>
+        <div>
+          <Label htmlFor="quick-term">{t('landing.pricing.quickQuote.term')}</Label>
+          <Select id="quick-term" value={tier} onChange={(event) => setTier(event.target.value as PublicTier)} className="mt-1.5 rounded-none">
+            {PUBLIC_TIER_ORDER.map((option) => <option key={option} value={option}>{t(`landing.pricing.tier.${option}`)}</option>)}
+          </Select>
+        </div>
+      </div>
+      <div className="mt-4 border-t border-enterprise-border pt-4" aria-live="polite">
+        <p className="font-sans text-sm text-enterprise-muted">{t('landing.pricing.quickQuote.result')}</p>
+        <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-enterprise-text">
+          {cents === undefined ? t('landing.pricing.quickQuote.unavailable') : formatCnyWhole(cents / 100, { locale })}
+        </p>
+      </div>
+      <div className="mt-4">
+        {cents === undefined || cta.closed ? (
+          <button type="button" onClick={onOpenContact} className={primaryBtn}>
+            {t('landing.pricing.quickQuote.contactCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+          </button>
+        ) : (
+          <PublicLink to={cta.to} onClick={cta.onClick} className={primaryBtn}>
+            {t('landing.pricing.quickQuote.cta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+          </PublicLink>
+        )}
+      </div>
+      <p className="mt-3 font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.pricing.quickQuote.note')}</p>
     </div>
   )
 }
@@ -190,23 +268,28 @@ export function PricingSection({ onOpenContact }: { onOpenContact: () => void })
       <div className="mx-auto mt-16 max-w-4xl px-4 sm:px-6">
         <div className="grid gap-6 lg:grid-cols-2">
           <div className={cardCls + ' p-5 sm:p-6 lg:col-start-1 lg:row-start-1'}>
-            <TierPriceList onOpenContact={onOpenContact} />
+            <TierPriceList />
             <div className="mt-6 space-y-2 border-t border-enterprise-border pt-5">
-              <p className="font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.tableNote')}</p>
-              <p className="font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.tierNote')}</p>
+              <p className="font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.pricing.tableNote')}</p>
+              <p className="font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.pricing.tierNote')}</p>
             </div>
           </div>
 
-          <div className="grid content-start gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <div className="grid content-start gap-6 lg:col-start-2 lg:row-span-3 lg:row-start-1">
             <PerUseCard cardKey="training" />
             <PerUseCard cardKey="eval" />
           </div>
 
           <div className="lg:col-start-1 lg:row-start-2">
-            <div className="mt-8 space-y-2">
-              <p className="font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.certaintyNote')}</p>
-              <p className="font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.perUse.terms')}</p>
-              <p className="font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.invoice')}</p>
+            <QuickQuote onOpenContact={onOpenContact} />
+          </div>
+
+          <div className="lg:col-start-1 lg:row-start-3">
+            <div className="mt-2 space-y-2">
+              <p className="font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.pricing.certaintyNote')}</p>
+              <p className="font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.pricing.perUse.terms')}</p>
+              <p className="font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.pricing.invoice')}</p>
+              <p className="font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.pricing.overseasNote')}</p>
             </div>
 
             <div className="mt-6">
@@ -232,10 +315,10 @@ export function PricingSection({ onOpenContact }: { onOpenContact: () => void })
               <div className="min-w-0">
                 <p className={eyebrowLabel}>{t('landing.pricing.referral.title')}</p>
                 <p className="mt-1 text-sm font-medium text-enterprise-text sm:text-base">{t('landing.pricing.referral.desc')}</p>
-                <p className="mt-1.5 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.referral.terms')}</p>
+                <p className="mt-1.5 font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.pricing.referral.terms')}</p>
               </div>
             </div>
-            <p className="mx-auto mt-4 max-w-[64ch] text-center font-mono text-xs leading-5 text-enterprise-subtle">
+            <p className="mx-auto mt-4 max-w-[64ch] text-center font-sans text-sm leading-6 text-enterprise-subtle">
               {t('landing.pricing.giftNote')}
             </p>
           </>
