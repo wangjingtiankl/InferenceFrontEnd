@@ -3250,7 +3250,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Durable failure reason for a deleted deployment (gh #303) — reads analytics_deploy_facts, which survives the row hard-delete; code/message only, never the container log tail (logTailAvailable is always false) */
+        /** Durable tenant-safe failure summary for a deleted deployment (gh #303) — reads analytics_deploy_facts, which survives the row hard-delete; never the raw diagnostic or container log tail */
         get: {
             parameters: {
                 query: {
@@ -9018,11 +9018,10 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
-            /** @description Mirrors the deployments.failure_* columns; absent when the row carries none */
+            /** @description Tenant-safe failure code and summary; raw provider/runtime diagnostics and log tails never leave the server */
             failure?: {
                 code?: string;
                 cause?: string;
-                logTail?: string;
             };
             events: {
                 /** @example deployments.deployment.created */
@@ -9037,14 +9036,14 @@ export interface components {
             deploymentId: string;
             /** @description analytics_deploy_facts.failure_code; null when the durable fact carries no classified failure */
             failureCode: string | null;
-            /** @description analytics_deploy_facts.failure_message; the full durable sentence, not the metric's fixed-width slice */
+            /** @description Tenant-safe summary projected from failureCode; never the raw provider/runtime diagnostic */
             failureMessage: string | null;
             /** Format: date-time */
             failedAt: string | null;
             /** Format: date-time */
             deletedAt: string | null;
             /**
-             * @description Always false: the container log tail is not part of the durable deploy fact (gh #272), so this face does not serve it
+             * @description Always false: this tenant-facing face does not serve the container log tail; raw diagnostics remain server-side in the durable deploy fact
              * @enum {boolean}
              */
             logTailAvailable: false;

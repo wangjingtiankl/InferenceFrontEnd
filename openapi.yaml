@@ -1281,11 +1281,10 @@ components:
         updatedAt: { type: string, format: date-time }
         failure:
           type: object
-          description: "Mirrors the deployments.failure_* columns; absent when the row carries none"
+          description: "Tenant-safe failure code and summary; raw provider/runtime diagnostics and log tails never leave the server"
           properties:
             code: { type: string }
             cause: { type: string }
-            logTail: { type: string }
         events:
           type: array
           items:
@@ -1303,10 +1302,10 @@ components:
       properties:
         deploymentId: { type: string }
         failureCode: { type: string, nullable: true, description: "analytics_deploy_facts.failure_code; null when the durable fact carries no classified failure" }
-        failureMessage: { type: string, nullable: true, description: "analytics_deploy_facts.failure_message; the full durable sentence, not the metric's fixed-width slice" }
+        failureMessage: { type: string, nullable: true, description: "Tenant-safe summary projected from failureCode; never the raw provider/runtime diagnostic" }
         failedAt: { type: string, format: date-time, nullable: true }
         deletedAt: { type: string, format: date-time, nullable: true }
-        logTailAvailable: { type: boolean, enum: [false], description: "Always false: the container log tail is not part of the durable deploy fact (gh #272), so this face does not serve it" }
+        logTailAvailable: { type: boolean, enum: [false], description: "Always false: this tenant-facing face does not serve the container log tail; raw diagnostics remain server-side in the durable deploy fact" }
 
     # The PoolReservation / CreatePoolReservationInput schemas were REMOVED
     # 2026-09-30 with the routes (ADR-0036: Reserved Capacity retired as a
@@ -2193,7 +2192,7 @@ paths:
   /api/deployments/{deploymentId}/failure:
     get:
       tags: [Deployments]
-      summary: "Durable failure reason for a deleted deployment (gh #303) — reads analytics_deploy_facts, which survives the row hard-delete; code/message only, never the container log tail (logTailAvailable is always false)"
+      summary: "Durable tenant-safe failure summary for a deleted deployment (gh #303) — reads analytics_deploy_facts, which survives the row hard-delete; never the raw diagnostic or container log tail"
       parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
       responses:
         "200": { content: { application/json: { schema: { $ref: "#/components/schemas/DeploymentFailure" } } } }
