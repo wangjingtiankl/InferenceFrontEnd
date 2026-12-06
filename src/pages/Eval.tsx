@@ -131,7 +131,7 @@ export function Eval() {
                     ) : r.mode === 'single' && r.candidateSummary ? (
                       <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('eval.report.passRate')}: {(r.candidateSummary.passRate * 100).toFixed(1)}%</span>
                     ) : r.error || r.errorCode ? (
-                      <span className="break-all text-enterprise-danger">{explainEvalRunError(r.errorCode, t, r.error ?? t('common.failed'))}</span>
+                      <span className="break-all text-enterprise-danger">{explainEvalRunError(r.errorCode, t, t('eval.runErrors.UNKNOWN_FAILURE'))}</span>
                     ) : null}
                     {r.chargedCny !== null ? (
                       <>

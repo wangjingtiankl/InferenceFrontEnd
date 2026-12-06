@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { ApiError } from '@/lib/api'
-import { isUpstreamUnreachableCode, explainError } from '@/lib/error-taxonomy'
+import { explainError, explainStoredError } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { fetchDeployment, fetchDeploymentFailure, fetchDeploymentTimeline, deleteDeployment, deploymentsKeys } from '@/lib/resources/deployments'
 import { fetchReservedPrice, renewReservedDeployment, type ReservedDuration } from '@/lib/resources/reservedEndpoints'
@@ -210,9 +210,7 @@ export function DeploymentDetail() {
 
   const failure = timelineQ.data?.failure
   const failureText = failure
-    ? isUpstreamUnreachableCode(failure.code ?? '')
-      ? t('deployments.error.upstreamUnreachable')
-      : [failure.code, failure.cause].filter(Boolean).join(': ')
+    ? explainStoredError(failure.code, t, t('deploymentDetail.timeline.unknownFailure'))
     : ''
   const declaredSpec = view?.kind === 'reserved' ? view.promise : null
   const legacyPackage = view?.kind === 'reserved' && view.legacy

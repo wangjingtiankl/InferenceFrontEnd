@@ -177,7 +177,7 @@ export function TrainingDetail() {
     metaItems.push({
       key: 'error',
       label: t('trainingDetail.label.error'),
-      value: <span className="break-all text-enterprise-danger">{String(job.error)}</span>,
+      value: <span className="break-all text-enterprise-danger">{t('trainingDetail.unknownFailure')}</span>,
     })
   }
 

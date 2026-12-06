@@ -189,7 +189,7 @@ export function InspectSection({ deploymentOptions, jobOptions }: { deploymentOp
             { key: 'datasetId', label: <span className="font-sans">{t('observability.fields.datasetId')}</span>, value: <CopyableId id={j.datasetId} len={12} /> },
             { key: 'outputVersionId', label: <span className="font-sans">{t('observability.fields.outputVersionId')}</span>, value: j.outputVersionId ? <CopyableId id={j.outputVersionId} len={12} /> : '—' },
             { key: 'elapsed', label: <span className="font-sans">{t('observability.fields.elapsed')}</span>, value: `${formatCount(Math.round(j.progress.elapsedSeconds), locale)}s` },
-            { key: 'error', label: <span className="font-sans">{t('observability.fields.error')}</span>, value: j.error ?? '—' },
+            { key: 'error', label: <span className="font-sans">{t('observability.fields.error')}</span>, value: j.error ? t('trainingDetail.unknownFailure') : '—' },
             { key: 'createdAt', label: <span className="font-sans">{t('observability.fields.createdAt')}</span>, value: formatDateLocale(j.createdAt, locale) },
           ]}
         />

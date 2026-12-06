@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import type { UseQueryResult } from '@tanstack/react-query'
-import { formatApiError } from '@/lib/api'
+import { explainError } from '@/lib/error-taxonomy'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { X } from 'lucide-react'
@@ -190,7 +190,7 @@ export function VersionsCard({
                     <Skeleton className="h-10" />
                   </div>
                 ) : versionsListQ.isError ? (
-                  <ListError message={formatApiError(versionsListQ.error, t('common.error'))} onRetry={() => versionsListQ.refetch()} />
+                  <ListError message={explainError(versionsListQ.error, { scope: 'models', fallback: t('common.error'), t }).message} onRetry={() => versionsListQ.refetch()} />
                 ) : versions.length === 0 ? (
                   <EmptyState
                     illustration="models"

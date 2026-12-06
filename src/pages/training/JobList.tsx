@@ -190,7 +190,7 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
                       <span aria-hidden="true">→</span> <span>{t('training.list.output')}</span> <CopyableId id={jr.outputVersionId} />
                     </>
                   ) : null}
-                  {jr.error ? <span className="break-all font-mono text-enterprise-danger">{t('common.error')}: {String(jr.error)}</span> : null}
+                  {jr.error ? <span className="break-all font-mono text-enterprise-danger">{t('common.error')}: {t('trainingDetail.unknownFailure')}</span> : null}
                 </span>
               </NumberedRow>
             )

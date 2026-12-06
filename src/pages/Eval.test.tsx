@@ -98,4 +98,13 @@ describe('Eval list — failed run copy', () => {
     expect(container.textContent).not.toContain('1024-token output cap')
     await act(async () => root.unmount())
   })
+
+  it('uses a localized fallback for unknown codes instead of the stored sentence', async () => {
+    mocks.fetchEvalRuns.mockResolvedValue({ runs: [failedRun({ errorCode: 'eval.NEW_FAILURE' })], total: 1 })
+    const { root, container } = await renderEval()
+
+    expect(container.textContent).toContain('«eval.runErrors.UNKNOWN_FAILURE»')
+    expect(container.textContent).not.toContain('1024-token output cap')
+    await act(async () => root.unmount())
+  })
 })

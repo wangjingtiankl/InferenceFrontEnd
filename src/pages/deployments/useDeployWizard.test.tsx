@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import type { ReactElement } from 'react'
@@ -33,6 +33,8 @@ vi.mock('@/lib/resources/reservedEndpoints', async (importOriginal) => {
   return { ...actual, purchaseReservedDeployment: vi.fn(), quoteReservedEndpoint: vi.fn(), fetchReservedOptions: vi.fn() }
 })
 
+const mountedHooks: Array<{ unmount: () => void }> = []
+
 async function setup(entry = '/deployments') {
   const qc = makeQueryClient()
   const hook = renderHook(
@@ -43,6 +45,7 @@ async function setup(entry = '/deployments') {
       </QueryClientProvider>
     ),
   )
+  mountedHooks.push(hook)
   await flush()
   return hook
 }
@@ -124,6 +127,10 @@ describe('useDeployWizard', () => {
     vi.mocked(fetchReservedOptions).mockResolvedValue(MENU as never)
   })
 
+  afterEach(() => {
+    for (const hook of mountedHooks.splice(0)) hook.unmount()
+  })
+
   it('seeds step from searchParams: both ids → 3, model only → 2, none → 1', async () => {
     expect((await setup('/deployments?modelId=m1&versionId=v1')).result.current.step).toBe(3)
     expect((await setup('/deployments?modelId=m1')).result.current.step).toBe(2)
@@ -168,7 +175,7 @@ describe('useDeployWizard', () => {
     expect(purchaseReservedDeployment).toHaveBeenCalledTimes(1)
     expect(purchaseReservedDeployment).toHaveBeenCalledWith(
       ORG.id,
-      expect.objectContaining({ handle: QUOTE.handle, duration: 'week' }),
+      expect.objectContaining({ handle: QUOTE.handle, duration: 'day' }),
     )
     const body = vi.mocked(purchaseReservedDeployment).mock.calls[0]![1] as Record<string, unknown>
     expect(body).not.toHaveProperty('plan')
@@ -195,7 +202,7 @@ describe('useDeployWizard', () => {
     })
 
     const body = vi.mocked(purchaseReservedDeployment).mock.calls[0]![1] as Record<string, unknown>
-    expect(body).toEqual({ handle: QUOTE.handle, duration: 'week', name: 'my-endpoint', projectId: 'proj-1' })
+    expect(body).toEqual({ handle: QUOTE.handle, duration: 'day', name: 'my-endpoint', projectId: 'proj-1' })
   })
 
   it('the reserved quote asks for the three usage numbers and nothing machine-facing', async () => {
@@ -225,6 +232,7 @@ describe('useDeployWizard', () => {
     expect(body).not.toHaveProperty('plan')
     expect(body).not.toHaveProperty('quantization')
     expect(result.current.reservedSellable?.handle).toBe(QUOTE.handle)
+    expect(result.current.reservedDuration).toBe('day')
     expect(result.current.step).toBe(3)
     expect(result.current.canShowStep4).toBe(true)
   })
@@ -259,6 +267,7 @@ describe('useDeployWizard', () => {
       result.current.handleVersionSelect('v1')
     })
     await flush()
+    await flushTask()
     const before = vi.mocked(quoteReservedEndpoint).mock.calls.length
     expect(before).toBeGreaterThan(0)
 
@@ -277,6 +286,22 @@ describe('useDeployWizard', () => {
     const { result } = await reachReservedStep4()
     expect(result.current.reservedSellable?.echo).toEqual(QUOTE.echo)
     expect(result.current.reservedSellable?.tiers.map((tier) => tier.duration)).toEqual(['day', 'week', 'month', 'quarter'])
+  })
+
+  it('falls back to the first buyable tier when 包天 is unavailable', async () => {
+    vi.mocked(quoteReservedEndpoint).mockResolvedValue({
+      ...QUOTE,
+      tiers: QUOTE.tiers.map((tier) => tier.duration === 'day' ? { ...tier, availability: 'unavailable' } : tier),
+    } as never)
+    const { result } = await setup()
+    act(() => {
+      result.current.handleModelSelect('m1')
+      result.current.handleVersionSelect('v1')
+    })
+    await flush()
+    await flushTask()
+
+    expect(result.current.reservedDuration).toBe('week')
   })
 
   it('an unsellable quote keeps the buyer on the declaration step and carries the reasons and the alternatives', async () => {

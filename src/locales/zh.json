@@ -369,6 +369,13 @@
       "action": "操作"
     },
     "loadFailed": "加载模型失败",
+    "errors": {
+      "modelNotFound": "未找到模型 — 它可能已被删除，或不属于当前组织。",
+      "versionNotFound": "未找到模型版本 — 它可能已被删除，或不属于当前组织。",
+      "versionNotAvailable": "该模型版本尚未就绪，暂时无法使用 — 请等待校验完成。",
+      "invalidStateTransition": "模型版本状态已变化，本次操作未生效 — 请刷新后重试。",
+      "invalidBaseVersion": "基础版本不可用 — 请选择同一模型下已就绪且已完成检测的版本。"
+    },
     "stateActive": "已激活",
     "action": {
       "open": "打开"
@@ -622,6 +629,8 @@
       "modelOutOfScope": "专属（包时）端点只售卖 400 亿参数以内的模型 —— 该模型超出范围。若需要这一规模，可走平台的许可/交付线（按环境年计费），在「合同结算」页录入合同订单；或改用更小的模型版本。",
       "balanceNotFound": "该组织还没有预付余额 —— 先充值，再购买专属（包时）端点。",
       "balanceInsufficient": "预付余额不足以支付本次包期 —— 充值后可重新购买。",
+      "noCapacity": "当前没有可用容量，部署未能完成 —— 请稍后重试。",
+      "providerUnavailable": "模型服务当前不可用，部署未能完成 —— 请稍后重试或联系支持。",
       "needQuote": "先报价再购买",
       "reservedQuoteFailed": "报价失败",
       "reservedOptionsFailed": "读取平台可售规格失败"
@@ -797,6 +806,11 @@
       "failureTitle": "失败详情",
       "failureCode": "错误码",
       "failureCause": "原因",
+      "deploymentFailed": "部署失败 — 请重新部署；若持续失败请联系支持。",
+      "provisioningFailed": "部署资源准备失败 — 请稍后重试或联系支持。",
+      "runtimeLoadFailed": "模型加载失败 — 请重新部署；若持续失败请联系支持。",
+      "unknownFailure": "部署失败，平台未记录可展示的原因。",
+      "eventDetailsUnavailable": "该事件未提供可展示的详情。",
       "kinds": {
         "created": "已创建",
         "ready": "就绪",
@@ -909,6 +923,15 @@
       "desc": "开始训练，看着它跑完",
       "button": "提交",
       "collapse": "收起"
+    },
+    "price": {
+      "label": "预估费用",
+      "loading": "预估中…",
+      "unavailable": "暂无法预估",
+      "failed": "费用预估失败",
+      "value": "预估 {{price}}",
+      "heuristic": "按当前模型、数据集与训练配置估算；提交时锁定最终价格。",
+      "empirical": "基于平台实测数据估算；提交时锁定最终价格。"
     },
     "errors": {
       "baseOutOfScope": "该底座超出自助训练范围：LoRA/QLoRA 只支持 16B 以内的底座，请改用更小的版本。"
@@ -1032,6 +1055,7 @@
     "noOrgDesc": "选择一个组织以查看此训练任务",
     "loadingJob": "加载任务中…",
     "failedTitle": "加载训练任务失败",
+    "unknownFailure": "训练任务失败，平台未记录可展示的原因。",
     "notFoundTitle": "未找到训练任务",
     "notFoundDesc": "无法解析任务 ID — 请检查地址或返回列表。",
     "backToTraining": "返回训练",
@@ -1184,7 +1208,8 @@
       "RECOVERY_EXHAUSTED": "评测在多次恢复尝试后仍未完成，已终止 — 可以重新发起。",
       "NO_CAPACITY": "当前没有可用容量，评测未能执行 — 请稍后重试。",
       "EVAL_EXECUTION_FAILED": "评测执行失败 — 请重新发起；若持续失败请联系支持。",
-      "UNCODED_FAILURE": "评测未能完成，请查看原始记录了解详情。"
+      "UNCODED_FAILURE": "评测未能完成，请查看原始记录了解详情。",
+      "UNKNOWN_FAILURE": "评测未能完成 — 请重新发起；若持续失败请联系支持。"
     },
     "verdict": {
       "label": "评测结论",

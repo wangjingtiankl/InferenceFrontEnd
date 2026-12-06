@@ -62,7 +62,7 @@ function sameDeclaration(priced: ReservedDeclarationInput, effective: ReservedDe
 }
 
 export function useReservedPath({ modelId, versionId, t, setModelId, setVersionId }: UseReservedPathArgs) {
-  const [reservedDuration, setReservedDuration] = useState<ReservedDuration>('week')
+  const [reservedDuration, setReservedDuration] = useState<ReservedDuration>('day')
   const [usage, setUsage] = useState<ReservedUsage>(RESERVED_LLM_USAGE_DEFAULT)
 
   const menuQ = useOrgQuery(

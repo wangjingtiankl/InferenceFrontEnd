@@ -339,7 +339,7 @@ export function EvalDetail() {
                   <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4">
                     <p className="text-sm font-medium text-enterprise-danger">{t('eval.detail.failedTitle')}</p>
                     <p className="mt-1 break-all text-xs leading-5 text-enterprise-danger">
-                      {explainEvalRunError(run.errorCode, t, run.error ?? t('common.failed'))}
+                      {explainEvalRunError(run.errorCode, t, t('eval.runErrors.UNKNOWN_FAILURE'))}
                     </p>
                     {run.errorCode ? (
                       <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-enterprise-muted">

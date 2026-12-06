@@ -6,7 +6,7 @@ import { Badge, stateBadge } from '@/components/ui/badge'
 import { CopyableId } from '@/components/CopyableId'
 import { ListError } from '@/components/ui/list-row'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatApiError } from '@/lib/api'
+import { explainError } from '@/lib/error-taxonomy'
 import { useTranslation } from 'react-i18next'
 import type { DeployWizard } from './useDeployWizard'
 
@@ -92,7 +92,7 @@ export function StepPickModel({ w }: { w: DeployWizard }) {
           })}
         </div>
       )}
-      {modelsQ.isError ? <ListError message={formatApiError(modelsQ.error, t('deployments.error.loadModelsFailed'))} onRetry={() => modelsQ.refetch()} /> : null}
+      {modelsQ.isError ? <ListError message={explainError(modelsQ.error, { scope: 'models', fallback: t('deployments.error.loadModelsFailed'), t }).message} onRetry={() => modelsQ.refetch()} /> : null}
       <details open={w.expertMode} className="rounded-none border border-enterprise-border bg-enterprise-bg px-3 py-2">
         <summary className="cursor-pointer list-none text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.pickModel.expert')}</summary>
         <div className="mt-3 flex gap-2">

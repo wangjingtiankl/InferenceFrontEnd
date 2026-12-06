@@ -369,6 +369,13 @@
       "action": "Action"
     },
     "loadFailed": "Failed to load models",
+    "errors": {
+      "modelNotFound": "Model not found — it may have been deleted or may belong to another organization.",
+      "versionNotFound": "Model version not found — it may have been deleted or may belong to another organization.",
+      "versionNotAvailable": "This model version is not ready yet — wait for validation to finish.",
+      "invalidStateTransition": "The model version changed state before this action applied — refresh and try again.",
+      "invalidBaseVersion": "This base version is unavailable — pick a ready, detected version under the same model."
+    },
     "stateActive": "Active",
     "action": {
       "open": "Open"
@@ -622,6 +629,8 @@
       "modelOutOfScope": "Dedicated endpoints are sold for models up to 40B parameters — this model is larger. If you need this scale, use the platform's licence/delivery line (priced per environment-year) and place a contract order on the Contracts page; otherwise, pick a smaller model version.",
       "balanceNotFound": "This organization has no prepaid balance yet — top up before buying a dedicated (reserved) endpoint.",
       "balanceInsufficient": "The prepaid balance does not cover this window — top up and buy again.",
+      "noCapacity": "No capacity was available, so the deployment could not finish — try again shortly.",
+      "providerUnavailable": "The model service is unavailable, so the deployment could not finish — try again shortly or contact support.",
       "needQuote": "Quote first, then buy",
       "reservedQuoteFailed": "Quote failed",
       "reservedOptionsFailed": "Failed to read the sellable specs"
@@ -797,6 +806,11 @@
       "failureTitle": "Failure detail",
       "failureCode": "Code",
       "failureCause": "Cause",
+      "deploymentFailed": "The deployment failed — deploy it again; contact support if it keeps failing.",
+      "provisioningFailed": "The deployment could not prepare its resources — try again shortly or contact support.",
+      "runtimeLoadFailed": "The model could not load — deploy it again; contact support if it keeps failing.",
+      "unknownFailure": "The deployment failed, but no customer-safe reason was recorded.",
+      "eventDetailsUnavailable": "No customer-safe details were recorded for this event.",
       "kinds": {
         "created": "Created",
         "ready": "Ready",
@@ -909,6 +923,15 @@
       "desc": "Start training and watch it finish",
       "button": "Submit",
       "collapse": "Collapse"
+    },
+    "price": {
+      "label": "Estimated fee",
+      "loading": "Estimating…",
+      "unavailable": "Estimate unavailable",
+      "failed": "Could not estimate the fee",
+      "value": "Est. {{price}}",
+      "heuristic": "Estimated from the selected model, dataset and training setup; the final price is locked on submit.",
+      "empirical": "Estimated from measured platform data; the final price is locked on submit."
     },
     "errors": {
       "baseOutOfScope": "This base is outside the self-serve training scope: LoRA/QLoRA covers bases up to 16B — pick a smaller base version."
@@ -1032,6 +1055,7 @@
     "noOrgDesc": "Select an organization to view this training job",
     "loadingJob": "Loading job…",
     "failedTitle": "Failed to load training job",
+    "unknownFailure": "The training job failed, but no customer-safe reason was recorded.",
     "notFoundTitle": "Training job not found",
     "notFoundDesc": "The job could not be found — check the link or return to the list.",
     "backToTraining": "Back to Training",
@@ -1184,7 +1208,8 @@
       "RECOVERY_EXHAUSTED": "The run did not complete after repeated recovery attempts and was stopped — submit it again.",
       "NO_CAPACITY": "No capacity was available, so the run could not execute — try again shortly.",
       "EVAL_EXECUTION_FAILED": "The run failed while executing — re-run it; contact support if it persists.",
-      "UNCODED_FAILURE": "The evaluation did not complete. Check the raw record for details."
+      "UNCODED_FAILURE": "The evaluation did not complete. Check the raw record for details.",
+      "UNKNOWN_FAILURE": "The evaluation did not complete — submit it again; contact support if it keeps failing."
     },
     "verdict": {
       "label": "Verdict",

@@ -113,6 +113,23 @@ describe('EvalDetail — a failed run shows localised copy plus the quotable err
     })
   })
 
+  it('unknown codes use localized fallback copy and keep the stored sentence only in the raw payload', async () => {
+    state.response = { run: failedRun({ errorCode: 'eval.NEW_FAILURE' }), report: null, settledLegs: null }
+    const { root, container } = await renderDetail()
+
+    expect(container.textContent).toContain('«eval.runErrors.UNKNOWN_FAILURE»')
+    expect(container.textContent).not.toContain('1024-token output cap')
+    const rawPayloadToggle = [...container.querySelectorAll('button')].find((button) => button.textContent?.includes('«common.rawPayload»'))
+    expect(rawPayloadToggle).toBeDefined()
+    await act(async () => {
+      rawPayloadToggle!.click()
+    })
+    expect(container.textContent).toContain('1024-token output cap')
+    await act(async () => {
+      root.unmount()
+    })
+  })
+
   it('settlement and fee copy use version vocabulary and sub-yuan precision', async () => {
     state.response = { run: failedRun(), report: null, settledLegs: [{ leg: 'candidate', chargedCny: 0.002 }] }
     const { root, container } = await renderDetail()

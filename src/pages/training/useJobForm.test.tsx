@@ -3,10 +3,11 @@ import { act } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import type { ReactElement } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { renderHook, makeQueryClient, seedOrg, resetOrg, flush } from '@/test/testkit'
+import { renderHook, makeQueryClient, seedOrg, resetOrg, flush, flushTask } from '@/test/testkit'
 import { useJobForm } from './useJobForm'
 import { METHOD_ORDER, isTrainableBase } from './constants'
 import type * as ModelsResource from '@/lib/resources/models'
+import { fetchTrainingEstimate } from '@/lib/resources/billing'
 import type { ModelVersion } from '@/types/api'
 
 vi.mock('react-i18next', () => ({
@@ -15,8 +16,14 @@ vi.mock('react-i18next', () => ({
 
 vi.mock('@/lib/resources/datasets', () => ({
   datasetsKeys: { list: (orgId: string | null) => ['datasets', orgId, 'list'] as const },
-  fetchDatasets: vi.fn(async () => ({ datasets: [], total: 0 })),
+  fetchDatasets: vi.fn(async () => ({ datasets: [{ id: 'd1', name: 'dataset-1', rowCount: 1200 }], total: 1 })),
 }))
+
+const mocks = vi.hoisted(() => ({ estimate: vi.fn() }))
+vi.mock('@/lib/resources/billing', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>()
+  return { ...actual, fetchTrainingEstimate: mocks.estimate }
+})
 const versions: ModelVersion[] = [
   {
     id: 'v_ok', orgId: 'org-1', modelId: 'm1', versionNumber: 1, lifecycleState: 'available',
@@ -99,5 +106,43 @@ describe('useJobForm ADR-0557 narrowing', () => {
     expect(isTrainableBase({ parameterCount: 0 })).toBe(false)
     expect(isTrainableBase({ parameterCount: 16 })).toBe(true)
     expect(isTrainableBase({ parameterCount: 16.5 })).toBe(false)
+  })
+
+  it('prices the selected job shape without sending machine facts', async () => {
+    mocks.estimate.mockResolvedValue({ priceCents: 12345, confidence: 'heuristic', priceProvenance: 'heuristic' })
+    const hook = setup()
+    const { result } = hook
+    act(() => {
+      result.current.setBaseModelId('m1')
+      result.current.setBaseVersionId('v_ok')
+      result.current.setDatasetId('d1')
+    })
+    await flush()
+    await flushTask()
+
+    expect(fetchTrainingEstimate).toHaveBeenCalledWith('org-1', {
+      modelSizeB: 0.6,
+      datasetRows: 1200,
+      method: 'lora',
+      epochs: 3,
+    })
+    expect(result.current.estimateQ.data?.priceCents).toBe(12345)
+    const payload = vi.mocked(fetchTrainingEstimate).mock.calls.at(-1)?.[1] as Record<string, unknown>
+    expect(payload).not.toHaveProperty('gpuType')
+    expect(payload).not.toHaveProperty('gpuCount')
+    hook.unmount()
+  })
+
+  it('does not price an incomplete job shape', async () => {
+    const { result } = setup()
+    act(() => {
+      result.current.setBaseModelId('m1')
+      result.current.setDatasetId('d1')
+    })
+    await flush()
+    await flushTask()
+
+    expect(fetchTrainingEstimate).not.toHaveBeenCalled()
+    expect(result.current.estimateQ.data).toBeUndefined()
   })
 })

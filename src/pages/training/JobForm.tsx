@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useLocale } from '@/stores/locale'
 import { shortId } from '@/lib/unwrap'
 import { formatApiError } from '@/lib/api'
-import { formatCount } from '@/lib/format'
+import { formatCount, formatPrice } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Search } from 'lucide-react'
@@ -45,6 +45,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
     datasets,
     modelsQ,
     versionsQ,
+    estimateQ,
     datasetOptions,
     modelOptions,
     versionOptions,
@@ -336,6 +337,23 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                 <ProjectSelect id="job-project" value={projectId} onChange={setProjectId} />
 
                 <div className="space-y-1.5 border-t border-enterprise-border pt-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                    <span className="text-enterprise-muted">{t('training.price.label')}</span>
+                    <span className="font-mono tabular-nums text-enterprise-text" aria-live="polite" aria-busy={estimateQ.isLoading}>
+                      {estimateQ.isLoading
+                        ? t('training.price.loading')
+                        : estimateQ.data
+                          ? t('training.price.value', { price: formatPrice(estimateQ.data.priceCents / 100, { locale }) })
+                          : t('training.price.unavailable')}
+                    </span>
+                  </div>
+                  {estimateQ.isError ? (
+                    <p className="text-xs leading-4 text-enterprise-danger">{t('training.price.failed')}</p>
+                  ) : estimateQ.data ? (
+                    <p className="text-xs leading-4 text-enterprise-muted">
+                      {t(estimateQ.data.confidence === 'empirical' ? 'training.price.empirical' : 'training.price.heuristic')}
+                    </p>
+                  ) : null}
                   <Button
                     onClick={handleSubmit}
                     loading={submit.isPending}

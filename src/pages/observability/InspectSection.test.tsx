@@ -160,4 +160,35 @@ describe('InspectSection — manual id lookup', () => {
     expect(container.textContent).not.toContain('Training job not found: job-missing')
     await act(async () => root.unmount())
   })
+
+  it('never prints a stored training error on the tenant summary', async () => {
+    vi.mocked(fetchObservabilityTraining).mockResolvedValueOnce({
+      job: {
+        jobId: 'job-1',
+        orgId: 'org-1',
+        baseModelId: 'model-1',
+        baseVersionId: 'ver-1',
+        datasetId: 'ds-1',
+        method: 'lora',
+        state: 'failed',
+        outputVersionId: null,
+        error: 'private runner diagnostic',
+        createdAt: '2026-12-06T00:00:00.000Z',
+        updatedAt: '2026-12-06T00:00:00.000Z',
+        progress: { state: 'failed', elapsedSeconds: 1 },
+      },
+    })
+    const { root, container } = await renderInspect()
+
+    await typeInto(inputById(container, 'obs-jobId'), 'job-1')
+    await act(async () => {
+      buttonByLabel(container, '«observability.fetchTrainingAria»').click()
+    })
+    await flush()
+    await flushTask()
+
+    expect(container.textContent).toContain('«trainingDetail.unknownFailure»')
+    expect(container.textContent).not.toContain('private runner diagnostic')
+    await act(async () => root.unmount())
+  })
 })

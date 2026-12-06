@@ -16,7 +16,7 @@ afterEach(() => {
 })
 
 describe('TimelineGrid — tenant-safe failure detail', () => {
-  it('renders the failure code and cause but never a raw log tail', async () => {
+  it('renders the failure code and localized cause but never stored diagnostics', async () => {
     const timeline = {
       state: 'failed',
       createdAt: '2026-12-06T00:00:00.000Z',
@@ -45,7 +45,8 @@ describe('TimelineGrid — tenant-safe failure detail', () => {
     })
 
     expect(container.textContent).toContain('deployment-lifecycle.RUNTIME_LOAD_FAILED')
-    expect(container.textContent).toContain('Model load timed out')
+    expect(container.textContent).toContain('«deploymentDetail.timeline.runtimeLoadFailed»')
+    expect(container.textContent).not.toContain('Model load timed out')
     expect(container.textContent).not.toContain('raw provider diagnostic')
     expect(container.textContent).not.toContain('deploymentDetail.timeline.failureLogTail')
     await act(async () => root.unmount())

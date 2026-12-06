@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Input, Select } from '@/components/ui/input'
 import { ListError } from '@/components/ui/list-row'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatApiError } from '@/lib/api'
+import { explainError } from '@/lib/error-taxonomy'
 import { useTranslation } from 'react-i18next'
 import type { DeployWizard } from './useDeployWizard'
 
@@ -69,7 +69,7 @@ export function StepPickVersion({ w }: { w: DeployWizard }) {
           <p className="text-xs leading-none text-enterprise-muted">{t('deployments.pickVersion.availableOnly')}</p>
         </>
       )}
-      {versionsQ.isError ? <ListError message={formatApiError(versionsQ.error, t('deployments.error.loadVersionsFailed'))} onRetry={() => versionsQ.refetch()} /> : null}
+      {versionsQ.isError ? <ListError message={explainError(versionsQ.error, { scope: 'models', fallback: t('deployments.error.loadVersionsFailed'), t }).message} onRetry={() => versionsQ.refetch()} /> : null}
       <details open={w.expertMode} className="rounded-none border border-enterprise-border bg-enterprise-bg px-3 py-2">
         <summary className="cursor-pointer list-none text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.pickVersion.expert')}</summary>
         <div className="mt-3 flex gap-2">

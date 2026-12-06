@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { useOrgGuard } from '@/components/OrgGuard'
-import { formatApiError } from '@/lib/api'
+import { explainError } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { modelsKeys, fetchModels } from '@/lib/resources/models'
 import { importFromHub } from '@/lib/resources/hubImport'
@@ -62,7 +62,7 @@ export function Models() {
         toast({ variant: 'success', title: t('models.hubImport.successTitle'), description: data.model.name })
       },
       onError: (e: unknown) => {
-        const msg = formatApiError(e, t('models.hubImport.failed'))
+        const msg = explainError(e, { scope: 'models', fallback: t('models.hubImport.failed'), t }).message
         setHubErr(msg)
         toast({ variant: 'error', title: t('models.hubImport.failedTitle'), description: msg })
       },
@@ -276,7 +276,7 @@ export function Models() {
         {list.isLoading ? (
           <ListSkeleton count={3} className="m-4" />
         ) : list.isError ? (
-          <ListError message={formatApiError(list.error, t('models.loadFailed'))} onRetry={() => list.refetch()} className="m-4" />
+          <ListError message={explainError(list.error, { scope: 'models', fallback: t('models.loadFailed'), t }).message} onRetry={() => list.refetch()} className="m-4" />
         ) : models.length === 0 ? (
           <EmptyState
             illustration="models"

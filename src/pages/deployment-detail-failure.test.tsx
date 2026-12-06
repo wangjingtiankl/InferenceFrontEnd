@@ -139,7 +139,8 @@ describe('DeploymentDetail — durable failure after deletion', () => {
 
     expect(container.textContent).toContain('«deploymentDetail.deletedFailure.title»')
     expect(container.textContent).toContain(FAILURE.failureCode)
-    expect(container.textContent).toContain(FAILURE.failureMessage)
+    expect(container.textContent).toContain('«deploymentDetail.timeline.runtimeLoadFailed»')
+    expect(container.textContent).not.toContain(FAILURE.failureMessage)
     expect(container.textContent).toContain('dep-deleted')
 
     const failureUrl = fetchMock.mock.calls

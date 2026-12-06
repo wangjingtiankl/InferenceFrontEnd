@@ -6,6 +6,13 @@ import type { CheckoutSession } from '@/lib/resources/contracts'
 export type MeteredUsage = components['schemas']['MeteredUsage']
 export type TrainingCostEstimate = components['schemas']['TrainingCostEstimate']
 
+export type TrainingEstimateInput = {
+  modelSizeB: number
+  datasetRows: number
+  method: string
+  epochs: number
+}
+
 export type BillingUsageResponse = { usage: MeteredUsage }
 
 export type EvalChargesWire = { charges: EvalRunCharge[] }
@@ -17,6 +24,8 @@ export const billingKeys = {
   inferenceLines: (from: string, to: string, kind: string, deploymentId: string) => (orgId: string | null) =>
     ['billing', orgId, 'inference-lines', from, to, kind, deploymentId] as const,
   evalCharges: (orgId: string | null) => ['billing', orgId, 'eval-charges'] as const,
+  trainingEstimate: (input: TrainingEstimateInput | null) => (orgId: string | null) =>
+    ['billing', orgId, 'training-estimate', input] as const,
 }
 
 export function usageWindow(from: string, to: string): { startDate: string; endDate: string } {
@@ -51,7 +60,7 @@ export async function fetchEvalCharges(orgId: string, params?: { limit?: number 
 
 export async function fetchTrainingEstimate(
   orgId: string,
-  payload: { modelSizeB: number; datasetRows: number; method: string; epochs: number },
+  payload: TrainingEstimateInput,
 ): Promise<TrainingCostEstimate> {
   const w = await apiFetch<TrainingCostEstimate & { estimate?: TrainingCostEstimate }>('/billing/training/estimate', {
     method: 'POST',

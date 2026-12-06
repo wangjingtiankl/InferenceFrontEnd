@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError, GatewayApiError, parseErrorInner, type TranslateFn } from '@/lib/api'
-import { classifyCode, explainError, explainEvalRunError, explainFieldIssues, isUpstreamUnreachableCode } from '@/lib/error-taxonomy'
+import { classifyCode, explainError, explainEvalRunError, explainFieldIssues, explainStoredError, isUpstreamUnreachableCode } from '@/lib/error-taxonomy'
 import i18n from '@/i18n/index'
 import en from '@/locales/en.json'
 import zh from '@/locales/zh.json'
@@ -128,6 +128,41 @@ describe('error taxonomy — members family', () => {
     expect(explainError(api('admin-guard.NOT_OPERATOR', 403)).kind).toBe('forbidden')
     expect(explainError(api('other.OPERATOR_ONLY', 403)).kind).toBe('forbidden')
     expect(explainError(api('mystery.GONE', 404)).kind).toBe('not-found')
+  })
+})
+
+describe('error taxonomy — model registry family', () => {
+  it('maps every model-registry code to tenant copy', () => {
+    const cases: readonly [string, number, string][] = [
+      ['model-registry.MODEL_NOT_FOUND', 404, 'models.errors.modelNotFound'],
+      ['model-registry.VERSION_NOT_FOUND', 404, 'models.errors.versionNotFound'],
+      ['model-registry.VERSION_NOT_AVAILABLE', 409, 'models.errors.versionNotAvailable'],
+      ['model-registry.INVALID_STATE_TRANSITION', 409, 'models.errors.invalidStateTransition'],
+      ['model-registry.INVALID_BASE_VERSION', 422, 'models.errors.invalidBaseVersion'],
+    ]
+    for (const [code, status, key] of cases) {
+      expect(explainError(api(code, status), { scope: 'models', fallback: 'fb', t }).message, code).toBe(`«${key}»`)
+    }
+  })
+
+  it('does not borrow model-registry copy for a foreign namespace', () => {
+    expect(explainError(api('other.MODEL_NOT_FOUND', 404), { scope: 'models', fallback: 'fb', t }).message).toBe('other.MODEL_NOT_FOUND: boom')
+  })
+})
+
+describe('error taxonomy — stored backend errors', () => {
+  it('maps stored failure codes and never falls back to the stored sentence', () => {
+    expect(explainStoredError('deployment-lifecycle.RUNTIME_LOAD_FAILED', t, 'fallback')).toBe('«deploymentDetail.timeline.runtimeLoadFailed»')
+    expect(explainStoredError('serving-dispatch.LOAD_FAILED', t, 'fallback')).toBe('«deploymentDetail.timeline.runtimeLoadFailed»')
+    expect(explainStoredError('gpu-sourcing.NO_CAPACITY', t, 'fallback')).toBe('«deployments.error.noCapacity»')
+    expect(explainStoredError('billing.INSUFFICIENT_BALANCE', t, 'fallback')).toBe('«deployments.error.balanceInsufficient»')
+    expect(explainStoredError('deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE', t, 'fallback')).toBe('«deployments.error.upstreamUnreachable»')
+    expect(explainStoredError('model-registry.INVALID_BASE_VERSION', t, 'fallback')).toBe('«models.errors.invalidBaseVersion»')
+  })
+
+  it('uses the localized fallback for missing and unknown stored codes', () => {
+    expect(explainStoredError(null, t, 'fallback')).toBe('fallback')
+    expect(explainStoredError('provider.PRIVATE_DIAGNOSTIC', t, 'fallback')).toBe('fallback')
   })
 })
 
@@ -416,8 +451,8 @@ describe('error taxonomy — eval run errorCode copy', () => {
     expect(en.eval.runErrors.EVAL_OUTPUT_TRUNCATED).not.toContain('it is unbilled')
   })
 
-  it('unknown codes fall back to the stored sentence', () => {
-    expect(explainEvalRunError('eval.SOMETHING_ELSE', t, 'raw sentence')).toBe('raw sentence')
+  it('unknown codes use the localized fallback, never the stored sentence', () => {
+    expect(explainEvalRunError('eval.SOMETHING_ELSE', t, 'localized fallback')).toBe('«eval.runErrors.UNKNOWN_FAILURE»')
   })
 
   it('legacy rows without an errorCode use localized fallback copy', () => {
@@ -447,6 +482,11 @@ describe('error taxonomy — locale keys exist (no new keys)', () => {
     'members.errors.userNotFound',
     'members.errors.notAMember',
     'members.errors.sessionNotInOrg',
+    'models.errors.modelNotFound',
+    'models.errors.versionNotFound',
+    'models.errors.versionNotAvailable',
+    'models.errors.invalidStateTransition',
+    'models.errors.invalidBaseVersion',
     'contracts.errors.invalidState',
     'contracts.errors.overpays',
     'contracts.errors.orderNotFound',
@@ -457,12 +497,20 @@ describe('error taxonomy — locale keys exist (no new keys)', () => {
     'deployments.error.upstreamUnreachable',
     'deployments.error.noMeasurement',
     'deployments.error.modelOutOfScope',
+    'deployments.error.balanceInsufficient',
+    'deployments.error.noCapacity',
+    'deployments.error.providerUnavailable',
     'deploymentDetail.notFound404',
+    'deploymentDetail.timeline.runtimeLoadFailed',
+    'deploymentDetail.timeline.provisioningFailed',
+    'deploymentDetail.timeline.deploymentFailed',
+    'deploymentDetail.timeline.unknownFailure',
     'projects.detail.notFound',
     'eval.runErrors.EVAL_OUTPUT_TRUNCATED',
     'eval.runErrors.RECOVERY_EXHAUSTED',
     'eval.runErrors.NO_CAPACITY',
     'eval.runErrors.EVAL_EXECUTION_FAILED',
+    'eval.runErrors.UNKNOWN_FAILURE',
     'trainingDetail.notFoundTitle',
     'trainingDetail.oomNonRecoverable',
     'trainingDetail.resumeLimitReached',

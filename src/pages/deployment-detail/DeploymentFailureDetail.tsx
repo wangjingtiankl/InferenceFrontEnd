@@ -1,7 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ListError, ListSkeleton } from '@/components/ui/list-row'
-import { explainError } from '@/lib/error-taxonomy'
+import { explainError, explainStoredError } from '@/lib/error-taxonomy'
 import { formatDateLocale } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import type { DeploymentFailure } from '@/types/api'
@@ -57,7 +57,7 @@ export function DeploymentFailureDetail({
           <div className="grid gap-1 px-4 py-3">
             <dt className="text-xs text-enterprise-muted">{t('deploymentDetail.timeline.failureCause')}</dt>
             <dd className="whitespace-pre-wrap break-words text-sm leading-5 text-enterprise-text">
-              {fact.failureMessage ?? '—'}
+              {explainStoredError(fact.failureCode, t, t('deploymentDetail.timeline.unknownFailure'))}
             </dd>
           </div>
         ) : null}

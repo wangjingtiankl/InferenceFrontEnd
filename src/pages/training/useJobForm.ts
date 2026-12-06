@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useOrgQuery } from '@/lib/queries'
 import { fetchDatasets, datasetsKeys } from '@/lib/resources/datasets'
 import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/models'
+import { billingKeys, fetchTrainingEstimate, type TrainingEstimateInput } from '@/lib/resources/billing'
 import type { TrainingJob, ModelVersion, Dataset, Model } from '@/types/api'
 import { isTrainableBase } from './constants'
 import { SK } from '@/lib/storageKeys'
@@ -68,6 +69,24 @@ export function useJobForm() {
     })
   }, [datasetOptions, datasetSearch])
 
+  const selectedVersion = versionOptions.find((version) => version.id === baseVersionId)
+  const selectedDataset = datasetOptions.find((dataset) => dataset.id === datasetId)
+  const estimateInput = useMemo<TrainingEstimateInput | null>(() => {
+    const modelSizeB = selectedVersion?.detectionResult?.parameterCount
+    const datasetRows = selectedDataset?.rowCount
+    if (typeof modelSizeB !== 'number' || !Number.isFinite(modelSizeB) || modelSizeB <= 0) return null
+    if (typeof datasetRows !== 'number' || !Number.isFinite(datasetRows) || datasetRows <= 0) return null
+    return { modelSizeB, datasetRows, method, epochs: 3 }
+  }, [selectedVersion, selectedDataset, method])
+  const estimateQ = useOrgQuery(
+    billingKeys.trainingEstimate(estimateInput),
+    (orgId) => {
+      if (!estimateInput) throw new Error('training estimate inputs incomplete')
+      return fetchTrainingEstimate(orgId, estimateInput)
+    },
+    { enabled: estimateInput !== null },
+  )
+
   return {
     baseModelId,
     setBaseModelId,
@@ -86,6 +105,7 @@ export function useJobForm() {
     datasets,
     modelsQ,
     versionsQ,
+    estimateQ,
     datasetOptions,
     modelOptions,
     versionOptions,

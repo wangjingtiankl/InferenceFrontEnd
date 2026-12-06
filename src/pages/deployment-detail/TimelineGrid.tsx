@@ -1,4 +1,5 @@
 import { formatApiError } from '@/lib/api'
+import { explainStoredError } from '@/lib/error-taxonomy'
 import { BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { ListError } from '@/components/ui/list-row'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -40,10 +41,10 @@ export function TimelineGrid({ timelineQ }: { timelineQ: UseQueryResult<Deployme
                           <dd className="break-all">{timelineQ.data.failure.code}</dd>
                         </div>
                       ) : null}
-                      {timelineQ.data.failure.cause ? (
+                      {timelineQ.data.failure.code || timelineQ.data.failure.cause ? (
                         <div className="flex flex-wrap gap-2">
                           <dt className="font-sans text-enterprise-danger/70">{t('deploymentDetail.timeline.failureCause')}</dt>
-                          <dd className="break-all">{timelineQ.data.failure.cause}</dd>
+                          <dd className="break-all">{explainStoredError(timelineQ.data.failure.code, t, t('deploymentDetail.timeline.unknownFailure'))}</dd>
                         </div>
                       ) : null}
                     </dl>
@@ -61,7 +62,7 @@ export function TimelineGrid({ timelineQ }: { timelineQ: UseQueryResult<Deployme
                           <span className="shrink-0 font-mono text-xs text-enterprise-muted">{formatDateLocale(ev.at, locale)}</span>
                           <span className="font-mono text-xs font-medium text-enterprise-text">{label}</span>
                           {ev.code ? <span className="font-mono text-xs text-enterprise-muted">[{ev.code}]</span> : null}
-                          {ev.cause ? <span className="min-w-0 flex-1 break-all font-mono text-xs text-enterprise-muted">{ev.cause}</span> : null}
+                          {ev.cause ? <span className="min-w-0 flex-1 break-all font-mono text-xs text-enterprise-muted">{explainStoredError(ev.code, t, t('deploymentDetail.timeline.eventDetailsUnavailable'))}</span> : null}
                         </li>
                       )
                     })}

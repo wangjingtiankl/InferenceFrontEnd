@@ -34,6 +34,8 @@ const ALLOWED: Record<(typeof LOCALES)[number], Record<string, string>> = {
       '真话：区间是 analytics_deploy_facts.cold_start_ms 实测样本的 min–max，不是手写常数；文案同时明说它不是 SLA。',
     'deploymentDetail.coldStart.estimate.interval':
       '真话：同一批实测冷启动样本的 min–max；部署详情只陈述历史观测，不承诺 SLA。',
+    'training.price.empirical':
+      '真话：TrainingCostEstimate.confidence=empirical 只在尺寸表吞吐被明确标为实测时出现；提交仍会锁价。',
     'deployments.reserved.refusalHint.cold_start_over_budget':
       '真话：这个拒绝的判据就是 analytics_deploy_facts.cold_start_ms 的 30 天实测窗口对上平台的冷启动预算（gh #296，ADR-0564）；数值由 wire 的 detail 原样上屏，文案自己不写数字。',
   },
@@ -44,6 +46,8 @@ const ALLOWED: Record<(typeof LOCALES)[number], Record<string, string>> = {
       'True statement: the interval is the observed min–max of measured analytics_deploy_facts.cold_start_ms samples, not a hand-written constant; the copy also says it is not an SLA.',
     'deploymentDetail.coldStart.estimate.interval':
       'True statement: the same measured cold-start sample interval; the deployment detail reports history and promises no SLA.',
+    'training.price.empirical':
+      'True statement: TrainingCostEstimate.confidence=empirical is emitted only when the sizing-row throughput is explicitly measured; submit still locks the price.',
     'deployments.reserved.refusalHint.cold_start_over_budget':
       'True statement: this refusal is decided by the 30-day measured window over analytics_deploy_facts.cold_start_ms against the platform cold-start budget (gh #296, ADR-0564); the numbers reach the screen verbatim through the wire detail, the copy states none.',
   },

@@ -4,7 +4,7 @@ export type ErrorKind = 'quota' | 'cold-start' | 'rate-limit' | 'auth' | 'forbid
 
 export type ErrorAction = 'focus-model-field' | 'focus-api-key' | 'select-org'
 
-export type ErrorScope = 'auth' | 'members' | 'contracts' | 'invoices' | 'deployments' | 'projects' | 'training' | 'observability'
+export type ErrorScope = 'auth' | 'members' | 'models' | 'contracts' | 'invoices' | 'deployments' | 'projects' | 'training' | 'observability'
 
 export type FieldHint = 'email' | 'password' | 'phone'
 
@@ -74,7 +74,7 @@ const KIND_RULES: readonly KindRule[] = [
   { codes: ['AUTH_MISSING'], kind: 'auth', action: 'focus-api-key' },
   { codes: ['org.missing'], kind: 'validation', action: 'select-org' },
   { codes: ['INVALID_CREDENTIALS', 'UNAUTHORIZED', 'UNAUTHENTICATED'], kind: 'auth' },
-  { codes: ['USER_NOT_FOUND', 'ORDER_NOT_FOUND', 'TRADE_NOT_FOUND', 'OBLIGATION_NOT_FOUND', 'RESERVATION_NOT_FOUND', 'DEPLOYMENT_NOT_FOUND', 'JOB_NOT_FOUND', 'PROJECT_NOT_FOUND'], kind: 'not-found' },
+  { codes: ['USER_NOT_FOUND', 'ORDER_NOT_FOUND', 'TRADE_NOT_FOUND', 'OBLIGATION_NOT_FOUND', 'RESERVATION_NOT_FOUND', 'DEPLOYMENT_NOT_FOUND', 'JOB_NOT_FOUND', 'PROJECT_NOT_FOUND', 'MODEL_NOT_FOUND', 'VERSION_NOT_FOUND'], kind: 'not-found' },
   {
     codes: [
       'INVALID_OTP',
@@ -84,6 +84,9 @@ const KIND_RULES: readonly KindRule[] = [
       'EMAIL_TAKEN',
       'INVALID_ARGUMENT',
       'VALIDATION',
+      'INVALID_STATE_TRANSITION',
+      'VERSION_NOT_AVAILABLE',
+      'INVALID_BASE_VERSION',
       'ALREADY_EXISTS',
       'CONFLICT',
       'ALREADY_MEMBER',
@@ -142,9 +145,10 @@ type MessageRule = {
 const SCOPE_NS: Record<ErrorScope, readonly string[]> = {
   auth: ['auth', 'core'],
   members: ['org'],
+  models: ['model-registry'],
   contracts: ['contract-settlement', 'contractSettlement'],
   invoices: ['invoicing'],
-  deployments: ['deployment-lifecycle', 'contract-settlement'],
+  deployments: ['deployment-lifecycle', 'contract-settlement', 'serving-dispatch', 'gpu-sourcing', 'billing'],
   projects: ['projects'],
   training: ['training-lifecycle'],
   observability: ['observability'],
@@ -214,6 +218,13 @@ const SCOPE_RULES: Record<ErrorScope, readonly MessageRule[]> = {
     { codes: ['USER_NOT_FOUND'], copy: { key: 'members.errors.userNotFound' } },
     { codes: ['NOT_A_MEMBER'], copy: (f) => ({ key: f.status === 403 ? 'members.errors.sessionNotInOrg' : 'members.errors.notAMember' }) },
   ],
+  models: [
+    { codes: ['MODEL_NOT_FOUND'], copy: { key: 'models.errors.modelNotFound' } },
+    { codes: ['VERSION_NOT_FOUND'], copy: { key: 'models.errors.versionNotFound' } },
+    { codes: ['VERSION_NOT_AVAILABLE'], copy: { key: 'models.errors.versionNotAvailable' } },
+    { codes: ['INVALID_STATE_TRANSITION'], copy: { key: 'models.errors.invalidStateTransition' } },
+    { codes: ['INVALID_BASE_VERSION'], copy: { key: 'models.errors.invalidBaseVersion' } },
+  ],
   contracts: [
     { codes: ['ORDER_INVALID_STATE'], copy: { key: 'contracts.errors.invalidState' } },
     { codes: ['PAYMENT_OVERPAYS_ORDER'], copy: { key: 'contracts.errors.overpays' } },
@@ -232,6 +243,12 @@ const SCOPE_RULES: Record<ErrorScope, readonly MessageRule[]> = {
     { codes: ['RESERVED_MODEL_OUT_OF_SCOPE'], copy: { key: 'deployments.error.modelOutOfScope' } },
     { codes: ['BALANCE_NOT_FOUND'], copy: { key: 'deployments.error.balanceNotFound' } },
     { codes: ['BALANCE_INSUFFICIENT'], copy: { key: 'deployments.error.balanceInsufficient' } },
+    { codes: ['DEPLOYMENT_FAILED'], copy: { key: 'deploymentDetail.timeline.deploymentFailed' } },
+    { codes: ['PROVISIONING_FAILED'], copy: { key: 'deploymentDetail.timeline.provisioningFailed' } },
+    { codes: ['RUNTIME_LOAD_FAILED', 'LOAD_FAILED'], copy: { key: 'deploymentDetail.timeline.runtimeLoadFailed' } },
+    { codes: ['NO_CAPACITY'], copy: { key: 'deployments.error.noCapacity' } },
+    { codes: ['PROVIDER_UNAVAILABLE'], copy: { key: 'deployments.error.providerUnavailable' } },
+    { codes: ['INSUFFICIENT_BALANCE'], copy: { key: 'deployments.error.balanceInsufficient' } },
   ],
   projects: [
     { codes: ['PROJECT_NOT_FOUND'], copy: { key: 'projects.detail.notFound' } },
@@ -312,6 +329,33 @@ export function explainError(e: unknown, opts: ExplainOptions = {}): ExplainedEr
   return { ...base, message: formatApiError(e, fallback) }
 }
 
+function storedErrorScope(code: string): ErrorScope | undefined {
+  if (SYNTHETIC_CODE.test(code)) return undefined
+  const dot = code.indexOf('.')
+  if (dot < 0) return undefined
+  const head = code.slice(0, dot).toUpperCase()
+  return (Object.keys(SCOPE_NS) as ErrorScope[]).find((scope) =>
+    SCOPE_NS[scope].some((namespace) => namespace.toUpperCase() === head),
+  )
+}
+
+export function explainStoredError(
+  code: string | null | undefined,
+  t: TranslateFn | undefined,
+  fallback: string,
+): string {
+  const normalized = code?.trim()
+  if (!normalized) return fallback
+  const scope = storedErrorScope(normalized)
+  if (!scope) return fallback
+  const rule = SCOPE_RULES[scope].find((candidate) =>
+    candidate.codes?.some((leaf) => leafMatches(normalized, leaf)),
+  )
+  if (!rule) return fallback
+  const copy = typeof rule.copy === 'function' ? rule.copy({ code: normalized, status: null, message: '', retryAfter: null, details: undefined }) : rule.copy
+  return tr(t, copy.key, fallback, copy.opts)
+}
+
 const EVAL_RUN_ERROR_KEYS: readonly { codes: readonly string[]; key: string }[] = [
   { codes: ['EVAL_OUTPUT_TRUNCATED'], key: 'eval.runErrors.EVAL_OUTPUT_TRUNCATED' },
   { codes: ['RECOVERY_EXHAUSTED'], key: 'eval.runErrors.RECOVERY_EXHAUSTED' },
@@ -322,7 +366,7 @@ const EVAL_RUN_ERROR_KEYS: readonly { codes: readonly string[]; key: string }[] 
 export function explainEvalRunError(code: string | null | undefined, t: TranslateFn | undefined, fallback: string): string {
   if (!code) return tr(t, 'eval.runErrors.UNCODED_FAILURE', fallback)
   const rule = EVAL_RUN_ERROR_KEYS.find((r) => r.codes.some((leaf) => leafMatches(code, leaf)))
-  return rule ? tr(t, rule.key, fallback) : fallback
+  return rule ? tr(t, rule.key, fallback) : tr(t, 'eval.runErrors.UNKNOWN_FAILURE', fallback)
 }
 
 function issueRuleCopy(issue: Record<string, unknown>, t: TranslateFn | undefined): string {

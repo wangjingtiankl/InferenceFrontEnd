@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
-import { formatApiError } from '@/lib/api'
+import { explainError } from '@/lib/error-taxonomy'
 import { modelsKeys } from '@/lib/resources/models'
 import { createAdapterVersion } from '@/lib/resources/models'
 import { uploadBlob, UploadError } from '@/lib/upload'
@@ -103,7 +103,7 @@ export function AdapterUploadCard({
       const m =
         e instanceof UploadError && e.code === 'FILE_TOO_LARGE'
           ? t('modelDetail.uploadFailed.fileTooLarge', { limit: Math.round(MAX_UPLOAD_BYTES / 1024 ** 3) })
-          : formatApiError(e, t('modelDetail.uploadFailed.toastTitle'))
+          : explainError(e, { scope: 'models', fallback: t('modelDetail.uploadFailed.toastTitle'), t }).message
       setErr(m)
       setProgress(null)
       setUploadPct(null)

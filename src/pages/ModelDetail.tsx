@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { useOrgGuard } from '@/components/OrgGuard'
-import { formatApiError } from '@/lib/api'
+import { explainError } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { modelsKeys, fetchModel, fetchModelVersions, fetchModelVersion, deleteModel } from '@/lib/resources/models'
 import { Button } from '@/components/ui/button'
@@ -77,7 +77,7 @@ export function ModelDetail() {
       },
       onError: (e: unknown) => {
         setDeleteConfirm(false)
-        toast({ variant: 'error', title: t('modelDetail.deleteFailed'), description: formatApiError(e, t('modelDetail.deleteFailed')) })
+        toast({ variant: 'error', title: t('modelDetail.deleteFailed'), description: explainError(e, { scope: 'models', fallback: t('modelDetail.deleteFailed'), t }).message })
       },
     },
   )
@@ -144,7 +144,7 @@ export function ModelDetail() {
       <BlueprintShell>
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
           <BlueprintGridCell className="bg-enterprise-surface p-4">
-            <ListError message={formatApiError(modelQ.error, t('common.error'))} onRetry={() => modelQ.refetch()} />
+            <ListError message={explainError(modelQ.error, { scope: 'models', fallback: t('models.loadFailed'), t }).message} onRetry={() => modelQ.refetch()} />
           </BlueprintGridCell>
         </BlueprintGrid>
       </BlueprintShell>

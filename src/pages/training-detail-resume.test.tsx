@@ -142,6 +142,15 @@ describe('TrainingDetail — the resume budget comes off the wire', () => {
     })
   })
 
+  it('never prints the stored backend error on the job summary', async () => {
+    failedJob({ count: 0, limit: 3, resumedFrom: null }, { error: 'private runner diagnostic: node x failed' })
+    const { root, container } = await renderDetail()
+
+    expect(container.textContent).toContain('«trainingDetail.unknownFailure»')
+    expect(container.textContent).not.toContain('private runner diagnostic')
+    await act(async () => root.unmount())
+  })
+
   it('reads the continued-from job from resume.resumedFrom', async () => {
     failedJob({ count: 0, limit: 3, resumedFrom: 'job-parent-0001' })
     const { root, container } = await renderDetail()
