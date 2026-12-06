@@ -1,0 +1,101 @@
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import type { ReactElement } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { flush, flushTask, makeQueryClient, resetOrg, seedOrg } from '@/test/testkit'
+import type { EvalRun } from '@/types/api'
+import { Eval } from './Eval'
+
+const mocks = vi.hoisted(() => ({ fetchEvalRuns: vi.fn() }))
+
+vi.mock('react-i18next', async () => {
+  const actual = await vi.importActual<Record<string, unknown>>('react-i18next')
+  return { ...actual, useTranslation: () => ({ t: (key: string) => `«${key}»` }) }
+})
+
+vi.mock('@/lib/resources/evals', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/resources/evals')>()
+  return { ...actual, fetchEvalRuns: mocks.fetchEvalRuns }
+})
+
+vi.mock('./eval/useEvalCreate', () => ({
+  useEvalCreate: () => ({ formOpen: false, setFormOpen: () => {}, openForm: () => {} }),
+}))
+
+vi.mock('./eval/EvalCreatePanel', () => ({ EvalCreatePanel: () => null }))
+
+function failedRun(overrides: Partial<EvalRun> = {}): EvalRun {
+  return {
+    id: 'run-1',
+    orgId: 'org-1',
+    candidateVersionId: 'ver-candidate',
+    baseVersionId: 'ver-base',
+    mode: 'paired',
+    datasetId: 'ds-1',
+    state: 'failed',
+    scorer: { type: 'exact_match', caseSensitive: false, trimWhitespace: true },
+    examplesCount: 8,
+    candidateSummary: null,
+    baseSummary: null,
+    reportUri: null,
+    error: 'Eval leg base (run run-1) hit the 1024-token output cap on 3 of 8 answers',
+    errorCode: 'eval.EVAL_OUTPUT_TRUNCATED',
+    projectId: null,
+    resolutionTierId: null,
+    quote: null,
+    chargedCny: 0.002,
+    createdAt: '2026-12-02T00:00:00.000Z',
+    updatedAt: '2026-12-02T00:00:00.000Z',
+    ...overrides,
+  }
+}
+
+async function renderEval(): Promise<{ root: { unmount: () => void }; container: HTMLElement }> {
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+  const tree: ReactElement = (
+    <QueryClientProvider client={makeQueryClient()}>
+      <MemoryRouter initialEntries={['/eval']}>
+        <Eval />
+      </MemoryRouter>
+    </QueryClientProvider>
+  )
+  await act(async () => {
+    root.render(tree)
+  })
+  await flush()
+  await flushTask()
+  return { root, container }
+}
+
+beforeEach(() => {
+  seedOrg()
+  mocks.fetchEvalRuns.mockResolvedValue({ runs: [failedRun()], total: 1 })
+})
+
+afterEach(() => {
+  resetOrg()
+  document.body.innerHTML = ''
+})
+
+describe('Eval list — failed run copy', () => {
+  it('renders the localized taxonomy sentence instead of the raw backend error', async () => {
+    const { root, container } = await renderEval()
+
+    expect(container.textContent).toContain('«eval.runErrors.EVAL_OUTPUT_TRUNCATED»')
+    expect(container.textContent).not.toContain('1024-token output cap')
+    await act(async () => root.unmount())
+  })
+
+  it('keeps the stored sentence for legacy rows without an errorCode', async () => {
+    mocks.fetchEvalRuns.mockResolvedValue({ runs: [failedRun({ errorCode: null })], total: 1 })
+    const { root, container } = await renderEval()
+
+    expect(container.textContent).toContain('1024-token output cap')
+    expect(container.textContent).not.toContain('«eval.runErrors.EVAL_OUTPUT_TRUNCATED»')
+    await act(async () => root.unmount())
+  })
+})

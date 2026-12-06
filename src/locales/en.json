@@ -1181,7 +1181,7 @@
       "notFoundDesc": "The run could not be found — check the link or return to the list."
     },
     "runErrors": {
-      "EVAL_OUTPUT_TRUNCATED": "This run hit the platform's output cap, so its scores would describe the request rather than the model — it is unbilled.",
+      "EVAL_OUTPUT_TRUNCATED": "This run hit the platform's output cap, so its scores would describe the request rather than the model — incomplete versions are unbilled; completed, settled versions keep their charge.",
       "RECOVERY_EXHAUSTED": "The run did not complete after repeated recovery attempts and was stopped — submit it again.",
       "NO_CAPACITY": "No capacity was available, so the run could not execute — try again shortly.",
       "EVAL_EXECUTION_FAILED": "The run failed while executing — re-run it; contact support if it persists."

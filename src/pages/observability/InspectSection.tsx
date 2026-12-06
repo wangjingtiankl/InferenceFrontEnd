@@ -282,12 +282,12 @@ export function InspectSection({ deploymentOptions, jobOptions }: { deploymentOp
                 variant="outline"
                 type="button"
                 aria-label={t('observability.fetchDeploymentAria')}
-                loading={deployment.isFetching || deployment.isPending}
+                loading={deployment.isFetching}
                 disabled={!deploymentDraft.trim()}
                 onClick={handleDeploymentFetch}
                 className="shrink-0 text-xs tabular-nums"
               >
-                {deployment.isFetching || deployment.isPending ? t('observability.fetching') : t('observability.fetch')}
+                {deployment.isFetching ? t('observability.fetching') : t('observability.fetch')}
               </Button>
             </div>
           </div>
@@ -352,12 +352,12 @@ export function InspectSection({ deploymentOptions, jobOptions }: { deploymentOp
                 variant="outline"
                 type="button"
                 aria-label={t('observability.fetchTrainingAria')}
-                loading={training.isFetching || training.isPending}
+                loading={training.isFetching}
                 disabled={!jobDraft.trim()}
                 onClick={handleTrainingFetch}
                 className="shrink-0 text-xs tabular-nums"
               >
-                {training.isFetching || training.isPending ? t('observability.fetching') : t('observability.fetch')}
+                {training.isFetching ? t('observability.fetching') : t('observability.fetch')}
               </Button>
             </div>
           </div>

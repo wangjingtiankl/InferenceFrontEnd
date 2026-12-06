@@ -111,6 +111,9 @@ describe('EvalDetail — a failed run shows localised copy plus the quotable err
     state.response = { run: failedRun(), report: null, settledLegs: [{ leg: 'candidate', chargedCny: 0.002 }] }
     const { root, container } = await renderDetail()
 
+    expect(container.textContent).toContain('«eval.detail.partiallyCharged»')
+    expect(container.textContent).toContain('«eval.detail.failedDesc»')
+    expect(container.textContent).not.toContain('«eval.detail.failedDescTerminal»')
     expect(container.textContent).toContain('«eval.detail.settledLegsTitle»')
     expect(container.textContent).toContain('«eval.detail.settledLegsLeg»')
     expect(container.textContent).toContain('0.002')

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { useLocale } from '@/stores/locale'
 import { formatApiError } from '@/lib/api'
+import { explainEvalRunError } from '@/lib/error-taxonomy'
 import { useOrgQuery } from '@/lib/queries'
 import { evalsKeys, fetchEvalRuns } from '@/lib/resources/evals'
 import { shortId, formatDateLocale } from '@/lib/unwrap'
@@ -111,7 +112,7 @@ export function Eval() {
             {runs.map((r, idx) => {
               const num = String(idx + 1).padStart(2, '0')
               const h = humanStateLabel(r.state, { t, domain: 'eval' })
-              const showsOutcome = !!(r.candidateSummary || r.error)
+              const showsOutcome = !!(r.candidateSummary || r.error || r.errorCode)
               return (
                 <NumberedRow key={r.id} num={num} title={r.baseVersionId ? t('eval.list.runTitle', { candidate: shortId(r.candidateVersionId), base: shortId(r.baseVersionId) }) : t('eval.list.runTitleSingle', { candidate: shortId(r.candidateVersionId) })} description={`${r.scorer.type} · ${t('eval.examplesCount', { count: formatCount(r.examplesCount, locale) })}`} href={`/eval/${r.id}`}>
                   <span className="flex flex-wrap items-center gap-1.5">
@@ -129,8 +130,8 @@ export function Eval() {
                       </>
                     ) : r.mode === 'single' && r.candidateSummary ? (
                       <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('eval.report.passRate')}: {(r.candidateSummary.passRate * 100).toFixed(1)}%</span>
-                    ) : r.error ? (
-                      <span className="break-all text-enterprise-danger">{r.error}</span>
+                    ) : r.error || r.errorCode ? (
+                      <span className="break-all text-enterprise-danger">{explainEvalRunError(r.errorCode, t, r.error ?? t('common.failed'))}</span>
                     ) : null}
                     {r.chargedCny !== null ? (
                       <>

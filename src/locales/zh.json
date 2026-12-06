@@ -1181,7 +1181,7 @@
       "notFoundDesc": "无法解析该评测 run — 请检查地址或返回列表。"
     },
     "runErrors": {
-      "EVAL_OUTPUT_TRUNCATED": "本次评测的输出达到平台的长度上限，结果无法代表模型质量 — 该次评测不计费。",
+      "EVAL_OUTPUT_TRUNCATED": "本次评测的输出达到平台的长度上限，结果无法代表模型质量 — 未完成的版本不计费；已完成并结算的版本照常计费。",
       "RECOVERY_EXHAUSTED": "评测在多次恢复尝试后仍未完成，已终止 — 可以重新发起。",
       "NO_CAPACITY": "当前没有可用容量，评测未能执行 — 请稍后重试。",
       "EVAL_EXECUTION_FAILED": "评测执行失败 — 请重新发起；若持续失败请联系支持。"

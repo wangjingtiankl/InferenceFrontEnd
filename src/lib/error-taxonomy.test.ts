@@ -392,6 +392,15 @@ describe('error taxonomy — eval run errorCode copy', () => {
     expect(seen.size).toBe(cases.length)
   })
 
+  it('output-cap copy distinguishes incomplete versions from settled versions in both locales', () => {
+    expect(zh.eval.runErrors.EVAL_OUTPUT_TRUNCATED).toContain('未完成的版本不计费')
+    expect(zh.eval.runErrors.EVAL_OUTPUT_TRUNCATED).toContain('已完成并结算的版本照常计费')
+    expect(zh.eval.runErrors.EVAL_OUTPUT_TRUNCATED).not.toContain('该次评测不计费')
+    expect(en.eval.runErrors.EVAL_OUTPUT_TRUNCATED).toContain('incomplete versions are unbilled')
+    expect(en.eval.runErrors.EVAL_OUTPUT_TRUNCATED).toContain('completed, settled versions keep their charge')
+    expect(en.eval.runErrors.EVAL_OUTPUT_TRUNCATED).not.toContain('it is unbilled')
+  })
+
   it('unknown codes and legacy null rows fall back to the stored sentence', () => {
     expect(explainEvalRunError('eval.SOMETHING_ELSE', t, 'raw sentence')).toBe('raw sentence')
     expect(explainEvalRunError(null, t, 'raw sentence')).toBe('raw sentence')
