@@ -84,7 +84,8 @@ export function Landing() {
   useEffect(() => {
     const y = consumeLandingScroll()
     if (y === null || navigationType !== 'POP') return
-    requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'instant' }))
+    const frame = requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'instant' }))
+    return () => cancelAnimationFrame(frame)
   }, [navigationType])
 
   const closeAnnouncement = () => {

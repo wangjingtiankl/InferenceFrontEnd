@@ -98,6 +98,9 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'jsdom',
       globals: true,
+      setupFiles: ['./src/test/setup.ts'],
+      disableConsoleIntercept: true,
+      silent: 'passed-only',
       include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'mock/**/*.test.ts'],
     },
   }
