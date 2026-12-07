@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { PageHeader } from '@/components/PageHeader'
@@ -33,10 +33,41 @@ import {
 import { formatRelativeTimeLocale } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import { useOrg } from '@/stores/org'
+import { Download } from 'lucide-react'
 
 const PAGE_SIZE = 50
-
 const NO_EXTRA: AuditEntry[] = []
+
+const COMMON_RESOURCE_TYPES = ['deployment', 'model', 'training_job', 'eval_run', 'project', 'api_key', 'dataset', 'order', 'member']
+const COMMON_ACTIONS = [
+  'deployment.create',
+  'deployment.release',
+  'model.create',
+  'model.delete',
+  'training_job.create',
+  'training_job.cancel',
+  'eval_run.create',
+  'api_key.create',
+  'api_key.revoke',
+  'member.add',
+  'member.remove',
+]
+
+function resourceDetailPath(resourceType: string | null | undefined, resourceId: string | null | undefined): string | null {
+  if (!resourceType || !resourceId) return null
+  const t = resourceType.toLowerCase()
+  if (t === 'deployment') return `/deployments/${encodeURIComponent(resourceId)}`
+  if (t === 'model') return `/models/${encodeURIComponent(resourceId)}`
+  if (t === 'training_job' || t === 'training') return `/training/${encodeURIComponent(resourceId)}`
+  if (t === 'eval_run' || t === 'eval') return `/eval/${encodeURIComponent(resourceId)}`
+  if (t === 'project') return `/projects/${encodeURIComponent(resourceId)}`
+  return null
+}
+
+function csvCell(val: string): string {
+  const escaped = val.replace(/"/g, '""')
+  return `"${escaped}"`
+}
 
 type FilterDraft = {
   action: string
@@ -130,6 +161,20 @@ export function Audit() {
     updateParams({ action: null, resourceType: null, actorId: null, from: null, to: null })
   }
 
+  const exportCsv = () => {
+    const header = ['createdAt', 'actorId', 'action', 'resourceType', 'resourceId'].join(',')
+    const rows = items.map((r) =>
+      [r.createdAt, r.actorId, r.action, r.resourceType ?? '', r.resourceId ?? ''].map(csvCell).join(','),
+    )
+    const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `audit-log-${activeOrgId ?? 'org'}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   const loadMore = async () => {
     if (!activeOrgId || !walkCursor) return
     const responseSig = sig
@@ -178,15 +223,22 @@ export function Audit() {
       {
         id: 'resource',
         header: t('audit.columns.resource'),
-        cell: (row) =>
-          row.resourceType ? (
+        cell: (row) => {
+          const path = resourceDetailPath(row.resourceType, row.resourceId)
+          return row.resourceType ? (
             <span className="flex flex-wrap items-center gap-2 text-xs">
               <span className="font-mono text-enterprise-muted">{row.resourceType}</span>
               {row.resourceId ? <CopyableId id={row.resourceId} middle /> : null}
+              {path ? (
+                <Link to={path} className="text-enterprise-indigo hover:underline">
+                  {t('consoleUx.audit.openResource')} →
+                </Link>
+              ) : null}
             </span>
           ) : (
             <span className="text-xs text-enterprise-muted">—</span>
-          ),
+          )
+        },
       },
       {
         id: 'details',
@@ -286,9 +338,17 @@ export function Audit() {
           titleKey="audit.title"
           descriptionKey="audit.description"
           actions={
-            <Badge variant="outline" className="shrink-0 font-mono text-xs tabular-nums">
-              {t('audit.count', { count: total ?? items.length })}
-            </Badge>
+            <>
+              <Badge variant="outline" className="shrink-0 font-mono text-xs tabular-nums">
+                {t('audit.count', { count: total ?? items.length })}
+              </Badge>
+              {items.length > 0 ? (
+                <Button type="button" variant="outline" size="sm" onClick={exportCsv} className="shrink-0 gap-1.5 text-xs">
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t('consoleUx.audit.exportCsv')}
+                </Button>
+              ) : null}
+            </>
           }
         />
       </div>
@@ -304,19 +364,27 @@ export function Audit() {
           <Label htmlFor="audit-action">{t('audit.filters.action')}</Label>
           <Input
             id="audit-action"
+            list="audit-action-suggestions"
             value={draft.action}
             placeholder={t('audit.filters.actionPlaceholder')}
             onChange={(e) => setDraft((d) => ({ ...d, action: e.target.value }))}
           />
+          <datalist id="audit-action-suggestions">
+            {COMMON_ACTIONS.map((a) => <option key={a} value={a} />)}
+          </datalist>
         </div>
         <div className="flex min-w-[10rem] flex-col gap-1">
           <Label htmlFor="audit-resource-type">{t('audit.filters.resourceType')}</Label>
           <Input
             id="audit-resource-type"
+            list="audit-resource-type-suggestions"
             value={draft.resourceType}
             placeholder={t('audit.filters.resourceTypePlaceholder')}
             onChange={(e) => setDraft((d) => ({ ...d, resourceType: e.target.value }))}
           />
+          <datalist id="audit-resource-type-suggestions">
+            {COMMON_RESOURCE_TYPES.map((rt) => <option key={rt} value={rt} />)}
+          </datalist>
         </div>
         <div className="flex min-w-[12rem] flex-col gap-1">
           <Label htmlFor="audit-actor">{t('audit.filters.actor')}</Label>

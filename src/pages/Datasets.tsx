@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { useOrgGuard } from '@/components/OrgGuard'
@@ -10,9 +11,10 @@ import { MAX_UPLOAD_BYTES } from '@/lib/constants'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
+import { DataToolbar } from '@/components/ui/data-toolbar'
 import { ListSkeleton, ListError, EmptyState } from '@/components/ui/list-row'
 import { CopyableId } from '@/components/CopyableId'
-import { AlertCircle, ChevronDown, Trash2 } from 'lucide-react'
+import { AlertCircle, ChevronDown, Trash2, UploadCloud } from 'lucide-react'
 import { useToast } from '@/components/ui/toast'
 import { PageHeader } from '@/components/PageHeader'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
@@ -27,6 +29,7 @@ import { useLocale } from '@/stores/locale'
 import { formatCount } from '@/lib/format'
 import { useOpenOn } from '@/lib/use-open-on'
 import { countFileRows } from '@/lib/dataset-rows'
+import { DatasetFilePreview } from './datasets/DatasetFilePreview'
 
 export function Datasets() {
   const { t } = useTranslation()
@@ -35,9 +38,11 @@ export function Datasets() {
   const orgGuard = useOrgGuard({ titleKey: 'datasets.noOrgTitle', descKey: 'datasets.noOrgDesc', illustration: 'datasets' })
   const qc = useQueryClient()
   const { toast } = useToast()
+  const [searchParams] = useSearchParams()
   const [name, setName] = useState('')
   const [source, setSource] = useState('')
   const [file, setFile] = useState<File | null>(null)
+  const [dragOver, setDragOver] = useState(false)
   const [uploadPct, setUploadPct] = useState<number | null>(null)
   const [uploadPhase, setUploadPhase] = useState<'hashing' | 'uploading'>('hashing')
   const fileInputRef = useRef<HTMLInputElement | null>(null)
@@ -49,14 +54,36 @@ export function Datasets() {
   const [sourceErr, setSourceErr] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const [formatFilter, setFormatFilter] = useState<Dataset['format'] | 'all'>('all')
-  const [formOpen, setFormOpen] = useState(false)
-  const [projectId, setProjectId] = useState('')
+  const [formOpen, setFormOpen] = useState(() => Boolean(searchParams.get('new')))
+  const [projectId, setProjectId] = useState(() => searchParams.get('projectId') ?? '')
   const [deleteTarget, setDeleteTarget] = useState<Dataset | null>(null)
+
+  useEffect(() => {
+    if (searchParams.get('new')) {
+      // oxlint-disable-next-line react/set-state-in-effect -- syncing URL query param
+      setFormOpen(true)
+    }
+    const pid = searchParams.get('projectId')
+    if (pid) setProjectId(pid)
+  }, [searchParams])
 
   const list = useOrgQuery(datasetsKeys.list, (orgId) => fetchDatasets(orgId))
 
   const listEmpty = list.isSuccess && (list.data?.datasets.length ?? 0) === 0
   useOpenOn(listEmpty, () => setFormOpen(true))
+
+  const pickLocalFile = (f: File | null) => {
+    setFile(f)
+    if (f) {
+      setSource('')
+      if (!name.trim()) setName(f.name.replace(/\.[^.]+$/, ''))
+      const lower = f.name.toLowerCase()
+      if (lower.endsWith('.jsonl')) setFormat('jsonl')
+      else if (lower.endsWith('.csv')) setFormat('csv')
+      else if (lower.endsWith('.parquet')) setFormat('parquet')
+    }
+    if (sourceErr) setSourceErr(null)
+  }
 
   const create = useOrgMutation(
     async (orgId) => {
@@ -164,10 +191,7 @@ export function Datasets() {
     return (
       <BlueprintShell>
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
-          <PageHeader
-            titleKey="datasets.title"
-            descriptionKey="datasets.headerDesc"
-          />
+          <PageHeader titleKey="datasets.title" descriptionKey="datasets.headerDesc" />
         </div>
         {orgGuard.node}
       </BlueprintShell>
@@ -183,16 +207,12 @@ export function Datasets() {
       if (!byFormat) return false
       if (!q.trim()) return true
       const needle = q.trim().toLowerCase()
-      const nameStr = String(d.name ?? '').toLowerCase()
-      const idStr = String(d.id ?? '').toLowerCase()
-      return nameStr.includes(needle) || idStr.includes(needle)
+      return String(d.name ?? '').toLowerCase().includes(needle) || String(d.id ?? '').toLowerCase().includes(needle)
     })
     .sort((a, b) => {
       const at = a.createdAt ? new Date(String(a.createdAt)).getTime() : 0
       const bt = b.createdAt ? new Date(String(b.createdAt)).getTime() : 0
-      const an = Number.isNaN(at) ? 0 : at
-      const bn = Number.isNaN(bt) ? 0 : bt
-      return bn - an
+      return (Number.isNaN(bt) ? 0 : bt) - (Number.isNaN(at) ? 0 : at)
     })
 
   const formats: Array<Dataset['format']> = ['jsonl', 'csv', 'parquet', 'hf_dataset']
@@ -234,173 +254,145 @@ export function Datasets() {
         </div>
 
         {formOpen ? (
-        <BlueprintGrid id="datasets-create-panel" cols={1} className="gap-px bg-enterprise-border">
-          <BlueprintGridCell className="bg-enterprise-surface p-4">
-            <div className="space-y-3">
-              <div>
-                <h2 className="text-sm font-semibold leading-none tracking-tight text-enterprise-text">{t('datasets.create.title')}</h2>
-                <p className="mt-1 text-xs leading-4 text-enterprise-muted">{t('datasets.form.desc')}</p>
+          <BlueprintGrid id="datasets-create-panel" cols={1} className="gap-px bg-enterprise-border">
+            <BlueprintGridCell className="bg-enterprise-surface p-4">
+              <div className="space-y-3">
+                <div>
+                  <h2 className="text-sm font-semibold leading-none tracking-tight text-enterprise-text">{t('datasets.create.title')}</h2>
+                  <p className="mt-1 text-xs leading-4 text-enterprise-muted">{t('datasets.form.desc')}</p>
+                </div>
+                <form onSubmit={handleSubmit} noValidate className="space-y-3">
+                  <div className="grid gap-3 md:grid-cols-3">
+                    <div className="space-y-1.5 md:col-span-3">
+                      <Label htmlFor="ds-name">{t('datasets.form.nameLabel')}</Label>
+                      <Input
+                        id="ds-name"
+                        value={name}
+                        onChange={(e) => { setName(e.target.value); if (nameErr) setNameErr(null) }}
+                        onBlur={() => setNameErr(!name.trim() ? t('datasets.form.nameRequired') : null)}
+                        placeholder={t('datasets.form.namePlaceholder')}
+                        aria-invalid={!!nameErr}
+                        aria-describedby={nameErr ? 'ds-name-err' : undefined}
+                        className={nameErr ? 'border-enterprise-danger focus-visible:ring-enterprise-danger' : 'focus-visible:ring-enterprise-indigo'}
+                      />
+                      {nameErr && (
+                        <p id="ds-name-err" role="alert" className="inline-flex items-center gap-1 text-xs text-enterprise-danger">
+                          <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          {nameErr}
+                        </p>
+                      )}
+                    </div>
+                    <div className="space-y-1.5 md:col-span-3">
+                      <Label htmlFor="ds-file">{t('datasets.form.uploadLabel')}</Label>
+                      <div
+                        onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
+                        onDragLeave={() => setDragOver(false)}
+                        onDrop={(e) => { e.preventDefault(); setDragOver(false); const dropped = e.dataTransfer.files?.[0] ?? null; if (dropped) pickLocalFile(dropped) }}
+                        className={`rounded-card border border-dashed p-3 transition-colors ${dragOver ? 'border-enterprise-indigo bg-enterprise-indigo/5' : 'border-enterprise-border bg-enterprise-bg'}`}
+                      >
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
+                          <UploadCloud className="h-4 w-4 shrink-0 text-enterprise-indigo" aria-hidden="true" />
+                          <span>{file ? file.name : t('consoleUx.datasets.dropzoneHint')}</span>
+                        </div>
+                        <Input
+                          ref={fileInputRef}
+                          id="ds-file"
+                          type="file"
+                          aria-describedby="ds-file-help"
+                          onChange={(e) => pickLocalFile(e.target.files?.[0] ?? null)}
+                          className="mt-2 font-mono text-xs"
+                        />
+                      </div>
+                      <p id="ds-file-help" title={t('datasets.form.uploadHelpDetail')} className="text-[12px] leading-4 text-enterprise-muted">
+                        {t('datasets.form.uploadHelp')}
+                      </p>
+                      <DatasetFilePreview file={file} format={format} />
+                    </div>
+                    <div className="space-y-1.5 md:col-span-2">
+                      <Label htmlFor="ds-source">{t('datasets.form.sourceLabel')}</Label>
+                      <Input
+                        id="ds-source"
+                        value={source}
+                        disabled={!!file}
+                        onChange={(e) => {
+                          setSource(e.target.value)
+                          if (file) {
+                            setFile(null)
+                            if (fileInputRef.current) fileInputRef.current.value = ''
+                          }
+                          if (sourceErr) setSourceErr(null)
+                        }}
+                        onBlur={() => {
+                          const s = source.trim()
+                          setSourceErr(s && !s.startsWith('s3://') ? t('datasets.form.sourceMustS3') : null)
+                        }}
+                        placeholder={t('datasets.form.sourcePlaceholder')}
+                        className={`font-mono text-xs ${sourceErr ? 'border-enterprise-danger focus-visible:ring-enterprise-danger' : 'focus-visible:ring-enterprise-indigo'}`}
+                        aria-invalid={!!sourceErr}
+                        aria-describedby={sourceErr ? 'ds-source-err' : 'ds-source-help'}
+                      />
+                      {sourceErr ? (
+                        <p id="ds-source-err" role="alert" className="inline-flex items-center gap-1 text-xs text-enterprise-danger">
+                          <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          {sourceErr}
+                        </p>
+                      ) : (
+                        <p id="ds-source-help" className="text-[12px] leading-4 text-enterprise-muted">
+                          {t('datasets.form.sourceHelp')}
+                        </p>
+                      )}
+                    </div>
+                    <div className="space-y-1.5 md:col-span-1">
+                      <Label htmlFor="ds-format">{t('datasets.form.formatLabel')}</Label>
+                      <Select id="ds-format" value={format} onChange={(e) => setFormat(e.target.value as Dataset['format'])} className="focus-visible:ring-enterprise-indigo">
+                        <option value="jsonl">jsonl</option>
+                        <option value="csv">csv</option>
+                        <option value="parquet">parquet</option>
+                        <option value="hf_dataset">hf_dataset</option>
+                      </Select>
+                    </div>
+                    <div className="md:col-span-3">
+                      <ProjectSelect id="ds-project" value={projectId} onChange={setProjectId} />
+                    </div>
+                  </div>
+                  <p className="text-xs leading-5 text-enterprise-muted">{t('datasets.form.fixedFields')}</p>
+                  <div className="flex items-center gap-3">
+                    <Button type="submit" loading={create.isPending} className="rounded-full focus-visible:ring-enterprise-indigo">{t('datasets.form.createButton')}</Button>
+                    {create.isPending ? (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-enterprise-muted" aria-live="polite">
+                        <span className="h-3 w-3 animate-spin rounded-full border-2 border-enterprise-muted border-t-transparent motion-reduce:animate-none" aria-hidden="true" />
+                        {uploadPct != null
+                          ? <>{t(uploadPhase === 'hashing' ? 'datasets.form.hashing' : 'datasets.form.uploading')} <span className="font-mono">{uploadPct}%</span></>
+                          : t('datasets.form.creating')}
+                      </span>
+                    ) : null}
+                    {uploadPct != null ? (
+                      <Button type="button" variant="outline" size="sm" className="h-7 rounded-full px-3 text-xs" onClick={() => uploadAbortRef.current?.abort()}>
+                        {t('common.cancel')}
+                      </Button>
+                    ) : null}
+                  </div>
+                </form>
+                {err && <ListError message={err} />}
+                {ok && <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-3 text-sm text-enterprise-text">{ok}</div>}
               </div>
-              <form onSubmit={handleSubmit} noValidate className="space-y-3">
-                <div className="grid gap-3 md:grid-cols-3">
-                  <div className="space-y-1.5 md:col-span-3">
-                    <Label htmlFor="ds-name">{t('datasets.form.nameLabel')}</Label>
-                    <Input
-                      id="ds-name"
-                      value={name}
-                      onChange={(e) => {
-                        setName(e.target.value)
-                        if (nameErr) setNameErr(null)
-                      }}
-                      onBlur={() => setNameErr(!name.trim() ? t('datasets.form.nameRequired') : null)}
-                      placeholder={t('datasets.form.namePlaceholder')}
-                      aria-invalid={!!nameErr}
-                      aria-describedby={nameErr ? 'ds-name-err' : undefined}
-                      className={nameErr ? 'border-enterprise-danger focus-visible:ring-enterprise-danger' : 'focus-visible:ring-enterprise-indigo'}
-                    />
-                    {nameErr && (
-                      <p id="ds-name-err" role="alert" className="inline-flex items-center gap-1 text-xs text-enterprise-danger">
-                        <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
-                        {nameErr}
-                      </p>
-                    )}
-                  </div>
-                  <div className="space-y-1.5 md:col-span-3">
-                    <Label htmlFor="ds-file">{t('datasets.form.uploadLabel')}</Label>
-                    <Input
-                      ref={fileInputRef}
-                      id="ds-file"
-                      type="file"
-                      aria-describedby="ds-file-help"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0] ?? null
-                        setFile(f)
-                        if (f) setSource('')
-                        if (sourceErr) setSourceErr(null)
-                      }}
-                      className="font-mono text-xs"
-                    />
-                    <p id="ds-file-help" title={t('datasets.form.uploadHelpDetail')} className="text-[12px] leading-4 text-enterprise-muted">
-                      {t('datasets.form.uploadHelp')}
-                    </p>
-                  </div>
-                  <div className="space-y-1.5 md:col-span-2">
-                    <Label htmlFor="ds-source">{t('datasets.form.sourceLabel')}</Label>
-                    <Input
-                      id="ds-source"
-                      value={source}
-                      disabled={!!file}
-                      onChange={(e) => {
-                        setSource(e.target.value)
-                        if (file) {
-                          setFile(null)
-                          if (fileInputRef.current) fileInputRef.current.value = ''
-                        }
-                        if (sourceErr) setSourceErr(null)
-                      }}
-                      onBlur={() => {
-                        const s = source.trim()
-                        setSourceErr(s && !s.startsWith('s3://') ? t('datasets.form.sourceMustS3') : null)
-                      }}
-                      placeholder={t('datasets.form.sourcePlaceholder')}
-                      className={`font-mono text-xs ${sourceErr ? 'border-enterprise-danger focus-visible:ring-enterprise-danger' : 'focus-visible:ring-enterprise-indigo'}`}
-                      aria-invalid={!!sourceErr}
-                      aria-describedby={sourceErr ? 'ds-source-err' : 'ds-source-help'}
-                    />
-                    {sourceErr ? (
-                      <p id="ds-source-err" role="alert" className="inline-flex items-center gap-1 text-xs text-enterprise-danger">
-                        <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
-                        {sourceErr}
-                      </p>
-                    ) : (
-                      <p id="ds-source-help" className="text-[12px] leading-4 text-enterprise-muted">
-                        {t('datasets.form.sourceHelp')}
-                      </p>
-                    )}
-                  </div>
-                  <div className="space-y-1.5 md:col-span-1">
-                    <Label htmlFor="ds-format">{t('datasets.form.formatLabel')}</Label>
-                    <Select id="ds-format" value={format} onChange={(e) => setFormat(e.target.value as Dataset['format'])} className="focus-visible:ring-enterprise-indigo">
-                      <option value="jsonl">jsonl</option>
-                      <option value="csv">csv</option>
-                      <option value="parquet">parquet</option>
-                      <option value="hf_dataset">hf_dataset</option>
-                    </Select>
-                  </div>
-                  <div className="md:col-span-3">
-                    <ProjectSelect id="ds-project" value={projectId} onChange={setProjectId} />
-                  </div>
-                </div>
-                <p className="text-xs leading-5 text-enterprise-muted">
-                  {t('datasets.form.fixedFields')}
-                </p>
-                <div className="flex items-center gap-3">
-                  <Button type="submit" loading={create.isPending} className="rounded-full focus-visible:ring-enterprise-indigo">{t('datasets.form.createButton')}</Button>
-                  {create.isPending ? (
-                    <span className="inline-flex items-center gap-1.5 text-xs text-enterprise-muted" aria-live="polite">
-                      <span className="h-3 w-3 animate-spin rounded-full border-2 border-enterprise-muted border-t-transparent motion-reduce:animate-none" aria-hidden="true" />
-                      {uploadPct != null
-                        ? <>{t(uploadPhase === 'hashing' ? 'datasets.form.hashing' : 'datasets.form.uploading')} <span className="font-mono">{uploadPct}%</span></>
-                        : t('datasets.form.creating')}
-                    </span>
-                  ) : null}
-                  {uploadPct != null ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="h-7 rounded-full px-3 text-xs"
-                      onClick={() => uploadAbortRef.current?.abort()}
-                    >
-                      {t('common.cancel')}
-                    </Button>
-                  ) : null}
-                </div>
-              </form>
-              {err && <ListError message={err} />}
-              {ok && <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-3 text-sm text-enterprise-text">{ok}</div>}
-            </div>
-          </BlueprintGridCell>
-        </BlueprintGrid>
+            </BlueprintGridCell>
+          </BlueprintGrid>
         ) : null}
 
-        <div className="border-y border-enterprise-border bg-enterprise-surface px-4 py-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Input
-              placeholder={t('datasets.search.placeholder')}
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              className="h-8 w-48 text-xs focus-visible:ring-enterprise-indigo"
-              aria-label={t('datasets.search.ariaLabel')}
-            />
-            <div className="flex flex-wrap items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setFormatFilter('all')}
-                className={`inline-flex h-7 items-center rounded-full border px-3 text-xs tabular-nums transition-colors duration-fast motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${formatFilter === 'all' ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-enterprise-strong' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text'}`}
-                aria-pressed={formatFilter === 'all'}
-              >{t('datasets.filter.all')}</button>
-              {formats.map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  onClick={() => setFormatFilter(f)}
-                  className={`inline-flex h-7 items-center rounded-full border px-3 text-xs tabular-nums transition-colors duration-fast motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${formatFilter === f ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-enterprise-strong' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text'}`}
-                  aria-pressed={formatFilter === f}
-                >
-                  {f}
-                </button>
-              ))}
-            </div>
-            <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-xs text-enterprise-muted">
-              <span
-                className={`h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isFetching ? 'bg-enterprise-indigo landing-status-pulse' : 'bg-enterprise-border'}`}
-                aria-hidden="true"
-              />
-              {formatCount(filteredDatasets.length, locale)} / {formatCount(count, locale)}
-            </span>
-          </div>
-        </div>
+        <DataToolbar
+          search={q}
+          onSearchChange={setQ}
+          searchPlaceholder={t('datasets.search.placeholder')}
+          searchAriaLabel={t('datasets.search.ariaLabel')}
+          activeFilter={formatFilter}
+          onFilterChange={setFormatFilter}
+          filters={[
+            { value: 'all', label: t('datasets.filter.all') },
+            ...formats.map((f) => ({ value: f, label: f })),
+          ]}
+          countLabel={`${formatCount(filteredDatasets.length, locale)} / ${formatCount(count, locale)}`}
+        />
 
         {list.isLoading ? (
           <ListSkeleton count={3} className="m-4" />
@@ -467,6 +459,15 @@ export function Datasets() {
                     <span className="inline-flex items-center rounded-full border border-enterprise-border bg-enterprise-bg px-3 py-1 text-xs text-enterprise-muted group-hover:border-enterprise-dim group-hover:text-enterprise-text" aria-hidden="true">
                       {t('datasets.useInTraining')}
                     </span>
+                    {formatStr === 'jsonl' ? (
+                      <Link
+                        to={`/eval?new=1&datasetId=${encodeURIComponent(idStr)}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex h-7 items-center rounded-full border border-enterprise-indigo/40 bg-enterprise-indigo/10 px-3 text-xs font-medium text-enterprise-indigo hover:bg-enterprise-indigo/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                      >
+                        {t('consoleUx.handoff.useInEval')}
+                      </Link>
+                    ) : null}
                     <Button type="button" variant="destructive" size="sm" className="gap-1.5"
                       aria-label={t('datasets.delete.button', { name: nameStr })} onClick={() => setDeleteTarget(d)}>
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />{t('datasets.delete.action')}

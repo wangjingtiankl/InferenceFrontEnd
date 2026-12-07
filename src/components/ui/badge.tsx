@@ -44,6 +44,16 @@ export const STATE_COLOR: Record<BadgeVariant, string> = {
   outline: 'var(--enterprise-muted)',
 }
 
+export const STATE_PILL_TEXT: Record<BadgeVariant, string> = {
+  default: 'text-enterprise-indigo',
+  secondary: '',
+  success: 'text-enterprise-success',
+  warning: 'text-enterprise-warning',
+  danger: 'text-enterprise-danger',
+  info: 'text-enterprise-indigo',
+  outline: '',
+}
+
 export type StateDomain = 'deployment' | 'training' | 'eval' | 'contract' | 'balance' | 'project' | 'serverless'
 
 type Translator = (key: string, opts?: Record<string, unknown>) => string
@@ -108,6 +118,10 @@ function resolveConfig(normalized: string, domain?: StateDomain) {
 
 export function stateBadge(state: string, domain?: StateDomain): BadgeVariant {
   return resolveConfig(normalizeState(state), domain)?.variant ?? 'secondary'
+}
+
+export function statePillTextClass(state: string, domain?: StateDomain): string {
+  return STATE_PILL_TEXT[stateBadge(state, domain)]
 }
 
 export function stateColorHex(state: string): string {

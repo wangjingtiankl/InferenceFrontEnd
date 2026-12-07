@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { useOrgGuard } from '@/components/OrgGuard'
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { CopyableId } from '@/components/CopyableId'
+import { DataToolbar } from '@/components/ui/data-toolbar'
 import { ChevronDown } from 'lucide-react'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
@@ -26,10 +27,19 @@ import { useOpenOn } from '@/lib/use-open-on'
 import { useToast } from '@/components/ui/toast'
 import type { HubImportResult, Model } from '@/types/api'
 
+const NO_MODELS: Model[] = []
+
+const HUB_PRESETS = [
+  'Qwen/Qwen2.5-7B-Instruct',
+  'Qwen/Qwen2.5-14B-Instruct',
+  'deepseek-ai/DeepSeek-R1-Distill-Qwen-7B',
+] as const
+
 export function Models() {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const { activeOrgId } = useOrg()
+  const [searchParams, setSearchParams] = useSearchParams()
   const orgGuard = useOrgGuard({ titleKey: 'models.noOrg.title', descKey: 'models.noOrg.desc', illustration: 'models' })
   const qc = useQueryClient()
   const { toast } = useToast()
@@ -38,7 +48,18 @@ export function Models() {
   const [hubTag, setHubTag] = useState('')
   const [hubResult, setHubResult] = useState<HubImportResult | null>(null)
   const [hubErr, setHubErr] = useState<string | null>(null)
-  const [formOpen, setFormOpen] = useState(false)
+  const [formOpen, setFormOpen] = useState(() => !!searchParams.get('new'))
+  const [search, setSearch] = useState('')
+  const [stateFilter, setStateFilter] = useState<'all' | 'active' | 'other'>('all')
+
+  useEffect(() => {
+    if (!searchParams.get('new')) return
+    // oxlint-disable-next-line react/set-state-in-effect -- syncing URL query param
+    setFormOpen(true)
+    const next = new URLSearchParams(searchParams)
+    next.delete('new')
+    setSearchParams(next, { replace: true })
+  }, [searchParams, setSearchParams])
 
   const list = useOrgQuery(modelsKeys.list, (orgId) => fetchModels(orgId))
 
@@ -69,8 +90,18 @@ export function Models() {
     },
   )
 
-  const models = list.data?.models ?? []
+  const models = list.data?.models ?? NO_MODELS
   const count = list.data?.total ?? models.length
+
+  const filteredModels = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return models.filter((m) => {
+      if (stateFilter === 'active' && m.lifecycleState !== 'active') return false
+      if (stateFilter === 'other' && m.lifecycleState === 'active') return false
+      if (!q) return true
+      return (m.name ?? '').toLowerCase().includes(q) || m.id.toLowerCase().includes(q)
+    })
+  }, [models, search, stateFilter])
 
   const listEmpty = list.isSuccess && count === 0
   useOpenOn(listEmpty, () => setFormOpen(true))
@@ -113,7 +144,7 @@ export function Models() {
         <Link
           to={detailHref(m.id)}
           title={m.name}
-          className="block max-w-[22ch] truncate text-sm font-medium text-enterprise-text underline-offset-4 hover:text-enterprise-indigo hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+          className="block max-w-[26ch] truncate text-sm font-medium text-enterprise-text underline-offset-4 hover:text-enterprise-indigo hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
         >
           {m.name || '—'}
         </Link>
@@ -136,24 +167,45 @@ export function Models() {
     {
       id: 'created',
       header: t('models.table.created'),
-      headerClassName: 'hidden sm:table-cell',
-      cellClassName: 'hidden whitespace-nowrap text-enterprise-muted sm:table-cell',
+      headerClassName: 'hidden md:table-cell',
+      cellClassName: 'hidden whitespace-nowrap text-enterprise-muted md:table-cell',
       cell: (m) => <span title={m.createdAt ?? ''}>{formatDateLocale(m.createdAt, locale)}</span>,
     },
     {
       id: 'action',
       header: t('models.table.action'),
-      cellClassName: 'whitespace-nowrap',
+      headerClassName: 'text-right',
+      cellClassName: 'whitespace-nowrap text-right',
       cell: (m) => (
-        <Link
-          to={detailHref(m.id)}
-          className="inline-flex min-h-8 items-center justify-center whitespace-nowrap rounded-full border border-enterprise-border px-3 py-1 text-xs font-medium text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-        >
-          {t('models.action.open')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-        </Link>
+        <div className="inline-flex items-center justify-end gap-1.5">
+          {m.lifecycleState === 'active' ? (
+            <>
+              <Link
+                to={`/deployments?modelId=${encodeURIComponent(m.id)}`}
+                className="inline-flex min-h-7 items-center justify-center whitespace-nowrap rounded-full border border-enterprise-indigo bg-enterprise-indigo/10 px-2.5 py-0.5 text-xs font-medium text-enterprise-indigo hover:bg-enterprise-indigo hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              >
+                {t('consoleUx.handoff.deploy')}
+              </Link>
+              <Link
+                to={`/training?modelId=${encodeURIComponent(m.id)}`}
+                className="hidden min-h-7 items-center justify-center whitespace-nowrap rounded-full border border-enterprise-border px-2.5 py-0.5 text-xs font-medium text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex"
+              >
+                {t('consoleUx.handoff.tune')}
+              </Link>
+            </>
+          ) : null}
+          <Link
+            to={detailHref(m.id)}
+            className="inline-flex min-h-7 items-center justify-center whitespace-nowrap rounded-full border border-enterprise-border px-2.5 py-0.5 text-xs font-medium text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+          >
+            {t('models.action.open')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+          </Link>
+        </div>
       ),
     },
   ]
+
+  const activeCount = models.filter((m) => m.lifecycleState === 'active').length
 
   return (
     <BlueprintShell>
@@ -188,11 +240,26 @@ export function Models() {
         </div>
 
         {formOpen ? (
-          <BlueprintGrid id="models-create-panel" cols={1} className="gap-px bg-enterprise-border">
+          <BlueprintGrid id="models-create-panel" cols={1} className="gap-px border-b border-enterprise-border bg-enterprise-border">
             <BlueprintGridCell className="bg-enterprise-surface p-4">
               <div className="space-y-1">
                 <h2 className="text-section text-enterprise-text">{t('models.hubImport.title')}</h2>
                 <p className="text-xs tabular-nums text-enterprise-muted">{t('models.hubImport.desc')}</p>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <span className="font-mono text-eyebrow uppercase text-enterprise-subtle">
+                  {t('consoleUx.models.presetsLabel')}
+                </span>
+                {HUB_PRESETS.map((repo) => (
+                  <button
+                    key={repo}
+                    type="button"
+                    onClick={() => setHubSource(repo)}
+                    className="inline-flex h-7 items-center rounded-full border border-enterprise-border bg-enterprise-bg px-2.5 font-mono text-xs text-enterprise-muted transition-colors hover:border-enterprise-indigo hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                  >
+                    {repo}
+                  </button>
+                ))}
               </div>
               <form
                 onSubmit={(e) => {
@@ -256,12 +323,20 @@ export function Models() {
                     {t('models.hubImport.summaryStaged', { staged: formatCount(hubResult.stagedFiles, locale), hub: formatCount(hubResult.hubFiles, locale) })}
                   </div>
                   <div className="text-enterprise-muted">{t('models.hubImport.weightsHint')}</div>
-                  <Link
-                    to={detailHref(hubResult.model.id)}
-                    className="inline-flex min-h-8 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 py-1 text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-                  >
-                    {t('models.hubImport.openModel')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-                  </Link>
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <Link
+                      to={detailHref(hubResult.model.id)}
+                      className="inline-flex min-h-8 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 py-1 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                    >
+                      {t('models.hubImport.openModel')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+                    </Link>
+                    <Link
+                      to={`/deployments?modelId=${encodeURIComponent(hubResult.model.id)}`}
+                      className="inline-flex min-h-8 items-center justify-center rounded-full bg-enterprise-indigo px-3 py-1 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                    >
+                      {t('consoleUx.handoff.deployNow')} <span aria-hidden="true" className="ml-1">→</span>
+                    </Link>
+                  </div>
                 </div>
               )}
               {hubErr && <ListError message={hubErr} className="mt-3" />}
@@ -269,10 +344,24 @@ export function Models() {
           </BlueprintGrid>
         ) : null}
 
-        <div className="flex items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
-          <h2 className="text-sm font-semibold text-enterprise-text">{t('models.list.title')}</h2>
-          <span className="text-xs tabular-nums text-enterprise-muted">{t('models.list.total', { count: formatCount(count, locale) })}</span>
-        </div>
+        {models.length > 0 ? (
+          <DataToolbar
+            search={search}
+            onSearchChange={setSearch}
+            searchPlaceholder={t('consoleUx.models.searchPlaceholder')}
+            activeFilter={stateFilter}
+            onFilterChange={setStateFilter}
+            filters={[
+              { value: 'all', label: t('datasets.filter.all'), count: models.length },
+              { value: 'active', label: t('models.stateActive'), count: activeCount },
+              ...(models.length - activeCount > 0
+                ? [{ value: 'other' as const, label: t('consoleUx.models.filterOther'), count: models.length - activeCount }]
+                : []),
+            ]}
+            countLabel={`${t('models.list.title')} · ${t('models.list.total', { count: formatCount(filteredModels.length, locale) })}`}
+          />
+        ) : null}
+
         {list.isLoading ? (
           <ListSkeleton count={3} className="m-4" />
         ) : list.isError ? (
@@ -300,12 +389,24 @@ export function Models() {
               </Button>
             }
           />
+        ) : filteredModels.length === 0 ? (
+          <EmptyState
+            variant="filtered"
+            illustration="search"
+            title={t('consoleUx.common.noMatchesTitle')}
+            description={t('consoleUx.common.noMatchesDesc')}
+            className="m-4"
+            onClearFilters={() => {
+              setSearch('')
+              setStateFilter('all')
+            }}
+          />
         ) : (
           <Table<Model>
             caption={t('models.table.caption')}
             ariaLabel={t('models.table.caption')}
             columns={modelColumns}
-            data={models}
+            data={filteredModels}
             getRowId={(m) => m.id}
             emptyText={t('models.noModels')}
           />

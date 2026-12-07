@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -17,16 +17,16 @@ import {
 } from '@/lib/resources/contracts'
 import { safeCheckoutTarget } from '@/pages/billing/useWallet'
 import { invoicesKeys, fetchInvoices, requestInvoice } from '@/lib/resources/invoices'
-import type { ContractOrder, ContractBalanceEntry } from '@/lib/resources/contracts'
+import type { ContractOrder } from '@/lib/resources/contracts'
 import { isOrderTerminal } from '@/lib/states'
 import { CONTRACTS_POLL_MS } from '@/lib/constants'
 import { formatDateLocale, shortId } from '@/lib/unwrap'
-import { formatPrice } from '@/lib/format'
+import { formatCount, formatPrice } from '@/lib/format'
 import { useOpenOn } from '@/lib/use-open-on'
 import { useLocale } from '@/stores/locale'
 import { Button } from '@/components/ui/button'
-import { Badge, stateBadge, humanStateLabel } from '@/components/ui/badge'
-import type { BadgeVariant } from '@/components/ui/badge'
+import { Badge, humanStateLabel, statePillTextClass } from '@/components/ui/badge'
+import { DataToolbar } from '@/components/ui/data-toolbar'
 import { Table } from '@/components/ui/table'
 import type { Column } from '@/components/ui/table'
 import { useToast } from '@/components/ui/toast'
@@ -35,23 +35,12 @@ import { CopyableId } from '@/components/CopyableId'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { PageHeader } from '@/components/PageHeader'
 import { CreateOrderPanel } from './contracts/CreateOrderPanel'
+import { BalanceSection } from './contracts/BalanceSection'
 import { OrderActions } from './contracts/OrderActions'
-import { ListError, ListSkeleton, ListEmpty } from '@/components/ui/list-row'
+import { EmptyState, ListError, ListSkeleton, ListEmpty } from '@/components/ui/list-row'
 import { ChevronDown } from 'lucide-react'
 
-const STATE_PILL_TEXT: Record<BadgeVariant, string> = {
-  default: 'text-enterprise-indigo',
-  secondary: '',
-  success: 'text-enterprise-success',
-  warning: 'text-enterprise-warning',
-  danger: 'text-enterprise-danger',
-  info: 'text-enterprise-indigo',
-  outline: '',
-}
-
-function statePillTextClass(state: string, domain?: Parameters<typeof stateBadge>[1]): string {
-  return STATE_PILL_TEXT[stateBadge(state, domain)]
-}
+const NO_ORDERS: ContractOrder[] = []
 
 export function Contracts() {
   const { t } = useTranslation()
@@ -63,8 +52,9 @@ export function Contracts() {
   const { toast } = useToast()
 
   const [formOpen, setFormOpen] = useState(false)
-
   const [confirmCancel, setConfirmCancel] = useState<ContractOrder | null>(null)
+  const [search, setSearch] = useState('')
+  const [stateFilter, setStateFilter] = useState<'all' | 'draft' | 'confirmed' | 'settled' | 'cancelled'>('all')
 
   const [searchParams, setSearchParams] = useSearchParams()
   const checkoutFlow = searchParams.get('checkout')
@@ -123,7 +113,8 @@ export function Contracts() {
     pollWhile: (data) => (data ?? []).some((o) => !isOrderTerminal(o.state)),
     pollMs: CONTRACTS_POLL_MS,
   })
-  const hasPendingOrders = (orders.data ?? []).some((o) => !isOrderTerminal(o.state))
+  const orderRows = orders.data ?? NO_ORDERS
+  const hasPendingOrders = orderRows.some((o) => !isOrderTerminal(o.state))
   const balance = useOrgQuery(contractsKeys.balance, (orgId) => fetchBalance(orgId), {
     pollWhile: () => hasPendingOrders,
     pollMs: CONTRACTS_POLL_MS,
@@ -135,7 +126,7 @@ export function Contracts() {
     { enabled: !!balance.data?.balance, pollWhile: () => hasPendingOrders, pollMs: CONTRACTS_POLL_MS, refetchOnWindowFocus: true },
   )
 
-  const orderStateSig = (orders.data ?? []).map((o) => `${o.id}:${o.state}`).join(',')
+  const orderStateSig = orderRows.map((o) => `${o.id}:${o.state}`).join(',')
   const seenOrderStates = useRef<string | null>(null)
   useEffect(() => {
     if (seenOrderStates.current !== null && seenOrderStates.current !== orderStateSig) {
@@ -144,7 +135,16 @@ export function Contracts() {
     seenOrderStates.current = orderStateSig
   }, [orderStateSig, activeOrgId, qc])
 
-  const listEmpty = orders.isSuccess && (orders.data ?? []).length === 0
+  const filteredOrders = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return orderRows.filter((o) => {
+      if (stateFilter !== 'all' && o.state !== stateFilter) return false
+      if (!q) return true
+      return o.id.toLowerCase().includes(q) || o.title.toLowerCase().includes(q)
+    })
+  }, [orderRows, search, stateFilter])
+
+  const listEmpty = orders.isSuccess && orderRows.length === 0
   useOpenOn(listEmpty, () => setFormOpen(true))
 
   const invalidateAll = () => {
@@ -177,8 +177,6 @@ export function Contracts() {
     )
   }
 
-  const orderRows = orders.data ?? []
-  const bal = balance.data?.balance ?? null
   const orderHints = Array.from(new Set(orderRows.flatMap((order) => {
     if (order.state !== 'draft') return []
     return [order.settlementPeriodDays === null ? 'contracts.payHintPrepay' : 'contracts.operatorActionHint']
@@ -227,13 +225,11 @@ export function Contracts() {
       header: t('contracts.table.state'),
       cellClassName: 'whitespace-nowrap',
       cell: (o) => (
-        <div className="flex items-center gap-1.5">
-          <Badge variant="outline" className="px-1.5 py-0">
-            <span className={statePillTextClass(o.state, 'contract')}>
-              {humanStateLabel(o.state, { t: tr, domain: 'contract' }).label}
-            </span>
-          </Badge>
-        </div>
+        <Badge variant="outline" className="px-1.5 py-0">
+          <span className={statePillTextClass(o.state, 'contract')}>
+            {humanStateLabel(o.state, { t: tr, domain: 'contract' }).label}
+          </span>
+        </Badge>
       ),
     },
     {
@@ -242,13 +238,8 @@ export function Contracts() {
       headerClassName: 'hidden sm:table-cell',
       cellClassName: 'hidden whitespace-nowrap sm:table-cell',
       cell: (o) => {
-        const created = (() => {
-          try {
-            return formatDateLocale(o.createdAt, locale)
-          } catch {
-            return o.createdAt
-          }
-        })()
+        let created = o.createdAt
+        try { created = formatDateLocale(o.createdAt, locale) } catch {}
         return <span className="font-mono text-enterprise-muted">{created}</span>
       },
     },
@@ -268,46 +259,6 @@ export function Contracts() {
           onCancel={setConfirmCancel}
         />
       ),
-    },
-  ]
-
-  const entryColumns: Column<ContractBalanceEntry>[] = [
-    {
-      id: 'direction',
-      header: t('contracts.entries.direction'),
-      cellClassName: 'whitespace-nowrap',
-      cell: (en) => (
-        <span className="text-enterprise-text">
-          {en.direction === 'credit'
-            ? t(`contracts.entries.${en.kind === 'grant' || en.kind === 'order-payment' ? en.kind : 'credit'}`)
-            : t('contracts.entries.debit')}
-        </span>
-      ),
-    },
-    {
-      id: 'amount',
-      header: t('contracts.entries.amount'),
-      headerClassName: 'text-right',
-      cellClassName: 'whitespace-nowrap text-right',
-      cell: (en) => (
-        <span className={`font-mono ${en.direction === 'credit' ? 'text-enterprise-success' : 'text-enterprise-text'}`}>
-          {en.direction === 'credit' ? '+' : '−'}{formatPrice(en.amountCents / 100, { locale })}
-        </span>
-      ),
-    },
-    {
-      id: 'meterKey',
-      header: t('contracts.entries.meterKey'),
-      headerClassName: 'hidden sm:table-cell',
-      cellClassName: 'hidden whitespace-nowrap font-mono text-enterprise-muted sm:table-cell',
-      cell: (en) => <span className="font-mono text-enterprise-muted">{en.meterKey ?? '—'}</span>,
-    },
-    {
-      id: 'at',
-      header: t('contracts.entries.at'),
-      headerClassName: 'hidden sm:table-cell',
-      cellClassName: 'hidden whitespace-nowrap sm:table-cell',
-      cell: (en) => <span className="font-mono text-enterprise-muted">{formatDateLocale(en.createdAt, locale)}</span>,
     },
   ]
 
@@ -345,50 +296,7 @@ export function Contracts() {
 
         <CreateOrderPanel open={formOpen} onClose={() => setFormOpen(false)} />
 
-        <div className="border-b border-enterprise-border bg-enterprise-surface p-4">
-          <div className="space-y-1">
-            <h2 className="text-section text-enterprise-text">{t('contracts.balanceTitle')}</h2>
-            <p className="text-xs tabular-nums text-enterprise-muted">{t('contracts.balanceSubtitle')}</p>
-          </div>
-          <div className="mt-4">
-            {balance.isLoading ? (
-              <ListSkeleton count={2} />
-            ) : balance.isError ? (
-              <ListError message={formatApiError(balance.error, t('contracts.errors.failedToLoad'))} onRetry={() => void balance.refetch()} />
-            ) : bal === null ? (
-              <div className="text-xs text-enterprise-muted">{t('contracts.balanceEmpty')}</div>
-            ) : (
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-2xl font-semibold tabular-nums text-enterprise-text">
-                    {formatPrice(bal.balanceCents / 100, { locale })}
-                  </span>
-                  <Badge variant="outline" className="px-1.5 py-0">
-                    <span className={statePillTextClass(bal.state, 'balance')}>
-                      {humanStateLabel(bal.state, { t: tr, domain: 'balance' }).label}
-                    </span>
-                  </Badge>
-                  <Badge variant="outline" className="px-1.5 py-0">
-                    {bal.expiresAt ? t('contracts.balanceExpires', { date: formatDateLocale(bal.expiresAt, locale) }) : t('contracts.balanceNoExpiry')}
-                  </Badge>
-                  <CopyableId id={bal.id} />
-                </div>
-                {entries.isLoading ? (
-                  <ListSkeleton count={2} />
-                ) : (entries.data ?? []).length > 0 ? (
-                  <Table<ContractBalanceEntry>
-                    caption={t('contracts.entries.caption')}
-                    ariaLabel={t('contracts.entries.caption')}
-                    columns={entryColumns}
-                    data={entries.data ?? []}
-                    density="compact"
-                    getRowId={(row) => row.id}
-                  />
-                ) : null}
-              </div>
-            )}
-          </div>
-        </div>
+        <BalanceSection balance={balance} entries={entries} />
 
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
@@ -397,15 +305,31 @@ export function Contracts() {
               <span className="text-xs tabular-nums text-enterprise-muted">{t('contracts.orderCount', { count: orderRows.length })}</span>
             </div>
           </div>
+          {orderRows.length > 0 ? (
+            <DataToolbar
+              search={search}
+              onSearchChange={setSearch}
+              searchPlaceholder={t('consoleUx.contracts.searchPlaceholder')}
+              activeFilter={stateFilter}
+              onFilterChange={setStateFilter}
+              filters={[
+                { value: 'all', label: t('datasets.filter.all'), count: orderRows.length },
+                ...(['draft', 'confirmed', 'settled', 'cancelled'] as const).map((st) => ({
+                  value: st,
+                  label: humanStateLabel(st, { t: tr, domain: 'contract' }).label,
+                  count: orderRows.filter((o) => o.state === st).length,
+                })),
+              ]}
+              countLabel={`${formatCount(filteredOrders.length, locale)} / ${formatCount(orderRows.length, locale)}`}
+            />
+          ) : null}
           {orderHints.length > 0 ? (
             <div className="space-y-1 border-b border-enterprise-border bg-enterprise-bg px-4 py-2">
               {orderHints.map((key) => <p key={key} className="text-xs leading-5 text-enterprise-muted">{t(key)}</p>)}
             </div>
           ) : null}
           {orders.isLoading ? (
-            <div className="p-4">
-              <ListSkeleton count={3} />
-            </div>
+            <div className="p-4"><ListSkeleton count={3} /></div>
           ) : orders.isError ? (
             <div className="p-4">
               <ListError message={formatApiError(orders.error, t('contracts.errors.failedToLoad'))} onRetry={() => void orders.refetch()} />
@@ -422,10 +346,22 @@ export function Contracts() {
                 }
               />
             </div>
+          ) : filteredOrders.length === 0 ? (
+            <EmptyState
+              variant="filtered"
+              illustration="search"
+              title={t('consoleUx.common.noMatchesTitle')}
+              description={t('consoleUx.common.noMatchesDesc')}
+              className="m-4"
+              onClearFilters={() => {
+                setSearch('')
+                setStateFilter('all')
+              }}
+            />
           ) : (
             <div className="p-4">
               <div className="space-y-2 sm:hidden">
-                {orderRows.map((o) => {
+                {filteredOrders.map((o) => {
                   let created = o.createdAt
                   try { created = formatDateLocale(o.createdAt, locale) } catch {}
                   return (
@@ -447,9 +383,7 @@ export function Contracts() {
                         </span>
                       </div>
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-enterprise-muted">
-                        <span className="truncate">
-                          {o.title} ({t(`contracts.titleType.${o.titleType}`)})
-                        </span>
+                        <span className="truncate">{o.title} ({t(`contracts.titleType.${o.titleType}`)})</span>
                         <span className="font-mono text-enterprise-subtle">{created}</span>
                       </div>
                       <div className="flex justify-end border-t border-enterprise-border pt-2">
@@ -472,7 +406,7 @@ export function Contracts() {
                   caption={t('contracts.listTitle')}
                   ariaLabel={t('contracts.listTitle')}
                   columns={columns}
-                  data={orderRows}
+                  data={filteredOrders}
                   density="compact"
                   getRowId={(row) => row.id}
                   emptyText={t('contracts.ordersEmpty')}

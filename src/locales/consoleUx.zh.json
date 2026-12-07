@@ -88,5 +88,111 @@
     "filters": {
       "invalidDateRange": "开始日期不能晚于结束日期"
     }
+  },
+  "consoleUx": {
+    "topBar": {
+      "balanceTooltip": "当前组织可用余额，点击前往账单"
+    },
+    "palette": {
+      "groupActions": "快捷操作",
+      "quickAction": "快捷操作"
+    },
+    "common": {
+      "noMatchesTitle": "没有匹配的结果",
+      "noMatchesDesc": "试试调整搜索关键词或清空筛选条件。"
+    },
+    "dashboard": {
+      "quickActions": "快捷入口",
+      "attentionTitle": "需要关注",
+      "activeQueueTitle": "运行中队列",
+      "expiringSoon": "预留部署 {{name}} 将在 72 小时内到期",
+      "renewAction": "去续费",
+      "failedDeployment": "部署 {{name}} 失败",
+      "failedTraining": "训练任务 {{id}} 失败",
+      "failedEval": "评测任务 {{id}} 失败"
+    },
+    "handoff": {
+      "deploy": "部署",
+      "tune": "微调",
+      "deployNow": "立即部署",
+      "compareVsBase": "对比评测（vs 基座）",
+      "deployOutput": "部署产出版本",
+      "deployWinner": "部署获胜版本",
+      "inspectInObs": "观测排查",
+      "openPlayground": "去调试",
+      "useInEval": "用于评测"
+    },
+    "models": {
+      "presetsLabel": "常用 ModelScope 底座：",
+      "searchPlaceholder": "搜索模型名称或 ID…",
+      "filterOther": "其他状态"
+    },
+    "deployments": {
+      "searchPlaceholder": "搜索部署名称、ID 或版本 ID…"
+    },
+    "training": {
+      "searchPlaceholder": "搜索任务 ID、底座模型、数据集或方法…"
+    },
+    "datasets": {
+      "dropzoneHint": "拖拽文件到此处，或点击选择本地文件",
+      "previewTitle": "上传前格式预检（前 {{count}} 行）",
+      "previewValid": "JSONL 格式校验通过",
+      "previewInvalid": "第 {{line}} 行 JSON 格式无效，请检查后再上传"
+    },
+    "playground": {
+      "compareToggle": "双部署对比",
+      "viewOutput": "对话输出",
+      "viewCode": "SDK 代码",
+      "codeTitle": "可直接运行的调用代码",
+      "systemPromptLabel": "System Prompt（可选）",
+      "systemPromptPlaceholder": "设定模型角色、输出格式或业务约束…",
+      "compareTargetLabel": "对比部署（右侧终端）",
+      "compareTargetPlaceholder": "选择第二个就绪部署进行同步对比…",
+      "chatTurns": "多轮上下文 · {{count}} 轮",
+      "resetChat": "清空对话",
+      "exportJsonl": "导出 JSONL 样本",
+      "latencyDelta": "延迟对比 · 左侧首字 {{ttfbA}}ms / 总耗时 {{totalA}}ms vs 右侧首字 {{ttfbB}}ms / 总耗时 {{totalB}}ms"
+    },
+    "eval": {
+      "searchPlaceholder": "搜索评测 ID、版本、数据集或评分器…",
+      "filterActive": "进行中",
+      "filterCompleted": "已完成",
+      "filterFailed": "失败",
+      "filterImproved": "候选提升",
+      "filterRegressed": "候选退化",
+      "inspectRow": "展开对比",
+      "drawerTitle": "样本 #{{index}} 详情对比",
+      "drawerNavHint": "支持 ↑/↓ 或 ←/→ 切换",
+      "prevExample": "上一条",
+      "nextExample": "下一条"
+    },
+    "projects": {
+      "searchPlaceholder": "搜索项目名称、甲方标识或 ID…",
+      "exportBrief": "导出验收简报",
+      "attributedEndpoints": "关联部署端点",
+      "noAttributedEndpoints": "暂无归属到该项目的部署端点。",
+      "attributedEvals": "关联评测报告",
+      "noAttributedEvals": "暂无归属到该项目的已完成评测。"
+    },
+    "observability": {
+      "readyEndpoints": "就绪端点",
+      "failedEndpoints": "异常端点",
+      "trackedJobs": "近期训练任务",
+      "openInspect": "进入排查"
+    },
+    "billing": {
+      "lowBalanceAlert": "当前可用余额较低（{{balance}}），建议及时充值以免影响预留续费或评测。",
+      "topUpNow": "前往充值"
+    },
+    "members": {
+      "searchPlaceholder": "搜索成员姓名、邮箱或用户 ID…"
+    },
+    "contracts": {
+      "searchPlaceholder": "搜索订单 ID 或抬头…"
+    },
+    "audit": {
+      "exportCsv": "导出 CSV",
+      "openResource": "查看详情"
+    }
   }
 }

@@ -15,7 +15,6 @@ import { CopyableId } from '@/components/CopyableId'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { TerminalCard } from '@/components/blueprint/TerminalCard'
-import { JsonViewer } from '@/components/JsonViewer'
 import { ServerlessEstimatePanel } from '@/components/ServerlessEstimatePanel'
 import { ListError, ListSkeleton } from '@/components/ui/list-row'
 import { DetailList, type DetailItem } from '@/components/DetailList'
@@ -154,9 +153,10 @@ export function ModelDetail() {
   const model = modelQ.data
   const modelName = model?.name ?? modelId ?? ''
   const modelDesc = (model?.description ?? '').trim()
+  const resolvedId = model?.id ?? modelId ?? ''
 
   const metaItems: DetailItem[] = [
-    { key: 'id', label: t('modelDetail.fields.id'), value: <CopyableId id={model?.id ?? modelId} len={8} /> },
+    { key: 'id', label: t('modelDetail.fields.id'), value: <CopyableId id={resolvedId} len={8} /> },
     {
       key: 'defaultVersionId',
       label: t('modelDetail.fields.defaultVersionId'),
@@ -186,7 +186,7 @@ export function ModelDetail() {
             <Link
               to="/models"
               aria-label={t('modelDetail.modelsBreadcrumb')}
-              className="inline-flex h-11 min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-muted hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
             >
               <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
               {t('modelDetail.modelsBreadcrumb')}
@@ -209,30 +209,48 @@ export function ModelDetail() {
                 {model.lifecycleState === 'active' ? t('models.stateActive') : humanStateLabel(model.lifecycleState, { t }).label}
               </Badge>
             ) : null}
-            <CopyableId id={model?.id ?? modelId} len={8} className="shrink-0" />
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              className="shrink-0 gap-1.5"
-              onClick={() => setCreateOpen((v) => !v)}
-              aria-expanded={createOpen}
-              aria-controls="model-version-create"
-            >
-              {createOpen ? t('modelDetail.adapter.collapse') : t('modelDetail.adapter.expand')}
-              <ChevronDown className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${createOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-            </Button>
-            {model?.lifecycleState !== 'deleted' ? (
+            <CopyableId id={resolvedId} len={8} className="shrink-0" />
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              {model?.lifecycleState !== 'deleted' ? (
+                <>
+                  <Link
+                    to={`/deployments?modelId=${encodeURIComponent(resolvedId)}${model?.defaultVersionId ? `&versionId=${encodeURIComponent(model.defaultVersionId)}` : ''}`}
+                    className="inline-flex h-8 shrink-0 items-center rounded-full bg-enterprise-indigo px-3 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                  >
+                    {t('consoleUx.handoff.deploy')}
+                  </Link>
+                  <Link
+                    to={`/training?new=1&modelId=${encodeURIComponent(resolvedId)}`}
+                    className="inline-flex h-8 shrink-0 items-center rounded-full border border-enterprise-border bg-enterprise-bg px-3 text-xs font-medium text-enterprise-text hover:border-enterprise-dim hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                  >
+                    {t('consoleUx.handoff.tune')}
+                  </Link>
+                </>
+              ) : null}
               <Button
                 type="button"
-                variant="destructive"
+                variant="secondary"
                 size="sm"
-                className="shrink-0"
-                onClick={() => setDeleteConfirm(true)}
+                className="shrink-0 gap-1.5"
+                onClick={() => setCreateOpen((v) => !v)}
+                aria-expanded={createOpen}
+                aria-controls="model-version-create"
               >
-                {t('modelDetail.delete')}
+                {createOpen ? t('modelDetail.adapter.collapse') : t('modelDetail.adapter.expand')}
+                <ChevronDown className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${createOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
               </Button>
-            ) : null}
+              {model?.lifecycleState !== 'deleted' ? (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  className="shrink-0"
+                  onClick={() => setDeleteConfirm(true)}
+                >
+                  {t('modelDetail.delete')}
+                </Button>
+              ) : null}
+            </div>
           </div>
         </div>
 
@@ -269,10 +287,6 @@ export function ModelDetail() {
             <ServerlessEstimatePanel orgId={activeOrgId} modelId={modelId ?? ''} versions={versions} />
           </BlueprintGridCell>
         </BlueprintGrid>
-
-        <div className="px-0 pb-4 pt-2">
-          <JsonViewer data={modelQ.data} title={t('common.rawJson')} variant="reference" collapsedLabel={t('common.rawJson')} />
-        </div>
       </div>
 
       <ConfirmDialog

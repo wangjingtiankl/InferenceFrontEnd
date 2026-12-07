@@ -16,7 +16,15 @@ import { ChevronDown } from 'lucide-react'
 import type { InferenceBillingLine } from '@/types/api'
 import { useInferenceLines } from './useInferenceLines'
 
-export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; rangeTo: string }) {
+export function InferenceLinesCard({
+  rangeFrom,
+  rangeTo,
+  initialDeployment = '',
+}: {
+  rangeFrom: string
+  rangeTo: string
+  initialDeployment?: string
+}) {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { locale } = useLocale()
 
@@ -34,7 +42,7 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
     moreErr,
     loadMore,
     partialWindow,
-  } = useInferenceLines(rangeFrom, rangeTo)
+  } = useInferenceLines(rangeFrom, rangeTo, initialDeployment)
 
   const columns = useMemo<Column<InferenceBillingLine>[]>(
     () => [
@@ -115,7 +123,7 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
   return (
     <BlueprintGrid>
       <BlueprintGridCell className="p-0 border border-enterprise-border bg-enterprise-surface">
-        <details className="group">
+        <details className="group" open={Boolean(initialDeployment) || undefined}>
           <summary className="flex min-h-10 cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-3 hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-enterprise-indigo">
             <span className="text-sm font-semibold text-enterprise-text">{t('billing.lines.title')}</span>
             {first.isError ? (

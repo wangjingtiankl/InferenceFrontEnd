@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useOrgGuard } from '@/components/OrgGuard'
@@ -14,7 +15,8 @@ import { isPartiallyChargedEvalRun } from '@/lib/evalCharge'
 import { Button } from '@/components/ui/button'
 import { ChevronDown } from 'lucide-react'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
-import { ListEmpty, ListError, ListSkeleton } from '@/components/ui/list-row'
+import { DataToolbar } from '@/components/ui/data-toolbar'
+import { EmptyState, ListEmpty, ListError, ListSkeleton } from '@/components/ui/list-row'
 import { CopyableId } from '@/components/CopyableId'
 import { PageHeader } from '@/components/PageHeader'
 import { BlueprintGrid } from '@/components/blueprint/BlueprintGrid'
@@ -22,12 +24,17 @@ import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { NumberedRow } from '@/components/blueprint/NumberedRow'
 import { useEvalCreate } from './eval/useEvalCreate'
 import { EvalCreatePanel } from './eval/EvalCreatePanel'
+import type { EvalRun } from '@/types/api'
+
+const NO_RUNS: EvalRun[] = []
 
 export function Eval() {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const orgGuard = useOrgGuard({ titleKey: 'common.noOrgTitle' })
   const ec = useEvalCreate()
+  const [search, setSearch] = useState('')
+  const [stateFilter, setStateFilter] = useState<'all' | 'active' | 'completed' | 'failed'>('all')
 
   const runsQ = useOrgQuery(
     evalsKeys.runs,
@@ -37,6 +44,24 @@ export function Eval() {
       pollMs: EVAL_POLL_MS,
     },
   )
+
+  const runs = runsQ.data?.runs ?? NO_RUNS
+  const filteredRuns = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return runs.filter((r) => {
+      if (stateFilter === 'active' && !isEvalActive(r.state)) return false
+      if (stateFilter === 'completed' && r.state !== 'completed') return false
+      if (stateFilter === 'failed' && r.state !== 'failed') return false
+      if (!q) return true
+      return (
+        r.id.toLowerCase().includes(q) ||
+        r.candidateVersionId.toLowerCase().includes(q) ||
+        (r.baseVersionId ?? '').toLowerCase().includes(q) ||
+        r.datasetId.toLowerCase().includes(q) ||
+        r.scorer.type.toLowerCase().includes(q)
+      )
+    })
+  }, [runs, search, stateFilter])
 
   if (orgGuard.state !== 'ready') {
     return (
@@ -49,7 +74,6 @@ export function Eval() {
     )
   }
 
-  const runs = runsQ.data?.runs ?? []
   const hasActive = runs.some((r) => isEvalActive(r.state))
   const isPolling = hasActive && !runsQ.isError
 
@@ -93,6 +117,23 @@ export function Eval() {
 
         <EvalCreatePanel ec={ec} />
 
+        {runs.length > 0 ? (
+          <DataToolbar
+            search={search}
+            onSearchChange={setSearch}
+            searchPlaceholder={t('consoleUx.eval.searchPlaceholder')}
+            activeFilter={stateFilter}
+            onFilterChange={setStateFilter}
+            filters={[
+              { value: 'all', label: t('datasets.filter.all'), count: runs.length },
+              { value: 'active', label: t('consoleUx.eval.filterActive'), count: runs.filter((r) => isEvalActive(r.state)).length },
+              { value: 'completed', label: t('consoleUx.eval.filterCompleted'), count: runs.filter((r) => r.state === 'completed').length },
+              { value: 'failed', label: t('consoleUx.eval.filterFailed'), count: runs.filter((r) => r.state === 'failed').length },
+            ]}
+            countLabel={`${formatCount(filteredRuns.length, locale)} / ${formatCount(runs.length, locale)}`}
+          />
+        ) : null}
+
         {runsQ.isLoading ? (
           <ListSkeleton count={3} />
         ) : runsQ.isError ? (
@@ -107,9 +148,21 @@ export function Eval() {
               </Button>
             }
           />
+        ) : filteredRuns.length === 0 ? (
+          <EmptyState
+            variant="filtered"
+            illustration="search"
+            title={t('consoleUx.common.noMatchesTitle')}
+            description={t('consoleUx.common.noMatchesDesc')}
+            className="m-4"
+            onClearFilters={() => {
+              setSearch('')
+              setStateFilter('all')
+            }}
+          />
         ) : (
           <BlueprintGrid cols={1} className="gap-px bg-enterprise-border motion-list">
-            {runs.map((r, idx) => {
+            {filteredRuns.map((r, idx) => {
               const num = String(idx + 1).padStart(2, '0')
               const h = humanStateLabel(r.state, { t, domain: 'eval' })
               const showsOutcome = !!(r.candidateSummary || r.error || r.errorCode)

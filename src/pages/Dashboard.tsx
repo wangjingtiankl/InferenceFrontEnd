@@ -1,11 +1,12 @@
-import { useQueries, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { ChevronDown } from 'lucide-react'
 import { useOrgGuard } from '@/components/OrgGuard'
-import { useOrg } from '@/stores/org'
 import { useOrgQuery } from '@/lib/queries'
 import { fetchDeployments, deploymentsKeys } from '@/lib/resources/deployments'
 import { fetchDatasets, datasetsKeys } from '@/lib/resources/datasets'
-import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/models'
+import { fetchModels, modelsKeys } from '@/lib/resources/models'
 import { fetchEvalRuns, evalsKeys } from '@/lib/resources/evals'
 import { EVAL_POLL_MS } from '@/lib/constants'
 import { isEvalActive } from '@/lib/states'
@@ -18,10 +19,12 @@ import { TuningIncrementCard } from './dashboard/cards'
 import { GlanceGrid } from './dashboard/GlanceGrid'
 import { UpdatesSection } from './dashboard/UpdatesSection'
 import { WorkflowGrid } from './dashboard/WorkflowGrid'
+import { ActiveOpsPanel } from './dashboard/ActiveOpsPanel'
 
 export function Dashboard() {
   const { t } = useTranslation()
   const orgGuard = useOrgGuard({ titleKey: 'dashboard.noOrgTitle', descKey: 'dashboard.noOrgDesc' })
+  const [workflowOverride, setWorkflowOverride] = useState<boolean | null>(null)
 
   const deployments = useOrgQuery(
     deploymentsKeys.list,
@@ -35,17 +38,7 @@ export function Dashboard() {
     { retry: 1, refetchOnWindowFocus: false },
   )
 
-  const activeOrgId = useOrg((s) => s.activeOrgId)
   const versionedModels = (modelsQ.data?.models ?? []).filter((m) => m.defaultVersionId != null)
-  const versionChecks = useQueries({
-    queries: versionedModels.map((m) => ({
-      queryKey: modelsKeys.versions(m.id)(activeOrgId),
-      queryFn: () => fetchModelVersions(activeOrgId!, m.id),
-      enabled: !!activeOrgId,
-      retry: 1,
-      refetchOnWindowFocus: false,
-    })),
-  })
 
   const datasetsQ = useOrgQuery(
     datasetsKeys.list,
@@ -106,63 +99,68 @@ export function Dashboard() {
     )
   }
 
+  const deploymentsList = deployments.data?.deployments ?? []
   const jobs = jobsQ.data?.jobs ?? []
+  const evalRuns = evalsQ.data?.runs ?? []
 
-  const completedJob = jobs.find((j) => String((j as unknown as Record<string, unknown>).state) === 'completed') as unknown as Record<string, unknown> | undefined
+  const isActiveOrg = deploymentsList.length > 0 || jobs.length > 0
+  const showWorkflowGrid = workflowOverride ?? !isActiveOrg
+
+  const completedJob = jobs.find((j) => j.state === 'completed')
   const incrementVisible = !!completedJob
-  const completedMetrics = (() => {
-    if (!completedJob) return null
-    const r = completedJob as Record<string, unknown>
-    const m = (r.metrics ?? r.evaluation ?? r.resultMetrics ?? r.result) as Record<string, unknown> | undefined
-    if (!m || typeof m !== 'object') return null
-    const before = (m.before as number | undefined) ?? (m.baselineAccuracy as number | undefined) ?? (m.accuracyBefore as number | undefined)
-    const after = (m.after as number | undefined) ?? (m.finalAccuracy as number | undefined) ?? (m.accuracyAfter as number | undefined)
-    const lossBefore = (m.lossBefore as number | undefined) ?? (m.baselineLoss as number | undefined)
-    const lossAfter = (m.lossAfter as number | undefined) ?? (m.finalLoss as number | undefined)
-    const hasAcc = typeof before === 'number' && typeof after === 'number'
-    const hasLoss = typeof lossBefore === 'number' && typeof lossAfter === 'number'
-    if (!hasAcc && !hasLoss) return null
-    return { before, after, lossBefore, lossAfter, hasAcc, hasLoss }
-  })()
 
   return (
     <BlueprintShell>
       <div className="space-y-0">
-      <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
-        <PageHeader titleKey="dashboard.title" />
-      </div>
-
-      <GlanceGrid
-        deployments={deployments}
-        limitsQ={limitsQ}
-        balanceQ={balanceQ}
-        balanceEntriesQ={balanceEntriesQ}
-        hasJobs={jobs.length > 0}
-      />
-
-      <UpdatesSection announcementsQ={announcementsQ} />
-
-      <div className="flex items-center gap-3 border-b border-enterprise-border bg-enterprise-bg px-4 py-3">
-        <span className="h-px flex-1 border-t border-dashed border-enterprise-border" aria-hidden="true" />
-        <span className="shrink-0 text-center text-xs tracking-wide text-enterprise-muted">{t('dashboard.workflowHint', { defaultValue: '可单独使用，串起来价值更大' })}</span>
-        <span className="h-px flex-1 border-t border-dashed border-enterprise-border" aria-hidden="true" />
-      </div>
-
-      <WorkflowGrid
-        modelsQ={modelsQ}
-        datasetsQ={datasetsQ}
-        jobsQ={jobsQ}
-        evalsQ={evalsQ}
-        deployments={deployments}
-        versionedModels={versionedModels}
-        versionChecks={versionChecks}
-      />
-
-      {incrementVisible ? (
-        <div className="border-b border-enterprise-border">
-          <TuningIncrementCard jobId={completedJob?.id} metrics={completedMetrics} />
+        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+          <PageHeader titleKey="dashboard.title" />
         </div>
-      ) : null}
+
+        <ActiveOpsPanel deployments={deploymentsList} jobs={jobs} evalRuns={evalRuns} />
+
+        <GlanceGrid
+          deployments={deployments}
+          limitsQ={limitsQ}
+          balanceQ={balanceQ}
+          balanceEntriesQ={balanceEntriesQ}
+          hasJobs={jobs.length > 0}
+        />
+
+        <UpdatesSection announcementsQ={announcementsQ} />
+
+        <div className="flex items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-bg px-4 py-2.5">
+          <span className="h-px flex-1 border-t border-dashed border-enterprise-border" aria-hidden="true" />
+          <button
+            type="button"
+            onClick={() => setWorkflowOverride(!showWorkflowGrid)}
+            aria-expanded={showWorkflowGrid}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 py-1 text-xs tracking-wide text-enterprise-muted transition-colors hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+          >
+            <span>{t('dashboard.workflowHint', { defaultValue: '可单独使用，串起来价值更大' })}</span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${showWorkflowGrid ? 'rotate-180' : ''}`}
+              aria-hidden="true"
+            />
+          </button>
+          <span className="h-px flex-1 border-t border-dashed border-enterprise-border" aria-hidden="true" />
+        </div>
+
+        {showWorkflowGrid ? (
+          <WorkflowGrid
+            modelsQ={modelsQ}
+            datasetsQ={datasetsQ}
+            jobsQ={jobsQ}
+            evalsQ={evalsQ}
+            deployments={deployments}
+            versionedModels={versionedModels}
+          />
+        ) : null}
+
+        {incrementVisible ? (
+          <div className="border-b border-enterprise-border">
+            <TuningIncrementCard jobId={completedJob?.id} metrics={null} />
+          </div>
+        ) : null}
       </div>
     </BlueprintShell>
   )
