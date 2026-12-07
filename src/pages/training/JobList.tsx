@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useLocale } from '@/stores/locale'
 import { formatCount, formatPrice } from '@/lib/format'
@@ -12,7 +12,7 @@ import { ConfirmDialog, CONFIRM_TOKEN } from '@/components/ui/confirm-dialog'
 import { BlueprintGrid } from '@/components/blueprint/BlueprintGrid'
 import { NumberedRow } from '@/components/blueprint/NumberedRow'
 import { isTrainingActive, isTrainingTerminal, TRAINING_ACTIVE_STATES, TRAINING_CANCELLABLE_STATES, TRAINING_TERMINAL_STATES, type TrainingState } from '@/lib/states'
-import { Select } from '@/components/ui/input'
+import { Input, Select } from '@/components/ui/input'
 import { useTranslation } from 'react-i18next'
 import type { useJobsList } from './useJobsList'
 import type { useJobActions } from './useJobActions'
@@ -33,17 +33,37 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
   const { locale } = useLocale()
   const { list, jobs, count, activeCount, terminalCount, stateCounts } = jobsQ
   const { cancel, resume, confirmCancelId, setConfirmCancelId } = actions
+  const [search, setSearch] = useState('')
 
   const filteredJobs = useMemo(() => {
-    if (groupFilter === 'active') return jobs.filter((j) => isTrainingActive(j.state))
-    if (groupFilter === 'terminal') return jobs.filter((j) => isTrainingTerminal(j.state))
-    return jobs
-  }, [jobs, groupFilter])
+    const byGroup = groupFilter === 'active'
+      ? jobs.filter((j) => isTrainingActive(j.state))
+      : groupFilter === 'terminal'
+        ? jobs.filter((j) => isTrainingTerminal(j.state))
+        : jobs
+    const q = search.trim().toLowerCase()
+    if (!q) return byGroup
+    return byGroup.filter((j) => {
+      const jr = j as unknown as Record<string, unknown>
+      return (
+        String(jr.id ?? '').toLowerCase().includes(q) ||
+        String(jr.baseModelId ?? '').toLowerCase().includes(q) ||
+        String(jr.datasetId ?? '').toLowerCase().includes(q) ||
+        String(jr.method ?? '').toLowerCase().includes(q)
+      )
+    })
+  }, [jobs, groupFilter, search])
 
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 border-b border-enterprise-border bg-enterprise-bg px-4 py-3">
-        <span className="text-xs text-enterprise-muted">{t('common.filter')}</span>
+        <Input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t('consoleUx.training.searchPlaceholder')}
+          aria-label={t('consoleUx.training.searchPlaceholder')}
+          className="h-8 w-56 text-xs focus-visible:ring-enterprise-indigo"
+        />
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('training.filterGroupAria')}>
           <button
             type="button"
@@ -85,8 +105,8 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
               </option>
             ))}
           </Select>
-          {filterState ? (
-            <Button type="button" size="sm" variant="ghost" onClick={() => setFilterState('')} className="h-8 text-xs">
+          {filterState || search ? (
+            <Button type="button" size="sm" variant="ghost" onClick={() => { setFilterState(''); setSearch('') }} className="h-8 text-xs">
               {t('common.clear')}
             </Button>
           ) : null}
@@ -109,6 +129,7 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
             onClearFilters={() => {
               setFilterState('')
               setGroupFilter('all')
+              setSearch('')
             }}
           />
         ) : (
@@ -128,8 +149,11 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
           variant="filtered"
           illustration="search"
           title={t('training.empty.noMatchingJobs')}
-          description={t('training.clientFilterNoResult', { filter: groupFilter, count: formatCount(count, locale) })}
-          onClearFilters={() => setGroupFilter('all')}
+          description={t('training.clientFilterNoResult', { filter: search || groupFilter, count: formatCount(count, locale) })}
+          onClearFilters={() => {
+            setGroupFilter('all')
+            setSearch('')
+          }}
         />
       ) : (
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border motion-list">
@@ -145,6 +169,9 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
               : null
             const canCancel = TRAINING_CANCELLABLE_STATES.has(jState as TrainingState)
             const canResume = jState === 'failed'
+            const outputVersionId = typeof jr.outputVersionId === 'string' && jr.outputVersionId ? jr.outputVersionId : null
+            const baseModelId = typeof jr.baseModelId === 'string' && jr.baseModelId ? jr.baseModelId : null
+            const baseVersionId = typeof jr.baseVersionId === 'string' && jr.baseVersionId ? jr.baseVersionId : null
             const num = String(idx + 1).padStart(2, '0')
             return (
               <NumberedRow key={jId} num={num} title={title} description={priceText ? `${jMethod} · ${priceText}` : jMethod} href={`/training/${jId}`}>
@@ -156,7 +183,27 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
                     )
                   })()}
                   <span className="font-mono text-xs text-enterprise-muted">{jMethod}</span>
-                  <span className="ml-1 inline-flex items-center gap-1">
+                  <span className="ml-1 inline-flex flex-wrap items-center gap-1">
+                    {jState === 'completed' && outputVersionId ? (
+                      <>
+                        <Link
+                          to={`/deployments?${baseModelId ? `modelId=${encodeURIComponent(baseModelId)}&` : ''}versionId=${encodeURIComponent(outputVersionId)}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex h-7 items-center rounded-full border border-enterprise-indigo/40 bg-enterprise-indigo/10 px-3 text-xs font-medium tabular-nums text-enterprise-indigo hover:bg-enterprise-indigo/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                        >
+                          {t('consoleUx.handoff.deploy')}
+                        </Link>
+                        {baseVersionId ? (
+                          <Link
+                            to={`/eval?new=1&candidateVersionId=${encodeURIComponent(outputVersionId)}&baseVersionId=${encodeURIComponent(baseVersionId)}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex h-7 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                          >
+                            {t('consoleUx.handoff.useInEval')}
+                          </Link>
+                        ) : null}
+                      </>
+                    ) : null}
                     <Link to={`/training/${jId}`} onClick={(e) => e.stopPropagation()} className="inline-flex h-7 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('training.list.detail')}</Link>
                     {canCancel && (
                       <button

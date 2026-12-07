@@ -13,8 +13,7 @@ import { formatCount } from '@/lib/format'
 import { useOpenOn } from '@/lib/use-open-on'
 import { useLocale } from '@/stores/locale'
 import { Button } from '@/components/ui/button'
-import { Badge, stateBadge, humanStateLabel } from '@/components/ui/badge'
-import type { BadgeVariant } from '@/components/ui/badge'
+import { Badge, humanStateLabel, statePillTextClass } from '@/components/ui/badge'
 import { Table } from '@/components/ui/table'
 import type { Column } from '@/components/ui/table'
 import { Input, Label } from '@/components/ui/input'
@@ -28,20 +27,6 @@ import { EmptyState, ListError, ListSkeleton, ListEmpty } from '@/components/ui/
 import { ChevronDown } from 'lucide-react'
 
 const NO_PROJECTS: Project[] = []
-
-const STATE_PILL_TEXT: Record<BadgeVariant, string> = {
-  default: 'text-enterprise-indigo',
-  secondary: '',
-  success: 'text-enterprise-success',
-  warning: 'text-enterprise-warning',
-  danger: 'text-enterprise-danger',
-  info: 'text-enterprise-indigo',
-  outline: '',
-}
-
-function statePillTextClass(state: string, domain?: Parameters<typeof stateBadge>[1]): string {
-  return STATE_PILL_TEXT[stateBadge(state, domain)]
-}
 
 export function Projects() {
   const { t } = useTranslation()

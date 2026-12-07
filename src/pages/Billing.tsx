@@ -43,8 +43,13 @@ export function Billing() {
   const orgGuard = useOrgGuard({ titleKey: 'billing.title', descKey: 'billing.noOrgDescription' })
   const [searchParams, setSearchParams] = useSearchParams()
   const BILLING_TABS = ['overview', 'usage', 'invoices', 'estimate'] as const
+  const deploymentParam = searchParams.get('deployment') ?? ''
   const rawTab = searchParams.get('tab')
-  const activeTab = (BILLING_TABS as readonly string[]).includes(rawTab ?? '') ? (rawTab as (typeof BILLING_TABS)[number]) : 'overview'
+  const activeTab = (BILLING_TABS as readonly string[]).includes(rawTab ?? '')
+    ? (rawTab as (typeof BILLING_TABS)[number])
+    : deploymentParam
+      ? 'usage'
+      : 'overview'
   const setActiveTab = (tab: (typeof BILLING_TABS)[number]) => {
     const next = new URLSearchParams(searchParams)
     next.set('tab', tab)
@@ -280,7 +285,7 @@ export function Billing() {
           </div>
 
           <div className="border-b border-enterprise-border">
-            <InferenceLinesCard rangeFrom={range.from} rangeTo={range.to} />
+            <InferenceLinesCard rangeFrom={range.from} rangeTo={range.to} initialDeployment={deploymentParam} />
           </div>
           <div className="border-b border-enterprise-border">
             <EvalChargesCard />
