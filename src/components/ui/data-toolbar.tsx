@@ -15,6 +15,7 @@ export type DataToolbarProps<T extends string = string> = {
   onSearchChange: (value: string) => void
   searchPlaceholder: string
   searchAriaLabel?: string
+  filterAriaLabel?: string
   filters?: ReadonlyArray<FilterOption<T>>
   activeFilter?: T
   onFilterChange?: (value: T) => void
@@ -28,6 +29,7 @@ export function DataToolbar<T extends string = string>({
   onSearchChange,
   searchPlaceholder,
   searchAriaLabel,
+  filterAriaLabel,
   filters,
   activeFilter,
   onFilterChange,
@@ -62,7 +64,7 @@ export function DataToolbar<T extends string = string>({
         </div>
 
         {filters && filters.length > 0 && onFilterChange ? (
-          <div className="flex flex-wrap items-center gap-1" role="group">
+          <div className="flex flex-wrap items-center gap-1" role="group" aria-label={filterAriaLabel ?? t('common.filter')}>
             {filters.map((opt) => {
               const active = activeFilter === opt.value
               return (

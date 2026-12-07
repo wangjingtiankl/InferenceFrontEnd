@@ -8,7 +8,12 @@ import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { MOBILE_OVERFLOW, MOBILE_PRIMARY, NAV_GROUPS, NAV_ITEMS } from '@/lib/nav'
 import { useQuery } from '@tanstack/react-query'
+import { useOrgQuery } from '@/lib/queries'
 import { announcementsKeys, announcementTitle, announcementActionPath, fetchPublicAnnouncements } from '@/lib/resources/announcements'
+import { fetchInbox, notificationsKeys } from '@/lib/resources/notifications'
+import { deploymentsKeys, fetchDeployments } from '@/lib/resources/deployments'
+import { fetchTrainingJobs, trainingKeys } from '@/lib/resources/training'
+import { isDeploymentPollable, isTrainingActive } from '@/lib/states'
 import { cn } from '@/lib/utils'
 import { SK } from '@/lib/storageKeys'
 import { ChevronRight, MoreHorizontal, X } from 'lucide-react'
@@ -88,6 +93,33 @@ export function Layout() {
     retry: 1,
     refetchOnWindowFocus: false,
   })
+  const unreadQ = useOrgQuery(
+    notificationsKeys.inbox('unread'),
+    (orgId) => fetchInbox(orgId, { status: 'unread', limit: 1 }),
+    { staleTime: 30_000, retry: 0, refetchOnWindowFocus: false },
+  )
+  const navDeploymentsQ = useOrgQuery(
+    deploymentsKeys.list,
+    (orgId) => fetchDeployments(orgId),
+    { staleTime: 30_000, retry: 0, refetchOnWindowFocus: false },
+  )
+  const navJobsQ = useOrgQuery(
+    trainingKeys.jobs,
+    (orgId) => fetchTrainingJobs(orgId),
+    { staleTime: 30_000, retry: 0, refetchOnWindowFocus: false },
+  )
+
+  const unreadCount = unreadQ.data?.unreadTotal ?? 0
+  const activeDeployCount = (navDeploymentsQ.data?.deployments ?? []).filter((d) => isDeploymentPollable(d.state)).length
+  const activeTrainCount = (navJobsQ.data?.jobs ?? []).filter((j) => isTrainingActive(j.state)).length
+
+  const navBadgeCount = (to: string): number => {
+    if (to === '/notifications') return unreadCount
+    if (to === '/deployments') return activeDeployCount
+    if (to === '/training') return activeTrainCount
+    return 0
+  }
+
   const pinnedAnnouncement = announcementsQ.data?.find((a) => a.pinned) ?? null
   const [bannerDismissedId, setBannerDismissedId] = useState<string | null>(() => {
     try {
@@ -194,26 +226,36 @@ export function Layout() {
                     </button>
                     {isCollapsed ? null : (
                       <div className="space-y-1">
-                        {group.items.map((n) => (
-                          <NavLink
-                            key={n.to}
-                            to={n.to}
-                            end={n.to === '/'}
-                            className={({ isActive }) =>
-                              cn(
-                                pillRailBase,
-                                isActive ? 'border-enterprise-border bg-enterprise-raised text-enterprise-indigo' : 'text-enterprise-muted hover:border-enterprise-border hover:text-enterprise-text',
-                              )
-                            }
-                          >
-                            {({ isActive }) => (
-                              <span className="flex min-w-0 items-center">
-                                <span aria-hidden="true" className={cn('mr-2 h-4 w-0.5 shrink-0', isActive ? 'bg-enterprise-indigo' : 'bg-transparent')} />
-                                <span className="truncate font-medium tracking-tight">{tr(n.labelKey)}</span>
-                              </span>
-                            )}
-                          </NavLink>
-                        ))}
+                        {group.items.map((n) => {
+                          const badgeCount = navBadgeCount(n.to)
+                          return (
+                            <NavLink
+                              key={n.to}
+                              to={n.to}
+                              end={n.to === '/'}
+                              className={({ isActive }) =>
+                                cn(
+                                  pillRailBase,
+                                  isActive ? 'border-enterprise-border bg-enterprise-raised text-enterprise-indigo' : 'text-enterprise-muted hover:border-enterprise-border hover:text-enterprise-text',
+                                )
+                              }
+                            >
+                              {({ isActive }) => (
+                                <>
+                                  <span className="flex min-w-0 items-center">
+                                    <span aria-hidden="true" className={cn('mr-2 h-4 w-0.5 shrink-0', isActive ? 'bg-enterprise-indigo' : 'bg-transparent')} />
+                                    <span className="truncate font-medium tracking-tight">{tr(n.labelKey)}</span>
+                                  </span>
+                                  {badgeCount > 0 ? (
+                                    <span className="ml-2 inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-enterprise-indigo/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-enterprise-indigo">
+                                      {badgeCount > 99 ? '99+' : badgeCount}
+                                    </span>
+                                  ) : null}
+                                </>
+                              )}
+                            </NavLink>
+                          )
+                        })}
                       </div>
                     )}
                   </div>

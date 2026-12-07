@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { CopyableId } from '@/components/CopyableId'
+import { DataToolbar } from '@/components/ui/data-toolbar'
 import { ListSkeleton, ListEmpty, ListError } from '@/components/ui/list-row'
 import { BlueprintGrid } from '@/components/blueprint/BlueprintGrid'
 import { NumberedRow } from '@/components/blueprint/NumberedRow'
@@ -13,7 +14,6 @@ import { toDeploymentView } from '@/lib/deploymentView'
 import { formatCount } from '@/lib/format'
 import { formatDateLocale } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
-import { cn } from '@/lib/utils'
 import { useTranslation } from 'react-i18next'
 import type { DeploymentState } from '@/types/api'
 import type { DeploymentsList } from './useDeploymentsList'
@@ -33,11 +33,21 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
   const { locale } = useLocale()
   const { list, deployments } = dl
   const [groupFilter, setGroupFilter] = useState<GroupFilter>('all')
+  const [search, setSearch] = useState('')
 
-  const filtered = useMemo(
-    () => deployments.filter((d) => GROUP_PILLS.find((p) => p.key === groupFilter)?.pred(d.state) ?? true),
-    [deployments, groupFilter],
-  )
+  const filtered = useMemo(() => {
+    const pred = GROUP_PILLS.find((p) => p.key === groupFilter)?.pred ?? (() => true)
+    const q = search.trim().toLowerCase()
+    return deployments.filter((d) => {
+      if (!pred(d.state)) return false
+      if (!q) return true
+      return (
+        (d.name ?? '').toLowerCase().includes(q) ||
+        d.id.toLowerCase().includes(q) ||
+        (d.versionId ?? '').toLowerCase().includes(q)
+      )
+    })
+  }, [deployments, groupFilter, search])
 
   return (
     <>
@@ -49,31 +59,20 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
       </div>
 
       {deployments.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2 border-b border-enterprise-border bg-enterprise-bg px-4 py-3">
-          <span className="text-xs text-enterprise-muted">{t('common.filter')}</span>
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('deployments.list.filterAria')}>
-            {GROUP_PILLS.map((p) => {
-              const n = deployments.filter((d) => p.pred(d.state)).length
-              const active = groupFilter === p.key
-              return (
-                <button
-                  key={p.key}
-                  type="button"
-                  onClick={() => setGroupFilter(p.key)}
-                  aria-pressed={active}
-                  className={cn(
-                    'inline-flex min-h-7 items-center rounded-full border px-3 py-0.5 text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg',
-                    active
-                      ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-enterprise-strong'
-                      : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim',
-                  )}
-                >
-                  {t(`deployments.filter.${p.key}`)} ({formatCount(n, locale)})
-                </button>
-              )
-            })}
-          </div>
-        </div>
+        <DataToolbar
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder={t('consoleUx.deployments.searchPlaceholder')}
+          activeFilter={groupFilter}
+          onFilterChange={setGroupFilter}
+          filterAriaLabel={t('deployments.list.filterAria')}
+          filters={GROUP_PILLS.map((p) => ({
+            value: p.key,
+            label: t(`deployments.filter.${p.key}`),
+            count: deployments.filter((d) => p.pred(d.state)).length,
+          }))}
+          countLabel={`${formatCount(filtered.length, locale)} / ${formatCount(deployments.length, locale)}`}
+        />
       ) : null}
 
       {list.isLoading ? (
@@ -109,7 +108,10 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
             variant="filtered"
             illustration="search"
             title={t('deployments.list.noMatch')}
-            onClearFilters={() => setGroupFilter('all')}
+            onClearFilters={() => {
+              setGroupFilter('all')
+              setSearch('')
+            }}
           />
         </div>
       ) : (
@@ -118,6 +120,7 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
             const view = toDeploymentView(d)
             const dState = d.state
             const polling = isDeploymentPollable(d.state)
+            const servable = dState === 'ready' || dState === 'idle'
             const nameStr = d.name || d.id || '—'
             const idStr = d.id
             const num = String(idx + 1).padStart(2, '0')
@@ -143,6 +146,15 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
                   <Badge variant={stateBadge(dState)} className="font-mono text-xs tabular-nums" title={h.hint ? `${h.label} · ${h.hint}` : dState}>{h.label}</Badge>
                   {legacy ? <Badge variant="secondary">{t('deployments.legacyPackage')}</Badge> : null}
                   <CopyableId id={idStr} len={8} />
+                  {servable ? (
+                    <Link
+                      to={`/playground?deployment=${encodeURIComponent(nameStr)}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex h-7 items-center whitespace-nowrap rounded-full border border-enterprise-indigo/40 bg-enterprise-indigo/10 px-3 text-xs font-medium tabular-nums text-enterprise-indigo hover:bg-enterprise-indigo/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                    >
+                      {t('consoleUx.handoff.openPlayground')}
+                    </Link>
+                  ) : null}
                   <Link
                     to={`/deployments/${idStr}`}
                     className="inline-flex h-7 items-center whitespace-nowrap rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
@@ -168,8 +180,8 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
                   ) : (
                     <span className="font-sans">{t('deployments.list.noEndpoint')}</span>
                   )}
-                  <Link to={`/billing?deployment=${encodeURIComponent(nameStr)}`} className="inline-flex items-center gap-1 font-sans text-enterprise-indigo hover:text-enterprise-indigo/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.list.viewBilling')}</Link>
-                  <Link to={`/observability?deploymentId=${encodeURIComponent(idStr)}`} className="inline-flex items-center gap-1 font-sans text-enterprise-indigo hover:text-enterprise-indigo/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.list.viewLogs')}</Link>
+                  <Link to={`/billing?tab=usage&deployment=${encodeURIComponent(idStr)}`} className="inline-flex items-center gap-1 font-sans text-enterprise-indigo hover:text-enterprise-indigo/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.list.viewBilling')}</Link>
+                  <Link to={`/observability?tab=inspect&deploymentId=${encodeURIComponent(idStr)}`} className="inline-flex items-center gap-1 font-sans text-enterprise-indigo hover:text-enterprise-indigo/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.list.viewLogs')}</Link>
                 </span>
               </NumberedRow>
             )

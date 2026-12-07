@@ -118,12 +118,26 @@
       "compareVsBase": "对比评测（vs 基座）",
       "deployOutput": "部署产出版本",
       "deployWinner": "部署获胜版本",
-      "inspectInObs": "观测排查"
+      "inspectInObs": "观测排查",
+      "openPlayground": "去调试",
+      "useInEval": "用于评测"
     },
     "models": {
       "presetsLabel": "常用 ModelScope 底座：",
       "searchPlaceholder": "搜索模型名称或 ID…",
       "filterOther": "其他状态"
+    },
+    "deployments": {
+      "searchPlaceholder": "搜索部署名称、ID 或版本 ID…"
+    },
+    "training": {
+      "searchPlaceholder": "搜索任务 ID、底座模型、数据集或方法…"
+    },
+    "datasets": {
+      "dropzoneHint": "拖拽文件到此处，或点击选择本地文件",
+      "previewTitle": "上传前格式预检（前 {{count}} 行）",
+      "previewValid": "JSONL 格式校验通过",
+      "previewInvalid": "第 {{line}} 行 JSON 格式无效，请检查后再上传"
     },
     "playground": {
       "compareToggle": "双部署对比",
@@ -135,7 +149,9 @@
       "compareTargetLabel": "对比部署（右侧终端）",
       "compareTargetPlaceholder": "选择第二个就绪部署进行同步对比…",
       "chatTurns": "多轮上下文 · {{count}} 轮",
-      "resetChat": "清空对话"
+      "resetChat": "清空对话",
+      "exportJsonl": "导出 JSONL 样本",
+      "latencyDelta": "延迟对比 · 左侧首字 {{ttfbA}}ms / 总耗时 {{totalA}}ms vs 右侧首字 {{ttfbB}}ms / 总耗时 {{totalB}}ms"
     },
     "eval": {
       "searchPlaceholder": "搜索评测 ID、版本、数据集或评分器…",
@@ -167,6 +183,16 @@
     "billing": {
       "lowBalanceAlert": "当前可用余额较低（{{balance}}），建议及时充值以免影响预留续费或评测。",
       "topUpNow": "前往充值"
+    },
+    "members": {
+      "searchPlaceholder": "搜索成员姓名、邮箱或用户 ID…"
+    },
+    "contracts": {
+      "searchPlaceholder": "搜索订单 ID 或抬头…"
+    },
+    "audit": {
+      "exportCsv": "导出 CSV",
+      "openResource": "查看详情"
     }
   }
 }

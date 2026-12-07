@@ -118,12 +118,26 @@
       "compareVsBase": "Compare vs base",
       "deployOutput": "Deploy output",
       "deployWinner": "Deploy winner",
-      "inspectInObs": "Inspect"
+      "inspectInObs": "Inspect",
+      "openPlayground": "Playground",
+      "useInEval": "Use in eval"
     },
     "models": {
       "presetsLabel": "Popular ModelScope presets:",
       "searchPlaceholder": "Search model name or ID…",
       "filterOther": "Other"
+    },
+    "deployments": {
+      "searchPlaceholder": "Search deployment name, ID, or version…"
+    },
+    "training": {
+      "searchPlaceholder": "Search job ID, base model, dataset, or method…"
+    },
+    "datasets": {
+      "dropzoneHint": "Drag & drop a file here, or click to choose a local file",
+      "previewTitle": "Pre-upload preview (first {{count}} lines)",
+      "previewValid": "JSONL syntax looks valid",
+      "previewInvalid": "Line {{line}} is not valid JSON — fix before uploading"
     },
     "playground": {
       "compareToggle": "Side-by-side",
@@ -135,7 +149,9 @@
       "compareTargetLabel": "Compare deployment (right pane)",
       "compareTargetPlaceholder": "Select a second ready deployment to compare…",
       "chatTurns": "Conversation · {{count}} turns",
-      "resetChat": "Reset chat"
+      "resetChat": "Reset chat",
+      "exportJsonl": "Export JSONL",
+      "latencyDelta": "Latency · Left TTFT {{ttfbA}}ms / Total {{totalA}}ms vs Right TTFT {{ttfbB}}ms / Total {{totalB}}ms"
     },
     "eval": {
       "searchPlaceholder": "Search run ID, version, dataset, or scorer…",
@@ -167,6 +183,16 @@
     "billing": {
       "lowBalanceAlert": "Low available balance ({{balance}}). Top up to avoid interrupting renewals or evals.",
       "topUpNow": "Top up"
+    },
+    "members": {
+      "searchPlaceholder": "Search member name, email, or user ID…"
+    },
+    "contracts": {
+      "searchPlaceholder": "Search order ID or title…"
+    },
+    "audit": {
+      "exportCsv": "Export CSV",
+      "openResource": "Open"
     }
   }
 }

@@ -22,12 +22,19 @@ type BillingWalkPayload = {
 
 const NO_EXTRA: InferenceBillingLine[] = []
 
-export function useInferenceLines(rangeFrom: string, rangeTo: string) {
+export function useInferenceLines(rangeFrom: string, rangeTo: string, initialDeployment = '') {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { activeOrgId } = useOrg()
   const [kindFilter, setKindFilter] = useState<'' | 'request' | 'occupancy_cycle'>('')
-  const [depInput, setDepInput] = useState('')
-  const [depFilter, setDepFilter] = useState('')
+  const [depInput, setDepInput] = useState(initialDeployment)
+  const [depFilter, setDepFilter] = useState(initialDeployment)
+
+  useEffect(() => {
+    if (!initialDeployment) return
+    // oxlint-disable-next-line react/set-state-in-effect -- syncing URL query param
+    setDepInput(initialDeployment)
+    setDepFilter(initialDeployment)
+  }, [initialDeployment])
 
   const sig = walkSig(activeOrgId, kindFilter, depFilter, rangeFrom, rangeTo)
   const [walk, setWalk] = useState<WalkState<InferenceBillingLine, BillingWalkPayload>>(
