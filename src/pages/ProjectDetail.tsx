@@ -28,10 +28,11 @@ import { Input, Label, Select } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
 import { CopyableId } from '@/components/CopyableId'
 import { DetailList, type DetailItem } from '@/components/DetailList'
+import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { ListError, ListSkeleton, ListEmpty, EmptyState } from '@/components/ui/list-row'
 import { UsageCard } from '@/pages/projects/UsageCard'
-import { ChevronDown, ChevronLeft, Plus, X } from 'lucide-react'
+import { ChevronDown, ChevronLeft, Download, Plus, X } from 'lucide-react'
 
 const ITEM_KINDS: DeliveryItemKind[] = ['endpoint', 'report', 'version', 'adapter']
 
@@ -65,10 +66,10 @@ export function ProjectDetail() {
     { enabled: !!projectId },
   )
   const deploymentsQ = useOrgQuery(deploymentsKeys.list, (orgId) => fetchDeployments(orgId), {
-    enabled: !!projectId && formOpen,
+    enabled: !!projectId,
   })
   const evalRunsQ = useOrgQuery(evalsKeys.runs, (orgId) => fetchEvalRuns(orgId), {
-    enabled: !!projectId && formOpen,
+    enabled: !!projectId,
   })
 
   const invalidateAll = () => {
@@ -115,11 +116,7 @@ export function ProjectDetail() {
   }
 
   if (orgGuard.state !== 'ready') {
-    return (
-      <BlueprintShell>
-        {orgGuard.node}
-      </BlueprintShell>
-    )
+    return <BlueprintShell>{orgGuard.node}</BlueprintShell>
   }
   if (!projectId) {
     return (
@@ -138,38 +135,62 @@ export function ProjectDetail() {
 
   const project: Project | undefined = projectQ.data
   const deployments = (deploymentsQ.data?.deployments ?? []) as Array<Deployment & Attributed>
+  const projectDeployments = deployments.filter((d) => d.projectId === projectId)
   const completedRuns = (evalRunsQ.data?.runs ?? []).filter((r) => r.state === 'completed')
+  const projectRuns = completedRuns.filter((r) => (r as unknown as Attributed).projectId === projectId)
+
+  function handleExportBrief() {
+    if (!project) return
+    const lines = [
+      `# ${project.name}`,
+      '',
+      `- Project ID: \`${project.id}\``,
+      `- Client: ${project.clientLabel ?? '—'}`,
+      `- Status: ${project.status}`,
+      `- Created: ${project.createdAt}`,
+      '',
+      '## Endpoints',
+      ...(projectDeployments.length > 0
+        ? projectDeployments.map((d) => `- \`${d.name}\` (${d.state}) — \`${d.id}\``)
+        : ['- None attributed yet']),
+      '',
+      '## Completed Evaluations',
+      ...(projectRuns.length > 0
+        ? projectRuns.map((r) => `- \`${r.id}\` (${r.scorer.type}, ${r.examplesCount} examples)`)
+        : ['- None attributed yet']),
+      '',
+      '## Delivery Packages',
+      ...((deliveriesQ.data ?? []).length > 0
+        ? (deliveriesQ.data ?? []).map((d) => `- **${d.title}** (\`${d.id}\`) — ${d.items.length} items`)
+        : ['- None packaged yet']),
+    ]
+    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `project-brief-${project.id}.md`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
 
   const metaItems: DetailItem[] = project
     ? [
         { key: 'id', label: t('projects.detail.idLabel'), value: <CopyableId id={project.id} len={12} /> },
         { key: 'name', label: t('projects.table.name'), value: project.name },
         { key: 'client', label: t('projects.table.clientLabel'), value: project.clientLabel ?? '—' },
-        {
-          key: 'status',
-          label: t('projects.table.status'),
-          value: humanStateLabel(project.status, { t: tr, domain: 'project' }).label,
-        },
+        { key: 'status', label: t('projects.table.status'), value: humanStateLabel(project.status, { t: tr, domain: 'project' }).label },
         { key: 'created', label: t('projects.table.created'), value: formatDateLocale(project.createdAt, locale) },
       ]
     : []
 
   const deliveryColumns: Column<ProjectDelivery>[] = [
-    {
-      id: 'title',
-      header: t('projects.deliveries.colTitle'),
-      cell: (d) => <span className="text-enterprise-text">{d.title}</span>,
-    },
+    { id: 'title', header: t('projects.deliveries.colTitle'), cell: (d) => <span className="text-enterprise-text">{d.title}</span> },
     {
       id: 'items',
       header: t('projects.deliveries.colItems'),
       headerClassName: 'hidden sm:table-cell',
       cellClassName: 'hidden sm:table-cell',
-      cell: (d) => (
-        <span className="text-enterprise-muted">
-          {d.items.map((it) => t(`projects.deliveries.kind.${it.kind}`)).join(' · ')}
-        </span>
-      ),
+      cell: (d) => <span className="text-enterprise-muted">{d.items.map((it) => t(`projects.deliveries.kind.${it.kind}`)).join(' · ')}</span>,
     },
     {
       id: 'created',
@@ -203,7 +224,7 @@ export function ProjectDetail() {
           <Link
             to="/projects"
             aria-label={t('projects.detail.backToList')}
-            className="inline-flex min-h-11 h-11 shrink-0 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+            className="inline-flex h-11 min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:border-enterprise-dim hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
           >
             <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
             {t('projects.detail.backToList')}
@@ -215,16 +236,34 @@ export function ProjectDetail() {
             </h1>
           </div>
           {project ? (
-            <Badge variant={stateBadge(project.status, 'project')} className="font-mono text-xs tabular-nums whitespace-nowrap" title={project.status}>
+            <Badge variant={stateBadge(project.status, 'project')} className="whitespace-nowrap font-mono text-xs tabular-nums" title={project.status}>
               {humanStateLabel(project.status, { t: tr, domain: 'project' }).label}
             </Badge>
+          ) : null}
+          {project ? (
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              <Link
+                to={`/training?new=1&projectId=${encodeURIComponent(project.id)}`}
+                className="inline-flex h-8 items-center rounded-full border border-enterprise-border bg-enterprise-bg px-3 text-xs font-medium text-enterprise-text hover:border-enterprise-dim hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              >
+                {t('training.submit.title')}
+              </Link>
+              <Link
+                to={`/eval?new=1&projectId=${encodeURIComponent(project.id)}`}
+                className="inline-flex h-8 items-center rounded-full border border-enterprise-border bg-enterprise-bg px-3 text-xs font-medium text-enterprise-text hover:border-enterprise-dim hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              >
+                {t('eval.submit.title')}
+              </Link>
+              <Button type="button" size="sm" variant="outline" onClick={handleExportBrief} className="gap-1.5 text-xs">
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('consoleUx.projects.exportBrief')}
+              </Button>
+            </div>
           ) : null}
         </div>
 
         {projectQ.isLoading ? (
-          <div className="p-4">
-            <ListSkeleton count={3} />
-          </div>
+          <div className="p-4"><ListSkeleton count={3} /></div>
         ) : projectQ.isError ? (
           projectQ.error instanceof ApiError && projectQ.error.status === 404 ? (
             <div className="p-4">
@@ -249,6 +288,49 @@ export function ProjectDetail() {
             <div className="border-b border-enterprise-border bg-enterprise-bg px-4 py-1">
               <DetailList items={metaItems} />
             </div>
+
+            <BlueprintGrid cols={2} className="gap-px border-0 border-b border-enterprise-border bg-enterprise-border">
+              <BlueprintGridCell className="bg-enterprise-surface p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-semibold text-enterprise-text">{t('consoleUx.projects.attributedEndpoints')}</h2>
+                  <Badge variant="outline" className="font-mono text-xs tabular-nums">{projectDeployments.length}</Badge>
+                </div>
+                {projectDeployments.length === 0 ? (
+                  <p className="mt-2 text-xs text-enterprise-muted">{t('consoleUx.projects.noAttributedEndpoints')}</p>
+                ) : (
+                  <ul className="mt-2 divide-y divide-enterprise-border">
+                    {projectDeployments.slice(0, 5).map((d) => (
+                      <li key={d.id}>
+                        <Link to={`/deployments/${d.id}`} className="flex items-center justify-between gap-2 py-1.5 text-xs hover:text-enterprise-indigo">
+                          <span className="truncate font-mono text-enterprise-text">{d.name}</span>
+                          <Badge variant={stateBadge(d.state)} className="shrink-0 font-mono text-xs">{humanStateLabel(d.state, { t, domain: 'deployment' }).label}</Badge>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </BlueprintGridCell>
+              <BlueprintGridCell className="bg-enterprise-surface p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-semibold text-enterprise-text">{t('consoleUx.projects.attributedEvals')}</h2>
+                  <Badge variant="outline" className="font-mono text-xs tabular-nums">{projectRuns.length}</Badge>
+                </div>
+                {projectRuns.length === 0 ? (
+                  <p className="mt-2 text-xs text-enterprise-muted">{t('consoleUx.projects.noAttributedEvals')}</p>
+                ) : (
+                  <ul className="mt-2 divide-y divide-enterprise-border">
+                    {projectRuns.slice(0, 5).map((r) => (
+                      <li key={r.id}>
+                        <Link to={`/eval/${r.id}`} className="flex items-center justify-between gap-2 py-1.5 text-xs hover:text-enterprise-indigo">
+                          <span className="truncate font-mono text-enterprise-text">{shortId(r.id)} · {r.scorer.type}</span>
+                          <Badge variant="success" className="shrink-0 font-mono text-xs">{r.examplesCount}</Badge>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </BlueprintGridCell>
+            </BlueprintGrid>
 
             <UsageCard orgId={activeOrgId!} projectId={projectId} />
 
@@ -384,17 +466,13 @@ export function ProjectDetail() {
               ) : null}
 
               {deliveriesQ.isLoading ? (
-                <div className="p-4">
-                  <ListSkeleton count={2} />
-                </div>
+                <div className="p-4"><ListSkeleton count={2} /></div>
               ) : deliveriesQ.isError ? (
                 <div className="p-4">
                   <ListError message={formatApiError(deliveriesQ.error, t('projects.errors.failedToLoad'))} onRetry={() => void deliveriesQ.refetch()} />
                 </div>
               ) : (deliveriesQ.data ?? []).length === 0 ? (
-                <div className="p-4">
-                  <ListEmpty illustration="generic" title={t('projects.deliveries.empty')} />
-                </div>
+                <div className="p-4"><ListEmpty illustration="generic" title={t('projects.deliveries.empty')} /></div>
               ) : (
                 <div className="p-4">
                   <Table<ProjectDelivery>
@@ -410,9 +488,7 @@ export function ProjectDetail() {
             </div>
           </>
         ) : (
-          <div className="p-4">
-            <ListEmpty illustration="generic" title={t('projects.detail.notFound')} />
-          </div>
+          <div className="p-4"><ListEmpty illustration="generic" title={t('projects.detail.notFound')} /></div>
         )}
       </div>
     </BlueprintShell>

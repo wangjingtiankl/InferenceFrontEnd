@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -9,6 +9,7 @@ import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { projectsKeys, fetchProjects, createProject, updateProject } from '@/lib/resources/projects'
 import type { Project } from '@/lib/resources/projects'
 import { formatDateLocale } from '@/lib/unwrap'
+import { formatCount } from '@/lib/format'
 import { useOpenOn } from '@/lib/use-open-on'
 import { useLocale } from '@/stores/locale'
 import { Button } from '@/components/ui/button'
@@ -20,10 +21,13 @@ import { Input, Label } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { CopyableId } from '@/components/CopyableId'
+import { DataToolbar } from '@/components/ui/data-toolbar'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { PageHeader } from '@/components/PageHeader'
-import { ListError, ListSkeleton, ListEmpty } from '@/components/ui/list-row'
+import { EmptyState, ListError, ListSkeleton, ListEmpty } from '@/components/ui/list-row'
 import { ChevronDown } from 'lucide-react'
+
+const NO_PROJECTS: Project[] = []
 
 const STATE_PILL_TEXT: Record<BadgeVariant, string> = {
   default: 'text-enterprise-indigo',
@@ -52,10 +56,26 @@ export function Projects() {
   const [name, setName] = useState('')
   const [clientLabel, setClientLabel] = useState('')
   const [confirmArchive, setConfirmArchive] = useState<Project | null>(null)
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'archived'>('all')
 
   const list = useOrgQuery(projectsKeys.list, (orgId) => fetchProjects(orgId))
 
-  const listEmpty = list.isSuccess && (list.data ?? []).length === 0
+  const rows = list.data ?? NO_PROJECTS
+  const filteredRows = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return rows.filter((p) => {
+      if (statusFilter !== 'all' && p.status !== statusFilter) return false
+      if (!q) return true
+      return (
+        p.name.toLowerCase().includes(q) ||
+        (p.clientLabel ?? '').toLowerCase().includes(q) ||
+        p.id.toLowerCase().includes(q)
+      )
+    })
+  }, [rows, search, statusFilter])
+
+  const listEmpty = list.isSuccess && rows.length === 0
   useOpenOn(listEmpty, () => setFormOpen(true))
 
   const invalidateAll = () => {
@@ -113,8 +133,6 @@ export function Projects() {
     )
   }
 
-  const rows = list.data ?? []
-
   const columns: Column<Project>[] = [
     {
       id: 'name',
@@ -169,6 +187,9 @@ export function Projects() {
     },
   ]
 
+  const activeCount = rows.filter((r) => r.status === 'active').length
+  const archivedCount = rows.length - activeCount
+
   return (
     <BlueprintShell>
       <div className="space-y-0">
@@ -183,7 +204,7 @@ export function Projects() {
                 </Badge>
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant={formOpen ? 'secondary' : 'default'}
                   size="sm"
                   onClick={() => setFormOpen((v) => !v)}
                   aria-expanded={formOpen}
@@ -242,10 +263,24 @@ export function Projects() {
           </div>
         ) : null}
 
+        {rows.length > 0 ? (
+          <DataToolbar
+            search={search}
+            onSearchChange={setSearch}
+            searchPlaceholder={t('consoleUx.projects.searchPlaceholder')}
+            activeFilter={statusFilter}
+            onFilterChange={setStatusFilter}
+            filters={[
+              { value: 'all', label: t('datasets.filter.all'), count: rows.length },
+              { value: 'active', label: humanStateLabel('active', { t: tr, domain: 'project' }).label, count: activeCount },
+              { value: 'archived', label: humanStateLabel('archived', { t: tr, domain: 'project' }).label, count: archivedCount },
+            ]}
+            countLabel={`${formatCount(filteredRows.length, locale)} / ${formatCount(rows.length, locale)}`}
+          />
+        ) : null}
+
         {list.isLoading ? (
-          <div className="p-4">
-            <ListSkeleton count={3} />
-          </div>
+          <div className="p-4"><ListSkeleton count={3} /></div>
         ) : list.isError ? (
           <div className="p-4">
             <ListError message={formatApiError(list.error, t('projects.errors.failedToLoad'))} onRetry={() => void list.refetch()} />
@@ -262,13 +297,25 @@ export function Projects() {
               }
             />
           </div>
+        ) : filteredRows.length === 0 ? (
+          <EmptyState
+            variant="filtered"
+            illustration="search"
+            title={t('consoleUx.common.noMatchesTitle')}
+            description={t('consoleUx.common.noMatchesDesc')}
+            className="m-4"
+            onClearFilters={() => {
+              setSearch('')
+              setStatusFilter('all')
+            }}
+          />
         ) : (
           <div className="p-4">
             <Table<Project>
               caption={t('projects.listTitle')}
               ariaLabel={t('projects.listTitle')}
               columns={columns}
-              data={rows}
+              data={filteredRows}
               density="compact"
               getRowId={(row) => row.id}
               emptyText={t('projects.empty')}
