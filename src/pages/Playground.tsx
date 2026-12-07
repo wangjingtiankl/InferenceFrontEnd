@@ -23,8 +23,9 @@ import { StatusPills } from '@/pages/playground/StatusPills'
 import { OutputTerminal } from '@/pages/playground/OutputTerminal'
 import { CodeSnippetCard } from '@/pages/playground/CodeSnippetCard'
 import { KeysTab } from '@/pages/playground/KeysTab'
+import { buildPlaygroundJsonl } from '@/pages/playground/exportJsonl'
 import type { ModelRoute } from '@/pages/playground/shared'
-import { Columns2, MessageSquare, Code2, Trash2 } from 'lucide-react'
+import { Columns2, MessageSquare, Code2, Trash2, Download } from 'lucide-react'
 
 export function Playground() {
   const activeOrgId = useOrg((s) => s.activeOrgId)
@@ -100,6 +101,7 @@ function PlaygroundInner() {
   const streamableNames = new Set(streamableDeployments.map((d) => d.name))
   const isDeploymentInvalid = deployment.trim().length > 0 && streamableDeployments.length > 0 && !streamableNames.has(deployment.trim())
   const canClear = runner.output.length > 0 || runner.rawEvents.length > 0 || runner.err !== null || runner.coldStart !== null || chatHistory.length > 0
+  const canExportJsonl = chatHistory.length >= 2 || (prompt.trim().length > 0 && runner.output.trim().length > 0)
 
   const errHint = runner.errCode ? classifyCode(runner.errCode) : null
   const isModelMissing = errHint?.action === 'focus-model-field'
@@ -150,6 +152,18 @@ function PlaygroundInner() {
         onComplete: undefined,
       })
     }
+  }
+
+  const onExportJsonl = () => {
+    const jsonl = buildPlaygroundJsonl({ chatHistory, prompt, output: runner.output, systemPrompt })
+    if (!jsonl) return
+    const blob = new Blob([jsonl + '\n'], { type: 'application/x-ndjson;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `playground-eval-sample.jsonl`
+    a.click()
+    URL.revokeObjectURL(url)
   }
 
   const onAbortAll = () => {
@@ -229,6 +243,16 @@ function PlaygroundInner() {
 
         {activeTab === 'experience' ? (
           <div className="ml-auto flex flex-wrap items-center gap-1.5">
+            {canExportJsonl ? (
+              <button
+                type="button"
+                onClick={onExportJsonl}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium text-enterprise-text transition-colors hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t('consoleUx.playground.exportJsonl')}</span>
+              </button>
+            ) : null}
             <button
               type="button"
               aria-pressed={compareMode}
@@ -376,6 +400,16 @@ function PlaygroundInner() {
                 />
               ) : (
                 <>
+                  {compareMode && (runner.totalMs !== null || runnerB.totalMs !== null) ? (
+                    <div className="border border-enterprise-border bg-enterprise-surface px-4 py-2 font-mono text-xs tabular-nums text-enterprise-muted">
+                      {t('consoleUx.playground.latencyDelta', {
+                        ttfbA: runner.ttfbMs ?? '—',
+                        totalA: runner.totalMs ?? '—',
+                        ttfbB: runnerB.ttfbMs ?? '—',
+                        totalB: runnerB.totalMs ?? '—',
+                      })}
+                    </div>
+                  ) : null}
                   {chatHistory.length > 0 && !compareMode ? (
                     <div className="border border-enterprise-border bg-enterprise-surface">
                       <div className="flex items-center justify-between border-b border-enterprise-border px-4 py-2">

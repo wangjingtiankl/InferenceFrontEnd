@@ -105,7 +105,7 @@ export function KeyListSection({
   )
 
   const filtered = (() => {
-    let out = [...keys].filter(
+    const out = [...keys].filter(
       (k) => !q || k.name.toLowerCase().includes(q.toLowerCase()) || k.keyPrefix.toLowerCase().includes(q.toLowerCase()),
     )
     out.sort((a, b) => {
@@ -124,6 +124,7 @@ export function KeyListSection({
   }
 
   const sortedCount = filtered.length
+  const showDebugRaw = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('debug') === '1'
 
   const listSection = (
     <>
@@ -244,12 +245,11 @@ export function KeyListSection({
           })}
         </BlueprintGrid>
       )}
-
-      {keys.length > 0 && (
+      {showDebugRaw && keys.length > 0 ? (
         <div className="border-t border-enterprise-border bg-enterprise-surface p-4">
           <JsonViewer data={list.data} title={t('keys.rawResponse')} variant="reference" />
         </div>
-      )}
+      ) : null}
     </>
   )
 
