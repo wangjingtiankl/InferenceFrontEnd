@@ -151,7 +151,7 @@ describe('价目表的行 —— 相邻同价档合并成一个规格区间', ()
 
   it('没有发布价的常见规模逐行保留，不合并成一个看不出档位的「按需报价」', () => {
     const rows = publicSizeIntervals()
-    expect(rows.map((row) => row.maxSizeB)).toEqual([3, 7, 13, 30, 40])
+    expect(rows.map((row) => row.maxSizeB)).toEqual([3, 7, 13, 30, 40, 60])
     expect(rows.slice(1).every((row) => row.prices.length === 0)).toBe(true)
   })
 

@@ -73,9 +73,9 @@ describe('落地页价目表的形状', () => {
     const container = await mountPricing()
     const rows = rowsOf(container)
 
-    expect(rows.map((row) => row.firstElementChild?.textContent?.trim())).toEqual(['≤3B', '≤7B', '≤13B', '≤30B', '≤40B'])
+    expect(rows.map((row) => row.firstElementChild?.textContent?.trim())).toEqual(['≤3B', '≤7B', '≤13B', '≤30B', '≤40B', '≤60B'])
     const quoteLinks = [...container.querySelectorAll<HTMLAnchorElement>('#pricing [role="tabpanel"] a')]
-    expect(quoteLinks).toHaveLength(4)
+    expect(quoteLinks).toHaveLength(5)
     expect(quoteLinks.every((link) => link.textContent?.trim() === '按需报价')).toBe(true)
     expect(quoteLinks.every((link) => link.getAttribute('href') === '/calculator')).toBe(true)
   })
