@@ -1784,11 +1784,26 @@ paths:
       tags: [HubImport]
       summary: Import a hub repo as a model + version (copies bounded metadata files to OSS, weights stay hub-referenced, runs detection, emits hub-import.import.completed)
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [source], properties: { source: { type: string, maxLength: 300, description: "{ns}/{name} repo id (optionally `@<ref>`), or a modelscope.cn model URL (optionally with a `/resolve/<ref>/` segment) — ADR-0081" }, name: { type: string, maxLength: 200, description: "Defaults to the repo's {name} segment" }, tag: { type: string, maxLength: 64 } } } } } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source]
+              properties:
+                source: { type: string, maxLength: 300, description: "{ns}/{name} repo id (optionally `@<ref>`), or a modelscope.cn model URL (optionally with a `/resolve/<ref>/` segment) — ADR-0081" }
+                name: { type: string, maxLength: 200, description: "Defaults to the repo's {name} segment" }
+                tag: { type: string, maxLength: 64 }
+                includePaths:
+                  type: array
+                  maxItems: 1000
+                  description: "Repository-relative files or directories to import. A directory includes all descendants; a file path selects exactly that file. Omit to import the whole repository. Selection happens before manifest validation; originalPath keeps the full repository path."
+                  items: { type: string, minLength: 1, maxLength: 4096 }
       responses:
         "200": { content: { application/json: { schema: { $ref: "#/components/schemas/HubImportResult" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
-        "422": { description: "Repo unusable (too many files, no weight files)", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "hub-import.HUB_TOO_MANY_FILES", message: "Too many files in the repo" } } } } } }
+        "422": { description: "Repo unusable (too many files, no weight files, or includePaths matched no files)", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "hub-import.HUB_TOO_MANY_FILES", message: "Too many files in the repo" } } } } } }
 
   # ── Sizing ──
   /api/sizing/plan:
@@ -2023,7 +2038,7 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/ReservedQuoteResponse" } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "422": { description: "deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE — the model is above the platform's serving scope (ADR-0069: dedicated endpoints are sold for models up to 40B parameters). A product boundary, not a verdict about the declaration", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "422": { description: "deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE — the model is above the platform's serving scope (ADR-0102: dedicated endpoints are sold for models up to 60B parameters). A product boundary, not a verdict about the declaration", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
   /api/deployments/reserved/options:
     get:
@@ -2057,7 +2072,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "422": { description: "deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE — the model is above the platform's serving scope (ADR-0069: dedicated endpoints are sold for models up to 40B parameters). A product boundary, not an empty menu", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "422": { description: "deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE — the model is above the platform's serving scope (ADR-0102: dedicated endpoints are sold for models up to 60B parameters). A product boundary, not an empty menu", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
   /api/deployments/reserved:
     post:

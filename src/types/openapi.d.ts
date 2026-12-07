@@ -2157,6 +2157,8 @@ export interface paths {
                         /** @description Defaults to the repo's {name} segment */
                         name?: string;
                         tag?: string;
+                        /** @description Repository-relative files or directories to import. A directory includes all descendants; a file path selects exactly that file. Omit to import the whole repository. Selection happens before manifest validation; originalPath keeps the full repository path. */
+                        includePaths?: string[];
                     };
                 };
             };
@@ -2170,7 +2172,7 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
-                /** @description Repo unusable (too many files, no weight files) */
+                /** @description Repo unusable (too many files, no weight files, or includePaths matched no files) */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -2852,7 +2854,7 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 404: components["responses"]["NotFound"];
-                /** @description deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE — the model is above the platform's serving scope (ADR-0069: dedicated endpoints are sold for models up to 40B parameters). A product boundary, not a verdict about the declaration */
+                /** @description deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE — the model is above the platform's serving scope (ADR-0102: dedicated endpoints are sold for models up to 60B parameters). A product boundary, not a verdict about the declaration */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -2905,7 +2907,7 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
-                /** @description deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE — the model is above the platform's serving scope (ADR-0069: dedicated endpoints are sold for models up to 40B parameters). A product boundary, not an empty menu */
+                /** @description deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE — the model is above the platform's serving scope (ADR-0102: dedicated endpoints are sold for models up to 60B parameters). A product boundary, not an empty menu */
                 422: {
                     headers: {
                         [name: string]: unknown;
