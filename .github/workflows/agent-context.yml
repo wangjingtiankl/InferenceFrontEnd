@@ -10,8 +10,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # check-docs verifies verified-against stamps with git merge-base,
-          # which needs full history; the shallow default breaks every stamp.
           fetch-depth: 0
       - uses: pnpm/action-setup@v4
         with:

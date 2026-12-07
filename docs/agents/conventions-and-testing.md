@@ -2,8 +2,8 @@
 doc-type: guide
 status: living
 owner: scripts/
-last-verified: 2026-12-04
-verified-against: 4826d178902f72e7adf5748340186991140c628a
+last-verified: 2026-12-07
+verified-against: 6a37e1bfc4292b66e3dc5e350629d185c12009a6
 verified-worktree: true
 watch-paths:
   - package.json
@@ -46,6 +46,7 @@ trigger: changing tooling, CI, test harnesses, file-size exceptions, or reposito
 
 - pnpm 11 / Node 22 are pinned by `.agent/mise.toml`; oxlint is the only linter and there is no formatter.
 - `.githooks/pre-push` runs `pnpm verify`; the full gate needs `../InferenceAndTrain` for OpenAPI/rate-card/GPU-band drift. `repo-guards` CI runs backend-less context/docs guards.
+- `repo-guards` checks out full history (`fetch-depth: 0` in `.github/workflows/agent-context.yml`) because `check:docs` verifies `verified-against` stamps with `git merge-base`; the checkout shallow default breaks every stamp.
 - `pnpm sync:openapi` reads the sibling spec and regenerates root/public specs plus types. Generator changes land in the backend; the console regenerates.
 - `pnpm check:docs` owns stamps, links, current-truth wording, watch-path freshness, and budgets. Put non-obvious decisions in ADRs and history in `docs/archive/`.
 
