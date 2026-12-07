@@ -7,9 +7,9 @@
 // Verify     (in the console repo): pnpm check:public-rate-card
 
 export const PUBLIC_RATE_CARD = {
-  publishedAt: "2026-12-02",
+  publishedAt: "2026-12-07",
   priceProvenance: "derived",
-  sizeLadder: [0.5, 1, 3, 7, 13, 30, 40],
+  sizeLadder: [0.5, 1, 3, 7, 13, 30, 40, 60],
   contextLadder: [1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576],
   concurrencyLadder: [1, 2, 4, 8, 16, 32, 64],
   durations: ["day", "week", "month", "quarter"],
@@ -17,6 +17,7 @@ export const PUBLIC_RATE_CARD = {
     c1: { day: 11232, week: 61153, month: 243361, quarter: 645840 },
     c2: { day: 22464, week: 122305, month: 486721, quarter: 1291680 },
     c3: { day: 44928, week: 244609, month: 973441, quarter: 2583360 },
+    c4: { day: 89856, week: 489217, month: 1946881, quarter: 5166720 },
   },
   points: [
     "c1", "c1", "c1", "c1", null, null, null, "c1", "c1", "c1", "c1", null,
@@ -63,6 +64,13 @@ export const PUBLIC_RATE_CARD = {
     null, null, null, null, null, null, null, null, null, null, null, null,
     null, null, null, null, null, null, null, null, null, null, null, null,
     null, null, null, null, null, null, null, null, null, null, null, null,
-    null, null, null, null, null, null, null, null, null, null, null,
+    null, null, null, null, null, null, null, null, null, null, null, "c4",
+    "c4", "c4", null, null, null, null, "c4", "c4", null, null, null, null,
+    null, null, null, null, null, null, null, null, null, null, null, null,
+    null, null, null, null, null, null, null, null, null, null, null, null,
+    null, null, null, null, null, null, null, null, null, null, null, null,
+    null, null, null, null, null, null, null, null, null, null, null, null,
+    null, null, null, null, null, null, null, null, null, null, null, null,
+    null, null, null, null,
   ],
 } as const
