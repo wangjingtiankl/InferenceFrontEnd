@@ -26,9 +26,8 @@ import { useToast } from '@/components/ui/toast'
 import { Table, type Column } from '@/components/ui/table'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
+import { ExampleDiffDrawer, type ExampleDiffRow } from './eval/ExampleDiffDrawer'
 import type { EvalExampleScore, EvalLegReport, EvalRun, EvalSettledLeg } from '@/types/api'
-
-type ExampleRow = { index: number; input: string; expected: string; candidate: EvalExampleScore; base: EvalExampleScore | undefined }
 
 function scoreCell(score: EvalExampleScore, t: (k: string, o?: Record<string, unknown>) => string): React.ReactNode {
   return (
@@ -57,18 +56,11 @@ export function EvalDetail() {
   const { toast } = useToast()
   const navigate = useNavigate()
 
-  const runQ = useOrgQuery(
-    evalsKeys.run(runId ?? ''),
-    (orgId) => fetchEvalRun(orgId, runId ?? ''),
-    {
-      enabled: !!runId,
-      pollWhile: (data) => {
-        const s = data?.run.state
-        return s ? isEvalActive(s) : false
-      },
-      pollMs: EVAL_POLL_MS,
-    },
-  )
+  const runQ = useOrgQuery(evalsKeys.run(runId ?? ''), (orgId) => fetchEvalRun(orgId, runId ?? ''), {
+    enabled: !!runId,
+    pollWhile: (data) => (data?.run.state ? isEvalActive(data.run.state) : false),
+    pollMs: EVAL_POLL_MS,
+  })
 
   const rerun = useOrgMutation(
     (orgId, run: EvalRun) =>
@@ -85,15 +77,13 @@ export function EvalDetail() {
         toast({ variant: 'success', title: t('eval.toast.submittedTitle'), description: t('eval.toast.submittedDesc', { examples: run.examplesCount }) })
         navigate(`/eval/${run.id}`)
       },
-      onError: (e) => {
-        const msg = formatApiError(e, t('eval.toast.rerunFailed'))
-        toast({ variant: 'error', title: t('eval.toast.rerunFailed'), description: msg })
-      },
+      onError: (e) => toast({ variant: 'error', title: t('eval.toast.rerunFailed'), description: formatApiError(e, t('eval.toast.rerunFailed')) }),
     },
   )
 
   const [exporting, setExporting] = useState(false)
-  const [rowFilter, setRowFilter] = useState<'all' | 'failed' | 'diff'>('all')
+  const [rowFilter, setRowFilter] = useState<'all' | 'failed' | 'improved' | 'regressed' | 'diff'>('all')
+  const [activeExamplePos, setActiveExamplePos] = useState<number | null>(null)
   async function handleExport(run: EvalRun) {
     if (!activeOrgId) return
     setExporting(true)
@@ -106,31 +96,14 @@ export function EvalDetail() {
       a.download = `eval-run-${run.id}.md`
       a.click()
       URL.revokeObjectURL(url)
-    } catch (e) {
-      toast({ variant: 'error', title: t('eval.toast.exportFailed'), description: formatApiError(e, t('eval.toast.exportFailed')) })
-    } finally {
-      setExporting(false)
-    }
+    } catch (e) { toast({ variant: 'error', title: t('eval.toast.exportFailed'), description: formatApiError(e, t('eval.toast.exportFailed')) }) } finally { setExporting(false) }
   }
 
-  if (orgGuard.state !== 'ready') {
-    return (
-      <BlueprintShell>
-        {orgGuard.node}
-      </BlueprintShell>
-    )
-  }
+  if (orgGuard.state !== 'ready') return <BlueprintShell>{orgGuard.node}</BlueprintShell>
   if (!runId) {
     return (
       <BlueprintShell>
-        <EmptyState
-          title={t('eval.detail.notFoundTitle')}
-          action={
-            <Link to="/eval" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">
-              {t('eval.detail.backToList')}
-            </Link>
-          }
-        />
+        <EmptyState title={t('eval.detail.notFoundTitle')} action={<Link to="/eval" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('eval.detail.backToList')}</Link>} />
       </BlueprintShell>
     )
   }
@@ -168,7 +141,23 @@ export function EvalDetail() {
     )
   }
 
-  const columns: Array<Column<ExampleRow>> = [
+  const allExampleRows: ExampleDiffRow[] = report
+    ? report.candidate.examples.map((c, i) => ({ index: c.index, input: c.input, expected: c.expected, candidate: c, base: report.base?.examples[i] }))
+    : []
+  const failedCount = allExampleRows.filter((r) => r.candidate.score !== 1).length
+  const improvedCount = allExampleRows.filter((r) => r.base !== undefined && r.candidate.score === 1 && r.base.score !== 1).length
+  const regressedCount = allExampleRows.filter((r) => r.base !== undefined && r.candidate.score !== 1 && r.base.score === 1).length
+  const diffCount = allExampleRows.filter((r) => r.base !== undefined && r.candidate.score !== r.base.score).length
+
+  const exampleRows = allExampleRows.filter((row) => {
+    if (rowFilter === 'failed') return row.candidate.score !== 1
+    if (rowFilter === 'improved') return row.base !== undefined && row.candidate.score === 1 && row.base.score !== 1
+    if (rowFilter === 'regressed') return row.base !== undefined && row.candidate.score !== 1 && row.base.score === 1
+    if (rowFilter === 'diff') return row.base !== undefined && row.candidate.score !== row.base.score
+    return true
+  })
+
+  const columns: Array<Column<ExampleDiffRow>> = [
     { id: 'index', header: '#', cell: (row) => <span className="tabular-nums text-enterprise-muted">{row.index}</span> },
     { id: 'input', header: t('eval.report.input'), cell: (row) => <span className="block max-w-[260px] truncate" title={row.input}>{row.input}</span> },
     { id: 'expected', header: t('eval.report.expected'), cell: (row) => <span className="block max-w-[160px] truncate text-enterprise-muted" title={row.expected}>{row.expected}</span> },
@@ -177,14 +166,22 @@ export function EvalDetail() {
   if (report?.base) {
     columns.push({ id: 'base', header: t('eval.report.baseActual'), cell: (row) => (row.base ? scoreCell(row.base, t) : <span className="text-enterprise-subtle">—</span>) })
   }
-
-  const allExampleRows: ExampleRow[] = report
-    ? report.candidate.examples.map((c, i) => ({ index: c.index, input: c.input, expected: c.expected, candidate: c, base: report.base?.examples[i] }))
-    : []
-  const exampleRows = allExampleRows.filter((row) => {
-    if (rowFilter === 'failed') return row.candidate.score !== 1
-    if (rowFilter === 'diff') return row.base !== undefined && row.candidate.score !== row.base.score
-    return true
+  columns.push({
+    id: 'inspect',
+    header: '',
+    cellClassName: 'whitespace-nowrap text-right',
+    cell: (row) => {
+      const pos = exampleRows.findIndex((r) => r.index === row.index)
+      return (
+        <button
+          type="button"
+          onClick={() => setActiveExamplePos(pos)}
+          className="inline-flex h-7 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 text-xs font-medium text-enterprise-muted hover:border-enterprise-indigo hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+        >
+          {t('consoleUx.eval.inspectRow')}
+        </button>
+      )
+    },
   })
 
   const legCards: Array<{ leg: 'candidate' | 'base'; data: EvalLegReport }> = report
@@ -196,11 +193,17 @@ export function EvalDetail() {
     { id: 'charged', header: t('common.labels.cost'), cell: (row) => <span className="font-mono tabular-nums">{formatPrice(row.chargedCny, { locale })}</span> },
   ]
 
+  const winningVersionId = run
+    ? cmp?.winner === 'base' && run.baseVersionId
+      ? run.baseVersionId
+      : run.candidateVersionId
+    : null
+
   return (
     <BlueprintShell className="2xl:max-w-none">
       <div className="space-y-0">
         <div className="flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
-          <Link to="/eval" aria-label={t('eval.detail.backToList')} className="inline-flex min-h-11 h-11 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none shrink-0"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{t('eval.detail.backToList')}</Link>
+          <Link to="/eval" aria-label={t('eval.detail.backToList')} className="inline-flex h-11 min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:border-enterprise-dim hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{t('eval.detail.backToList')}</Link>
           <div className="min-w-0">
             <p className="text-eyebrow uppercase text-enterprise-subtle">{t('eval.detail.eyebrow')}</p>
             <div className="flex items-center gap-1">
@@ -209,7 +212,7 @@ export function EvalDetail() {
             </div>
           </div>
           {run ? (
-            <Badge variant={stateBadge(run.state)} className="font-mono text-xs tabular-nums whitespace-nowrap" title={run.state}>
+            <Badge variant={stateBadge(run.state)} className="whitespace-nowrap font-mono text-xs tabular-nums" title={run.state}>
               {humanStateLabel(run.state, { t, domain: 'eval' }).label}
             </Badge>
           ) : null}
@@ -218,6 +221,14 @@ export function EvalDetail() {
           ) : null}
           {run ? (
             <span className="ml-auto inline-flex flex-wrap items-center gap-2">
+              {run.state === 'completed' && winningVersionId ? (
+                <Link
+                  to={`/deployments?versionId=${encodeURIComponent(winningVersionId)}`}
+                  className="inline-flex h-8 items-center rounded-full bg-enterprise-indigo px-3.5 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                >
+                  {t('consoleUx.handoff.deployWinner')}
+                </Link>
+              ) : null}
               {run.state === 'failed' ? (
                 <Button type="button" size="sm" onClick={() => rerun.mutate(run)} loading={rerun.isPending}>
                   {t('eval.detail.rerun')}
@@ -233,9 +244,7 @@ export function EvalDetail() {
         </div>
 
         {runQ.isLoading ? (
-          <div className="p-4">
-            <ListSkeleton count={3} />
-          </div>
+          <div className="p-4"><ListSkeleton count={3} /></div>
         ) : runQ.isError ? (
           <div className="p-4">
             <ListError message={formatApiError(runQ.error, t('eval.detail.failedTitle'))} onRetry={() => runQ.refetch()} />
@@ -262,9 +271,7 @@ export function EvalDetail() {
                         ({cmp.delta > 0 ? '+' : ''}{cmp.delta.toFixed(2)})
                       </span>
                     </p>
-                    {cmp.stats ? (
-                      <p className="mt-1.5 text-xs leading-5 text-enterprise-muted">{cmp.stats.measurement}</p>
-                    ) : null}
+                    {cmp.stats ? <p className="mt-1.5 text-xs leading-5 text-enterprise-muted">{cmp.stats.measurement}</p> : null}
                   </>
                 ) : (
                   <>
@@ -281,9 +288,7 @@ export function EvalDetail() {
                     </p>
                   </>
                 )}
-                {run.scorer.type === 'judge' ? (
-                  <p className="mt-1.5 text-xs text-enterprise-muted">{t('eval.verdict.judgeNote')}</p>
-                ) : null}
+                {run.scorer.type === 'judge' ? <p className="mt-1.5 text-xs text-enterprise-muted">{t('eval.verdict.judgeNote')}</p> : null}
               </div>
             ) : null}
 
@@ -298,15 +303,7 @@ export function EvalDetail() {
                   <p className="mt-1 text-xs text-enterprise-muted">{t('eval.detail.settledLegsEmpty')}</p>
                 ) : (
                   <div className="mt-2">
-                    <Table<EvalSettledLeg>
-                      caption={t('eval.detail.settledLegsTitle')}
-                      ariaLabel={t('eval.detail.settledLegsTitle')}
-                      columns={settledLegColumns}
-                      data={settledLegs}
-                      density="compact"
-                      getRowId={(row) => row.leg}
-                      emptyText={t('eval.detail.settledLegsEmpty')}
-                    />
+                    <Table<EvalSettledLeg> caption={t('eval.detail.settledLegsTitle')} ariaLabel={t('eval.detail.settledLegsTitle')} columns={settledLegColumns} data={settledLegs} density="compact" getRowId={(row) => row.leg} emptyText={t('eval.detail.settledLegsEmpty')} />
                   </div>
                 )}
               </div>
@@ -316,7 +313,7 @@ export function EvalDetail() {
               <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
                 <BlueprintGridCell className="bg-enterprise-surface p-6">
                   <div className="flex flex-col items-center gap-3 py-6 text-center" role="status" aria-live="polite" aria-busy="true">
-                    <div className="h-8 w-8 motion-safe:animate-spin motion-reduce:animate-none rounded-full border-2 border-enterprise-border border-t-enterprise-indigo" aria-hidden="true" />
+                    <div className="h-8 w-8 rounded-full border-2 border-enterprise-border border-t-enterprise-indigo motion-safe:animate-spin motion-reduce:animate-none" aria-hidden="true" />
                     <p className="text-sm font-medium text-enterprise-text">{t('eval.detail.evaluatingTitle')}</p>
                     <p className="max-w-[60ch] text-xs leading-5 text-enterprise-muted">{t('eval.detail.evaluatingDesc', { ms: EVAL_POLL_MS })}</p>
                     <div className="mt-2 grid w-full max-w-[560px] gap-3 md:grid-cols-2">
@@ -423,30 +420,38 @@ export function EvalDetail() {
                         {report?.base ? <span className="text-xs text-enterprise-subtle">{t('eval.report.examplesHint')}</span> : null}
                       </div>
                       <div className="mb-3 flex flex-wrap items-center gap-1.5" role="group" aria-label={t('eval.report.filterLabel')}>
-                        {(['all', 'failed', ...(report?.base ? (['diff'] as const) : [])] as const).map((f) => (
+                        {(
+                          [
+                            { id: 'all', label: t('eval.report.filter.all'), count: allExampleRows.length },
+                            { id: 'failed', label: t('eval.report.filter.failed'), count: failedCount },
+                            ...(report?.base
+                              ? [
+                                  { id: 'improved' as const, label: t('consoleUx.eval.filterImproved'), count: improvedCount },
+                                  { id: 'regressed' as const, label: t('consoleUx.eval.filterRegressed'), count: regressedCount },
+                                  { id: 'diff' as const, label: t('eval.report.filter.diff'), count: diffCount },
+                                ]
+                              : []),
+                          ] as const
+                        ).map((f) => (
                           <button
-                            key={f}
+                            key={f.id}
                             type="button"
-                            aria-pressed={rowFilter === f}
-                            onClick={() => setRowFilter(f)}
-                            className={`inline-flex min-h-7 items-center rounded-full border px-3 text-xs font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${rowFilter === f ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:text-enterprise-text'}`}
+                            aria-pressed={rowFilter === f.id}
+                            onClick={() => {
+                              setRowFilter(f.id)
+                              setActiveExamplePos(null)
+                            }}
+                            className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${rowFilter === f.id ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:text-enterprise-text'}`}
                           >
-                            {t(`eval.report.filter.${f}`)}
+                            <span>{f.label}</span>
+                            <span className={`font-mono text-eyebrow ${rowFilter === f.id ? 'text-white/80' : 'text-enterprise-subtle'}`}>{f.count}</span>
                           </button>
                         ))}
                         <span className="ml-auto font-mono text-xs text-enterprise-muted">
                           {formatCount(exampleRows.length, locale)} / {formatCount(allExampleRows.length, locale)}
                         </span>
                       </div>
-                      <Table<ExampleRow>
-                        caption={t(examplesTitleKey)}
-                        ariaLabel={t(examplesTitleKey)}
-                        columns={columns}
-                        data={exampleRows}
-                        density="compact"
-                        getRowId={(row) => String(row.index)}
-                        emptyText={t('common.noData')}
-                      />
+                      <Table<ExampleDiffRow> caption={t(examplesTitleKey)} ariaLabel={t(examplesTitleKey)} columns={columns} data={exampleRows} density="compact" getRowId={(row) => String(row.index)} emptyText={t('common.noData')} />
                     </div>
                   </BlueprintGridCell>
                 </BlueprintGrid>
@@ -458,18 +463,11 @@ export function EvalDetail() {
             </div>
           </>
         ) : (
-          <EmptyState
-            illustration="search"
-            title={t('eval.detail.notFoundTitle')}
-            description={t('eval.detail.notFoundDesc')}
-            action={
-              <Link to="/eval" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">
-                {t('eval.detail.backToList')}
-              </Link>
-            }
-          />
+          <EmptyState illustration="search" title={t('eval.detail.notFoundTitle')} description={t('eval.detail.notFoundDesc')} action={<Link to="/eval" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('eval.detail.backToList')}</Link>} />
         )}
       </div>
+
+      <ExampleDiffDrawer rows={exampleRows} activePos={activeExamplePos} onSelectPos={setActiveExamplePos} onClose={() => setActiveExamplePos(null)} />
     </BlueprintShell>
   )
 }

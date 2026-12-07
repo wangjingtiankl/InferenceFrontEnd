@@ -36,10 +36,10 @@ export function useEvalCreate() {
   const [rubric, setRubric] = useState('')
   const [limit, setLimit] = useState('')
   const [datasetSearch, setDatasetSearch] = useState('')
-  const [projectId, setProjectId] = useState('')
+  const [projectId, setProjectId] = useState(() => searchParams.get('projectId') ?? '')
   const [err, setErr] = useState<string | null>(null)
   const [formOpen, setFormOpen] = useState(
-    () => !!(searchParams.get('candidateVersionId') || searchParams.get('baseVersionId') || searchParams.get('datasetId')),
+    () => !!(searchParams.get('candidateVersionId') || searchParams.get('baseVersionId') || searchParams.get('datasetId') || searchParams.get('new')),
   )
   const [step, setStep] = useState<number>(() => {
     const cv = searchParams.get('candidateVersionId')
@@ -64,10 +64,14 @@ export function useEvalCreate() {
     const cv = searchParams.get('candidateVersionId')
     const bv = searchParams.get('baseVersionId')
     const ds = searchParams.get('datasetId')
-    // oxlint-disable-next-line react/set-state-in-effect -- the URL is an external system; an effect is the documented way to sync it
+    const pid = searchParams.get('projectId')
+    const isNew = searchParams.get('new')
+    // oxlint-disable-next-line react/set-state-in-effect -- syncing URL query param
     if (cv) setCandidateVersionId(cv)
     if (bv) setBaseVersionId(bv)
     if (ds) setDatasetId(ds)
+    if (pid) setProjectId(pid)
+    if (cv || bv || ds || isNew) setFormOpen(true)
     if (cv && bv && ds) setStep((s) => (s < 4 ? 4 : s))
     else if (cv && bv) setStep((s) => (s < 3 ? 3 : s))
     else if (cv) setStep((s) => (s < 2 ? 2 : s))
@@ -177,7 +181,7 @@ export function useEvalCreate() {
     ? `${candidateModel ? `${String((candidateModel as unknown as Record<string, unknown>).name ?? shortId(candidateModelId))} · ` : ''}${shortId(candidateVersionId)}`
     : undefined
   const baseSummary = baseVersionId
-    ? `${baseModel ? `${String((baseModel as unknown as Record<string, unknown>).name ?? shortId(baseModelId))} · ` : ''}${shortId(baseVersionId)}`
+    ? `${baseModel ? `${String((baseModel as unknown as Record<string, unknown>).name ?? shortId(baseModelId))} · ` : ''}${shortId(baseModelId)}`
     : undefined
   const datasetSummary = datasetId
     ? `${selectedDataset ? `${String((selectedDataset as unknown as Record<string, unknown>).name ?? shortId(datasetId))} · ` : ''}${shortId(datasetId)}`

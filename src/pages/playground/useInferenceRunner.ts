@@ -10,6 +10,11 @@ import type { ErrorKind } from '@/lib/error-taxonomy'
 import { MOCK_DEMO_KEY, clamp } from './shared'
 import type { ModelRoute } from './shared'
 
+export type ChatMessage = {
+  role: 'system' | 'user' | 'assistant'
+  content: string
+}
+
 export type InferenceRunParams = {
   deployment: string
   apiKey: string
@@ -18,6 +23,9 @@ export type InferenceRunParams = {
   stream: boolean
   temperature: number
   maxTokens: number
+  systemPrompt?: string
+  messages?: ChatMessage[]
+  onComplete?: (output: string) => void
 }
 
 export type InferenceRunnerOptions = {
@@ -166,7 +174,18 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
     }
   }
 
-  async function run({ deployment, apiKey, modelRoute, prompt, stream, temperature, maxTokens }: InferenceRunParams) {
+  async function run({
+    deployment,
+    apiKey,
+    modelRoute,
+    prompt,
+    stream,
+    temperature,
+    maxTokens,
+    systemPrompt,
+    messages,
+    onComplete,
+  }: InferenceRunParams): Promise<void> {
     if (!activeOrgId) {
       setErr(t('playground.errors.noOrg'))
       setErrCode('org.missing')
@@ -211,15 +230,32 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
 
     const clampedTemp = clamp(Number(temperature), 0, 2)
     const clampedMax = clamp(Math.floor(Number(maxTokens) || 256), 1, 8192)
+    const trimmedSys = systemPrompt?.trim()
+    const chatMessages: ChatMessage[] =
+      messages && messages.length > 0
+        ? [
+            ...(trimmedSys ? [{ role: 'system' as const, content: trimmedSys }] : []),
+            ...messages,
+          ]
+        : [
+            ...(trimmedSys ? [{ role: 'system' as const, content: trimmedSys }] : []),
+            { role: 'user' as const, content: prompt },
+          ]
 
     const body =
       modelRoute === 'chat'
-        ? { model: deployment.trim(), messages: [{ role: 'user', content: prompt }], stream, temperature: clampedTemp, max_tokens: clampedMax }
+        ? { model: deployment.trim(), messages: chatMessages, stream, temperature: clampedTemp, max_tokens: clampedMax }
         : modelRoute === 'completions'
           ? { model: deployment.trim(), prompt, stream, temperature: clampedTemp, max_tokens: clampedMax }
           : modelRoute === 'embeddings'
             ? { model: deployment.trim(), input: prompt }
-            : { model: deployment.trim(), messages: [{ role: 'user', content: prompt }], stream, max_tokens: clampedMax }
+            : {
+                model: deployment.trim(),
+                ...(trimmedSys ? { system: trimmedSys } : {}),
+                messages: chatMessages.filter((m) => m.role !== 'system'),
+                stream,
+                max_tokens: clampedMax,
+              }
 
     const path =
       modelRoute === 'chat'
@@ -255,23 +291,28 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
       const ct = res.headers.get('content-type') ?? ''
       const wantsSSE = stream && ct.includes('text/event-stream')
 
+      let finalOutput = ''
       if (wantsSSE) {
-        await consumeSSE(res, startTimeRef.current)
+        finalOutput = await consumeSSE(res, startTimeRef.current)
       } else {
         const text = await res.text()
         if (!text) {
-          setOutput(t('playground.emptyResponse'))
+          finalOutput = t('playground.emptyResponse')
+          setOutput(finalOutput)
           // oxlint-disable-next-line react/purity -- request-timeline read, never during render
           const elapsedEmpty = Math.round(performance.now() - startTimeRef.current)
           setTtfbMs(elapsedEmpty)
           setTotalMs(elapsedEmpty)
+          onComplete?.(finalOutput)
           return
         }
         try {
           const j = JSON.parse(text) as unknown
-          setOutput(formatJsonPretty(j))
+          finalOutput = formatJsonPretty(j)
+          setOutput(finalOutput)
           setRawEvents([text])
         } catch {
+          finalOutput = text
           setOutput(text)
           setRawEvents([text])
         }
@@ -281,6 +322,8 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
         setTotalMs(elapsed)
       }
       resetTransientStates()
+      onComplete?.(finalOutput)
+      return
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') {
         setErr(t('playground.errors.aborted'))
@@ -314,13 +357,14 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
       setErrCode(null)
       setErrStatus(null)
       setErrKind('unknown')
+      return
     } finally {
       setLoading(false)
       setIsStreaming(false)
     }
   }
 
-  async function consumeSSE(res: Response, t0: number) {
+  async function consumeSSE(res: Response, t0: number): Promise<string> {
     let acc = ''
     let firstChunk = true
     setIsStreaming(true)
@@ -368,6 +412,7 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
     setTotalMs(elapsed)
     if (firstChunk) setTtfbMs(elapsed)
     setIsStreaming(false)
+    return acc
   }
 
   return {
