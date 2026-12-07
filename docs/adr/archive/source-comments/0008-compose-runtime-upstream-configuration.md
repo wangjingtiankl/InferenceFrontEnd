@@ -4,7 +4,7 @@ status: point-in-time
 archived-from: docs/adr/0008-compose-runtime-upstream-configuration.md
 source-status: accepted
 source-date: 2026-11-28
-source-body-sha256: 2bb605cad70cc900ad8e4e111d1119aeaba31be1066c15874e6ba672cb166152
+source-body-sha256: d5e8c576f56898a4b3078068dd9e2a83fdff7fe10dfff9b68e5733801fbbcdf6
 ---
 
 # Frontend ADR-0008: Compose runtime upstream configuration

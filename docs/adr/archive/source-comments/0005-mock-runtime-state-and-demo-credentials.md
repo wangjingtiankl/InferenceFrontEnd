@@ -4,7 +4,7 @@ status: point-in-time
 archived-from: docs/adr/0005-mock-runtime-state-and-demo-credentials.md
 source-status: accepted
 source-date: 2026-11-28
-source-body-sha256: eb35b0cf49a99a52cd50e82e181068d7e0ea1e5c4346ad012ef25050341bcd1e
+source-body-sha256: b08b3a1f9e734199f357a2999e728c01219776e1cc170d78d1b9ecc561e575ae
 ---
 
 # Frontend ADR-0005: Mock runtime state and demo credentials

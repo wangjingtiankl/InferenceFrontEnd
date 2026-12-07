@@ -4,7 +4,7 @@ status: point-in-time
 archived-from: docs/adr/0006-closed-auth-ui-flag-is-build-time-state.md
 source-status: accepted
 source-date: 2026-11-28
-source-body-sha256: 8580d1980ad04a570e27bdcdfe35e84f229f3503ac1adf620fb0289ac16bda43
+source-body-sha256: 74999f0eaff83d2d75d48f63daed8c37d4f46ebc3ce2b46ffa0356881c43bc12
 ---
 
 # Frontend ADR-0006: Closed-auth UI flag is build-time state
