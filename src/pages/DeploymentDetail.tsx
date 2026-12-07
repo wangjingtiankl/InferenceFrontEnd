@@ -55,10 +55,7 @@ export function DeploymentDetail() {
     (orgId) => fetchDeployment(orgId, id ?? ''),
     {
       enabled: !!id,
-      pollWhile: (data) => {
-        const s = data?.state
-        return s ? isDeploymentPollable(s) : false
-      },
+      pollWhile: (data) => (data?.state ? isDeploymentPollable(data.state) : false),
       pollMs: DEPLOYMENT_POLL_MS,
     },
   )
@@ -125,20 +122,8 @@ export function DeploymentDetail() {
     },
   )
 
-  if (orgGuard.state !== 'ready' || !activeOrgId)
-    return (
-      <BlueprintShell>
-        {orgGuard.node}
-      </BlueprintShell>
-    )
-  if (q.isLoading)
-    return (
-      <BlueprintShell>
-        <div className="p-4">
-          <ListSkeleton count={3} />
-        </div>
-      </BlueprintShell>
-    )
+  if (orgGuard.state !== 'ready' || !activeOrgId) return <BlueprintShell>{orgGuard.node}</BlueprintShell>
+  if (q.isLoading) return <BlueprintShell><div className="p-4"><ListSkeleton count={3} /></div></BlueprintShell>
   if (q.isError) {
     const err = q.error as unknown
     const status = err instanceof ApiError ? err.status : 0
@@ -251,7 +236,7 @@ export function DeploymentDetail() {
               )
             })()}
           </span>
-          <span className="flex items-center gap-2 font-mono text-xs text-enterprise-muted break-all">
+          <span className="flex items-center gap-2 break-all font-mono text-xs text-enterprise-muted">
             <CopyableId id={d.id} len={8} />
           </span>
           <span className="ml-auto">{pollPill}</span>
@@ -377,6 +362,12 @@ export function DeploymentDetail() {
               ) : (
                 <Button type="button" variant="outline" size="sm" disabled title={t('deploymentDetail.details.availableWhenReady')} className="min-h-9 px-4 text-xs tabular-nums">{t('deploymentDetail.playground')}</Button>
               )}
+              <Link
+                to={`/observability?tab=inspect&deploymentId=${encodeURIComponent(d.id)}`}
+                className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              >
+                {t('consoleUx.handoff.inspectInObs')}
+              </Link>
               <Button
                 type="button"
                 variant="secondary"

@@ -6,7 +6,6 @@ import { formatCount } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Check, ChevronDown } from 'lucide-react'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import { useOpenOn } from '@/lib/use-open-on'
@@ -45,7 +44,7 @@ export function Deployments() {
   useOpenOn(listEmpty, () => setWizardOpen(true))
 
   useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- the URL is an external system; an effect is the documented way to sync it
+    // oxlint-disable-next-line react/set-state-in-effect -- syncing URL query param
     if (searchParams.get('modelId') || searchParams.get('versionId') || searchParams.get('new')) setWizardOpen(true)
   }, [searchParams])
 
@@ -88,41 +87,18 @@ export function Deployments() {
                 <span className="sr-only" aria-live="polite" aria-atomic="true">
                   {isPolling ? t('deployments.stateMachine.pollingAria', { seconds: DEPLOYMENT_POLL_MS / 1000 }) : t('deployments.stateMachine.idle')}
                 </span>
-                <div className="inline-flex shrink-0">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => (wizardOpen ? setWizardOpen(false) : openWizard())}
-                    aria-expanded={wizardOpen}
-                    aria-controls="deploy-wizard-panel"
-                    className="shrink-0 gap-1.5 rounded-r-none"
-                  >
-                    {wizardOpen ? t('deployments.list.collapse') : t('deployments.list.newDeploy')}
-                    <ChevronDown className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${wizardOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-                  </Button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      aria-label={t('deployments.list.moreActions')}
-                      className="inline-flex h-8 items-center rounded-l-none rounded-r-full border border-enterprise-border border-l-0 bg-enterprise-surface px-2 text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
-                    >
-                      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                      <DropdownMenuItem role="menuitemcheckbox" aria-checked={expertMode} onClick={() => setExpertMode((v) => !v)}>
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            'inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center border border-enterprise-border',
-                            expertMode && 'border-enterprise-indigo bg-enterprise-indigo text-white',
-                          )}
-                        >
-                          {expertMode ? <Check className="h-2.5 w-2.5" aria-hidden="true" /> : null}
-                        </span>
-                        {t('deployments.expertMode')}
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
+                <Button
+                  type="button"
+                  variant={wizardOpen ? 'secondary' : 'default'}
+                  size="sm"
+                  onClick={() => (wizardOpen ? setWizardOpen(false) : openWizard())}
+                  aria-expanded={wizardOpen}
+                  aria-controls="deploy-wizard-panel"
+                  className="shrink-0 gap-1.5"
+                >
+                  {wizardOpen ? t('deployments.list.collapse') : t('deployments.list.newDeploy')}
+                  <ChevronDown className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${wizardOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                </Button>
               </>
             }
           />
@@ -130,6 +106,35 @@ export function Deployments() {
 
         {wizardOpen ? (
           <div id="deploy-wizard-panel" className="border-b border-enterprise-border bg-enterprise-bg px-4 py-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border-subtle pb-2.5">
+              <span className="font-mono text-eyebrow uppercase text-enterprise-subtle">
+                {t('deployments.list.newDeploy')}
+              </span>
+              <button
+                type="button"
+                role="switch"
+                title={t('deployments.list.moreActions')}
+                aria-checked={expertMode}
+                onClick={() => setExpertMode((v) => !v)}
+                className={cn(
+                  'inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo',
+                  expertMode
+                    ? 'border-enterprise-indigo bg-enterprise-indigo/10 text-enterprise-indigo'
+                    : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:text-enterprise-text',
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'inline-flex h-3.5 w-3.5 items-center justify-center border border-enterprise-border',
+                    expertMode && 'border-enterprise-indigo bg-enterprise-indigo text-white',
+                  )}
+                >
+                  {expertMode ? <Check className="h-2.5 w-2.5" aria-hidden="true" /> : null}
+                </span>
+                <span>{t('deployments.expertMode')}</span>
+              </button>
+            </div>
             <DeployWizardSteps w={w} list={dl.list} />
           </div>
         ) : null}

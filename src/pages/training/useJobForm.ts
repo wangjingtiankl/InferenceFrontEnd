@@ -13,9 +13,9 @@ const NO_MODELS: Model[] = []
 
 export function useJobForm() {
   const [searchParams] = useSearchParams()
-  const [baseModelId, setBaseModelId] = useState('')
+  const [baseModelId, setBaseModelId] = useState(() => searchParams.get('modelId') ?? '')
   const [baseVersionId, setBaseVersionId] = useState('')
-  const [datasetId, setDatasetId] = useState('')
+  const [datasetId, setDatasetId] = useState(() => searchParams.get('datasetId') ?? '')
   const [method, setMethod] = useState<TrainingJob['method']>('lora')
   const [advancedOpen, setAdvancedOpen] = useState<boolean>(() => {
     try {
@@ -25,7 +25,7 @@ export function useJobForm() {
     }
   })
   const [datasetSearch, setDatasetSearch] = useState('')
-  const [projectId, setProjectId] = useState('')
+  const [projectId, setProjectId] = useState(() => searchParams.get('projectId') ?? '')
 
   useEffect(() => {
     try {
@@ -36,8 +36,12 @@ export function useJobForm() {
 
   useEffect(() => {
     const ds = searchParams.get('datasetId')
-    // oxlint-disable-next-line react/set-state-in-effect -- the URL is an external system; an effect is the documented way to sync it
+    const mid = searchParams.get('modelId')
+    const pid = searchParams.get('projectId')
+    // oxlint-disable-next-line react/set-state-in-effect -- syncing URL query param
     if (ds) setDatasetId(ds)
+    if (mid) setBaseModelId(mid)
+    if (pid) setProjectId(pid)
   }, [searchParams])
 
   const datasets = useOrgQuery(datasetsKeys.list, (orgId) => fetchDatasets(orgId))

@@ -53,13 +53,13 @@ export function TrainingDetail() {
       <BlueprintShell>
         <div className="space-y-0">
           <nav aria-label={t('common.breadcrumb')} className="flex flex-wrap items-center gap-1 border-b border-enterprise-border bg-enterprise-surface px-4 py-3 text-xs text-enterprise-muted">
-            <Link to="/training" className="rounded-full px-1 py-0.5 hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('trainingDetail.breadcrumbTraining')}</Link>
+            <Link to="/training" className="rounded-full px-1 py-0.5 hover:border-enterprise-dim hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('trainingDetail.breadcrumbTraining')}</Link>
             <span aria-hidden="true" className="text-enterprise-muted"><ChevronRight className="h-3 w-3" aria-hidden="true" /></span>
             <span aria-current="page" className="max-w-[28ch] truncate font-mono text-enterprise-text" title={id}>{id ?? '—'}</span>
           </nav>
           <div className="flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
-            <Link to="/training" aria-label={t('trainingDetail.backToTraining')} className="inline-flex min-h-11 h-11 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none shrink-0"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{t('trainingDetail.backToTraining')}</Link>
-            <h1 className="text-h1 font-bold leading-none tracking-[-0.02em] text-enterprise-text text-balance">{t('trainingDetail.trainingJob')}</h1>
+            <Link to="/training" aria-label={t('trainingDetail.backToTraining')} className="inline-flex h-11 min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:border-enterprise-dim hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{t('trainingDetail.backToTraining')}</Link>
+            <h1 className="text-balance text-h1 font-bold leading-none tracking-[-0.02em] text-enterprise-text">{t('trainingDetail.trainingJob')}</h1>
           </div>
           {orgGuard.node}
         </div>
@@ -83,7 +83,7 @@ export function TrainingDetail() {
           <Link
             to="/training"
             aria-label={t('trainingDetail.backToTraining')}
-            className="inline-flex min-h-11 h-11 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none shrink-0"
+            className="inline-flex h-11 min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:border-enterprise-dim hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
           >
             <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
             {t('trainingDetail.backToTraining')}
@@ -139,6 +139,12 @@ export function TrainingDetail() {
   const idStr = String(job.id)
   const outputVersionIdStr = job.outputVersionId ? String(job.outputVersionId) : ''
   const canCancel = TRAINING_CANCELLABLE_STATES.has(job.state)
+  const evalHandoffUrl = outputVersionIdStr
+    ? `/eval?candidateVersionId=${encodeURIComponent(outputVersionIdStr)}&baseVersionId=${encodeURIComponent(job.baseVersionId)}&datasetId=${encodeURIComponent(job.datasetId)}`
+    : null
+  const deployHandoffUrl = outputVersionIdStr
+    ? `/deployments?modelId=${encodeURIComponent(job.baseModelId)}&versionId=${encodeURIComponent(outputVersionIdStr)}`
+    : null
 
   const metaItems: DetailItem[] = [
     { key: 'baseModelId', label: t('trainingDetail.label.baseModelId'), value: <CopyableId id={job.baseModelId} len={12} /> },
@@ -185,13 +191,13 @@ export function TrainingDetail() {
     <BlueprintShell className="2xl:max-w-none">
       <div className="space-y-0">
         <nav aria-label={t('common.breadcrumb')} className="flex flex-wrap items-center gap-1 border-b border-enterprise-border bg-enterprise-surface px-4 py-3 text-xs text-enterprise-muted">
-          <Link to="/training" className="rounded-full px-1 py-0.5 hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('trainingDetail.breadcrumbTraining')}</Link>
+          <Link to="/training" className="rounded-full px-1 py-0.5 hover:border-enterprise-dim hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('trainingDetail.breadcrumbTraining')}</Link>
           <span aria-hidden="true" className="text-enterprise-muted"><ChevronRight className="h-3 w-3" aria-hidden="true" /></span>
           <span aria-current="page" className="max-w-[28ch] truncate font-mono text-enterprise-text" title={idStr}>{idStr.slice(0, 8)}…</span>
         </nav>
 
         <div className="flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
-          <Link to="/training" aria-label={t('trainingDetail.backToTraining')} className="inline-flex min-h-11 h-11 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none shrink-0"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{t('trainingDetail.backToTraining')}</Link>
+          <Link to="/training" aria-label={t('trainingDetail.backToTraining')} className="inline-flex h-11 min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:border-enterprise-dim hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{t('trainingDetail.backToTraining')}</Link>
           <div className="min-w-0">
             <p className="text-eyebrow uppercase text-enterprise-subtle">{t('trainingDetail.trainingJob')}</p>
             <div className="flex items-center gap-1">
@@ -202,10 +208,32 @@ export function TrainingDetail() {
           {(() => {
             const h = humanStateLabel(job.state, { t, domain: 'training' })
             return (
-              <Badge variant={stateBadge(job.state)} className="font-mono text-xs tabular-nums whitespace-nowrap" title={job.state}>{h.label}</Badge>
+              <Badge variant={stateBadge(job.state)} className="whitespace-nowrap font-mono text-xs tabular-nums" title={job.state}>{h.label}</Badge>
             )
           })()}
           <span className="ml-auto inline-flex flex-wrap items-center gap-2">
+            {job.state === 'completed' && evalHandoffUrl ? (
+              <Link
+                to={evalHandoffUrl}
+                className="inline-flex h-8 items-center rounded-full bg-enterprise-indigo px-3.5 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              >
+                {t('consoleUx.handoff.compareVsBase')}
+              </Link>
+            ) : null}
+            {job.state === 'completed' && deployHandoffUrl ? (
+              <Link
+                to={deployHandoffUrl}
+                className="inline-flex h-8 items-center rounded-full border border-enterprise-indigo bg-enterprise-surface px-3.5 text-xs font-medium text-enterprise-indigo hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              >
+                {t('consoleUx.handoff.deployOutput')}
+              </Link>
+            ) : null}
+            <Link
+              to={`/observability?tab=inspect&jobId=${encodeURIComponent(idStr)}`}
+              className="inline-flex h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+            >
+              {t('consoleUx.handoff.inspectInObs')}
+            </Link>
             <Button type="button" variant="outline" size="sm" onClick={() => void q.refetch()}>{t('trainingDetail.refresh')}</Button>
             <Button type="button" variant="outline" size="sm" onClick={() => void copyText(idStr)}>{t('trainingDetail.copyJobId')}</Button>
             {canCancel && (
@@ -233,21 +261,20 @@ export function TrainingDetail() {
               <div className="flex flex-wrap items-center gap-1.5">
                 {TRAINING_STEPPER_FLOW.map((s, idx) => {
                   const isCurrent = job.state === s
-                  const isCompleted = s === 'completed'
                   return (
                     <span key={s} className="inline-flex items-center gap-1.5">
-                      <Badge variant={stateBadge(s)} className={`font-mono text-xs tabular-nums ${isCurrent ? (isCompleted ? 'bg-enterprise-indigo text-enterprise-on-accent border-transparent' : 'bg-enterprise-indigo text-enterprise-on-accent border-transparent') : ''}`} aria-current={isCurrent ? 'step' : undefined}>{t(`trainingDetail.flow.${s}`, { defaultValue: s })}</Badge>
+                      <Badge variant={stateBadge(s)} className={`font-mono text-xs tabular-nums ${isCurrent ? 'border-transparent bg-enterprise-indigo text-enterprise-on-accent' : ''}`} aria-current={isCurrent ? 'step' : undefined}>{t(`trainingDetail.flow.${s}`, { defaultValue: s })}</Badge>
                       {idx < TRAINING_STEPPER_FLOW.length - 1 && <span className="text-xs text-enterprise-muted" aria-hidden="true">→</span>}
                     </span>
                   )
                 })}
                 <span className="mx-1 hidden h-px w-6 bg-enterprise-border sm:inline-block" aria-hidden="true" />
-                <Badge variant={stateBadge('failed')} className={`font-mono text-xs tabular-nums ${job.state === 'failed' ? 'bg-enterprise-indigo text-enterprise-on-accent border-transparent' : ''}`} aria-current={job.state === 'failed' ? 'step' : undefined}>{t('trainingDetail.flow.failed', { defaultValue: 'failed' })}</Badge>
+                <Badge variant={stateBadge('failed')} className={`font-mono text-xs tabular-nums ${job.state === 'failed' ? 'border-transparent bg-enterprise-indigo text-enterprise-on-accent' : ''}`} aria-current={job.state === 'failed' ? 'step' : undefined}>{t('trainingDetail.flow.failed', { defaultValue: 'failed' })}</Badge>
                 <span className="text-xs text-enterprise-muted">{t('trainingDetail.terminal')}</span>
                 <span className="mx-1 hidden h-px w-6 bg-enterprise-border sm:inline-block" aria-hidden="true" />
-                <Badge variant={stateBadge('cancelling')} className={`font-mono text-xs tabular-nums ${job.state === 'cancelling' ? 'bg-enterprise-indigo text-enterprise-on-accent border-transparent' : ''}`} aria-current={job.state === 'cancelling' ? 'step' : undefined}>{t('trainingDetail.flow.cancelling', { defaultValue: 'cancelling' })}</Badge>
+                <Badge variant={stateBadge('cancelling')} className={`font-mono text-xs tabular-nums ${job.state === 'cancelling' ? 'border-transparent bg-enterprise-indigo text-enterprise-on-accent' : ''}`} aria-current={job.state === 'cancelling' ? 'step' : undefined}>{t('trainingDetail.flow.cancelling', { defaultValue: 'cancelling' })}</Badge>
                 <span className="text-xs text-enterprise-muted" aria-hidden="true">→</span>
-                <Badge variant={stateBadge('cancelled')} className={`font-mono text-xs tabular-nums ${job.state === 'cancelled' ? 'bg-enterprise-indigo text-enterprise-on-accent border-transparent' : ''}`} aria-current={job.state === 'cancelled' ? 'step' : undefined}>{t('trainingDetail.flow.cancelled', { defaultValue: 'cancelled' })}</Badge>
+                <Badge variant={stateBadge('cancelled')} className={`font-mono text-xs tabular-nums ${job.state === 'cancelled' ? 'border-transparent bg-enterprise-indigo text-enterprise-on-accent' : ''}`} aria-current={job.state === 'cancelled' ? 'step' : undefined}>{t('trainingDetail.flow.cancelled', { defaultValue: 'cancelled' })}</Badge>
                 <span className="text-xs text-enterprise-muted">{t('trainingDetail.terminal')}</span>
               </div>
               <p className="text-xs leading-5 text-enterprise-muted">{t('trainingDetail.trainingProgressQueued')}</p>

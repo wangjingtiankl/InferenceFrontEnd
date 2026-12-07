@@ -37,7 +37,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
   const [copied, setCopied] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [storedKey, setStoredKey] = useState<string | null>(null)
-  const [formOpen, setFormOpen] = useState(() => !!searchParams.get('return'))
+  const [formOpen, setFormOpen] = useState(() => !!(searchParams.get('return') || searchParams.get('new')))
 
   useEffect(() => {
     if (!activeOrgId) return
@@ -58,7 +58,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- the URL is an external system; an effect is the documented way to sync it
-    if (searchParams.get('return')) setFormOpen(true)
+    if (searchParams.get('return') || searchParams.get('new')) setFormOpen(true)
   }, [searchParams])
 
   const safeReturnTarget = (() => {
@@ -276,7 +276,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
         <div className="overflow-hidden border border-enterprise-border bg-enterprise-surface">
           <KeyListSection keys={keys} list={list} storedKey={storedKey} onStoredKeyRevoked={() => setStoredKey(null)} onCreateClick={openCreateAndFocus} onRotated={handleRotated} />
         </div>
-        </div>
+      </div>
     )
   }
 

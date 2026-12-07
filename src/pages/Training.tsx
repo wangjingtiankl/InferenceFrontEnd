@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { useLocale } from '@/stores/locale'
@@ -30,11 +30,22 @@ export function Training() {
   }
 
   const [groupFilter, setGroupFilter] = useState<'all' | 'active' | 'terminal'>('all')
-  const [formOpen, setFormOpen] = useState(() => !!searchParams.get('datasetId'))
+  const [formOpen, setFormOpen] = useState(
+    () => !!(searchParams.get('datasetId') || searchParams.get('modelId') || searchParams.get('new')),
+  )
   const openForm = () => {
     setFormOpen(true)
     requestAnimationFrame(() => document.getElementById('training-model-select')?.focus())
   }
+
+  useEffect(() => {
+    if (!searchParams.get('new')) return
+    // oxlint-disable-next-line react/set-state-in-effect -- syncing URL query param
+    setFormOpen(true)
+    const next = new URLSearchParams(searchParams)
+    next.delete('new')
+    setSearchParams(next, { replace: true })
+  }, [searchParams, setSearchParams])
 
   const form = useJobForm()
   const actions = useJobActions()
