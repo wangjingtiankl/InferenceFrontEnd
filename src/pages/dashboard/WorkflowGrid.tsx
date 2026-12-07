@@ -1,11 +1,10 @@
-
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { BlueprintGrid } from '@/components/blueprint/BlueprintGrid'
 import { formatCount } from '@/lib/format'
 import { useLocale } from '@/stores/locale'
-import type { fetchModels, fetchModelVersions } from '@/lib/resources/models'
+import type { fetchModels } from '@/lib/resources/models'
 import type { fetchDatasets } from '@/lib/resources/datasets'
 import type { fetchTrainingJobs } from '@/lib/resources/training'
 import type { fetchEvalRuns } from '@/lib/resources/evals'
@@ -14,7 +13,6 @@ import { errorChip, loadingBadge } from './status'
 import { CapabilityCard, stepCtaClass } from './cards'
 
 type Q<T> = { data?: T; isLoading: boolean; isError: boolean; error: unknown; refetch: () => unknown }
-type VersionsQ = { data?: Awaited<ReturnType<typeof fetchModelVersions>>; isPending: boolean; isError: boolean; error: unknown; refetch: () => unknown }
 
 export function WorkflowGrid({
   modelsQ,
@@ -23,7 +21,6 @@ export function WorkflowGrid({
   evalsQ,
   deployments,
   versionedModels,
-  versionChecks,
 }: {
   modelsQ: Q<Awaited<ReturnType<typeof fetchModels>>>
   datasetsQ: Q<Awaited<ReturnType<typeof fetchDatasets>>>
@@ -31,7 +28,6 @@ export function WorkflowGrid({
   evalsQ: Q<Awaited<ReturnType<typeof fetchEvalRuns>>>
   deployments: Q<Awaited<ReturnType<typeof fetchDeployments>>>
   versionedModels: Awaited<ReturnType<typeof fetchModels>>['models']
-  versionChecks: ReadonlyArray<VersionsQ>
 }) {
   const { t } = useTranslation()
   const { locale } = useLocale()
@@ -42,25 +38,14 @@ export function WorkflowGrid({
   const deploymentsList = deployments.data?.deployments ?? []
 
   const hasModels = models.length > 0
-  const versionsSettled = versionChecks.every((q) => !q.isPending)
-  const hasUploadedModel = versionedModels.some((_, i) =>
-    (versionChecks[i]?.data ?? []).some(
-      (v) => v.lifecycleState === 'available',
-    ),
-  )
-  const versionErr = versionChecks.find((q) => q.isError)
   const modelsStatus = modelsQ.isLoading ? (
     loadingBadge(t)
   ) : modelsQ.isError ? (
     errorChip(t, modelsQ.error, () => void modelsQ.refetch())
   ) : !hasModels ? null : versionedModels.length === 0 ? (
     <Badge variant="warning" className="font-mono text-xs">{t('dashboard.cards.modelAwaitingUpload', { defaultValue: '待添加版本' })}</Badge>
-  ) : hasUploadedModel ? (
+  ) : versionedModels.some((m) => m.lifecycleState === 'active') ? (
     <Badge variant="success" className="font-mono text-xs">{t('dashboard.cards.modelReady', { defaultValue: '已就绪' })}</Badge>
-  ) : !versionsSettled ? (
-    loadingBadge(t)
-  ) : versionErr ? (
-    errorChip(t, versionErr.error, () => versionChecks.forEach((q) => void q.refetch()))
   ) : (
     <Badge variant="warning" className="font-mono text-xs">{t('dashboard.cards.modelNoUsable', { defaultValue: '暂无可用版本' })}</Badge>
   )
@@ -87,7 +72,7 @@ export function WorkflowGrid({
   )
 
   const latestJob = jobs.length ? jobs[0] : null
-  const latestJobState = latestJob ? String((latestJob as unknown as Record<string, unknown>).state ?? 'unknown') : null
+  const latestJobState = latestJob ? String(latestJob.state ?? 'unknown') : null
   const hasJobs = jobs.length > 0
   const tuningStatus = jobsQ.isLoading ? (
     loadingBadge(t)
@@ -157,7 +142,7 @@ export function WorkflowGrid({
   )
 
   const latestDep = deploymentsList.length ? deploymentsList[0] : null
-  const latestDepState = latestDep ? String((latestDep as unknown as Record<string, unknown>).state ?? 'unknown') : null
+  const latestDepState = latestDep ? String(latestDep.state ?? 'unknown') : null
   const hasDeps = deploymentsList.length > 0
   const deployStatus = deployments.isLoading ? (
     loadingBadge(t)
@@ -190,10 +175,7 @@ export function WorkflowGrid({
     </Link>
   )
 
-  const hasReady = deploymentsList.some((d) => {
-    const s = String((d as unknown as Record<string, unknown>).state ?? '')
-    return s === 'ready' || s === 'idle'
-  })
+  const hasReady = deploymentsList.some((d) => d.state === 'ready' || d.state === 'idle')
   const playgroundBlocked = hasDeps && !hasReady && latestDepState === 'failed'
   const playgroundStatus = deployments.isLoading ? (
     loadingBadge(t)
@@ -231,140 +213,140 @@ export function WorkflowGrid({
   )
 
   return (
-  <BlueprintGrid cols={3} className="gap-px bg-enterprise-border border-0 border-b border-enterprise-border motion-list">
-    <CapabilityCard
-      index="①"
-      title={t('dashboard.cards.modelTitle', { defaultValue: '导入模型' })}
-      desc={t('dashboard.cards.modelDesc', { defaultValue: '第一步 — 从 ModelScope 导入底座模型' })}
-      status={modelsStatus}
-      action={modelsAction}
-      dashedAfter
-    >
-      {!modelsQ.isLoading && !modelsQ.isError && !hasModels ? (
-        <div className="space-y-2">
-          <p className="text-sm font-medium leading-5 text-enterprise-text">
-            {t('empty.models.value', { defaultValue: '先把模型接进来 — 从 ModelScope 导入（权重留在 hub）' })}
-          </p>
-          <p className="text-xs leading-4 text-enterprise-subtle">
-            {t('empty.models.example', { defaultValue: '示例：Qwen/Qwen3.8-0.6B-Instruct · 自动识别 · 权重留在 ModelScope' })}
-          </p>
-        </div>
-      ) : hasModels ? (
-        <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.modelsSummary', { defaultValue: '共 {{count}} 个模型', count: formatCount(modelsQ.data?.total ?? models.length, locale) })}</p>
-      ) : null}
-    </CapabilityCard>
+    <BlueprintGrid cols={3} className="gap-px border-0 border-b border-enterprise-border bg-enterprise-border motion-list">
+      <CapabilityCard
+        index="①"
+        title={t('dashboard.cards.modelTitle', { defaultValue: '导入模型' })}
+        desc={t('dashboard.cards.modelDesc', { defaultValue: '第一步 — 从 ModelScope 导入底座模型' })}
+        status={modelsStatus}
+        action={modelsAction}
+        dashedAfter
+      >
+        {!modelsQ.isLoading && !modelsQ.isError && !hasModels ? (
+          <div className="space-y-2">
+            <p className="text-sm font-medium leading-5 text-enterprise-text">
+              {t('empty.models.value', { defaultValue: '先把模型接进来 — 从 ModelScope 导入（权重留在 hub）' })}
+            </p>
+            <p className="text-xs leading-4 text-enterprise-subtle">
+              {t('empty.models.example', { defaultValue: '示例：Qwen/Qwen3.8-0.6B-Instruct · 自动识别 · 权重留在 ModelScope' })}
+            </p>
+          </div>
+        ) : hasModels ? (
+          <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.modelsSummary', { defaultValue: '共 {{count}} 个模型', count: formatCount(modelsQ.data?.total ?? models.length, locale) })}</p>
+        ) : null}
+      </CapabilityCard>
 
-    <CapabilityCard
-      index="②"
-      title={t('dashboard.cards.dataPrepTitle', { defaultValue: '数据准备' })}
-      desc={t('dashboard.cards.dataPrepDesc', { defaultValue: '上传你的客服对话，模型才会懂你的业务' })}
-      status={datasetsStatus}
-      action={datasetsAction}
-      dashedAfter
-    >
-      {!datasetsQ.isLoading && !datasetsQ.isError && !hasDatasets ? (
-        <div className="space-y-2">
-          <p className="text-sm font-medium leading-5 text-enterprise-text">
-            {t('empty.datasets.value', { defaultValue: '上传你的客服对话，模型才会懂你的业务' })}
-          </p>
-          <p className="text-xs leading-4 text-enterprise-subtle">
-            {t('empty.datasets.example', { defaultValue: '示例：customer-1k.jsonl · 1,000 条对话' })}
-          </p>
-        </div>
-      ) : hasDatasets ? (
-        <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.datasetsSummary', { defaultValue: '共 {{count}} 个数据集', count: formatCount(datasetsQ.data?.total ?? datasets.length, locale) })}</p>
-      ) : null}
-    </CapabilityCard>
+      <CapabilityCard
+        index="②"
+        title={t('dashboard.cards.dataPrepTitle', { defaultValue: '数据准备' })}
+        desc={t('dashboard.cards.dataPrepDesc', { defaultValue: '上传你的客服对话，模型才会懂你的业务' })}
+        status={datasetsStatus}
+        action={datasetsAction}
+        dashedAfter
+      >
+        {!datasetsQ.isLoading && !datasetsQ.isError && !hasDatasets ? (
+          <div className="space-y-2">
+            <p className="text-sm font-medium leading-5 text-enterprise-text">
+              {t('empty.datasets.value', { defaultValue: '上传你的客服对话，模型才会懂你的业务' })}
+            </p>
+            <p className="text-xs leading-4 text-enterprise-subtle">
+              {t('empty.datasets.example', { defaultValue: '示例：customer-1k.jsonl · 1,000 条对话' })}
+            </p>
+          </div>
+        ) : hasDatasets ? (
+          <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.datasetsSummary', { defaultValue: '共 {{count}} 个数据集', count: formatCount(datasetsQ.data?.total ?? datasets.length, locale) })}</p>
+        ) : null}
+      </CapabilityCard>
 
-    <CapabilityCard
-      index="③"
-      title={t('dashboard.cards.tuningTitle', { defaultValue: '模型调优' })}
-      desc={t('dashboard.cards.tuningDesc', { defaultValue: '用你的数据让模型变聪明' })}
-      status={tuningStatus}
-      action={tuningAction}
-    >
-      {!jobsQ.isLoading && !jobsQ.isError && !hasJobs ? (
-        <div className="space-y-2">
-          <p className="text-sm font-medium leading-5 text-enterprise-text">
-            {t('empty.training.value', { defaultValue: '用你的数据让模型变聪明，平均准确率 +9%' })}
-          </p>
-          <p className="text-xs leading-4 text-enterprise-subtle">
-            {t('empty.training.example', { defaultValue: '示例：Qwen3.8-0.6B · 1k 样本 → loss 0.82→0.31' })}
-          </p>
-        </div>
-      ) : hasJobs ? (
-        <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.jobsSummary', { defaultValue: '共 {{count}} 个任务', count: formatCount(jobsQ.data?.total ?? jobs.length, locale) })}</p>
-      ) : null}
-    </CapabilityCard>
+      <CapabilityCard
+        index="③"
+        title={t('dashboard.cards.tuningTitle', { defaultValue: '模型调优' })}
+        desc={t('dashboard.cards.tuningDesc', { defaultValue: '用你的数据让模型变聪明' })}
+        status={tuningStatus}
+        action={tuningAction}
+      >
+        {!jobsQ.isLoading && !jobsQ.isError && !hasJobs ? (
+          <div className="space-y-2">
+            <p className="text-sm font-medium leading-5 text-enterprise-text">
+              {t('empty.training.value', { defaultValue: '用你的数据让模型变聪明，平均准确率 +9%' })}
+            </p>
+            <p className="text-xs leading-4 text-enterprise-subtle">
+              {t('empty.training.example', { defaultValue: '示例：Qwen3.8-0.6B · 1k 样本 → loss 0.82→0.31' })}
+            </p>
+          </div>
+        ) : hasJobs ? (
+          <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.jobsSummary', { defaultValue: '共 {{count}} 个任务', count: formatCount(jobsQ.data?.total ?? jobs.length, locale) })}</p>
+        ) : null}
+      </CapabilityCard>
 
-    <CapabilityCard
-      index="④"
-      title={t('dashboard.cards.evalTitle', { defaultValue: '效果评测' })}
-      desc={t('dashboard.cards.evalDesc', { defaultValue: '上线前跑一轮基准，效果心里有数' })}
-      status={evalsStatus}
-      action={evalsAction}
-      dashedAfter
-    >
-      {!evalsQ.isLoading && !evalsQ.isError && !hasRuns ? (
-        <div className="space-y-2">
-          <p className="text-sm font-medium leading-5 text-enterprise-text">
-            {t('empty.evals.value', { defaultValue: '跑一次基准，调优前后对比一目了然' })}
-          </p>
-          <p className="text-xs leading-4 text-enterprise-subtle">
-            {t('empty.evals.example', { defaultValue: '示例：tuned vs base · acc 0.71 → 0.83' })}
-          </p>
-        </div>
-      ) : hasRuns ? (
-        <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.evalsSummary', { defaultValue: '共 {{count}} 次评测', count: formatCount(evalsQ.data?.total ?? evalRuns.length, locale) })}</p>
-      ) : null}
-    </CapabilityCard>
+      <CapabilityCard
+        index="④"
+        title={t('dashboard.cards.evalTitle', { defaultValue: '效果评测' })}
+        desc={t('dashboard.cards.evalDesc', { defaultValue: '上线前跑一轮基准，效果心里有数' })}
+        status={evalsStatus}
+        action={evalsAction}
+        dashedAfter
+      >
+        {!evalsQ.isLoading && !evalsQ.isError && !hasRuns ? (
+          <div className="space-y-2">
+            <p className="text-sm font-medium leading-5 text-enterprise-text">
+              {t('empty.evals.value', { defaultValue: '跑一次基准，调优前后对比一目了然' })}
+            </p>
+            <p className="text-xs leading-4 text-enterprise-subtle">
+              {t('empty.evals.example', { defaultValue: '示例：tuned vs base · acc 0.71 → 0.83' })}
+            </p>
+          </div>
+        ) : hasRuns ? (
+          <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.evalsSummary', { defaultValue: '共 {{count}} 次评测', count: formatCount(evalsQ.data?.total ?? evalRuns.length, locale) })}</p>
+        ) : null}
+      </CapabilityCard>
 
-    <CapabilityCard
-      index="⑤"
-      title={t('dashboard.cards.deployTitle', { defaultValue: '模型上线' })}
-      desc={t('dashboard.cards.deployDesc', { defaultValue: '2分钟给你一个可调用的 API' })}
-      status={deployStatus}
-      action={deployAction}
-      dashedAfter
-    >
-      {!deployments.isLoading && !deployments.isError && !hasDeps ? (
-        <div className="space-y-2">
-          <p className="text-sm font-medium leading-5 text-enterprise-text">
-            {t('empty.deployments.value', { defaultValue: '选个模型，2分钟给你一个可调用的 API' })}
-          </p>
-          <p className="text-xs leading-4 text-enterprise-subtle">
-            {t('empty.deployments.example', { defaultValue: '示例：qwen-7b · 2分钟就绪' })}
-          </p>
-        </div>
-      ) : hasDeps ? (
-        <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.deploymentsSummary', { defaultValue: '共 {{count}} 个部署', count: formatCount(deployments.data?.total ?? deploymentsList.length, locale) })}</p>
-      ) : null}
-    </CapabilityCard>
+      <CapabilityCard
+        index="⑤"
+        title={t('dashboard.cards.deployTitle', { defaultValue: '模型上线' })}
+        desc={t('dashboard.cards.deployDesc', { defaultValue: '2分钟给你一个可调用的 API' })}
+        status={deployStatus}
+        action={deployAction}
+        dashedAfter
+      >
+        {!deployments.isLoading && !deployments.isError && !hasDeps ? (
+          <div className="space-y-2">
+            <p className="text-sm font-medium leading-5 text-enterprise-text">
+              {t('empty.deployments.value', { defaultValue: '选个模型，2分钟给你一个可调用的 API' })}
+            </p>
+            <p className="text-xs leading-4 text-enterprise-subtle">
+              {t('empty.deployments.example', { defaultValue: '示例：qwen-7b · 2分钟就绪' })}
+            </p>
+          </div>
+        ) : hasDeps ? (
+          <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.deploymentsSummary', { defaultValue: '共 {{count}} 个部署', count: formatCount(deployments.data?.total ?? deploymentsList.length, locale) })}</p>
+        ) : null}
+      </CapabilityCard>
 
-    <CapabilityCard
-      index="⑥"
-      title={t('dashboard.cards.integrationTitle', { defaultValue: '应用集成' })}
-      desc={t('dashboard.cards.integrationDesc', { defaultValue: '在线试试效果，满意再拿 Key 去生产' })}
-      status={playgroundStatus}
-      action={playgroundAction}
-    >
-      {!deployments.isLoading && !deployments.isError && !hasDeps ? (
-        <div className="space-y-2">
-          <p className="text-sm font-medium leading-5 text-enterprise-text">
-            {t('empty.playground.value', { defaultValue: '在线试试效果，满意再拿 Key 去生产' })}
-          </p>
-          <p className="font-mono text-xs leading-4 text-enterprise-subtle">
-            {t('empty.playground.example', { defaultValue: "示例：curl -H 'Authorization: Bearer sk_xxx' /v1/chat/completions" })}
-          </p>
-        </div>
-      ) : hasReady ? (
-        <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.playground.tryHint', { defaultValue: '去演练场体验' })}</p>
-      ) : playgroundBlocked ? (
-        <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.playground.blockedHint', { defaultValue: '上游部署失败，恢复后即可体验' })}</p>
-      ) : hasDeps ? (
-        <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.playground.waitingHint', { defaultValue: '等待部署就绪' })}</p>
-      ) : null}
-    </CapabilityCard>
-  </BlueprintGrid>
+      <CapabilityCard
+        index="⑥"
+        title={t('dashboard.cards.integrationTitle', { defaultValue: '应用集成' })}
+        desc={t('dashboard.cards.integrationDesc', { defaultValue: '在线试试效果，满意再拿 Key 去生产' })}
+        status={playgroundStatus}
+        action={playgroundAction}
+      >
+        {!deployments.isLoading && !deployments.isError && !hasDeps ? (
+          <div className="space-y-2">
+            <p className="text-sm font-medium leading-5 text-enterprise-text">
+              {t('empty.playground.value', { defaultValue: '在线试试效果，满意再拿 Key 去生产' })}
+            </p>
+            <p className="font-mono text-xs leading-4 text-enterprise-subtle">
+              {t('empty.playground.example', { defaultValue: "示例：curl -H 'Authorization: Bearer sk_xxx' /v1/chat/completions" })}
+            </p>
+          </div>
+        ) : hasReady ? (
+          <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.playground.tryHint', { defaultValue: '去演练场体验' })}</p>
+        ) : playgroundBlocked ? (
+          <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.playground.blockedHint', { defaultValue: '上游部署失败，恢复后即可体验' })}</p>
+        ) : hasDeps ? (
+          <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.playground.waitingHint', { defaultValue: '等待部署就绪' })}</p>
+        ) : null}
+      </CapabilityCard>
+    </BlueprintGrid>
   )
 }

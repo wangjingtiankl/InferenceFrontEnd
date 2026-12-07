@@ -88,5 +88,85 @@
     "filters": {
       "invalidDateRange": "Start date cannot be later than end date"
     }
+  },
+  "consoleUx": {
+    "topBar": {
+      "balanceTooltip": "Available org balance — click to open Billing"
+    },
+    "palette": {
+      "groupActions": "Quick actions",
+      "quickAction": "Action"
+    },
+    "common": {
+      "noMatchesTitle": "No matching items",
+      "noMatchesDesc": "Try adjusting your search query or clearing filters."
+    },
+    "dashboard": {
+      "quickActions": "Quick actions",
+      "attentionTitle": "Needs attention",
+      "activeQueueTitle": "Active queue",
+      "expiringSoon": "Reserved deployment {{name}} expires within 72h",
+      "renewAction": "Renew",
+      "failedDeployment": "Deployment {{name}} failed",
+      "failedTraining": "Training job {{id}} failed",
+      "failedEval": "Eval run {{id}} failed"
+    },
+    "handoff": {
+      "deploy": "Deploy",
+      "tune": "Fine-tune",
+      "deployNow": "Deploy now",
+      "compareVsBase": "Compare vs base",
+      "deployOutput": "Deploy output",
+      "deployWinner": "Deploy winner",
+      "inspectInObs": "Inspect"
+    },
+    "models": {
+      "presetsLabel": "Popular ModelScope presets:",
+      "searchPlaceholder": "Search model name or ID…",
+      "filterOther": "Other"
+    },
+    "playground": {
+      "compareToggle": "Side-by-side",
+      "viewOutput": "Output",
+      "viewCode": "SDK Code",
+      "codeTitle": "Ready-to-run client snippet",
+      "systemPromptLabel": "System prompt (optional)",
+      "systemPromptPlaceholder": "Define assistant persona, format, or constraints…",
+      "compareTargetLabel": "Compare deployment (right pane)",
+      "compareTargetPlaceholder": "Select a second ready deployment to compare…",
+      "chatTurns": "Conversation · {{count}} turns",
+      "resetChat": "Reset chat"
+    },
+    "eval": {
+      "searchPlaceholder": "Search run ID, version, dataset, or scorer…",
+      "filterActive": "Active",
+      "filterCompleted": "Completed",
+      "filterFailed": "Failed",
+      "filterImproved": "Improved",
+      "filterRegressed": "Regressed",
+      "inspectRow": "Inspect",
+      "drawerTitle": "Example #{{index}} comparison",
+      "drawerNavHint": "Use ↑/↓ or ←/→ to step",
+      "prevExample": "Previous",
+      "nextExample": "Next"
+    },
+    "projects": {
+      "searchPlaceholder": "Search project name, client label, or ID…",
+      "exportBrief": "Export brief",
+      "attributedEndpoints": "Attributed endpoints",
+      "noAttributedEndpoints": "No deployments attributed to this project yet.",
+      "attributedEvals": "Attributed evaluations",
+      "noAttributedEvals": "No completed evaluations attributed to this project yet."
+    },
+    "observability": {
+      "readyEndpoints": "Ready endpoints",
+      "failedEndpoints": "Failed endpoints",
+      "trackedJobs": "Recent training jobs",
+      "openInspect": "Inspect"
+    },
+    "billing": {
+      "lowBalanceAlert": "Low available balance ({{balance}}). Top up to avoid interrupting renewals or evals.",
+      "topUpNow": "Top up"
+    }
   }
 }

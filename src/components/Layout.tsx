@@ -125,7 +125,7 @@ export function Layout() {
           aria-label={t('announcements.bannerLabel')}
           className="border-b border-enterprise-border bg-enterprise-raised"
         >
-          <div className="mx-auto flex w-full max-w-[1280px] min-w-0 items-center gap-3 px-4 py-2 font-mono text-xs leading-5 text-enterprise-muted sm:px-6 2xl:max-w-[1650px]">
+          <div className="mx-auto flex w-full max-w-[1920px] min-w-0 items-center gap-3 px-4 py-2 font-mono text-xs leading-5 text-enterprise-muted sm:px-6">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo" aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate text-enterprise-text">
               {announcementTitle(pinnedAnnouncement, i18n.language ?? 'zh')}
@@ -150,12 +150,11 @@ export function Layout() {
         </div>
       ) : null}
 
-
-      <div className="mx-auto flex w-full max-w-[1280px] gap-px bg-enterprise-border border-x border-b border-enterprise-border max-lg:border-x-0 max-lg:border-b-0 2xl:max-w-[1650px]">
-        <aside className="hidden w-[220px] shrink-0 border-r border-enterprise-border bg-enterprise-bg lg:block" aria-label={t('layout.sidebar')}>
+      <div className="mx-auto flex w-full max-w-[1920px] gap-px border-b border-enterprise-border bg-enterprise-border max-lg:border-b-0 2xl:border-x">
+        <aside className="hidden w-[224px] shrink-0 border-r border-enterprise-border bg-enterprise-bg lg:block" aria-label={t('layout.sidebar')}>
           <nav className="sticky top-[55px] max-h-[calc(100vh-55px)] overflow-y-auto p-3" aria-label={t('layout.desktopNav')}>
             <div className="space-y-4">
-              <div className="space-y-1 border-b border-enterprise-border-subtle pb-2 mb-2">
+              <div className="mb-2 space-y-1 border-b border-enterprise-border-subtle pb-2">
                 <NavLink
                   to={dashboardNav.to}
                   end
@@ -227,7 +226,7 @@ export function Layout() {
         <main
           id="main"
           tabIndex={-1}
-          className="flex min-w-0 flex-1 flex-col bg-enterprise-bg p-6 pb-[calc(4rem+env(safe-area-inset-bottom))] outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:p-8 sm:pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-8"
+          className="flex min-w-0 flex-1 flex-col bg-enterprise-bg p-4 pb-[calc(4rem+env(safe-area-inset-bottom))] outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:p-6 sm:pb-[calc(4rem+env(safe-area-inset-bottom))] lg:p-8 lg:pb-8"
           aria-label={t('layout.mainContent')}
         >
           <div className="flex-1">
@@ -260,8 +259,7 @@ export function Layout() {
                   cn(
                     pillLinkBase + ' whitespace-nowrap px-3 py-1.5',
                     isActive
-                      ?
-                        'relative z-10 border-enterprise-indigo bg-enterprise-indigo text-white'
+                      ? 'relative z-10 border-enterprise-indigo bg-enterprise-indigo text-white'
                       : 'border-enterprise-border bg-enterprise-bg text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text',
                   )
                 }
@@ -343,7 +341,6 @@ export function Layout() {
               )}
             </div>
           )}
-
         </div>
       </nav>
     </div>
