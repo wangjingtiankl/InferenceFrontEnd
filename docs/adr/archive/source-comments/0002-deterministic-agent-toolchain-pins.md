@@ -4,7 +4,7 @@ status: point-in-time
 archived-from: docs/adr/0002-deterministic-agent-toolchain-pins.md
 source-status: accepted
 source-date: 2026-11-28
-source-body-sha256: 6bbd83fdc975738f3f5da4da20e36798df384cf3db8f358d773af2729af474c3
+source-body-sha256: 3eecfdcfc8b7ce575fbee3ca3dbd3187379280cfd2e87b29ac3fdd961de47b38
 ---
 
 # Frontend ADR-0002: Deterministic agent toolchain pins

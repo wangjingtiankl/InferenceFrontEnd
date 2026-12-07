@@ -4,7 +4,7 @@
     {
       "adr": "0002-deterministic-agent-toolchain-pins.md",
       "archive": "archive/source-comments/0002-deterministic-agent-toolchain-pins.md",
-      "sourceBodySha256": "6bbd83fdc975738f3f5da4da20e36798df384cf3db8f358d773af2729af474c3"
+      "sourceBodySha256": "3eecfdcfc8b7ce575fbee3ca3dbd3187379280cfd2e87b29ac3fdd961de47b38"
     },
     {
       "adr": "0003-standalone-demo-project-boundary.md",
@@ -14,27 +14,27 @@
     {
       "adr": "0004-api-origin-and-transport-prefix-contract.md",
       "archive": "archive/source-comments/0004-api-origin-and-transport-prefix-contract.md",
-      "sourceBodySha256": "3c4fc128548226e69e0dc82c482c426efb6bcf02b8799b63bd8b8fc1a59b320f"
+      "sourceBodySha256": "37eb464755e6d96bb92931ad8665984130db0dd22e05848e11fc25841a48883b"
     },
     {
       "adr": "0005-mock-runtime-state-and-demo-credentials.md",
       "archive": "archive/source-comments/0005-mock-runtime-state-and-demo-credentials.md",
-      "sourceBodySha256": "eb35b0cf49a99a52cd50e82e181068d7e0ea1e5c4346ad012ef25050341bcd1e"
+      "sourceBodySha256": "b08b3a1f9e734199f357a2999e728c01219776e1cc170d78d1b9ecc561e575ae"
     },
     {
       "adr": "0006-closed-auth-ui-flag-is-build-time-state.md",
       "archive": "archive/source-comments/0006-closed-auth-ui-flag-is-build-time-state.md",
-      "sourceBodySha256": "8580d1980ad04a570e27bdcdfe35e84f229f3503ac1adf620fb0289ac16bda43"
+      "sourceBodySha256": "74999f0eaff83d2d75d48f63daed8c37d4f46ebc3ce2b46ffa0356881c43bc12"
     },
     {
       "adr": "0007-registration-closure-is-backend-authoritative.md",
       "archive": "archive/source-comments/0007-registration-closure-is-backend-authoritative.md",
-      "sourceBodySha256": "3f8b2d0911f83c4f77ffea5e61204b7f301e5851e0570f2885e4cedaf4d670cf"
+      "sourceBodySha256": "ba1ac67fc6968b2c2b5d1715d96ffd4768d12ff659f3123a18e6cea26859bf5e"
     },
     {
       "adr": "0008-compose-runtime-upstream-configuration.md",
       "archive": "archive/source-comments/0008-compose-runtime-upstream-configuration.md",
-      "sourceBodySha256": "2bb605cad70cc900ad8e4e111d1119aeaba31be1066c15874e6ba672cb166152"
+      "sourceBodySha256": "d5e8c576f56898a4b3078068dd9e2a83fdff7fe10dfff9b68e5733801fbbcdf6"
     },
     {
       "adr": "0009-lf-normalization-protects-byte-exact-openapi-checks.md",

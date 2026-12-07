@@ -4,7 +4,7 @@ status: point-in-time
 archived-from: docs/adr/0004-api-origin-and-transport-prefix-contract.md
 source-status: accepted
 source-date: 2026-11-28
-source-body-sha256: 3c4fc128548226e69e0dc82c482c426efb6bcf02b8799b63bd8b8fc1a59b320f
+source-body-sha256: 37eb464755e6d96bb92931ad8665984130db0dd22e05848e11fc25841a48883b
 ---
 
 # Frontend ADR-0004: API origin and transport prefix contract

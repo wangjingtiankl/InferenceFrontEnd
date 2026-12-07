@@ -4,7 +4,7 @@ status: point-in-time
 archived-from: docs/adr/0007-registration-closure-is-backend-authoritative.md
 source-status: accepted
 source-date: 2026-11-28
-source-body-sha256: 3f8b2d0911f83c4f77ffea5e61204b7f301e5851e0570f2885e4cedaf4d670cf
+source-body-sha256: ba1ac67fc6968b2c2b5d1715d96ffd4768d12ff659f3123a18e6cea26859bf5e
 ---
 
 # Frontend ADR-0007: Registration closure is backend-authoritative
