@@ -52,7 +52,7 @@ securitySchemes:
     type: http
     scheme: bearer
     bearerFormat: sk-*
-    description: Org-scoped API key (POST /api-keys). Guards the POST /v1/* gateway. The same header also carries a **demo credential** (gh #190): the `skdemo_*` token `POST /api/deployments/demo` returns, bound to the demo SUBJECT (the org, or the phone-verified user for a caller with no org) and metered by the demo quota instead of a wallet.
+    description: Org-scoped API key (POST /api-keys). Guards the POST /v1/* gateway.
 
 components:
   parameters:
@@ -1384,11 +1384,8 @@ components:
       content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "deployment-lifecycle.INVALID_STATE_TRANSITION", message: "Invalid transition" } } } } }
     RateLimited:
       description: >
-        Admission refused. Either a token/request bucket was exceeded, or (ADR-0047) the identity's
-        cumulative demo quota against a PLATFORM-OWNED (system-org `keep_warm`) deployment is
-        exhausted — the latter answers `demo-surface.DEMO_QUOTA_EXCEEDED` with NO Retry-After,
-        because that counter never refills.
-      headers: { Retry-After: { schema: { type: integer }, description: seconds to retry (absent on the demo-quota refusal) } }
+        Admission refused — a token/request bucket was exceeded.
+      headers: { Retry-After: { schema: { type: integer }, description: seconds to retry } }
       content: { application/json: { schema: { $ref: "#/components/schemas/GatewayError" } } }
 
 paths:
@@ -1961,34 +1958,6 @@ paths:
       # orgId can be in query OR body; body plan is canonical
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [modelId, versionId, name, plan], properties: { modelId: { type: string }, versionId: { type: string }, name: { type: string, maxLength: 200 }, plan: { $ref: "#/components/schemas/DeploymentPlan" }, idleTimeoutSeconds: { type: integer, default: 300 } } } } } }
       responses: { "201": { content: { application/json: { schema: { type: object, properties: { deployment: { $ref: "#/components/schemas/Deployment" } } } } } }, "400": { $ref: "#/components/responses/BadRequest" }, "403": { description: "deployment-lifecycle.OPERATOR_ONLY — metered create is roster-gated (operator session required)" }, "409": { $ref: "#/components/responses/Conflict" } }
-  /api/deployments/demo:
-    post:
-      tags: [Deployments]
-      summary: >-
-        ADR-0047 demo pull — name ANY ModelScope repo (`{ns}/{name}` or a
-        modelscope.cn URL). The platform imports it under the system org, buys
-        ONE card (decision 5) and marks the row as the demo surface, then
-        answers it — the caller addresses it on the /v1 surface with
-        `model` = the returned `name`. Tenant-facing by design (NOT
-        roster-gated): the per-identity demo quota and the platform's own
-        per-org caps are the bounds. Idempotent per repo — a second pull
-        answers the same row with `reused:true` (the pull is a cache, never a
-        per-caller copy, decision 6). The row is not `keep_warm`, so the idle
-        sweep reclaims its card; poll this route (state → `ready`, no timing
-        guarantee — decision 9) before calling.
-      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [source], properties: { source: { type: string, maxLength: 300, description: "A `{ns}/{name}` ModelScope repo id or a modelscope.cn model URL" } } } } } }
-      responses:
-        "200":
-          description: The platform-owned deployment to address by name (system org, billingMode=internal, keepWarm=false, one card), its normalized repoId, whether the cached row was reused, and the credential that calls it (a bearer bound to the demo subject — an org-less caller has no API key of its own)
-          content: { application/json: { schema: { type: object, required: [deployment, repoId, reused, credential], properties: { deployment: { $ref: "#/components/schemas/Deployment" }, repoId: { type: string }, reused: { type: boolean }, credential: { type: object, required: [endpoint, apiKey, expiresAt], properties: { endpoint: { type: string, description: "Base path the token is valid on (/api/v1)" }, apiKey: { type: string, description: "Authorization: Bearer <apiKey>" }, expiresAt: { type: string, format: date-time } } } } } } }
-        "400": { description: "hub-import.HUB_INVALID_SOURCE / HUB_UNSUPPORTED_HOST / HUB_HOST_NOT_ENABLED — the `source` is not a `{ns}/{name}` ModelScope repo id (optionally `@<ref>`) or a modelscope.cn URL (optionally with a `/resolve/<ref>/` segment)" }
-        "404": { description: "hub-import.HUB_REPO_NOT_FOUND — the repo has no files (a dead link)" }
-        "409": { description: "demo-surface.DEMO_PULL_IN_PROGRESS — another pull of the same repo is already in flight; retry shortly. demo-surface.NO_CAPACITY — the seat walk found no fitting card class with live capacity (or the seated class evaporated before the acquire); retry shortly, capacity is replenished continuously" }
-        "422": { description: "gpu-sizing.* (INSUFFICIENT_VRAM | GPU_TYPE_UNAVAILABLE), model-detection.DETECTION_FAILED, or hub-import.HUB_INCOMPLETE_REPO — the model cannot be planned on ONE card (ADR-0047 decision 5) or is not importable as a serving model" }
-        "429": { description: "demo-surface.DEMO_QUOTA_EXCEEDED — the identity's demo allowance is spent; no Retry-After (the allowance never refills)" }
-        "502": { description: "hub-import.HUB_FETCH_FAILED — the hub could not be read (transient); retry the same pull" }
-
   /api/deployments/serverless:
     post:
       tags: [Deployments]

@@ -80,17 +80,13 @@ components:
                 code: auth.UNAUTHENTICATED
                 message: Not authenticated
     RateLimited:
-      description: >
-        Admission refused. Either a token/request bucket was exceeded, or
-        (ADR-0047) the identity's cumulative demo quota against a PLATFORM-OWNED
-        (system-org `keep_warm`) deployment is exhausted — the latter answers
-        `demo-surface.DEMO_QUOTA_EXCEEDED` with NO Retry-After, because that
-        counter never refills.
+      description: |
+        Admission refused — a token/request bucket was exceeded.
       headers:
         Retry-After:
           schema:
             type: integer
-          description: seconds to retry (absent on the demo-quota refusal)
+          description: seconds to retry
       content:
         application/json:
           schema:
@@ -101,7 +97,6 @@ components:
       scheme: bearer
       bearerFormat: sk-*
       description: Org-scoped API key (POST /api-keys). Guards the POST /v1/* gateway.
-        The same header also carries a **demo credential** (gh
 paths:
   /ready:
     get:

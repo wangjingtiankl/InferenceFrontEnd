@@ -2660,106 +2660,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/deployments/demo": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** ADR-0047 demo pull — name ANY ModelScope repo (`{ns}/{name}` or a modelscope.cn URL). The platform imports it under the system org, buys ONE card (decision 5) and marks the row as the demo surface, then answers it — the caller addresses it on the /v1 surface with `model` = the returned `name`. Tenant-facing by design (NOT roster-gated): the per-identity demo quota and the platform's own per-org caps are the bounds. Idempotent per repo — a second pull answers the same row with `reused:true` (the pull is a cache, never a per-caller copy, decision 6). The row is not `keep_warm`, so the idle sweep reclaims its card; poll this route (state → `ready`, no timing guarantee — decision 9) before calling. */
-        post: {
-            parameters: {
-                query: {
-                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. The org-guard admits the value by SHAPE before it checks membership: an orgId that is not a uuid — in the query, a route param or a JSON body — names no org and answers 400 core.INVALID_ARGUMENT ('orgId must be a uuid'); a well-formed uuid the caller holds no membership row for answers 403 org.NOT_A_MEMBER (unknown orgs fail CLOSED). */
-                    orgId: components["parameters"]["OrgIdQuery"];
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @description A `{ns}/{name}` ModelScope repo id or a modelscope.cn model URL */
-                        source: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description The platform-owned deployment to address by name (system org, billingMode=internal, keepWarm=false, one card), its normalized repoId, whether the cached row was reused, and the credential that calls it (a bearer bound to the demo subject — an org-less caller has no API key of its own) */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            deployment: components["schemas"]["Deployment"];
-                            repoId: string;
-                            reused: boolean;
-                            credential: {
-                                /** @description Base path the token is valid on (/api/v1) */
-                                endpoint: string;
-                                /** @description Authorization: Bearer <apiKey> */
-                                apiKey: string;
-                                /** Format: date-time */
-                                expiresAt: string;
-                            };
-                        };
-                    };
-                };
-                /** @description hub-import.HUB_INVALID_SOURCE / HUB_UNSUPPORTED_HOST / HUB_HOST_NOT_ENABLED — the `source` is not a `{ns}/{name}` ModelScope repo id (optionally `@<ref>`) or a modelscope.cn URL (optionally with a `/resolve/<ref>/` segment) */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description hub-import.HUB_REPO_NOT_FOUND — the repo has no files (a dead link) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description demo-surface.DEMO_PULL_IN_PROGRESS — another pull of the same repo is already in flight; retry shortly. demo-surface.NO_CAPACITY — the seat walk found no fitting card class with live capacity (or the seated class evaporated before the acquire); retry shortly, capacity is replenished continuously */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description gpu-sizing.* (INSUFFICIENT_VRAM | GPU_TYPE_UNAVAILABLE), model-detection.DETECTION_FAILED, or hub-import.HUB_INCOMPLETE_REPO — the model cannot be planned on ONE card (ADR-0047 decision 5) or is not importable as a serving model */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description demo-surface.DEMO_QUOTA_EXCEEDED — the identity's demo allowance is spent; no Retry-After (the allowance never refills) */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description hub-import.HUB_FETCH_FAILED — the hub could not be read (transient); retry the same pull */
-                502: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/deployments/serverless": {
         parameters: {
             query?: never;
@@ -9161,10 +9061,10 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Admission refused. Either a token/request bucket was exceeded, or (ADR-0047) the identity's cumulative demo quota against a PLATFORM-OWNED (system-org `keep_warm`) deployment is exhausted — the latter answers `demo-surface.DEMO_QUOTA_EXCEEDED` with NO Retry-After, because that counter never refills. */
+        /** @description Admission refused — a token/request bucket was exceeded. */
         RateLimited: {
             headers: {
-                /** @description seconds to retry (absent on the demo-quota refusal) */
+                /** @description seconds to retry */
                 "Retry-After"?: number;
                 [name: string]: unknown;
             };
