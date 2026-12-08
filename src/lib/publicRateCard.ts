@@ -98,28 +98,6 @@ export function publicSizeIntervals(): PublicSizeInterval[] {
   return intervals
 }
 
-export function publicStartingPrices(): { day: number; month: number } | null {
-  const classes = Object.values(PUBLIC_RATE_CARD.classes)
-  const day = Math.min(...classes.map((c) => c.day))
-  const month = Math.min(...classes.map((c) => c.month))
-  if (!Number.isFinite(day) || !Number.isFinite(month)) return null
-  return { day, month }
-}
-
-export function publicStartingWorkload(): PublicWorkload | null {
-  const start = publicStartingPrices()
-  if (!start) return null
-  for (const modelSizeB of PUBLIC_SIZE_LADDER) {
-    for (const contextTokens of PUBLIC_CONTEXT_LADDER) {
-      for (const peakConcurrency of PUBLIC_CONCURRENCY_LADDER) {
-        const priced = publicPriceCents({ modelSizeB, contextTokens, peakConcurrency }, 'day')
-        if (priced === start.day) return { modelSizeB, contextTokens, peakConcurrency }
-      }
-    }
-  }
-  return null
-}
-
 export interface PublicTableStartingRow {
   maxSizeB: number
   workload: PublicWorkload

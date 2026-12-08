@@ -8,7 +8,6 @@ import {
   publicPriceCents,
   publicSizeIntervals,
   publicSizeRowPrices,
-  publicStartingPrices,
   publicTierPrices,
   type PublicWorkload,
 } from './publicRateCard'
@@ -103,15 +102,6 @@ describe('负载 → 发布价', () => {
     expect(publicClassKey(huge)).toBeNull()
     expect(publicTierPrices(huge)).toEqual([])
     expect(publicPriceCents(huge, 'month')).toBeUndefined()
-  })
-
-  it('起价取全体价类的最小值（不同档之间价格不单调，取错会漏掉最便宜的那档）', () => {
-    const starting = publicStartingPrices()
-    expect(starting).not.toBeNull()
-    const days = Object.values(PUBLIC_RATE_CARD.classes).map((c) => c.day)
-    const months = Object.values(PUBLIC_RATE_CARD.classes).map((c) => c.month)
-    expect(starting?.day).toBe(Math.min(...days))
-    expect(starting?.month).toBe(Math.min(...months))
   })
 
   it('落地页价目表的每一行都在表头声明的假设下取价（表与计算器同源）', () => {
