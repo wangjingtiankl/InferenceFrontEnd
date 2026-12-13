@@ -1931,12 +1931,12 @@
     "hero": {
       "title1": "You pick the model,",
       "title2": "we take it from there.",
-      "subtitle": "Fine-tuning, evaluation and deployment for open-source models. Import from ModelScope, train and evaluate a new version, then call it through OpenAI / Anthropic-compatible APIs.",
+      "subtitle": "Import an open-source model, fine-tune on your own data, compare old and new versions on the same question set, and deploy an OpenAI / Anthropic-compatible API in one console.",
       "supportedModelsLabel": "Supported model families",
       "supportedModels": ["Qwen", "DeepSeek", "Llama", "GLM", "13 families"],
       "watchDemo": "Watch demo",
       "priceFrom": "Workload up to {{size}}B: from {{day}}/day · from {{month}}/month",
-      "figureLabel": "Closed-loop animation: one version package travels through training, evaluation and deployment. Three online metrics fly back through the gate into the training slot and become the next round's input.",
+      "figureLabel": "Version evolution animation: dataset fine-tuning produces v2, compares scores against v1 on the same question set, and deploys; live requests are not stored, keeping only token counts, latency and error codes for metering while the next iteration starts independently from a new dataset.",
       "closedLoop": {
         "train": "Train",
         "eval": "Eval",
@@ -1945,13 +1945,13 @@
         "badgeRun": "per run",
         "badgeHour": "per term",
         "lastRound": "Last round",
-        "onlineOnly": "3 metrics",
-        "roundLabel": "This round",
-        "gateFront": "Whole package",
-        "gateBack": "3 metrics",
+        "onlineOnly": "Metering only",
+        "roundLabel": "Sample flow",
+        "gateFront": "Zero retention",
+        "gateBack": "Metrics only",
         "metric": {
           "version": "v2",
-          "three": "3 metrics",
+          "three": "v2 → v3",
           "delta": "Δ +13.7",
           "none": "—"
         },
@@ -1962,14 +1962,14 @@
             "label": "Live"
           },
           "reflow": {
-            "stage": "Feedback",
-            "detail": "tokens · latency · errors",
-            "label": "Kept online"
+            "stage": "Telemetry isolated",
+            "detail": "Only tokens · latency · errors kept",
+            "label": "Never trained"
           },
           "closed": {
-            "stage": "Loop closed",
-            "detail": "Next round starts here",
-            "label": "Back to training"
+            "stage": "Next iteration",
+            "detail": "Mount new dataset for next fine-tune",
+            "label": "Next version"
           },
           "training": {
             "stage": "Training",
@@ -1995,7 +1995,7 @@
       },
       "authBadges": [
         "Your model and data stay yours",
-        "OpenAI / Anthropic compatible",
+        "Adapters and versions downloadable",
         "Data siloed per organization"
       ]
     },
@@ -2136,7 +2136,6 @@
         "term": "Term",
         "result": "Published price",
         "unavailable": "No published price for this workload yet",
-        "cta": "Request access",
         "contactCta": "Send workload for a quote",
         "note": "This is a published starting price; the console quote is the final commitment."
       },
@@ -2206,7 +2205,7 @@
         },
         "terms": "Training and eval settle per job. Preview the total for free in the console before submitting; estimates and charge details stay on the console Billing page."
       },
-      "giftNote": "Your first top-up is matched 1:1 (up to ¥50, valid 90 days once settled); invite a friend and you each get ¥20 after their first top-up settles with no refund for 7 days. Platform credit, not paid balance.",
+      "giftNote": "Your first top-up is matched 1:1 (up to ¥50, valid 90 days once settled) as platform credit, not paid balance.",
       "invoice": "Contract orders, prepaid plans and general VAT invoices; project delivery settles per project. Reach us on WeChat.",
       "referral": {
         "title": "Referral credit",
@@ -2233,6 +2232,11 @@
       "qrAlt": "Placeholder WeChat QR code; replace with the real code",
       "placeholderNote": "The QR code and email are placeholders. Remove this note when real contact assets are configured.",
       "guidance": "Tell us your model size and concurrency needs so we can help size the deployment and open access.",
+      "inquiryLabel": "Selected workload",
+      "inquirySummary": "Model size: {{size}}B · Context: {{context}} · Peak concurrency: {{concurrency}} · Term: {{term}}",
+      "inquiryMailSubject": "Togence workload quote ({{size}}B)",
+      "copyInquiry": "Copy specs",
+      "copiedInquiry": "✓ Specs copied",
       "copy": "Copy",
       "copied": "✓ Copied"
     },
@@ -2240,6 +2244,7 @@
       "title": "Frequently asked questions",
       "kicker": "Before access",
       "subtitle": "The questions we answer before access is opened.",
+      "inviteOnlyAnswer": "Access is currently invite-only. Request access through WeChat or email. Overseas users should use email and include model size, context and concurrency. Prices are currently settled in CNY.",
       "items": [
         {
           "q": "Which models are supported?",
@@ -2255,7 +2260,7 @@
         },
         {
           "q": "How do I get access, including from outside mainland China?",
-          "a": "Access is currently invite-only. Request access through WeChat or email. Overseas users should use email and include model size, context and concurrency. Prices are currently settled in CNY."
+          "a": "Click Sign up on this page to open a console account directly. For team onboarding or contract orders, reach us via WeChat or email. Overseas users should use email and include model size, context and concurrency. Prices are currently settled in CNY."
         }
       ]
     },

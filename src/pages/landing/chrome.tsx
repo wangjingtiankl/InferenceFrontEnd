@@ -104,6 +104,9 @@ export function SectionRail({
           aria-current={active === s.id ? 'true' : undefined}
           className="group flex items-center gap-1.5 py-0.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-enterprise-indigo"
         >
+          <span className="pointer-events-none hidden max-w-[10rem] truncate border border-enterprise-border bg-enterprise-surface px-2 py-0.5 font-sans text-xs text-enterprise-text shadow-hairline group-hover:inline-block group-focus-visible:inline-block">
+            {s.label}
+          </span>
           <span
             aria-hidden="true"
             className={`h-px transition-all duration-base ${active === s.id ? 'w-5 bg-enterprise-indigo' : 'w-2.5 bg-enterprise-dim group-hover:bg-enterprise-subtle'}`}

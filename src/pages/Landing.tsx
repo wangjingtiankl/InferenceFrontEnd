@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigationType } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -15,7 +15,7 @@ import { ContactModal } from '@/components/ContactModal'
 import { captureReferralCode } from '@/lib/acquisition'
 import { initLandingRum } from '@/lib/rum'
 import { announcementsKeys, announcementTitle, announcementBody, announcementPublicActionPath, fetchPublicAnnouncements } from '@/lib/resources/announcements'
-import { LANDING_SECTIONS, sectionIndex } from './landing/content'
+import { LANDING_SECTIONS, sectionIndex, type ContactInquiry } from './landing/content'
 import { ScrollProgress, SectionRail } from './landing/chrome'
 import {
   consumeLandingScroll,
@@ -28,16 +28,24 @@ import {
   statusDot,
 } from './landing/shared'
 import { HeroSection } from './landing/hero'
-import { SovereigntySection } from './landing/sovereignty'
+import { MechanismSection } from './landing/mechanism'
 import { applyLandingMeta } from './landing/meta'
 import { DeferredSection } from './landing/DeferredSection'
 
-const MechanismSection = lazy(() => import('./landing/mechanism').then((m) => ({ default: m.MechanismSection })))
+const SovereigntySection = lazy(() => import('./landing/sovereignty').then((m) => ({ default: m.SovereigntySection })))
 const CompareSection = lazy(() => import('./landing/compare').then((m) => ({ default: m.CompareSection })))
 const PricingSection = lazy(() => import('./landing/pricing').then((m) => ({ default: m.PricingSection })))
 const FaqSection = lazy(() => import('./landing/faq').then((m) => ({ default: m.FaqSection })))
 const ClosingSection = lazy(() => import('./landing/closing').then((m) => ({ default: m.ClosingSection })))
 const SECTION_FALLBACK = <div aria-hidden="true" className="min-h-[640px]" />
+
+const HASH_TARGETS = new Set(['mechanism', 'sovereignty', 'compare', 'pricing', 'faq', 'closing'])
+
+function readInitialHashTarget(): string | null {
+  if (typeof window === 'undefined') return null
+  const raw = window.location.hash.replace(/^#/, '')
+  return HASH_TARGETS.has(raw) ? raw : null
+}
 
 export function Landing() {
   const { t, i18n } = useTranslation()
@@ -47,7 +55,32 @@ export function Landing() {
   const inviteOnly = REGISTRATION_CLOSED && !user
   const [demoOpen, setDemoOpen] = useState(false)
   const [contactOpen, setContactOpen] = useState(false)
+  const [contactInquiry, setContactInquiry] = useState<ContactInquiry | null>(null)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const initialHash = readInitialHashTarget()
+  const [forceSections, setForceSections] = useState<boolean>(() => initialHash !== null)
+  const pendingHashRef = useRef<string | null>(initialHash)
+
+  const openContact = useCallback((inquiry?: ContactInquiry) => {
+    setContactInquiry(inquiry ?? null)
+    setContactOpen(true)
+  }, [])
+
+  const alignHashTarget = useCallback((targetId?: string) => {
+    const id = targetId ?? pendingHashRef.current
+    if (!id) return
+    const el = document.getElementById(id)
+    if (!el) return
+    el.scrollIntoView({ behavior: 'auto' })
+  }, [])
+
+  const onAnchorNavigate = useCallback((href: string) => {
+    const id = href.replace(/^#/, '')
+    if (!HASH_TARGETS.has(id)) return
+    pendingHashRef.current = id
+    setForceSections(true)
+    requestAnimationFrame(() => alignHashTarget(id))
+  }, [alignHashTarget])
   const announcementsQ = useQuery({
     queryKey: announcementsKeys.public,
     queryFn: fetchPublicAnnouncements,
@@ -71,6 +104,27 @@ export function Landing() {
     captureReferralCode(window.location.search)
     initLandingRum()
   }, [refresh])
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const target = readInitialHashTarget()
+      if (!target) return
+      pendingHashRef.current = target
+      setForceSections(true)
+      requestAnimationFrame(() => alignHashTarget(target))
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [alignHashTarget])
+
+  useEffect(() => {
+    if (!pendingHashRef.current) return
+    const timer = window.setTimeout(() => {
+      alignHashTarget()
+      pendingHashRef.current = null
+    }, 350)
+    return () => window.clearTimeout(timer)
+  }, [forceSections, alignHashTarget])
 
   useEffect(() => {
     const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
@@ -178,10 +232,10 @@ export function Landing() {
           </div>
           <nav className="flex items-center gap-1 sm:gap-2" aria-label={t('landing.nav.mainNav')}>
             {NAV_LINKS.map((l) => (
-              <a key={l.href} href={l.href} className={navLinkDesktop}>{l.label}</a>
+              <a key={l.href} href={l.href} onClick={() => onAnchorNavigate(l.href)} className={navLinkDesktop}>{l.label}</a>
             ))}
             <PublicLink to="/docs" className={navLinkDesktop}>{t('landing.nav.docs')}</PublicLink>
-            <button type="button" onClick={() => setContactOpen(true)} className={navLinkDesktop}>{t('landing.nav.contact')}</button>
+            <button type="button" onClick={() => openContact()} className={navLinkDesktop}>{t('landing.nav.contact')}</button>
             <LanguageSwitch compact className="hidden sm:inline-flex" />
             <ThemeToggle compact className="hidden sm:inline-flex" />
             {user ? (
@@ -211,10 +265,10 @@ export function Landing() {
           <nav id="mobile-nav" aria-label={t('landing.nav.mobileNav')} className="border-b border-enterprise-border bg-enterprise-bg lg:hidden">
             <div className="flex flex-col py-1">
               {NAV_LINKS.map((l) => (
-                <a key={l.href} href={l.href} onClick={() => setMobileNavOpen(false)} className={navLinkMobile}>{l.label}</a>
+                <a key={l.href} href={l.href} onClick={() => { setMobileNavOpen(false); onAnchorNavigate(l.href) }} className={navLinkMobile}>{l.label}</a>
               ))}
               <PublicLink to="/docs" onClick={() => setMobileNavOpen(false)} className={navLinkMobile}>{t('landing.nav.docs')}</PublicLink>
-              <button type="button" onClick={() => { setMobileNavOpen(false); setContactOpen(true) }} className={`text-left ${navLinkMobile}`}>{t('landing.nav.contact')}</button>
+              <button type="button" onClick={() => { setMobileNavOpen(false); openContact() }} className={`text-left ${navLinkMobile}`}>{t('landing.nav.contact')}</button>
               {user || AUTH_CLOSED ? null : (
                 <PublicLink to="/login" onClick={() => setMobileNavOpen(false)} className={navLinkMobile}>{t('auth.login')}</PublicLink>
               )}
@@ -226,31 +280,31 @@ export function Landing() {
           </nav>
         ) : null}
 
-        <HeroSection onWatchDemo={() => setDemoOpen(true)} onOpenContact={() => setContactOpen(true)} />
-        <SovereigntySection />
-        <DeferredSection>
+        <HeroSection onWatchDemo={() => setDemoOpen(true)} onOpenContact={() => openContact()} />
+        <MechanismSection />
+        <DeferredSection id="sovereignty" minHeight={420} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
           <Suspense fallback={SECTION_FALLBACK}>
-            <MechanismSection />
+            <SovereigntySection />
           </Suspense>
         </DeferredSection>
-        <DeferredSection>
+        <DeferredSection id="compare" minHeight={640} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
           <Suspense fallback={SECTION_FALLBACK}>
             <CompareSection />
           </Suspense>
         </DeferredSection>
-        <DeferredSection minHeight={900}>
+        <DeferredSection id="pricing" minHeight={900} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
           <Suspense fallback={SECTION_FALLBACK}>
-            <PricingSection onOpenContact={() => setContactOpen(true)} />
+            <PricingSection onOpenContact={openContact} />
           </Suspense>
         </DeferredSection>
-        <DeferredSection minHeight={520}>
+        <DeferredSection id="faq" minHeight={520} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
           <Suspense fallback={SECTION_FALLBACK}>
             <FaqSection />
           </Suspense>
         </DeferredSection>
-        <DeferredSection minHeight={440}>
+        <DeferredSection id="closing" minHeight={440} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
           <Suspense fallback={SECTION_FALLBACK}>
-            <ClosingSection onOpenContact={() => setContactOpen(true)} />
+            <ClosingSection onOpenContact={() => openContact()} />
           </Suspense>
         </DeferredSection>
 
@@ -265,8 +319,8 @@ export function Landing() {
             </div>
             {([
               { titleKey: 'colProduct', items: [
-                { label: t('landing.nav.sovereignty'), href: '#sovereignty' },
                 { label: t('landing.nav.mechanism'), href: '#mechanism' },
+                { label: t('landing.nav.sovereignty'), href: '#sovereignty' },
                 { label: t('landing.nav.compare'), href: '#compare' },
                 { label: t('landing.nav.pricing'), href: '#pricing' },
                 { label: t('landing.nav.faq'), href: '#faq' },
@@ -274,7 +328,7 @@ export function Landing() {
               { titleKey: 'colResources', items: [
                 { label: t('landing.nav.docs'), href: '/docs' },
                 { label: t('landing.nav.faq'), href: '#faq' },
-                { label: t('landing.footer.security'), href: '#faq' },
+                { label: t('landing.footer.security'), href: '#sovereignty' },
                 { label: t('landing.hero.watchDemo'), action: 'demo' as const },
                 ...(AUTH_CLOSED || REGISTRATION_CLOSED || user ? [] : [{ label: t('landing.nav.register'), href: '/register' }]),
               ] },
@@ -295,11 +349,11 @@ export function Landing() {
                       {'action' in item && item.action === 'demo' ? (
                         <button type="button" onClick={() => setDemoOpen(true)} className={`text-left ${footerLink}`}>{item.label}</button>
                       ) : 'action' in item && item.action === 'contact' ? (
-                        <button type="button" onClick={() => setContactOpen(true)} className={`text-left ${footerLink}`}>{item.label}</button>
+                        <button type="button" onClick={() => openContact()} className={`text-left ${footerLink}`}>{item.label}</button>
                       ) : 'external' in item && item.external ? (
                         <a href={item.href} target="_blank" rel="noreferrer" className={footerLink}>{item.label}</a>
                       ) : (
-                        <PublicLink to={item.href!} className={footerLink}>{item.label}</PublicLink>
+                        <PublicLink to={item.href!} onClick={() => onAnchorNavigate(item.href!)} className={footerLink}>{item.label}</PublicLink>
                       )}
                     </li>
                   ))}
@@ -324,7 +378,7 @@ export function Landing() {
         onClose={() => setDemoOpen(false)}
         lang={(i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'}
       />
-      <ContactModal open={contactOpen} onClose={() => setContactOpen(false)} />
+      <ContactModal open={contactOpen} onClose={() => setContactOpen(false)} inquiry={contactInquiry} />
     </div>
   )
 }

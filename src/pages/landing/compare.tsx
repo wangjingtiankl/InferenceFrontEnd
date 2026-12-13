@@ -62,7 +62,7 @@ export function CompareSection() {
           titleId="compare-title"
         />
       </div>
-      <div className="mt-16">
+      <div className="mt-12">
         <CompareBand rows={ROWS} oursIndex={1} />
       </div>
       <div className="mx-auto mt-6 max-w-4xl px-4 sm:px-6">
@@ -79,7 +79,12 @@ export function CompareSection() {
                     {t('landing.compare.calcHook.example')}{' '}
                     <span className="tabular-nums text-enterprise-text">{hookRow.cap}</span>{' '}
                     <span aria-hidden="true" className="landing-chev">→</span>{' '}
-                    <span className="tabular-nums text-enterprise-text">{hookRow.price}</span>
+                    <span className="tabular-nums font-medium text-enterprise-text">{hookRow.price}</span>
+                    {hook.selfHost.cashTotalCny != null ? (
+                      <span className="ml-2 font-mono text-xs text-enterprise-subtle">
+                        ({t('landing.compare.colSelf')}: {yuan(hook.selfHost.cashTotalCny)} / {t('calculator.tier.month')})
+                      </span>
+                    ) : null}
                   </p>
                   <div className="mt-4 grid gap-px border border-enterprise-border bg-enterprise-border sm:grid-cols-3">
                     <div className="bg-enterprise-bg p-3.5">
@@ -108,10 +113,14 @@ export function CompareSection() {
                       </p>
                     </div>
                   </div>
-                  <details className="mt-4 border-t border-enterprise-border pt-3">
-                    <summary className="cursor-pointer font-sans text-sm text-enterprise-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
-                      {t('landing.compare.calcHook.assumptionsTitle')}
-                    </summary>
+                  <div className="mt-4 border-t border-enterprise-border pt-4">
+                    <p className="font-sans text-xs font-medium text-enterprise-subtle">
+                      {t('landing.compare.calcHook.assumptionsTitle')} ·{' '}
+                      {t('landing.compare.calcHook.assumptionsNote', {
+                        fte: COMPARE_ASSUMPTION_DEFAULTS.opsFte,
+                        machine: yuan(COMPARE_ASSUMPTION_DEFAULTS.machineMonthlyCny),
+                      })}
+                    </p>
                     <div className="mt-3 grid gap-3 sm:grid-cols-2">
                       <div>
                         <Label htmlFor="compare-machine-cost">{t('landing.compare.calcHook.machineCostLabel')}</Label>
@@ -138,13 +147,7 @@ export function CompareSection() {
                         />
                       </div>
                     </div>
-                    <p className="mt-2 font-sans text-xs leading-5 text-enterprise-subtle">
-                      {t('landing.compare.calcHook.assumptionsNote', {
-                        fte: COMPARE_ASSUMPTION_DEFAULTS.opsFte,
-                        machine: yuan(COMPARE_ASSUMPTION_DEFAULTS.machineMonthlyCny),
-                      })}
-                    </p>
-                  </details>
+                  </div>
                 </>
               ) : null}
               <p className="mt-3 font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.compare.calcHook.scope')}</p>

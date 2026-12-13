@@ -1,3 +1,12 @@
+import type { PublicTier } from '@/lib/publicRateCard'
+
+export type ContactInquiry = {
+  modelSizeB: number
+  contextTokens: number
+  peakConcurrency: number
+  tier: PublicTier
+}
+
 export const USE_CASES: ReadonlyArray<{ tagKey: string; titleKey: string; descKey: string; footKey: string; inKey: string; outKey: string }> = [
   { tagKey: 'uc5Tag', titleKey: 'uc5Title', descKey: 'uc5Desc', footKey: 'uc5Foot', inKey: 'uc5In', outKey: 'uc5Out' },
   { tagKey: 'uc1Tag', titleKey: 'uc1Title', descKey: 'uc1Desc', footKey: 'uc1Foot', inKey: 'uc1In', outKey: 'uc1Out' },
@@ -9,7 +18,7 @@ export const USE_CASES: ReadonlyArray<{ tagKey: string; titleKey: string; descKe
 
 export const HEAD_FONT = 'var(--font-head)'
 
-export const LANDING_SECTIONS = ['sovereignty', 'mechanism', 'compare', 'pricing', 'faq'] as const
+export const LANDING_SECTIONS = ['mechanism', 'sovereignty', 'compare', 'pricing', 'faq'] as const
 
 export type LandingSectionId = (typeof LANDING_SECTIONS)[number]
 

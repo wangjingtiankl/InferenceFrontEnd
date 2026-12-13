@@ -4,8 +4,17 @@ import { X } from 'lucide-react'
 import { IconButton } from '@/components/ui/icon-button'
 import { Modal } from '@/components/ui/modal'
 import { ContactOptions } from '@/components/ContactOptions'
+import type { ContactInquiry } from '@/pages/landing/content'
 
-export function ContactModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function ContactModal({
+  open,
+  onClose,
+  inquiry = null,
+}: {
+  open: boolean
+  onClose: () => void
+  inquiry?: ContactInquiry | null
+}) {
   const { t } = useTranslation()
   const closeRef = useRef<HTMLButtonElement>(null)
 
@@ -34,7 +43,7 @@ export function ContactModal({ open, onClose }: { open: boolean; onClose: () => 
         </IconButton>
       </div>
       <div className="p-6">
-        <ContactOptions />
+        <ContactOptions inquiry={inquiry} />
         <p className="mt-5 border-t border-enterprise-border pt-4 text-sm leading-6 text-enterprise-muted">{t('landing.contact.guidance')}</p>
       </div>
     </Modal>

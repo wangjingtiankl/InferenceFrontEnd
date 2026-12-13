@@ -96,18 +96,6 @@ function paysOf(scene: ClosedLoopScene, kind: string): SVGGElement[] {
   return scene.els.pkPays.filter((el) => el.getAttribute('data-kind') === kind)
 }
 
-function fanGap(scene: ClosedLoopScene): number {
-  const r = scene.els.tiles[0]?.querySelector('rect')
-  if (!r) return 19
-  let h = 0
-  try {
-    h = r.getBBox().height
-  } catch {
-    h = 14
-  }
-  return Math.max(14, h + 5)
-}
-
 export function renderPackage(scene: ClosedLoopScene, depT: number, g: number): Sample {
   const { geo, tl, els } = scene
   const ev = tl
@@ -133,44 +121,16 @@ export function renderPackage(scene: ClosedLoopScene, depT: number, g: number): 
   setPay(scene, 'two', pTwo * pMintFade)
   setPay(scene, 'node', pNode * pMintFade)
 
-  const tileIn = ramp(depT, ev.tick, ev.tick + 0.026, 0, 1)
-  const leadMid = lerp(0, ev.lead[1], smooth(clamp(tileIn / 0.72, 0, 1)))
-  const qm = geo.sample(g + leadMid)
-  const nl = Math.hypot(qm.tx, qm.ty) || 1
-  const nx = -qm.ty / nl
-  const ny = qm.tx / nl
-  let qa = (Math.atan2(qm.ty, qm.tx) * 180) / Math.PI
-  if (qa > 90) qa -= 180
-  else if (qa < -90) qa += 180
   for (let i = 0; i < 3; i++) {
     const el = els.tiles[i]
-    if (!el) continue
-    const em = clamp((tileIn - i * 0.15) / 0.72, 0, 1)
-    if (em <= 0 || p.k !== 'E') {
-      sty(el, 'opacity', '0')
-      continue
-    }
-    const lead = lerp(0, ev.lead[i] ?? 0, smooth(em))
-    const q = geo.sample(g + lead)
-    const fan = (i - 1) * fanGap(scene)
-    at(el, 'transform', `translate(${(q.x + nx * fan).toFixed(2)},${(q.y + ny * fan).toFixed(2)}) rotate(${qa.toFixed(1)})`)
-    const landed = ramp(depT, ev.landT[i] ?? 0, (ev.landT[i] ?? 0) + 0.012, 0, 1)
-    sty(el, 'opacity', (tileIn * (1 - i * 0.1) * (1 - landed)).toFixed(3))
+    if (el) sty(el, 'opacity', '0')
   }
 
-  const rowSince = wrap(depT - ev.rowOpenT, 1)
-  const a = ev.landOff.map((off) => ramp(rowSince, off, off + 0.01, 0, 1))
-  wipe(scene, wipeOf(scene, 'arr1'), a[0] ?? 0)
-  wipe(scene, wipeOf(scene, 'arr2'), a[1] ?? 0)
-  wipe(scene, wipeOf(scene, 'arr3'), a[2] ?? 0)
-  const arrVis =
-    Math.max(a[0] ?? 0, a[1] ?? 0, a[2] ?? 0) * (1 - ramp(rowSince, ev.arrFadeA, ev.arrFadeB, 0, 1))
-  sty(els.trainArrival, 'opacity', arrVis.toFixed(3))
-  const lp = geo.segPt('F', 0)
-  const ringOp = 0.55 * Math.max(0, 1 - Math.abs(rowSince - (ev.landOff[2] ?? 0)) / 0.01)
-  cssVar(els.arrivalRing, '--ringOp', ringOp.toFixed(3))
-  at(els.arrivalRing, 'cx', lp.x.toFixed(1))
-  at(els.arrivalRing, 'cy', lp.y.toFixed(1))
+  wipe(scene, wipeOf(scene, 'arr1'), 0)
+  wipe(scene, wipeOf(scene, 'arr2'), 0)
+  wipe(scene, wipeOf(scene, 'arr3'), 0)
+  sty(els.trainArrival, 'opacity', '0')
+  cssVar(els.arrivalRing, '--ringOp', '0')
   return p
 }
 

@@ -1,4 +1,3 @@
-import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Play } from 'lucide-react'
 import { PublicLink } from '@/components/PublicLink'
@@ -16,34 +15,11 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
   const day = starting?.prices.find((price) => price.tier === 'day')?.cents
   const month = starting?.prices.find((price) => price.tier === 'month')?.cents
   const yuan = (cny: number) => formatCnyWhole(cny, { locale })
-  const heroRef = useRef<HTMLElement | null>(null)
-  const crossRef = useRef<HTMLDivElement | null>(null)
-  const coordRef = useRef<HTMLSpanElement | null>(null)
-  const onHeroMouseMove = (e: React.MouseEvent) => {
-    const host = heroRef.current
-    const cross = crossRef.current
-    if (!host || !cross) return
-    const r = host.getBoundingClientRect()
-    const x = Math.round(e.clientX - r.left)
-    const y = Math.round(e.clientY - r.top)
-    cross.style.opacity = '1'
-    cross.style.setProperty('--cx', `${x}px`)
-    cross.style.setProperty('--cy', `${y}px`)
-    if (coordRef.current) {
-      coordRef.current.textContent = `X ${String(x).padStart(4, '0')} · Y ${String(y).padStart(4, '0')}`
-    }
-  }
-  const onHeroMouseLeave = () => {
-    if (crossRef.current) crossRef.current.style.opacity = '0'
-  }
 
   return (
     <section
       id="hero"
-      ref={heroRef}
-      onMouseMove={onHeroMouseMove}
-      onMouseLeave={onHeroMouseLeave}
-      className="relative isolate grid items-start gap-8 border-b border-enterprise-border px-4 pt-16 sm:px-6 sm:pt-24 lg:grid-cols-[minmax(0,1fr)_52%] lg:items-center lg:gap-6 lg:pt-28"
+      className="relative isolate grid items-start gap-8 border-b border-enterprise-border px-4 pt-10 sm:px-6 sm:pt-14 lg:grid-cols-[minmax(0,1fr)_52%] lg:items-center lg:gap-6 lg:pt-16"
     >
       <div className="landing-paper landing-hero-grid landing-grid-reveal" aria-hidden="true" />
       <div className="landing-hero-stagger min-w-0 max-w-[720px]">
@@ -104,9 +80,6 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
         {(t('landing.hero.supportedModels', { returnObjects: true }) as unknown as string[]).map((model) => (
           <span key={model} className="rounded-pill border border-enterprise-border px-2.5 py-1 text-enterprise-text">{model}</span>
         ))}
-      </div>
-      <div ref={crossRef} className="landing-crosshair hidden lg:block" aria-hidden="true">
-        <span ref={coordRef} className="landing-crosshair-tag" />
       </div>
     </section>
   )

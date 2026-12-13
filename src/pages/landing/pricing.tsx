@@ -18,7 +18,7 @@ import {
   type PublicTierPrice,
 } from '@/lib/publicRateCard'
 import { SectionHeader } from './chrome'
-import { sectionIndex } from './content'
+import { sectionIndex, type ContactInquiry } from './content'
 import {
   CALC_ENTRY_STATE,
   type CalculatorEntryState,
@@ -40,10 +40,9 @@ function cellPrice(prices: PublicTierPrice[], tier: PublicTier): number | null {
 
 const DEFAULT_TIER: PublicTier = 'day'
 
-function TierPriceList() {
+function TierPriceList({ tier, onTierChange }: { tier: PublicTier; onTierChange: (tier: PublicTier) => void }) {
   const { t, i18n } = useTranslation()
   const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
-  const [tier, setTier] = useState<PublicTier>(DEFAULT_TIER)
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const intervals = publicSizeIntervals()
   const starting = publicTableStartingRow()
@@ -59,7 +58,7 @@ function TierPriceList() {
     event.preventDefault()
     const next = PUBLIC_TIER_ORDER[nextIndex]
     if (!next) return
-    setTier(next)
+    onTierChange(next)
     tabRefs.current[nextIndex]?.focus()
   }
 
@@ -81,7 +80,7 @@ function TierPriceList() {
               aria-controls="pricing-price-list"
               tabIndex={selected ? 0 : -1}
               className={selected ? tierSegmentActive : tierSegment}
-              onClick={() => setTier(option)}
+              onClick={() => onTierChange(option)}
               onKeyDown={(event) => onTabKeyDown(event, index)}
             >
               {String(t(`landing.pricing.tier.${option}`))}
@@ -189,14 +188,22 @@ function PerUseCard({ cardKey }: { cardKey: 'training' | 'eval' }) {
   )
 }
 
-function QuickQuote({ onOpenContact }: { onOpenContact: () => void }) {
+function QuickQuote({
+  tier,
+  onTierChange,
+  onOpenContact,
+}: {
+  tier: PublicTier
+  onTierChange: (tier: PublicTier) => void
+  onOpenContact: (inquiry?: ContactInquiry) => void
+}) {
   const { t, i18n } = useTranslation()
   const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
   const cta = usePrimaryCta()
-  const [modelSizeB, setModelSizeB] = useState<number>(PUBLIC_SIZE_LADDER[0]!)
-  const [contextTokens, setContextTokens] = useState<number>(PUBLIC_CONTEXT_LADDER[0]!)
-  const [peakConcurrency, setPeakConcurrency] = useState<number>(PUBLIC_CONCURRENCY_LADDER[0]!)
-  const [tier, setTier] = useState<PublicTier>('day')
+  const starting = publicTableStartingRow()?.workload
+  const [modelSizeB, setModelSizeB] = useState<number>(starting?.modelSizeB ?? PUBLIC_SIZE_LADDER[0]!)
+  const [contextTokens, setContextTokens] = useState<number>(starting?.contextTokens ?? PUBLIC_CONTEXT_LADDER[0]!)
+  const [peakConcurrency, setPeakConcurrency] = useState<number>(starting?.peakConcurrency ?? PUBLIC_CONCURRENCY_LADDER[0]!)
   const cents = publicPriceCents({ modelSizeB, contextTokens, peakConcurrency }, tier)
 
   return (
@@ -223,7 +230,7 @@ function QuickQuote({ onOpenContact }: { onOpenContact: () => void }) {
         </div>
         <div>
           <Label htmlFor="quick-term">{t('landing.pricing.quickQuote.term')}</Label>
-          <Select id="quick-term" value={tier} onChange={(event) => setTier(event.target.value as PublicTier)} className="mt-1.5 rounded-none">
+          <Select id="quick-term" value={tier} onChange={(event) => onTierChange(event.target.value as PublicTier)} className="mt-1.5 rounded-none">
             {PUBLIC_TIER_ORDER.map((option) => <option key={option} value={option}>{t(`landing.pricing.tier.${option}`)}</option>)}
           </Select>
         </div>
@@ -236,12 +243,16 @@ function QuickQuote({ onOpenContact }: { onOpenContact: () => void }) {
       </div>
       <div className="mt-4">
         {cents === undefined || cta.closed ? (
-          <button type="button" onClick={onOpenContact} className={primaryBtn}>
+          <button
+            type="button"
+            onClick={() => onOpenContact({ modelSizeB, contextTokens, peakConcurrency, tier })}
+            className={primaryBtn}
+          >
             {t('landing.pricing.quickQuote.contactCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
           </button>
         ) : (
           <PublicLink to={cta.to} onClick={cta.onClick} className={primaryBtn}>
-            {t('landing.pricing.quickQuote.cta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+            {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1">→</span>
           </PublicLink>
         )}
       </div>
@@ -250,9 +261,10 @@ function QuickQuote({ onOpenContact }: { onOpenContact: () => void }) {
   )
 }
 
-export function PricingSection({ onOpenContact }: { onOpenContact: () => void }) {
+export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: ContactInquiry) => void }) {
   const { t } = useTranslation()
   const cta = usePrimaryCta()
+  const [tier, setTier] = useState<PublicTier>(DEFAULT_TIER)
   return (
     <section id="pricing" aria-labelledby="pricing-title" className={sectionShellPapered}>
       <div className="landing-paper" aria-hidden="true" />
@@ -265,10 +277,14 @@ export function PricingSection({ onOpenContact }: { onOpenContact: () => void })
           titleId="pricing-title"
         />
       </div>
-      <div className="mx-auto mt-16 max-w-4xl px-4 sm:px-6">
+      <div className="mx-auto mt-12 max-w-4xl px-4 sm:px-6">
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className={cardCls + ' p-5 sm:p-6 lg:col-start-1 lg:row-start-1'}>
-            <TierPriceList />
+          <div className="lg:col-start-1 lg:row-start-1">
+            <QuickQuote tier={tier} onTierChange={setTier} onOpenContact={onOpenContact} />
+          </div>
+
+          <div className={cardCls + ' p-5 sm:p-6 lg:col-start-1 lg:row-start-2'}>
+            <TierPriceList tier={tier} onTierChange={setTier} />
             <div className="mt-6 space-y-2 border-t border-enterprise-border pt-5">
               <p className="font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.pricing.tableNote')}</p>
               <p className="font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.pricing.tierNote')}</p>
@@ -278,10 +294,6 @@ export function PricingSection({ onOpenContact }: { onOpenContact: () => void })
           <div className="grid content-start gap-6 lg:col-start-2 lg:row-span-3 lg:row-start-1">
             <PerUseCard cardKey="training" />
             <PerUseCard cardKey="eval" />
-          </div>
-
-          <div className="lg:col-start-1 lg:row-start-2">
-            <QuickQuote onOpenContact={onOpenContact} />
           </div>
 
           <div className="lg:col-start-1 lg:row-start-3">
@@ -298,7 +310,7 @@ export function PricingSection({ onOpenContact }: { onOpenContact: () => void })
                   {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1">→</span>
                 </PublicLink>
               ) : (
-                <button type="button" onClick={onOpenContact} className={`${primaryBtn} group`}>
+                <button type="button" onClick={() => onOpenContact()} className={`${primaryBtn} group`}>
                   {t('landing.contactCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
                 </button>
               )}

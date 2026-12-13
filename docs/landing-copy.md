@@ -2,8 +2,8 @@
 doc-type: guide
 status: living
 owner: src/pages/landing/
-last-verified: 2026-12-06
-verified-against: e66b052a7337d4e2cd5629fe0b8e0604536221ec
+last-verified: 2026-12-13
+verified-against: 9f52685bcfcaff3292f88497788ed34d3148ba95
 verified-worktree: true
 watch-paths:
   - src/pages/Landing.tsx
@@ -42,15 +42,15 @@ trigger: editing landing or calculator copy, structure, pricing, metadata, or pu
 
 | 区块 | 唯一主张 | 当前实现约束 |
 |---|---|---|
-| `hero` | 开源模型微调、评测与部署由平台完成 | `landing.meta.title` / `landing.meta.description` 与页面 head 逐字镜像；`landing.hero.subtitle` 说明流程；主 CTA 走 `usePrimaryCta`；右栏保留 `ClosedLoopFigure`；起价来自 `landing.hero.priceFrom` 与生成费率卡 |
-| `01 sovereignty` | 你投进来的东西随时能带走；底座权重始终留在 ModelScope | 只承诺可取证的范围；`landing.sovereignty.retrieval` 是唯一取回说明；边界三段保留 |
-| `02 mechanism` | 贴一个链接能跑起来；微调有没有用，跑一次就知道 | 三步链 + 两句上限 + 用例目录 + 控制台截图；`mechanism.uc1Foot` 等用例脚注只回声既有流程；首个用例只展示明确标注的演示案例，`uc5BaseOut` 与 `uc5CaseMetrics` 不得包装成客户承诺；落地页不放 curl |
-| `03 compare` | 省下来的是运维，不是机器钱；只与自建比 | 轴是 `landing.compare.rowOpsAllIn`；两列文案走 `landing.compare.self.ops` / `landing.compare.ours.ops`；算账盒走 `landing.compare.calcHook.*`；机器月成本可编辑，运维 FTE 可改且无效输入回退默认值；不写竞品单价，不写“闲置免费” |
-| `04 pricing` | 模型规模 × 四种时长，先看到价格再决定 | 行是规格区间；时长一次显示一档，默认包天；价格读 `publicSizeIntervals()`；`landing.pricing.tierNote` / `landing.pricing.assumptionNote` / `landing.pricing.tableNote` 保留口径与假设负载；`quickQuote` 只读同一费率卡，`按需报价` 跳 `/calculator` 并带负载与档位 |
-| `05 faq` | 开通前必须回答的问题 | 只列 `landing.faq.items` 四项：模型、归属、价格、开通与海外联系；与静态 JSON-LD 逐字对应 |
+| `hero` | 开源模型微调、评测与部署由平台完成 | `landing.meta.title` / `landing.meta.description` 与页面 head 逐字镜像；`landing.hero.subtitle` 说明流程；主 CTA 走 `usePrimaryCta`；右栏保留 `ClosedLoopFigure`（展示版本演进与计量隔离）；起价来自 `landing.hero.priceFrom` 与生成费率卡 |
+| `01 mechanism` | 贴一个链接能跑起来；微调有没有用，跑一次就知道 | 控制台截图 + 三步链 + 上限与评测说明 + 用例目录；`mechanism.uc1Foot` 等用例脚注只回声既有流程；首个用例只展示明确标注的演示案例，`uc5BaseOut` 与 `uc5CaseMetrics` 不得包装成客户承诺；落地页不放 curl |
+| `02 sovereignty` | 你投进来的东西随时能带走；底座权重始终留在 ModelScope | 只承诺可取证的范围；`landing.sovereignty.retrieval` 是唯一取回说明；边界三段保留 |
+| `03 compare` | 省下来的是运维，不是机器钱；只与自建比 | 轴是 `landing.compare.rowOpsAllIn`；两列文案走 `landing.compare.self.ops` / `landing.compare.ours.ops`；算账盒走 `landing.compare.calcHook.*`；机器月成本与运维 FTE 直接可编辑且无效输入回退默认值；不写竞品单价，不写“闲置免费” |
+| `04 pricing` | 模型规模 × 四种时长，先看到价格再决定 | `quickQuote` 置于首位并默认对齐起价负载，与下方价格表共享时长档状态；无公开价负载打开带参数摘要的联系弹窗；`landing.pricing.tierNote` / `landing.pricing.assumptionNote` / `landing.pricing.tableNote` 保留口径与假设负载 |
+| `05 faq` | 开通前必须回答的问题 | 只列 `landing.faq.items` 四项：模型、归属、价格、开通与海外联系（根据 `REGISTRATION_CLOSED` 切换开放注册或 `landing.faq.inviteOnlyAnswer`）；与静态 JSON-LD 逐字对应 |
 | `closing` | 无新主张，只复述 | `landing.closing.lines` 三行复述 + 一个主 CTA + 联系卡；不编号、不进 `LANDING_SECTIONS`；不再扩大成“不用运维”或“比自建省 X” |
 
-页面节序的真源是 `src/pages/landing/content.ts` 的 `LANDING_SECTIONS`：**主权 → 机制 → 对照 → 价格 → FAQ**。hero 与 closing 都是承诺/签名，不是读者的第 N 个决定，因此不编号。首屏以下区块通过 `DeferredSection` 接近视口再加载，不改变节序与锚点。
+页面节序的真源是 `src/pages/landing/content.ts` 的 `LANDING_SECTIONS`：**机制 → 主权 → 对照 → 价格 → FAQ**。hero 与 closing 都是承诺/签名，不是读者的第 N 个决定，因此不编号。首屏以下区块通过 `DeferredSection` 接近视口再加载，首屏即保留锚点 ID，不改变节序与跳转。
 
 ## 3. 价格与公开面约束
 
