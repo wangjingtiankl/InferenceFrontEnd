@@ -16,6 +16,35 @@ export const USE_CASES: ReadonlyArray<{ tagKey: string; titleKey: string; descKe
   { tagKey: 'uc6Tag', titleKey: 'uc6Title', descKey: 'uc6Desc', footKey: 'uc6Foot', inKey: 'uc6In', outKey: 'uc6Out' },
 ]
 
+export const BENCHMARK_PROOFS: ReadonlyArray<{
+  scenarioKey: string
+  modelKey: string
+  metricKey: string
+  deliverableKey: string
+}> = [
+  { scenarioKey: 'b1Scenario', modelKey: 'b1Model', metricKey: 'b1Metric', deliverableKey: 'b1Deliverable' },
+  { scenarioKey: 'b2Scenario', modelKey: 'b2Model', metricKey: 'b2Metric', deliverableKey: 'b2Deliverable' },
+  { scenarioKey: 'b3Scenario', modelKey: 'b3Model', metricKey: 'b3Metric', deliverableKey: 'b3Deliverable' },
+]
+
+export const DELIVERY_RECORDS: ReadonlyArray<{
+  roleKey: string
+  specKey: string
+  summaryKey: string
+  metricKey: string
+  handoverKey: string
+}> = [
+  { roleKey: 'r1Role', specKey: 'r1Spec', summaryKey: 'r1Summary', metricKey: 'r1Metric', handoverKey: 'r1Handover' },
+  { roleKey: 'r2Role', specKey: 'r2Spec', summaryKey: 'r2Summary', metricKey: 'r2Metric', handoverKey: 'r2Handover' },
+  { roleKey: 'r3Role', specKey: 'r3Spec', summaryKey: 'r3Summary', metricKey: 'r3Metric', handoverKey: 'r3Handover' },
+]
+
+export const DELIVERABLE_ARTIFACTS: ReadonlyArray<{ fileKey: string; descKey: string }> = [
+  { fileKey: 'a1File', descKey: 'a1Desc' },
+  { fileKey: 'a2File', descKey: 'a2Desc' },
+  { fileKey: 'a3File', descKey: 'a3Desc' },
+]
+
 export const HEAD_FONT = 'var(--font-head)'
 
 export const LANDING_SECTIONS = ['mechanism', 'sovereignty', 'compare', 'pricing', 'faq'] as const

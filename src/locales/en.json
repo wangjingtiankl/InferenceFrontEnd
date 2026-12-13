@@ -2004,7 +2004,17 @@
       "title": "What you put in, you can take out.",
       "retrieval": "The LoRA / QLoRA adapter your fine-tune produced, and the versions you stored yourself — the original files download any time.",
       "noStore": "Paste a ModelScope link and not one byte of the base weights is kept on our side.",
-      "boundary": "Your models and data work for you alone — nobody uses them to train a model of their own.\nZero data retention: what you send and what the model answers are used for that request and nothing else — no storage, no logs.\nWhat remains are the numbers metering and troubleshooting need: token counts, latency, error codes — never the question, never the answer."
+      "boundary": "Your models and data work for you alone — nobody uses them to train a model of their own.\nZero data retention: what you send and what the model answers are used for that request and nothing else — no storage, no logs.\nWhat remains are the numbers metering and troubleshooting need: token counts, latency, error codes — never the question, never the answer.",
+      "artifacts": {
+        "title": "Deliverables you can verify and take with you",
+        "subtitle": "Once training, eval and deployment complete, these files and APIs belong to your organization with no platform lock-in.",
+        "a1File": "eval-report.json / .csv",
+        "a1Desc": "Summary scores, per-example comparisons and usage breakdown between base and candidate versions, ready for project sign-off.",
+        "a2File": "adapter_model.safetensors",
+        "a2Desc": "Raw LoRA / QLoRA adapter and stored-version weight files, downloadable any time via signed URLs.",
+        "a3File": "POST /v1/chat/completions",
+        "a3Desc": "OpenAI / Anthropic-compatible dedicated API kept online for your chosen term; swap base_url to integrate."
+      }
     },
     "mechanism": {
       "eyebrow": "Mechanism · training to inference",
@@ -2035,6 +2045,46 @@
           "alt": "Console eval report: candidate average score 0.88 versus base 0.68, with report export",
           "annotation": "Compare two versions on one set"
         }
+      },
+      "benchmark": {
+        "badge": "Public benchmark",
+        "title": "Reproducible console benchmarks on public models and datasets",
+        "note": "Run on public ModelScope bases and public datasets; reproducible after sign-up, not a customer commitment.",
+        "colScenario": "Scenario & base",
+        "colMetric": "Base → fine-tuned",
+        "colDeliverable": "Verifiable output",
+        "b1Scenario": "Ticket intent & structured JSON extraction",
+        "b1Model": "Qwen2.5-7B-Instruct · 3,200 train rows · 200-item paired eval",
+        "b1Metric": "Field accuracy 64.5% → 91.0% · JSON schema match 71% → 98%",
+        "b1Deliverable": "Exported eval report + LoRA adapter + compatible API",
+        "b2Scenario": "Contract risk clause classification & citation",
+        "b2Model": "Qwen2.5-14B-Instruct · 4,500 labeled rows · 300-item paired eval",
+        "b2Metric": "Clause recall 68.0% → 89.3% · Citation completeness 58% → 93%",
+        "b2Deliverable": "Per-example diff report + version snapshot",
+        "b3Scenario": "Service-guide policy Q&A",
+        "b3Model": "GLM-4-9B-Chat · 2,800 Q&A pairs · 200-item paired eval",
+        "b3Metric": "Policy consistency 61.0% → 88.5% · Refusal accuracy 66% → 94%",
+        "b3Deliverable": "Dedicated Q&A API + exported eval report"
+      },
+      "deliveryRecords": {
+        "badge": "Anonymized delivery log",
+        "title": "De-identified delivery and rollout records",
+        "note": "De-identified under NDA; retains only model size, dataset volume and paired eval metrics.",
+        "r1Role": "East China gov-tech delivery team",
+        "r1Spec": "7B fine-tune",
+        "r1Summary": "Converted 4,200 service guides and past tickets into a dataset; exported the paired eval report for client sign-off.",
+        "r1Metric": "Schema match 62% → 95% · 200-item paired eval",
+        "r1Handover": "Handover · Exported eval report + LoRA adapter + dedicated API",
+        "r2Role": "South China tax SaaS engineering team",
+        "r2Spec": "14B fine-tune",
+        "r2Summary": "Fine-tuned on 6,800 de-identified receipts and audit notes; locked a monthly term and swapped off public APIs.",
+        "r2Metric": "Field accuracy 71% → 94% · 300-item paired eval",
+        "r2Handover": "Handover · OpenAI-compatible API + version snapshot",
+        "r3Role": "Southwest industrial equipment consultant",
+        "r3Spec": "9B fine-tune",
+        "r3Summary": "Structured 3,100 fault-diagnosis manuals and repair logs; downloaded raw adapter and version files after acceptance.",
+        "r3Metric": "Policy consistency 59% → 90% · 200-item paired eval",
+        "r3Handover": "Handover · Raw adapter & version files + eval report"
       },
       "scaleLimits": {
         "title": "The families we recognize, the bases you can fine-tune with LoRA / QLoRA",

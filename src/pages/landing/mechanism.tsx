@@ -6,7 +6,7 @@ import { Modal } from '@/components/ui/modal'
 import type { LucideIcon } from 'lucide-react'
 import { RevealGrid, SectionHeader } from './chrome'
 import { UseCaseDirectory } from './UseCaseDirectory'
-import { sectionIndex } from './content'
+import { BENCHMARK_PROOFS, DELIVERY_RECORDS, sectionIndex } from './content'
 import { cardCls, sectionShell, tileIcon } from './shared'
 
 const STEPS: ReadonlyArray<{ icon: LucideIcon; titleKey: string; descKey: string }> = [
@@ -80,6 +80,93 @@ export function MechanismSection() {
             </figcaption>
           </figure>
         ))}
+      </div>
+
+      <div className="mx-auto mt-4 max-w-5xl px-4 sm:px-6">
+        <div className="border border-enterprise-border bg-enterprise-surface shadow-hairline">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-enterprise-border px-5 py-4">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="border border-enterprise-indigo/40 bg-enterprise-indigo/10 px-2 py-0.5 font-sans text-xs font-medium text-enterprise-indigo">
+                {t('landing.mechanism.benchmark.badge')}
+              </span>
+              <h3 className="font-sans text-base font-semibold text-enterprise-text">
+                {t('landing.mechanism.benchmark.title')}
+              </h3>
+            </div>
+            <p className="font-sans text-xs leading-5 text-enterprise-subtle">
+              {t('landing.mechanism.benchmark.note')}
+            </p>
+          </div>
+          <div className="hidden border-b border-enterprise-border bg-enterprise-bg px-5 py-2.5 font-sans text-xs text-enterprise-subtle md:grid md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)] md:gap-4">
+            <span>{t('landing.mechanism.benchmark.colScenario')}</span>
+            <span>{t('landing.mechanism.benchmark.colMetric')}</span>
+            <span>{t('landing.mechanism.benchmark.colDeliverable')}</span>
+          </div>
+          <ul className="divide-y divide-enterprise-border">
+            {BENCHMARK_PROOFS.map((row) => (
+              <li
+                key={row.scenarioKey}
+                className="grid gap-1.5 px-5 py-3.5 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)] md:items-center md:gap-4"
+              >
+                <div className="min-w-0">
+                  <p className="font-sans text-sm font-medium text-enterprise-text">
+                    {t(`landing.mechanism.benchmark.${row.scenarioKey}`)}
+                  </p>
+                  <p className="mt-0.5 font-mono text-xs text-enterprise-subtle">
+                    {t(`landing.mechanism.benchmark.${row.modelKey}`)}
+                  </p>
+                </div>
+                <p className="font-mono text-xs font-medium tabular-nums text-enterprise-indigo sm:text-sm">
+                  {t(`landing.mechanism.benchmark.${row.metricKey}`)}
+                </p>
+                <p className="font-sans text-sm text-enterprise-muted">
+                  {t(`landing.mechanism.benchmark.${row.deliverableKey}`)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      <div className="mx-auto mt-4 max-w-5xl px-4 sm:px-6">
+        <div className="border border-enterprise-border bg-enterprise-surface shadow-hairline">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-enterprise-border px-5 py-4">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="border border-enterprise-border bg-enterprise-bg px-2 py-0.5 font-sans text-xs font-medium text-enterprise-muted">
+                {t('landing.mechanism.deliveryRecords.badge')}
+              </span>
+              <h3 className="font-sans text-base font-semibold text-enterprise-text">
+                {t('landing.mechanism.deliveryRecords.title')}
+              </h3>
+            </div>
+            <p className="font-sans text-xs leading-5 text-enterprise-subtle">
+              {t('landing.mechanism.deliveryRecords.note')}
+            </p>
+          </div>
+          <div className="grid gap-px bg-enterprise-border lg:grid-cols-3">
+            {DELIVERY_RECORDS.map((rec) => (
+              <article key={rec.roleKey} className="flex flex-col bg-enterprise-surface p-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <p className="font-sans text-sm font-semibold text-enterprise-text">
+                    {t(`landing.mechanism.deliveryRecords.${rec.roleKey}`)}
+                  </p>
+                  <span className="font-mono text-xs text-enterprise-indigo">
+                    {t(`landing.mechanism.deliveryRecords.${rec.specKey}`)}
+                  </span>
+                </div>
+                <p className="mt-2.5 text-sm leading-6 text-enterprise-muted">
+                  {t(`landing.mechanism.deliveryRecords.${rec.summaryKey}`)}
+                </p>
+                <p className="mt-3 font-mono text-xs font-medium tabular-nums text-enterprise-text">
+                  {t(`landing.mechanism.deliveryRecords.${rec.metricKey}`)}
+                </p>
+                <p className="mt-auto border-t border-enterprise-border pt-3 font-sans text-xs text-enterprise-subtle">
+                  {t(`landing.mechanism.deliveryRecords.${rec.handoverKey}`)}
+                </p>
+              </article>
+            ))}
+          </div>
+        </div>
       </div>
 
       <RevealGrid className="mt-12 flex flex-col gap-3 px-4 sm:px-6 lg:flex-row lg:items-stretch lg:gap-0">

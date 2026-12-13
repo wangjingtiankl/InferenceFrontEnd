@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Download, ShieldCheck } from 'lucide-react'
 import { SectionHeader } from './chrome'
-import { sectionIndex } from './content'
+import { DELIVERABLE_ARTIFACTS, sectionIndex } from './content'
 import { sectionShellPapered } from './shared'
 
 export function SovereigntySection() {
@@ -36,6 +36,31 @@ export function SovereigntySection() {
         <p className="mt-3 whitespace-pre-line border border-enterprise-border bg-enterprise-bg p-6 text-sm leading-7 text-enterprise-muted">
           {t('landing.sovereignty.boundary')}
         </p>
+        <div className="mt-3 border border-enterprise-border bg-enterprise-surface shadow-hairline">
+          <div className="border-b border-enterprise-border px-5 py-4 sm:px-6">
+            <h3 className="font-sans text-sm font-semibold text-enterprise-text">
+              {t('landing.sovereignty.artifacts.title')}
+            </h3>
+            <p className="mt-1 font-sans text-xs leading-5 text-enterprise-subtle">
+              {t('landing.sovereignty.artifacts.subtitle')}
+            </p>
+          </div>
+          <ul className="divide-y divide-enterprise-border">
+            {DELIVERABLE_ARTIFACTS.map((item) => (
+              <li
+                key={item.fileKey}
+                className="flex flex-col gap-1 px-5 py-3.5 sm:flex-row sm:items-baseline sm:gap-4 sm:px-6"
+              >
+                <span className="font-mono text-xs font-medium text-enterprise-indigo sm:w-64 sm:shrink-0">
+                  {t(`landing.sovereignty.artifacts.${item.fileKey}`)}
+                </span>
+                <span className="font-sans text-sm leading-6 text-enterprise-muted">
+                  {t(`landing.sovereignty.artifacts.${item.descKey}`)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   )
