@@ -241,7 +241,6 @@ const SCOPE_RULES: Record<ErrorScope, readonly MessageRule[]> = {
     { codes: ['OPERATOR_ONLY'], copy: { key: 'deployments.error.operatorOnly' } },
     { codes: ['UPSTREAM_MODEL_UNREACHABLE'], copy: { key: 'deployments.error.upstreamUnreachable' } },
     { codes: ['RESERVED_NO_MEASUREMENT'], copy: { key: 'deployments.error.noMeasurement' } },
-    { codes: ['RESERVED_MODEL_OUT_OF_SCOPE'], copy: { key: 'deployments.error.modelOutOfScope' } },
     { codes: ['BALANCE_NOT_FOUND'], copy: { key: 'deployments.error.balanceNotFound' } },
     { codes: ['BALANCE_INSUFFICIENT'], copy: { key: 'deployments.error.balanceInsufficient' } },
     { codes: ['DEPLOYMENT_FAILED'], copy: { key: 'deploymentDetail.timeline.deploymentFailed' } },

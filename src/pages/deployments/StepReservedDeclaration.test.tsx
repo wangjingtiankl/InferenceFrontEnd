@@ -5,7 +5,6 @@ import { MemoryRouter } from 'react-router-dom'
 import type { ReactElement } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, makeQueryClient, seedOrg, resetOrg, ORG, flush, flushTask } from '@/test/testkit'
-import { ApiError } from '@/lib/api'
 import { useDeployWizard } from './useDeployWizard'
 import type { DeployWizard } from './useDeployWizard'
 import { StepReservedDeclaration } from './StepReservedDeclaration'
@@ -328,24 +327,6 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     expect(text).not.toContain('deployments.reserved.refusalHint.over_limit')
     expect(text).not.toContain('deployments.reserved.alternativesTitle')
     expect(text).toContain('over the committed cold-start budget')
-    step.unmount()
-  })
-
-  it('an out-of-scope model renders the licence/delivery route, not the raw wire leaf (gh #75)', async () => {
-    vi.mocked(fetchReservedOptions).mockRejectedValue(
-      new ApiError({
-        code: 'deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE',
-        message:
-          "model version v1 has 72.7B parameters, above the platform's serving scope of 40B — pick a smaller base; above the scope a model is served through the licence line",
-        status: 422,
-      }),
-    )
-    const hook = await setupWizard()
-
-    const step = mountStep(hook.result.current)
-    const text = step.container.textContent ?? ''
-    expect(text).toContain('deployments.error.modelOutOfScope')
-    expect(text).not.toContain('deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE')
     step.unmount()
   })
 

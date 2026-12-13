@@ -2754,15 +2754,6 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 404: components["responses"]["NotFound"];
-                /** @description deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE — the model is above the platform's serving scope (ADR-0102: dedicated endpoints are sold for models up to 60B parameters). A product boundary, not a verdict about the declaration */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
             };
         };
         delete?: never;
@@ -2807,15 +2798,6 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
-                /** @description deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE — the model is above the platform's serving scope (ADR-0102: dedicated endpoints are sold for models up to 60B parameters). A product boundary, not an empty menu */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
             };
         };
         put?: never;

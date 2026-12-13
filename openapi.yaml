@@ -2007,7 +2007,6 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/ReservedQuoteResponse" } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "422": { description: "deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE — the model is above the platform's serving scope (ADR-0102: dedicated endpoints are sold for models up to 60B parameters). A product boundary, not a verdict about the declaration", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
   /api/deployments/reserved/options:
     get:
@@ -2041,7 +2040,6 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "422": { description: "deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE — the model is above the platform's serving scope (ADR-0102: dedicated endpoints are sold for models up to 60B parameters). A product boundary, not an empty menu", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
   /api/deployments/reserved:
     post:

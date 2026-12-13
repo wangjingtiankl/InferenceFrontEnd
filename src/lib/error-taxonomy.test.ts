@@ -236,12 +236,6 @@ describe('error taxonomy — deployments family', () => {
     expect(explainError(api('other.RESERVED_NO_MEASUREMENT', 409), { scope: 'deployments', fallback: 'fb', t }).message).toBe('other.RESERVED_NO_MEASUREMENT: boom')
   })
 
-  it('deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE maps to the ADR-0561/0070 scope copy', () => {
-    const x = explainError(api('deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE', 422), { scope: 'deployments', fallback: 'fb', t })
-    expect(x.message).toBe('«deployments.error.modelOutOfScope»')
-    expect(explainError(api('other.RESERVED_MODEL_OUT_OF_SCOPE', 422), { scope: 'deployments', fallback: 'fb', t }).message).toBe('other.RESERVED_MODEL_OUT_OF_SCOPE: boom')
-  })
-
   it('deployment-lifecycle.DEPLOYMENT_NOT_FOUND maps to the "not found" copy, not the wire leaf', () => {
     const x = explainError(api('deployment-lifecycle.DEPLOYMENT_NOT_FOUND', 404), { scope: 'deployments', fallback: 'fb', t })
     expect(x.kind).toBe('not-found')
@@ -502,7 +496,6 @@ describe('error taxonomy — locale keys exist (no new keys)', () => {
     'deployments.error.operatorOnly',
     'deployments.error.upstreamUnreachable',
     'deployments.error.noMeasurement',
-    'deployments.error.modelOutOfScope',
     'deployments.error.balanceInsufficient',
     'deployments.error.noCapacity',
     'deployments.error.providerUnavailable',
