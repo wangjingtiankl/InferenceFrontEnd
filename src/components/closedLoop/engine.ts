@@ -244,7 +244,7 @@ export function mountClosedLoop(
   const renderGn = (gn: number): void => {
     const g = gn * geo.total
     const depT = wrap(gn - tl.depStart, 1)
-    renderRails(scene, gn, g)
+    renderRails(scene, g)
     const p = renderPackage(scene, depT, g)
     const done = renderChips(scene, depT, p)
     renderGate(scene, depT)

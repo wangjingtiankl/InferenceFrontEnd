@@ -7,7 +7,7 @@ import { fetchTrainingEstimate, type TrainingCostEstimate } from '@/lib/resource
 
 export type EstimateMethod = 'lora' | 'qlora'
 
-export type EstimateConfig = { modelSizeB: number; datasetRows: number; method: EstimateMethod; epochs: number }
+type EstimateConfig = { modelSizeB: number; datasetRows: number; method: EstimateMethod; epochs: number }
 
 export type EstimateResult = { estimate: TrainingCostEstimate; config: EstimateConfig }
 

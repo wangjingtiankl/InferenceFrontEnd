@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { USE_CASES } from './content'
 import { cardCls } from './shared'
 
-export const UC_ROTATE_MS = 9000
+const UC_ROTATE_MS = 9000
 
 export function UseCaseDirectory() {
   const { t } = useTranslation()

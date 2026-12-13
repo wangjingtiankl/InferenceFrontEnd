@@ -122,20 +122,6 @@ export function SectionRail({
   )
 }
 
-export function LocalClock() {
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 1000)
-    return () => window.clearInterval(id)
-  }, [])
-  const p = (n: number) => String(n).padStart(2, '0')
-  return (
-    <span className="tabular-nums">
-      {p(now.getHours())}:{p(now.getMinutes())}:{p(now.getSeconds())}
-    </span>
-  )
-}
-
 export function SectionHeader({
   eyebrow,
   title,

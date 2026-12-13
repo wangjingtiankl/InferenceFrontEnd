@@ -1,8 +1,8 @@
 
 import type { components, paths } from './openapi'
-import type { DeploymentState, EvalRunState, ModelState, ModelVersionState, TrainingState } from '../lib/states'
+import type { DeploymentState, EvalRunState, ModelVersionState } from '../lib/states'
 
-export type { DeploymentState, EvalRunState, ModelState, ModelVersionState, TrainingState }
+export type { DeploymentState }
 
 
 export type ErrorEnvelope = {
@@ -48,13 +48,13 @@ export type ModelVersion = {
   updatedAt: string
 }
 
-export type LlmDeclaredSpec = {
+type LlmDeclaredSpec = {
   speedTps: number
   contextLength: number
   peakConcurrency: number
 }
 
-export type SpeechDeclaredSpec = {
+type SpeechDeclaredSpec = {
   speedRtf: number
   peakConcurrency: number
 }
@@ -90,22 +90,18 @@ export type InferenceBillingLinesPage = Omit<Required<GenInferenceLinesPage>, 'l
 
 export type EvalRunCharge = components['schemas']['EvalRunCharge']
 
-export type EvalTierView = components['schemas']['EvalTierView']
+type EvalTierView = components['schemas']['EvalTierView']
 
 type GenEvalQuote = components['schemas']['EvalQuote']
-export type EvalQuoteView = Omit<GenEvalQuote, 'tier'> & { tier: EvalTierView | null }
+type EvalQuoteView = Omit<GenEvalQuote, 'tier'> & { tier: EvalTierView | null }
 
 export type EvalSettledLeg = components['schemas']['EvalSettledLeg']
-
-export type EvalUsage = components['schemas']['EvalUsage']
-
-export type DeploymentPlan = components['schemas']['DeploymentPlan']
 
 export type Dataset = components['schemas']['Dataset']
 
 export type TrainingJob = components['schemas']['TrainingJob']
 
-export type EvalScorerConfig =
+type EvalScorerConfig =
   | {
       type: 'exact_match' | 'contains'
       caseSensitive?: boolean
@@ -119,7 +115,7 @@ export type EvalScorerConfig =
       rubric: string
     }
 
-export type EvalLegSummary = components['schemas']['EvalLegSummary']
+type EvalLegSummary = components['schemas']['EvalLegSummary']
 
 type GenEvalReport = components['schemas']['EvalReport']
 type GenEvalExampleScore = NonNullable<NonNullable<GenEvalReport['candidate']>['examples']>[number]
@@ -170,7 +166,7 @@ export type Org = { id: string; name: string; slug: string; role?: string }
 export type User = { id: string; email: string; name?: string }
 
 export type OrgMemberRole = 'owner' | 'admin' | 'member'
-export type OrgMemberUser = { id: string; name: string | null; email: string; avatarUrl: string | null }
+type OrgMemberUser = { id: string; name: string | null; email: string; avatarUrl: string | null }
 export type OrgMember = { userId: string; role: OrgMemberRole; joinedAt: string; user: OrgMemberUser | null }
 export type OrgSummary = { org: Org; memberCount: number; myRole: OrgMemberRole | null }
 

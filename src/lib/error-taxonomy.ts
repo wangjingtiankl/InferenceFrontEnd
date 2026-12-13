@@ -4,9 +4,9 @@ export type ErrorKind = 'quota' | 'cold-start' | 'rate-limit' | 'auth' | 'forbid
 
 export type ErrorAction = 'focus-model-field' | 'focus-api-key' | 'select-org'
 
-export type ErrorScope = 'auth' | 'members' | 'models' | 'contracts' | 'invoices' | 'deployments' | 'projects' | 'training' | 'observability'
+type ErrorScope = 'auth' | 'members' | 'models' | 'contracts' | 'invoices' | 'deployments' | 'projects' | 'training' | 'observability'
 
-export type FieldHint = 'email' | 'password' | 'phone'
+type FieldHint = 'email' | 'password' | 'phone'
 
 export type ExplainedError = {
   message: string

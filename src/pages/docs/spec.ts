@@ -1,8 +1,8 @@
 
 import type { BadgeVariant } from '@/components/ui/badge'
 
-export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete' | 'head' | 'options'
-export const HTTP_METHODS: readonly HttpMethod[] = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options']
+type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete' | 'head' | 'options'
+const HTTP_METHODS: readonly HttpMethod[] = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options']
 
 export interface OpenApiSchema {
   $ref?: string
@@ -31,7 +31,7 @@ export interface OpenApiResponse {
   description?: string
 }
 
-export interface OpenApiOperation {
+interface OpenApiOperation {
   tags?: string[]
   summary?: string
   description?: string
@@ -69,7 +69,7 @@ export interface FieldRow {
   depth: number
 }
 
-export const FIELD_MAX_DEPTH = 2
+const FIELD_MAX_DEPTH = 2
 
 export const SPEC_KEY = ['docs', 'openapi-spec'] as const
 

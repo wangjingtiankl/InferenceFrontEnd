@@ -23,7 +23,7 @@ export type OrgRow = {
   createdAt: string
 }
 
-export type OrgMember = { orgId: string; userId: string; role: 'owner' | 'admin' | 'member'; joinedAt?: string }
+type OrgMember = { orgId: string; userId: string; role: 'owner' | 'admin' | 'member'; joinedAt?: string }
 
 type SessionRow = { token: string; userId: string; expiresAt: number }
 
@@ -90,13 +90,13 @@ type DeploymentEventRow = {
   at: string
 }
 
-export type LlmDeclaredSpecRow = {
+type LlmDeclaredSpecRow = {
   speedTps: number
   contextLength: number
   peakConcurrency: number
 }
 
-export type SpeechDeclaredSpecRow = {
+type SpeechDeclaredSpecRow = {
   speedRtf: number
   peakConcurrency: number
 }
@@ -123,7 +123,7 @@ export type ReservedQuoteRow = {
   createdAt: string
 }
 
-export type ColdStartEstimateRow = {
+type ColdStartEstimateRow = {
   samples: number
   p90Ms: number | null
   observedMinMs: number | null
@@ -253,7 +253,7 @@ export type EvalReportRow = {
   passRateStats?: EvalPassRateStatsRow
 }
 
-export type EvalPassRateStatsRow = {
+type EvalPassRateStatsRow = {
   n: number
   requestedExamples: number
   passedCount: number
@@ -412,7 +412,7 @@ type CreditGrantRow = {
   state: 'active' | 'expired' | 'breakage'
 }
 
-export type CreditGrantEntryRow = {
+type CreditGrantEntryRow = {
   id: string
   orgId: string
   grantId: string
@@ -487,7 +487,7 @@ export type ProjectRow = {
   updatedAt: string
 }
 
-export type ProjectDeliveryRow = {
+type ProjectDeliveryRow = {
   id: string
   orgId: string
   projectId: string

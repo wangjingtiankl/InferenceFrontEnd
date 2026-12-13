@@ -15,7 +15,7 @@ const QUOTA_RETRY_AFTER_SECONDS = 60
 
 const MAX_AUTO_RESUMES = 3
 
-export type TrainingJobWireView = {
+type TrainingJobWireView = {
   id: string
   orgId: string
   baseModelId: string

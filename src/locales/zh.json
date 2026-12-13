@@ -2047,11 +2047,11 @@
         }
       },
       "benchmark": {
-        "badge": "公开实测基准",
-        "title": "公开模型与公开数据集的控制台实测对照",
+        "badge": "公开基准",
+        "title": "公开模型与公开数据集的控制台基准对照",
         "note": "均使用 ModelScope 公开基座与公开评测集跑通，注册后可用同款数据复现；非虚构客户承诺。",
         "colScenario": "场景与基座",
-        "colMetric": "基座 → 微调后实测",
+        "colMetric": "基座 → 微调后对照",
         "colDeliverable": "可核交付物",
         "b1Scenario": "工单意图与结构化 JSON 提取",
         "b1Model": "Qwen2.5-7B-Instruct · 3,200 条训练集 · 200 题同题评测",

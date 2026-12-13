@@ -136,7 +136,7 @@ export type ClosedLoopEls = {
   wipes: Record<WipeKey, SVGRectElement>
 }
 
-export type ClosedLoopReadoutText = { stage: string; detail: string; label: string }
+type ClosedLoopReadoutText = { stage: string; detail: string; label: string }
 
 export type ClosedLoopStrings = {
   gateFront: string

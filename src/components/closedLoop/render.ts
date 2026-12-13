@@ -5,7 +5,7 @@ import { at, cssVar, mixVar, sty, txt, type ClosedLoopScene, type Wipe, type Wip
 
 let bbCache: Record<string, { x: number; w: number; r: number }> = {}
 
-export function clearTextBoxCache(): void {
+function clearTextBoxCache(): void {
   bbCache = {}
 }
 
@@ -63,7 +63,7 @@ function countUp(p: number, target: number): string {
   return (target * p).toFixed(1)
 }
 
-export function renderRails(scene: ClosedLoopScene, gn: number, g: number): void {
+export function renderRails(scene: ClosedLoopScene, g: number): void {
   const { geo, els, pins } = scene
   const lightOffset = (k: 'A' | 'C' | 'E'): number => {
     const local = wrap(geo.cum[k] - g, scene.flight)

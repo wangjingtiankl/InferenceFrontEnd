@@ -34,7 +34,6 @@ vi.mock('@/lib/resources/announcements', async (importOriginal) => {
   }
 })
 
-vi.mock('@/components/StreamAmbience', () => ({ StreamAmbience: () => null }))
 vi.mock('@/components/DemoVideoModal', () => ({ DemoVideoModal: () => null }))
 vi.mock('@/components/ContactModal', () => ({ ContactModal: () => null }))
 vi.mock('@/components/ui/theme-toggle', () => ({ ThemeToggle: () => null }))

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Check, X } from 'lucide-react'
 
-export type BandCell = { kind: 'good' | 'bad';  labelKey: string;  textKey: string }
+type BandCell = { kind: 'good' | 'bad';  labelKey: string;  textKey: string }
 export type BandRow = {  labelKey: string;  bandTagKey?: string; cells: BandCell[] }
 
 export function CompareBand({ rows, oursIndex }: { rows: ReadonlyArray<BandRow>; oursIndex: number }) {

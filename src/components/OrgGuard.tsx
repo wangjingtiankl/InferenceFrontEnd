@@ -10,7 +10,7 @@ import { ListError } from '@/components/ui/list-row'
 
 export const ORG_PICKER_EVENT = 'togence:open-org-picker'
 
-export function openOrgPicker(): void {
+function openOrgPicker(): void {
   window.dispatchEvent(new CustomEvent(ORG_PICKER_EVENT))
   window.scrollTo({ top: 0, behavior: motionSafeScrollBehavior() })
   if (useOrg.getState().orgs.length === 0) return
@@ -24,7 +24,7 @@ export function openOrgPicker(): void {
   }
 }
 
-export type OrgGuardState = 'ready' | 'loading' | 'error' | 'missing'
+type OrgGuardState = 'ready' | 'loading' | 'error' | 'missing'
 
 export type OrgGuardFlavor = {
   titleKey: string
