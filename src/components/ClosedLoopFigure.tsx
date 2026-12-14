@@ -1,12 +1,26 @@
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { prefersReducedMotion } from '@/lib/motion'
-import { mountClosedLoop, type ClosedLoopStrings } from './closedLoop/engine'
+import {
+  mountClosedLoop,
+  type ClosedLoopHandle,
+  type ClosedLoopStageKey,
+  type ClosedLoopStrings,
+} from './closedLoop/engine'
+
+const STAGE_ITEMS: ReadonlyArray<{ key: ClosedLoopStageKey; num: string; labelKey: string }> = [
+  { key: 'train', num: '01', labelKey: 'landing.hero.closedLoop.train' },
+  { key: 'eval', num: '02', labelKey: 'landing.hero.closedLoop.eval' },
+  { key: 'deploy', num: '03', labelKey: 'landing.hero.closedLoop.deploy' },
+]
 
 export function ClosedLoopFigure() {
   const { t, i18n } = useTranslation()
   const svgRef = useRef<SVGSVGElement | null>(null)
+  const handleRef = useRef<ClosedLoopHandle | null>(null)
+  const [activeStage, setActiveStage] = useState<ClosedLoopStageKey>('train')
+  const [pinnedStage, setPinnedStage] = useState<ClosedLoopStageKey | null>(null)
 
   useEffect(() => {
     const svg = svgRef.current
@@ -56,12 +70,75 @@ export function ClosedLoopFigure() {
         },
       },
     }
-    const handle = mountClosedLoop(svg, { reducedMotion: prefersReducedMotion(), strings })
-    return () => handle.destroy()
+    const handle = mountClosedLoop(svg, {
+      reducedMotion: prefersReducedMotion(),
+      strings,
+      onStageChange: setActiveStage,
+    })
+    handleRef.current = handle
+    return () => {
+      handleRef.current = null
+      handle.destroy()
+    }
   }, [i18n.language, t])
 
+  const selectStage = (stage: ClosedLoopStageKey) => {
+    if (pinnedStage === stage) {
+      setPinnedStage(null)
+      handleRef.current?.resume()
+      return
+    }
+    setPinnedStage(stage)
+    setActiveStage(stage)
+    handleRef.current?.focusStage(stage)
+  }
+
+  const hoverStage = (stage: ClosedLoopStageKey) => {
+    if (pinnedStage !== null) return
+    setActiveStage(stage)
+    handleRef.current?.focusStage(stage)
+  }
+
+  const leaveStage = () => {
+    if (pinnedStage !== null) return
+    handleRef.current?.resume()
+  }
+
   return (
-    <div className="closed-loop-figure mx-auto flex max-w-[520px] items-center justify-center lg:max-w-none">
+    <div className="closed-loop-figure relative mx-auto w-full max-w-[560px] border border-enterprise-border bg-enterprise-surface lg:max-w-none">
+      <div className="flex items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-bg px-3.5 py-2">
+        <div className="flex items-center gap-2 font-mono text-xs text-enterprise-subtle">
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${pinnedStage ? 'bg-enterprise-subtle' : 'bg-enterprise-indigo landing-status-pulse'}`}
+            aria-hidden="true"
+          />
+          <span className="truncate">{t('landing.hero.closedLoop.roundLabel')}</span>
+        </div>
+        <div className="flex items-center gap-1" onMouseLeave={leaveStage}>
+          {STAGE_ITEMS.map((item) => {
+            const isCurrent = activeStage === item.key
+            const isPinned = pinnedStage === item.key
+            return (
+              <button
+                key={item.key}
+                type="button"
+                aria-pressed={isPinned}
+                onClick={() => selectStage(item.key)}
+                onMouseEnter={() => hoverStage(item.key)}
+                className={`inline-flex items-center gap-1 border px-2 py-0.5 font-mono text-xs transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${
+                  isCurrent
+                    ? 'border-enterprise-indigo/60 bg-enterprise-indigo/15 text-enterprise-indigo'
+                    : 'border-transparent text-enterprise-subtle hover:border-enterprise-border hover:text-enterprise-text'
+                }`}
+              >
+                <span aria-hidden="true" className="opacity-70">{item.num}</span>
+                <span className="font-sans">{t(item.labelKey)}</span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+      <div className="flex items-center justify-center p-2 sm:p-3">
       <svg
         ref={svgRef}
         className="closed-loop"
@@ -92,13 +169,13 @@ export function ClosedLoopFigure() {
           </filter>
 
           <clipPath id="closedLoopClipT">
-            <rect x="22" y="76" width="156" height="100" rx="15" />
+            <rect x="22" y="76" width="156" height="100" rx="6" />
           </clipPath>
           <clipPath id="closedLoopClipE">
-            <rect x="22" y="250" width="156" height="118" rx="15" />
+            <rect x="22" y="250" width="156" height="118" rx="6" />
           </clipPath>
           <clipPath id="closedLoopClipD">
-            <rect x="336" y="142" width="160" height="112" rx="15" />
+            <rect x="336" y="142" width="160" height="112" rx="6" />
           </clipPath>
           <clipPath id="closedLoopClipGate">
             <circle cx="0" cy="0" r="24" />
@@ -222,9 +299,9 @@ export function ClosedLoopFigure() {
         </g>
 
         <g id="closedLoopTrain">
-          <rect className="cl-node-glow" id="closedLoopTrainGlow" x="14" y="68" width="172" height="116" rx="24" />
+          <rect className="cl-node-glow" id="closedLoopTrainGlow" x="14" y="68" width="172" height="116" rx="10" />
           <g>
-            <rect className="cl-node-card" id="closedLoopTrainCard" x="22" y="76" width="156" height="100" rx="15" />
+            <rect className="cl-node-card" id="closedLoopTrainCard" x="22" y="76" width="156" height="100" rx="6" />
             <g clipPath="url(#closedLoopClipT)">
               <rect
                 className="cl-sheen"
@@ -274,9 +351,9 @@ export function ClosedLoopFigure() {
         </g>
 
         <g id="closedLoopEval">
-          <rect className="cl-node-glow" id="closedLoopEvalGlow" x="14" y="242" width="172" height="134" rx="24" />
+          <rect className="cl-node-glow" id="closedLoopEvalGlow" x="14" y="242" width="172" height="134" rx="10" />
           <g>
-            <rect className="cl-node-card" id="closedLoopEvalCard" x="22" y="250" width="156" height="118" rx="15" />
+            <rect className="cl-node-card" id="closedLoopEvalCard" x="22" y="250" width="156" height="118" rx="6" />
             <g clipPath="url(#closedLoopClipE)">
               <rect
                 className="cl-sheen"
@@ -326,9 +403,9 @@ export function ClosedLoopFigure() {
         </g>
 
         <g id="closedLoopDeploy">
-          <rect className="cl-node-glow" id="closedLoopDeployGlow" x="328" y="134" width="176" height="128" rx="24" />
+          <rect className="cl-node-glow" id="closedLoopDeployGlow" x="328" y="134" width="176" height="128" rx="10" />
           <g>
-            <rect className="cl-node-card" id="closedLoopDeployCard" x="336" y="142" width="160" height="112" rx="15" />
+            <rect className="cl-node-card" id="closedLoopDeployCard" x="336" y="142" width="160" height="112" rx="6" />
             <g clipPath="url(#closedLoopClipD)">
               <rect
                 className="cl-sheen"
@@ -398,7 +475,7 @@ export function ClosedLoopFigure() {
           </g>
           <g id="closedLoopGateLabel" transform="translate(0,42)">
             <g id="closedLoopGateFlip">
-              <rect className="cl-gate-card" id="closedLoopGateCard" x="-40" y="0" width="80" height="26" rx="8" />
+              <rect className="cl-gate-card" id="closedLoopGateCard" x="-40" y="0" width="80" height="26" rx="4" />
               <g className="cl-gate-front" id="closedLoopGateFront">
                 <text className="cl-gate-text" x="0" y="17">
                   {t('landing.hero.closedLoop.gateFront')}
@@ -446,6 +523,7 @@ export function ClosedLoopFigure() {
           </g>
         </g>
       </svg>
+      </div>
     </div>
   )
 }

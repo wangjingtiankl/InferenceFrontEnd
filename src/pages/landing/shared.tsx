@@ -7,7 +7,7 @@ import { SK } from '@/lib/storageKeys'
 import type { PublicTier, PublicWorkload } from '@/lib/publicRateCard'
 
 export const cardCls =
-  'min-w-0 rounded-none border border-enterprise-border bg-enterprise-surface shadow-hairline transition-colors duration-fast hover:border-enterprise-border-strong hover:bg-enterprise-raised'
+  'min-w-0 rounded-none border border-enterprise-border bg-enterprise-surface transition-colors duration-fast hover:border-enterprise-border-strong hover:bg-enterprise-raised'
 
 
 export function useSignupCta() {
@@ -53,10 +53,11 @@ export const footerLink =
 export const beianLink =
   'hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
 
-export const sectionShell = 'scroll-mt-20 border-b border-enterprise-border py-14 sm:py-20'
+export const sectionShell = 'scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24'
+export const sectionShellAlt = `landing-section-alt ${sectionShell}`
 export const sectionShellPapered = `relative isolate ${sectionShell}`
 export const tileIcon =
-  'inline-flex h-9 w-9 items-center justify-center border border-enterprise-border bg-enterprise-bg text-enterprise-indigo'
+  'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-none border border-enterprise-border bg-enterprise-bg text-enterprise-indigo'
 export const eyebrowLabel = 'font-sans text-xs tracking-wide text-enterprise-subtle'
 export const blueprintLabel = 'text-eyebrow uppercase text-enterprise-subtle'
 

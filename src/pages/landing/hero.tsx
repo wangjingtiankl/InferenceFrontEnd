@@ -19,18 +19,19 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
   return (
     <section
       id="hero"
-      className="relative isolate grid items-start gap-8 border-b border-enterprise-border px-4 pt-10 sm:px-6 sm:pt-14 lg:grid-cols-[minmax(0,1fr)_52%] lg:items-center lg:gap-6 lg:pt-16"
+      className="relative isolate grid items-start gap-8 border-b border-enterprise-border px-4 pt-12 sm:px-6 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_50%] lg:items-center lg:gap-10 lg:pt-20"
     >
       <div className="landing-paper landing-hero-grid landing-grid-reveal" aria-hidden="true" />
-      <div className="landing-hero-stagger min-w-0 max-w-[720px]">
+      <div className="landing-hero-aura" aria-hidden="true" />
+      <div className="landing-hero-stagger min-w-0 max-w-[640px] pb-2 lg:pb-6">
         <h1
-          className="landing-hero-title font-serif font-bold leading-[1.06] tracking-[-0.03em] text-enterprise-text [overflow-wrap:anywhere]"
+          className="landing-hero-title font-serif font-bold leading-[1.08] tracking-[-0.03em] text-enterprise-text [overflow-wrap:anywhere]"
         >
           <span className="landing-hero-title-lead">{t('landing.hero.title1')}</span>
           <br />
-          <span className="bg-gradient-to-r from-[rgb(var(--enterprise-hero-grad-a))] via-[rgb(var(--enterprise-hero-grad-b))] to-[rgb(var(--enterprise-hero-grad-c))] bg-clip-text text-transparent">{t('landing.hero.title2')}</span>
+          <span className="text-enterprise-indigo">{t('landing.hero.title2')}</span>
         </h1>
-        <p className="mt-4 max-w-[60ch] text-base leading-7 text-enterprise-muted" style={{ fontFamily: HEAD_FONT }}>
+        <p className="mt-5 max-w-[54ch] text-base leading-7 text-enterprise-muted sm:text-lg sm:leading-8" style={{ fontFamily: HEAD_FONT }}>
           {t('landing.hero.subtitle')}
         </p>
 
@@ -52,7 +53,7 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
           ) : null}
         </div>
         {starting && day !== undefined && month !== undefined ? (
-          <p className="mt-4 font-mono text-sm text-enterprise-muted">
+          <p className="mt-6 border-l-2 border-enterprise-indigo/70 pl-3 font-mono text-xs leading-5 text-enterprise-muted sm:text-sm">
             {t('landing.hero.priceFrom', { size: starting.maxSizeB, day: yuan(day / 100), month: yuan(month / 100) })}
           </p>
         ) : null}
@@ -60,26 +61,33 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
 
       <ClosedLoopFigure />
 
-      <div className="landing-hero-reveal-ruler -mx-4 grid grid-cols-1 gap-px border-t border-enterprise-border bg-enterprise-border font-sans text-sm sm:-mx-6 sm:grid-cols-2 lg:col-span-2 lg:grid-cols-[auto_minmax(0,1fr)]">
-        <div className="flex min-w-0 items-center gap-2 bg-enterprise-bg px-4 py-2.5">
-          <span aria-hidden="true" className={blueprintLabel}>API</span>
-          <span className="truncate text-enterprise-text">OpenAI · Anthropic</span>
+      <div className="landing-hero-reveal-ruler -mx-4 mt-2 border-t border-enterprise-border bg-enterprise-border font-sans text-sm sm:-mx-6 lg:col-span-2 lg:mt-4">
+        <div className="grid grid-cols-1 gap-px sm:grid-cols-2 lg:grid-cols-[auto_minmax(0,1fr)]">
+          <div className="flex min-w-0 items-center gap-2.5 bg-enterprise-bg px-4 py-3 sm:px-6">
+            <span aria-hidden="true" className={blueprintLabel}>API</span>
+            <span className="truncate font-mono text-xs text-enterprise-text sm:text-sm">OpenAI · Anthropic</span>
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1.5 bg-enterprise-bg px-4 py-3 sm:px-6">
+            <span aria-hidden="true" className={blueprintLabel}>NOTES</span>
+            {(t('landing.hero.authBadges', { returnObjects: true }) as unknown as string[]).map((label, i) => (
+              <span key={label} className="inline-flex items-center gap-1.5 text-xs text-enterprise-muted sm:text-sm">
+                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${i === 0 ? 'bg-enterprise-indigo' : 'bg-enterprise-dim'}`} aria-hidden="true" />
+                {label}
+              </span>
+            ))}
+          </div>
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 bg-enterprise-bg px-4 py-2.5">
-          <span aria-hidden="true" className={blueprintLabel}>NOTES</span>
-          {(t('landing.hero.authBadges', { returnObjects: true }) as unknown as string[]).map((label, i) => (
-            <span key={label} className="inline-flex items-center gap-1.5 text-enterprise-muted">
-              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${i === 0 ? 'bg-enterprise-indigo' : 'bg-enterprise-muted'}`} aria-hidden="true" />
-              {label}
+        <div className="mt-px flex flex-wrap items-center gap-x-2.5 gap-y-2 bg-enterprise-surface/60 px-4 py-3 text-sm text-enterprise-muted sm:px-6">
+          <span className={`${blueprintLabel} mr-1`}>{t('landing.hero.supportedModelsLabel')}</span>
+          {(t('landing.hero.supportedModels', { returnObjects: true }) as unknown as string[]).map((model) => (
+            <span
+              key={model}
+              className="border border-enterprise-border bg-enterprise-bg px-2.5 py-0.5 font-mono text-xs text-enterprise-text"
+            >
+              {model}
             </span>
           ))}
         </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-enterprise-border px-4 py-3 font-sans text-sm text-enterprise-muted sm:px-6 lg:col-span-2">
-        <span className="text-eyebrow uppercase text-enterprise-subtle">{t('landing.hero.supportedModelsLabel')}</span>
-        {(t('landing.hero.supportedModels', { returnObjects: true }) as unknown as string[]).map((model) => (
-          <span key={model} className="rounded-pill border border-enterprise-border px-2.5 py-1 text-enterprise-text">{model}</span>
-        ))}
       </div>
     </section>
   )

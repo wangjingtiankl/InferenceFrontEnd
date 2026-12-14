@@ -21,8 +21,12 @@ import {
 
 export type { ClosedLoopStrings } from './dom'
 
+export type ClosedLoopStageKey = 'train' | 'eval' | 'deploy'
+
 export type ClosedLoopHandle = {
   setSeconds: (sec: number) => void
+  focusStage: (stage: ClosedLoopStageKey) => void
+  resume: () => void
   destroy: () => void
 }
 
@@ -46,10 +50,14 @@ function geometrySupported(): boolean {
 
 export function mountClosedLoop(
   root: SVGSVGElement,
-  opts: { reducedMotion?: boolean; strings: ClosedLoopStrings } = { strings: emptyStrings() },
+  opts: {
+    reducedMotion?: boolean
+    strings: ClosedLoopStrings
+    onStageChange?: (stage: ClosedLoopStageKey) => void
+  } = { strings: emptyStrings() },
 ): ClosedLoopHandle {
   if (!geometrySupported()) {
-    return { setSeconds: () => {}, destroy: () => {} }
+    return { setSeconds: () => {}, focusStage: () => {}, resume: () => {}, destroy: () => {} }
   }
   const geo = buildGeometry(root)
   const tl = buildTimeline(geo)
@@ -241,6 +249,8 @@ export function mountClosedLoop(
     strings: opts.strings,
   }
 
+  let activeStage: ClosedLoopStageKey | null = null
+
   const renderGn = (gn: number): void => {
     const g = gn * geo.total
     const depT = wrap(gn - tl.depStart, 1)
@@ -252,6 +262,12 @@ export function mountClosedLoop(
     const eRel =
       depT < tl.trainStartT ? 1 : Math.min(1, Math.max(0, (depT - tl.evalStartT) / (tl.evalEndT - tl.evalStartT)))
     renderReadout(scene, depT, done, Math.min(1, Math.max(0, (eRel - 0.34) / 0.1)), Math.min(1, Math.max(0, (eRel - 0.48) / 0.1)))
+    const nextStage: ClosedLoopStageKey =
+      depT < tl.trainStartT ? 'deploy' : depT < tl.evalStartT ? 'train' : 'eval'
+    if (nextStage !== activeStage) {
+      activeStage = nextStage
+      opts.onStageChange?.(nextStage)
+    }
   }
 
   const renderSec = (sec: number): void => {
@@ -281,19 +297,37 @@ export function mountClosedLoop(
     for (const el of Array.from(root.querySelectorAll('[id^="closedLoopGeom"]'))) el.remove()
   }
 
+  const stageSec = (stage: ClosedLoopStageKey): number => {
+    if (stage === 'train') return geo.timeOfGn(wrap(tl.trainStart + wrap(tl.trainEnd - tl.trainStart, 1) * 0.72, 1))
+    if (stage === 'eval') return geo.timeOfGn(wrap(tl.evalStart + wrap(tl.evalEnd - tl.evalStart, 1) * 0.76, 1))
+    return geo.timeOfGn(wrap(tl.depStart + wrap(tl.depEnd - tl.depStart, 1) * 0.85, 1))
+  }
+
   if (opts.reducedMotion) {
     renderGn(wrap(tl.land[2] + 0.012, 1))
     root.dataset.loopSec = 'static'
-    return { setSeconds: () => {}, destroy: cleanupDom }
+    return {
+      setSeconds: (sec: number) => {
+        renderSec(sec)
+      },
+      focusStage: (stage: ClosedLoopStageKey) => {
+        renderSec(stageSec(stage))
+      },
+      resume: () => {},
+      destroy: cleanupDom,
+    }
   }
 
   let raf = 0
   let t0: number | null = null
+  let currentSec = 0
+  let manualPaused = false
   let visible = true
 
   const loop = (ts: number): void => {
-    if (t0 === null) t0 = ts
+    if (t0 === null) t0 = ts - currentSec * 1000
     const sec = ((ts - t0) / 1000) % CYCLE_SEC
+    currentSec = sec
     if (cssAnims.length === 0) cssAnims = cssAnimations()
     syncCssAnims(sec)
     renderSec(sec)
@@ -301,7 +335,8 @@ export function mountClosedLoop(
   }
 
   const start = (): void => {
-    if (raf) return
+    if (raf || manualPaused) return
+    t0 = null
     raf = requestAnimationFrame(loop)
   }
   const stop = (): void => {
@@ -327,9 +362,22 @@ export function mountClosedLoop(
 
   return {
     setSeconds: (sec: number) => {
+      manualPaused = true
       stop()
-      syncCssAnims(sec)
-      renderSec(sec)
+      currentSec = wrap(sec, CYCLE_SEC)
+      syncCssAnims(currentSec)
+      renderSec(currentSec)
+    },
+    focusStage: (stage: ClosedLoopStageKey) => {
+      manualPaused = true
+      stop()
+      currentSec = stageSec(stage)
+      syncCssAnims(currentSec)
+      renderSec(currentSec)
+    },
+    resume: () => {
+      manualPaused = false
+      if (visible) start()
     },
     destroy: () => {
       stop()

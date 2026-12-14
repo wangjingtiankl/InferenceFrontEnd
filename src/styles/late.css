@@ -168,13 +168,13 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 :root:not(.light) .landing-shell,
 :root:not(.light):not(.dark) .landing-shell,
 .dark .landing-shell {
-  --enterprise-bg: #0b0b0f;
-  --enterprise-surface: #16161c;
-  --enterprise-surface-raised: #101015;
-  --enterprise-border: #232329;
-  --enterprise-border-strong: #2e2e36;
-  --enterprise-border-subtle: #1c1c22;
-  --enterprise-dim: #5a5a63;
+  --enterprise-bg: #09090d;
+  --enterprise-surface: #13131a;
+  --enterprise-surface-raised: #1b1b24;
+  --enterprise-border: #23232c;
+  --enterprise-border-strong: #343442;
+  --enterprise-border-subtle: #191922;
+  --enterprise-dim: #5e5e6c;
 }
 
 
@@ -233,7 +233,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 
 
 .landing-scroll-progress {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+  position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
   background: var(--enterprise-indigo);
   transform-origin: left;
   pointer-events: none;
@@ -243,21 +243,37 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 .landing-paper {
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background-image:
-    linear-gradient(to right, rgba(79,70,229,0.12) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(79,70,229,0.12) 1px, transparent 1px);
-  background-size: 44px 44px;
-  mask-image: linear-gradient(to bottom, transparent, black 10%, black 82%, transparent);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, black 10%, black 82%, transparent);
+    linear-gradient(to right, rgba(79,70,229,0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(79,70,229,0.11) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 40%, black 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 40%, black 35%, transparent 100%);
 }
 .light .landing-paper {
   background-image:
-    linear-gradient(to right, rgba(79,70,229,0.09) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(79,70,229,0.09) 1px, transparent 1px);
+    linear-gradient(to right, rgba(79,70,229,0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(79,70,229,0.08) 1px, transparent 1px);
 }
 
 .landing-hero-grid {
-  mask-image: linear-gradient(to bottom, black 50%, transparent 97%);
-  -webkit-mask-image: linear-gradient(to bottom, black 50%, transparent 97%);
+  mask-image: radial-gradient(ellipse 90% 80% at 62% 38%, black 32%, transparent 96%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 62% 38%, black 32%, transparent 96%);
+}
+
+.landing-hero-aura {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 56% 52% at 74% 42%, rgba(79,70,229,0.14), transparent 72%);
+}
+.light .landing-hero-aura {
+  background: radial-gradient(ellipse 56% 52% at 74% 42%, rgba(79,70,229,0.07), transparent 72%);
+}
+
+.landing-proof-fade {
+  background: linear-gradient(to bottom, transparent 58%, var(--enterprise-surface) 100%);
+}
+
+.landing-section-alt {
+  background: color-mix(in oklab, var(--enterprise-surface) 38%, var(--enterprise-bg));
 }
 
 
@@ -297,73 +313,73 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 
 
 .closed-loop {
-  --cl-card: #E4E3EE;
-  --cl-card-hot: #CFC7FF;
+  --cl-card: #DCDCE6;
+  --cl-card-hot: #4F46E5;
   --cl-card-fill: #FFFFFF;
-  --cl-glow: #5B4BFF;
-  --cl-tick-off: #EFEFF7;
-  --cl-tick-claim: #0FA98C;
-  --cl-slot-fill: #F6F4FF;
-  --cl-slot-edge: #DCD6FA;
-  --cl-rail: #E7E5F1;
-  --cl-rail-mint: #DCEEE8;
-  --cl-core: #BDB2F2;
-  --cl-core-mint: #71D2B7;
-  --cl-txt: #2B2B39;
-  --cl-txt-2: #B4B3C2;
-  --cl-txt-3: #A8A8B8;
-  --cl-ink: #0B0B12;
-  --cl-mint: #0FA98C;
-  --cl-mint-txt: #0B7A66;
-  --cl-pin: #E4E2F0;
-  --cl-slot-arr: #DFF8EF;
-  --cl-slot-edge-arr: #9FE0CC;
+  --cl-glow: #4F46E5;
+  --cl-tick-off: #EFEFF5;
+  --cl-tick-claim: #15803D;
+  --cl-slot-fill: #F4F3FF;
+  --cl-slot-edge: #C7D2FE;
+  --cl-rail: #E4E4EE;
+  --cl-rail-mint: #DCFCE7;
+  --cl-core: #818CF8;
+  --cl-core-mint: #22C55E;
+  --cl-txt: #17171B;
+  --cl-txt-2: #6B6B74;
+  --cl-txt-3: #55555F;
+  --cl-ink: #17171B;
+  --cl-mint: #15803D;
+  --cl-mint-txt: #166534;
+  --cl-pin: #D4D4E0;
+  --cl-slot-arr: #DCFCE7;
+  --cl-slot-edge-arr: #86EFAC;
 
-  --cl-claim-start: #8FE0CB;
-  --cl-pay-core: #C9C1FF;
-  --cl-pk-data: #DEDEEA;
-  --cl-pk-two-old: #D8D8E3;
-  --cl-pk-node: #E4DEFF;
-  --cl-deploy-plate: #EFECFF;
-  --cl-readout-rule: #EEEEF5;
-  --cl-lab: #A8A8B8;
+  --cl-claim-start: #86EFAC;
+  --cl-pay-core: #A5B4FC;
+  --cl-pk-data: #D8D8E4;
+  --cl-pk-two-old: #D4D4E0;
+  --cl-pk-node: #E0E7FF;
+  --cl-deploy-plate: #EEF2FF;
+  --cl-readout-rule: #E2E2E6;
+  --cl-lab: #6B6B74;
 }
 .dark .closed-loop {
-  --cl-card: #3B3B54;
-  --cl-card-hot: #6F5FFF;
-  --cl-card-fill: #191924;
-  --cl-glow: #8B7BFF;
-  --cl-tick-off: #2A2A3C;
-  --cl-tick-claim: #3FD0AE;
-  --cl-slot-fill: #22223A;
-  --cl-slot-edge: #4C4670;
-  --cl-rail: #32324A;
-  --cl-rail-mint: #264A42;
-  --cl-core: #8E7CFF;
-  --cl-core-mint: #3FD0AE;
-  --cl-txt: #EDEEF5;
-  --cl-txt-2: #7C7C96;
-  --cl-txt-3: #9A9AB2;
-  --cl-ink: #F4F4FA;
-  --cl-mint: #3FD0AE;
-  --cl-mint-txt: #5FE0C4;
-  --cl-pin: #33334A;
-  --cl-slot-arr: #16332B;
-  --cl-slot-edge-arr: #2E7A64;
-  --cl-pk-data: #2D2D44;
-  --cl-pk-two-old: #3A3A54;
-  --cl-pk-node: #2A2550;
-  --cl-deploy-plate: #231F44;
-  --cl-readout-rule: #262638;
-  --cl-lab: #8585A0;
+  --cl-card: #2A2A36;
+  --cl-card-hot: #6366F1;
+  --cl-card-fill: #13131A;
+  --cl-glow: #818CF8;
+  --cl-tick-off: #22222E;
+  --cl-tick-claim: #22C55E;
+  --cl-slot-fill: #1A1A28;
+  --cl-slot-edge: #4338CA;
+  --cl-rail: #232332;
+  --cl-rail-mint: #163024;
+  --cl-core: #6366F1;
+  --cl-core-mint: #22C55E;
+  --cl-txt: #FAFAFA;
+  --cl-txt-2: #8A8A98;
+  --cl-txt-3: #A1A1AA;
+  --cl-ink: #FAFAFA;
+  --cl-mint: #22C55E;
+  --cl-mint-txt: #4ADE80;
+  --cl-pin: #2A2A38;
+  --cl-slot-arr: #12281D;
+  --cl-slot-edge-arr: #22C55E;
+  --cl-pk-data: #2A2A38;
+  --cl-pk-two-old: #323244;
+  --cl-pk-node: #1E1B4B;
+  --cl-deploy-plate: #1E1B4B;
+  --cl-readout-rule: #23232C;
+  --cl-lab: #8A8A93;
 }
 
 
 .cl-stop-sheen-0 { stop-color: #FFFFFF; stop-opacity: 0; }
-.cl-stop-sheen-1 { stop-color: #FFFFFF; stop-opacity: 0.9; }
-.cl-shadow-card { flood-color: #14142A; flood-opacity: 0.07; }
-.cl-shadow-hot { flood-color: #5B4BFF; flood-opacity: 0.18; }
-.cl-shadow-pk { flood-color: #5B4BFF; flood-opacity: 0.32; }
+.cl-stop-sheen-1 { stop-color: #FFFFFF; stop-opacity: 0.7; }
+.cl-shadow-card { flood-color: #09090D; flood-opacity: 0.08; }
+.cl-shadow-hot { flood-color: #4F46E5; flood-opacity: 0.16; }
+.cl-shadow-pk { flood-color: #4F46E5; flood-opacity: 0.28; }
 
 
 .cl-mask-bg { fill: #000000; }
@@ -391,8 +407,8 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 }
 
 
-.cl-trail { fill: none; stroke: #8B7BFF; stroke-width: 4.4; stroke-linecap: round; }
-.cl-trail.cl-mint { stroke: #2FC3A2; }
+.cl-trail { fill: none; stroke: #6366F1; stroke-width: 4; stroke-linecap: round; }
+.cl-trail.cl-mint { stroke: #22C55E; }
 
 
 .cl-pin { stroke: var(--pinStroke, var(--cl-pin)); stroke-width: 1.4; stroke-linecap: round; }
@@ -404,7 +420,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   stroke-width: 1.2;
   filter: var(--cFilter, url(#closedLoopFCard));
 }
-.cl-node-glow { fill: #5B4BFF; filter: url(#closedLoopFGlow); }
+.cl-node-glow { fill: #4F46E5; filter: url(#closedLoopFGlow); }
 .cl-node-title { font-size: 13.5px; font-weight: 600; fill: var(--cl-txt); }
 .cl-node-badge {
   font-family: "Public Sans", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
@@ -436,18 +452,18 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 
 
 .cl-pk-shell {
-  fill: var(--cl-card-fill); stroke: #CFC8FF; stroke-width: 1.2;
+  fill: var(--cl-card-fill); stroke: #818CF8; stroke-width: 1.2;
   filter: url(#closedLoopFPk);
 }
 .cl-pk-data { fill: var(--cl-pk-data); }
 .cl-pk-two-old { fill: var(--cl-pk-two-old); }
-.cl-pk-two-new { fill: #5B4BFF; }
+.cl-pk-two-new { fill: #4F46E5; }
 .cl-pk-node { fill: var(--cl-pk-node); }
-.cl-pk-node-core { fill: #5B4BFF; }
+.cl-pk-node-core { fill: #4F46E5; }
 .cl-pk-mint { fill: var(--cl-mint); }
 
 .cl-tile {
-  fill: #E4FAF2; stroke: #8FDEC4; stroke-width: 0.8;
+  fill: #DCFCE7; stroke: #86EFAC; stroke-width: 0.8;
   width: var(--tw, 30px); height: var(--th, 14px);
   x: var(--tx, -15px); y: var(--ty, -7px);
 }
@@ -459,10 +475,10 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 
 
 .cl-deploy-plate { fill: var(--cl-deploy-plate); }
-.cl-deploy-core { fill: var(--coreFill, #C9C1FF); }
-.cl-deploy-bar1 { fill: #5B4BFF; }
-.cl-deploy-bar2 { fill: #BDB4FF; }
-.cl-deploy-ok { fill: #0FA98C; font-weight: 700; }
+.cl-deploy-core { fill: var(--coreFill, #A5B4FC); }
+.cl-deploy-bar1 { fill: #4F46E5; }
+.cl-deploy-bar2 { fill: #818CF8; }
+.cl-deploy-ok { fill: #15803D; font-weight: 700; }
 
 
 .cl-gate-ring {
@@ -519,8 +535,12 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 }
 
 
-.dark .closed-loop .cl-tile { fill: #12291F; stroke: #2A6B58; }
-.dark .closed-loop .cl-tile-text { fill: #7FE0C4; }
-.dark .closed-loop .cl-trail { stroke: #A79AFF; }
-.dark .closed-loop .cl-trail.cl-mint { stroke: #3FD0AE; }
-.dark .closed-loop .cl-gate-ring { stroke: #3FD0AE; }
+.dark .closed-loop .cl-tile { fill: #12281D; stroke: #22C55E; }
+.dark .closed-loop .cl-tile-text { fill: #4ADE80; }
+.dark .closed-loop .cl-trail { stroke: #818CF8; }
+.dark .closed-loop .cl-trail.cl-mint { stroke: #22C55E; }
+.dark .closed-loop .cl-gate-ring { stroke: #22C55E; }
+.dark .closed-loop .cl-deploy-ok { fill: #22C55E; }
+.dark .closed-loop .cl-pk-two-new,
+.dark .closed-loop .cl-pk-node-core,
+.dark .closed-loop .cl-deploy-bar1 { fill: #818CF8; }

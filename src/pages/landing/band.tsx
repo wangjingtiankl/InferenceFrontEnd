@@ -7,40 +7,54 @@ export type BandRow = {  labelKey: string;  bandTagKey?: string; cells: BandCell
 export function CompareBand({ rows, oursIndex }: { rows: ReadonlyArray<BandRow>; oursIndex: number }) {
   const { t } = useTranslation()
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-4 px-4 sm:px-6">
+    <div className="flex flex-col gap-4">
       {rows.map((row) => (
-        <div key={row.labelKey} className="min-w-0 border border-enterprise-border bg-enterprise-surface shadow-hairline transition-colors duration-fast hover:border-enterprise-border-strong hover:bg-enterprise-raised">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-enterprise-border bg-enterprise-surface-raised px-5 py-4 sm:px-6">
-            <p className="text-base font-medium leading-6 text-enterprise-text sm:text-lg">{t(row.labelKey)}</p>
+        <div key={row.labelKey} className="min-w-0 border border-enterprise-border bg-enterprise-surface">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-enterprise-border bg-enterprise-bg px-5 py-3.5 sm:px-6">
+            <p className="font-sans text-sm font-semibold leading-6 text-enterprise-text sm:text-base">{t(row.labelKey)}</p>
             {row.bandTagKey ? (
-              <span className="border border-enterprise-border px-2 py-0.5 font-sans text-eyebrow text-enterprise-subtle">
+              <span className="border border-enterprise-border px-2 py-0.5 font-mono text-eyebrow text-enterprise-subtle">
                 {t(row.bandTagKey)}
               </span>
             ) : null}
           </div>
-          <div>
+          <div className="grid gap-px bg-enterprise-border md:grid-cols-2">
             {row.cells.map((cell, i) => {
               const isOurs = i === oursIndex
               return (
                 <div
                   key={cell.textKey}
-                  className={`grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3 gap-y-1 px-5 py-3.5 sm:grid-cols-[1.25rem_7rem_minmax(0,1fr)] sm:gap-x-4 sm:px-6 ${
-                    i === 0 ? '' : 'border-t border-enterprise-border'
-                  } ${isOurs ? 'bg-enterprise-indigo/10' : ''}`}
+                  className={`flex items-start gap-3.5 p-5 sm:p-6 ${
+                    isOurs
+                      ? 'bg-enterprise-surface ring-1 ring-inset ring-enterprise-indigo/30'
+                      : 'bg-enterprise-bg/70'
+                  }`}
                 >
-                  <span className="row-span-2 sm:row-span-1">
+                  <span
+                    className={`mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center border ${
+                      cell.kind === 'good'
+                        ? 'border-enterprise-success/40 bg-enterprise-success/10 text-enterprise-success'
+                        : 'border-enterprise-danger/40 bg-enterprise-danger/10 text-enterprise-danger'
+                    }`}
+                  >
                     {cell.kind === 'good' ? (
-                      <Check className="h-4 w-4 text-enterprise-success" aria-label="✓" />
+                      <Check className="h-3.5 w-3.5" aria-label="✓" />
                     ) : (
-                      <X className="h-4 w-4 text-enterprise-danger" aria-label="✕" />
+                      <X className="h-3.5 w-3.5" aria-label="✕" />
                     )}
                   </span>
-                  <span className={`font-sans text-sm leading-6 ${isOurs ? 'font-medium text-enterprise-text' : 'text-enterprise-subtle'}`}>
-                    {t(cell.labelKey)}
-                  </span>
-                  <span className={`col-start-2 text-sm leading-6 sm:col-start-3 ${isOurs ? 'text-enterprise-text' : 'text-enterprise-muted'}`}>
-                    {t(cell.textKey)}
-                  </span>
+                  <div className="min-w-0">
+                    <p
+                      className={`font-sans text-sm font-semibold leading-6 ${
+                        isOurs ? 'text-enterprise-indigo' : 'text-enterprise-subtle'
+                      }`}
+                    >
+                      {t(cell.labelKey)}
+                    </p>
+                    <p className={`mt-1 text-sm leading-6 ${isOurs ? 'text-enterprise-text' : 'text-enterprise-muted'}`}>
+                      {t(cell.textKey)}
+                    </p>
+                  </div>
                 </div>
               )
             })}

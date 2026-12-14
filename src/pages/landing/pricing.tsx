@@ -25,6 +25,7 @@ import {
   eyebrowLabel,
   onCalcEntryClick,
   primaryBtn,
+  secondaryBtn,
   sectionShellPapered,
   tierSegment,
   tierSegmentActive,
@@ -39,12 +40,21 @@ function cellPrice(prices: PublicTierPrice[], tier: PublicTier): number | null {
 
 const DEFAULT_TIER: PublicTier = 'day'
 
-function TierPriceList({ tier, onTierChange }: { tier: PublicTier; onTierChange: (tier: PublicTier) => void }) {
+function TierPriceList({
+  tier,
+  onTierChange,
+  highlightedSizeB,
+}: {
+  tier: PublicTier
+  onTierChange: (tier: PublicTier) => void
+  highlightedSizeB: number
+}) {
   const { t, i18n } = useTranslation()
   const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const intervals = publicSizeIntervals()
   const starting = publicTableStartingRow()
+  const matchedMaxSizeB = intervals.find((interval) => interval.maxSizeB >= highlightedSizeB)?.maxSizeB ?? null
 
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const last = PUBLIC_TIER_ORDER.length - 1
@@ -108,16 +118,21 @@ function TierPriceList({ tier, onTierChange }: { tier: PublicTier; onTierChange:
         </p>
       </div>
 
-      <div role="tabpanel" id="pricing-price-list" aria-labelledby={`pricing-tier-${tier}`} className="mt-4">
+      <div role="tabpanel" id="pricing-price-list" aria-labelledby={`pricing-tier-${tier}`} className="mt-4 flex-1">
         <ul>
           {intervals.map((interval, index) => {
             const price = cellPrice(interval.prices, tier)
+            const active = matchedMaxSizeB === interval.maxSizeB
             return (
               <li
                 key={interval.maxSizeB}
-                className={`flex items-baseline gap-4 py-3 ${index === 0 ? '' : 'border-t border-enterprise-border'}`}
+                className={`flex items-baseline gap-4 px-3 py-3 transition-colors duration-fast ${
+                  index === 0 ? '' : 'border-t border-enterprise-border'
+                } ${active ? 'border-l-2 border-l-enterprise-indigo bg-enterprise-indigo/10' : 'border-l-2 border-l-transparent hover:bg-enterprise-raised/70'}`}
               >
-                <span className="font-mono text-sm text-enterprise-muted">{`≤${interval.maxSizeB}B`}</span>
+                <span className={`font-mono text-sm ${active ? 'font-semibold text-enterprise-indigo' : 'text-enterprise-muted'}`}>
+                  {`≤${interval.maxSizeB}B`}
+                </span>
                 <span
                   aria-hidden="true"
                   className="min-w-4 flex-1 translate-y-1 border-b border-dotted border-enterprise-border-strong"
@@ -144,7 +159,7 @@ function TierPriceList({ tier, onTierChange }: { tier: PublicTier; onTierChange:
                     <span className="sr-only">{String(t(`landing.pricing.tier.${tier}`))} </span>
                     <span
                       key={tier}
-                      className="motion-fade font-mono text-lg font-medium tabular-nums text-enterprise-text sm:text-xl"
+                      className="motion-fade font-mono text-lg font-semibold tabular-nums text-enterprise-text sm:text-xl"
                     >
                       {formatCnyWhole(price, { locale })}
                     </span>
@@ -163,14 +178,14 @@ function PerUseCard({ cardKey }: { cardKey: 'training' | 'eval' }) {
   const { t } = useTranslation()
   const p = (suffix: string) => t(`landing.pricing.perUse.${cardKey}.${suffix}`)
   return (
-    <div className={cardCls + ' flex flex-col p-6'}>
+    <div className="flex min-w-0 flex-col bg-enterprise-surface p-6 transition-colors duration-fast hover:bg-enterprise-raised">
       <p className={eyebrowLabel}>{p('eyebrow')}</p>
-      <div className="mt-5 flex flex-wrap items-baseline gap-3">
-        <span className="text-3xl font-semibold tracking-tight text-enterprise-text">{p('unit')}</span>
-        <span className="text-sm text-enterprise-muted">{p('unitNote')}</span>
+      <div className="mt-4 flex flex-wrap items-baseline gap-3">
+        <span className="font-serif text-3xl font-semibold tracking-tight text-enterprise-text">{p('unit')}</span>
+        <span className="font-mono text-xs text-enterprise-indigo">{p('unitNote')}</span>
       </div>
-      <p className="mt-3 text-base leading-7 text-enterprise-muted">{p('desc')}</p>
-      <p className="mt-auto border-t border-enterprise-border pt-4 font-sans text-sm leading-6 text-enterprise-subtle">{p('note')}</p>
+      <p className="mt-3 text-sm leading-6 text-enterprise-muted sm:text-base sm:leading-7">{p('desc')}</p>
+      <p className="mt-6 border-t border-enterprise-border pt-4 font-sans text-xs leading-6 text-enterprise-subtle sm:text-sm">{p('note')}</p>
     </div>
   )
 }
@@ -178,70 +193,83 @@ function PerUseCard({ cardKey }: { cardKey: 'training' | 'eval' }) {
 function QuickQuote({
   tier,
   onTierChange,
+  modelSizeB,
+  onModelSizeChange,
   onOpenContact,
 }: {
   tier: PublicTier
   onTierChange: (tier: PublicTier) => void
+  modelSizeB: number
+  onModelSizeChange: (size: number) => void
   onOpenContact: (inquiry?: ContactInquiry) => void
 }) {
   const { t, i18n } = useTranslation()
   const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
   const cta = usePrimaryCta()
   const starting = publicTableStartingRow()?.workload
-  const [modelSizeB, setModelSizeB] = useState<number>(starting?.modelSizeB ?? PUBLIC_SIZE_LADDER[0]!)
   const [contextTokens, setContextTokens] = useState<number>(starting?.contextTokens ?? PUBLIC_CONTEXT_LADDER[0]!)
   const [peakConcurrency, setPeakConcurrency] = useState<number>(starting?.peakConcurrency ?? PUBLIC_CONCURRENCY_LADDER[0]!)
   const cents = publicPriceCents({ modelSizeB, contextTokens, peakConcurrency }, tier)
 
   return (
-    <div className={cardCls + ' p-5 sm:p-6'}>
-      <p className={eyebrowLabel}>{t('landing.pricing.quickQuote.title')}</p>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div>
-          <Label htmlFor="quick-model-size">{t('landing.pricing.quickQuote.modelSize')}</Label>
-          <Select id="quick-model-size" value={modelSizeB} onChange={(event) => setModelSizeB(Number(event.target.value))} className="mt-1.5 rounded-none">
-            {PUBLIC_SIZE_LADDER.map((size) => <option key={size} value={size}>{`${size}B`}</option>)}
-          </Select>
+    <div className={`${cardCls} flex h-full flex-col justify-between p-5 sm:p-6`}>
+      <div>
+        <div className="flex items-center justify-between gap-2 border-b border-enterprise-border pb-3.5">
+          <p className={eyebrowLabel}>{t('landing.pricing.quickQuote.title')}</p>
+          <span className="font-mono text-xs tabular-nums text-enterprise-indigo">
+            {`${modelSizeB}B · ${contextTokens / 1024}K · ${peakConcurrency}×`}
+          </span>
         </div>
-        <div>
-          <Label htmlFor="quick-context">{t('landing.pricing.quickQuote.context')}</Label>
-          <Select id="quick-context" value={contextTokens} onChange={(event) => setContextTokens(Number(event.target.value))} className="mt-1.5 rounded-none">
-            {PUBLIC_CONTEXT_LADDER.map((context) => <option key={context} value={context}>{`${context / 1024}K`}</option>)}
-          </Select>
-        </div>
-        <div>
-          <Label htmlFor="quick-concurrency">{t('landing.pricing.quickQuote.concurrency')}</Label>
-          <Select id="quick-concurrency" value={peakConcurrency} onChange={(event) => setPeakConcurrency(Number(event.target.value))} className="mt-1.5 rounded-none">
-            {PUBLIC_CONCURRENCY_LADDER.map((concurrency) => <option key={concurrency} value={concurrency}>{concurrency}</option>)}
-          </Select>
-        </div>
-        <div>
-          <Label htmlFor="quick-term">{t('landing.pricing.quickQuote.term')}</Label>
-          <Select id="quick-term" value={tier} onChange={(event) => onTierChange(event.target.value as PublicTier)} className="mt-1.5 rounded-none">
-            {PUBLIC_TIER_ORDER.map((option) => <option key={option} value={option}>{t(`landing.pricing.tier.${option}`)}</option>)}
-          </Select>
+        <div className="mt-5 grid gap-3.5 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="quick-model-size">{t('landing.pricing.quickQuote.modelSize')}</Label>
+            <Select id="quick-model-size" value={modelSizeB} onChange={(event) => onModelSizeChange(Number(event.target.value))} className="mt-1.5 rounded-none">
+              {PUBLIC_SIZE_LADDER.map((size) => <option key={size} value={size}>{`${size}B`}</option>)}
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor="quick-context">{t('landing.pricing.quickQuote.context')}</Label>
+            <Select id="quick-context" value={contextTokens} onChange={(event) => setContextTokens(Number(event.target.value))} className="mt-1.5 rounded-none">
+              {PUBLIC_CONTEXT_LADDER.map((context) => <option key={context} value={context}>{`${context / 1024}K`}</option>)}
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor="quick-concurrency">{t('landing.pricing.quickQuote.concurrency')}</Label>
+            <Select id="quick-concurrency" value={peakConcurrency} onChange={(event) => setPeakConcurrency(Number(event.target.value))} className="mt-1.5 rounded-none">
+              {PUBLIC_CONCURRENCY_LADDER.map((concurrency) => <option key={concurrency} value={concurrency}>{concurrency}</option>)}
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor="quick-term">{t('landing.pricing.quickQuote.term')}</Label>
+            <Select id="quick-term" value={tier} onChange={(event) => onTierChange(event.target.value as PublicTier)} className="mt-1.5 rounded-none">
+              {PUBLIC_TIER_ORDER.map((option) => <option key={option} value={option}>{t(`landing.pricing.tier.${option}`)}</option>)}
+            </Select>
+          </div>
         </div>
       </div>
-      <div className="mt-4 border-t border-enterprise-border pt-4" aria-live="polite">
-        <p className="font-sans text-sm text-enterprise-muted">{t('landing.pricing.quickQuote.result')}</p>
-        <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-enterprise-text">
-          {cents === undefined ? t('landing.pricing.quickQuote.unavailable') : formatCnyWhole(cents / 100, { locale })}
-        </p>
-      </div>
-      <div className="mt-4">
-        {cents === undefined || cta.closed ? (
-          <button
-            type="button"
-            onClick={() => onOpenContact({ modelSizeB, contextTokens, peakConcurrency, tier })}
-            className={primaryBtn}
-          >
-            {t('landing.pricing.quickQuote.contactCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-          </button>
-        ) : (
-          <PublicLink to={cta.to} onClick={cta.onClick} className={primaryBtn}>
-            {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-          </PublicLink>
-        )}
+
+      <div className="mt-6 border-t border-enterprise-border pt-5">
+        <div aria-live="polite" className="border border-enterprise-border bg-enterprise-bg p-4">
+          <p className="font-sans text-xs text-enterprise-subtle">{t('landing.pricing.quickQuote.result')}</p>
+          <p className={`mt-1 font-mono font-semibold tabular-nums ${cents === undefined ? 'text-lg text-enterprise-text' : 'text-3xl text-enterprise-indigo'}`}>
+            {cents === undefined ? t('landing.pricing.quickQuote.unavailable') : formatCnyWhole(cents / 100, { locale })}
+          </p>
+        </div>
+        <div className="mt-4">
+          {cents === undefined || cta.closed ? (
+            <button
+              type="button"
+              onClick={() => onOpenContact({ modelSizeB, contextTokens, peakConcurrency, tier })}
+              className={`${primaryBtn} w-full`}
+            >
+              {t('landing.pricing.quickQuote.contactCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+            </button>
+          ) : (
+            <PublicLink to={cta.to} onClick={cta.onClick} className={`${primaryBtn} w-full`}>
+              {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+            </PublicLink>
+          )}
+        </div>
       </div>
     </div>
   )
@@ -251,6 +279,9 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
   const { t } = useTranslation()
   const cta = usePrimaryCta()
   const [tier, setTier] = useState<PublicTier>(DEFAULT_TIER)
+  const [modelSizeB, setModelSizeB] = useState<number>(
+    () => publicTableStartingRow()?.workload.modelSizeB ?? PUBLIC_SIZE_LADDER[0]!,
+  )
   return (
     <section id="pricing" aria-labelledby="pricing-title" className={sectionShellPapered}>
       <div className="landing-paper" aria-hidden="true" />
@@ -262,42 +293,47 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
           subtitle={String(t('landing.pricing.subtitle'))}
           titleId="pricing-title"
         />
-      </div>
-      <div className="mx-auto mt-12 max-w-4xl px-4 sm:px-6">
-        <div className="grid gap-6 lg:grid-cols-2">
-          <div className="lg:col-start-1 lg:row-start-1">
-            <QuickQuote tier={tier} onTierChange={setTier} onOpenContact={onOpenContact} />
+
+        <div className="mt-10 grid gap-6 lg:grid-cols-12 lg:items-stretch">
+          <div className="min-w-0 lg:col-span-5">
+            <QuickQuote
+              tier={tier}
+              onTierChange={setTier}
+              modelSizeB={modelSizeB}
+              onModelSizeChange={setModelSizeB}
+              onOpenContact={onOpenContact}
+            />
           </div>
 
-          <div className={cardCls + ' p-5 sm:p-6 lg:col-start-1 lg:row-start-2'}>
-            <TierPriceList tier={tier} onTierChange={setTier} />
-            <p className="mt-6 border-t border-enterprise-border pt-4 font-sans text-sm leading-6 text-enterprise-subtle">
+          <div className={`${cardCls} flex min-w-0 flex-col p-5 sm:p-6 lg:col-span-7`}>
+            <TierPriceList tier={tier} onTierChange={setTier} highlightedSizeB={modelSizeB} />
+            <p className="mt-5 border-t border-enterprise-border pt-4 font-sans text-xs leading-6 text-enterprise-subtle sm:text-sm">
               {t('landing.pricing.tableNote')}
             </p>
           </div>
+        </div>
 
-          <div className="grid content-start gap-6 lg:col-start-2 lg:row-span-3 lg:row-start-1">
-            <PerUseCard cardKey="training" />
-            <PerUseCard cardKey="eval" />
+        <div className="mt-6 grid gap-px border border-enterprise-border bg-enterprise-border md:grid-cols-2">
+          <PerUseCard cardKey="training" />
+          <PerUseCard cardKey="eval" />
+        </div>
+
+        <div className="mt-6 flex flex-col gap-4 border border-enterprise-border bg-enterprise-surface p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="space-y-1">
+            <p className="font-sans text-sm leading-6 text-enterprise-muted">{t('landing.pricing.perUse.terms')}</p>
+            <p className="font-sans text-xs leading-5 text-enterprise-subtle sm:text-sm">{t('landing.pricing.invoice')}</p>
           </div>
 
-          <div className="lg:col-start-1 lg:row-start-3">
-            <div className="mt-2 space-y-2">
-              <p className="font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.pricing.perUse.terms')}</p>
-              <p className="font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.pricing.invoice')}</p>
-            </div>
-
-            <div className="mt-6">
-              {!cta.closed ? (
-                <PublicLink to={cta.to} onClick={cta.onClick} className={`${primaryBtn} group`}>
-                  {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-                </PublicLink>
-              ) : (
-                <button type="button" onClick={() => onOpenContact()} className={`${primaryBtn} group`}>
-                  {t('landing.contactCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-                </button>
-              )}
-            </div>
+          <div className="shrink-0">
+            {!cta.closed ? (
+              <PublicLink to={cta.to} onClick={cta.onClick} className={`${secondaryBtn} group`}>
+                {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+              </PublicLink>
+            ) : (
+              <button type="button" onClick={() => onOpenContact()} className={`${secondaryBtn} group`}>
+                {t('landing.contactCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

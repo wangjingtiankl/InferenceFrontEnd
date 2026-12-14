@@ -230,18 +230,22 @@ export function Landing() {
               </span>
             </PublicLink>
           </div>
-          <nav className="flex items-center gap-1 sm:gap-2" aria-label={t('landing.nav.mainNav')}>
-            {NAV_LINKS.map((l) => (
-              <a key={l.href} href={l.href} onClick={() => onAnchorNavigate(l.href)} className={navLinkDesktop}>{l.label}</a>
-            ))}
-            <PublicLink to="/docs" className={navLinkDesktop}>{t('landing.nav.docs')}</PublicLink>
-            <button type="button" onClick={() => openContact()} className={navLinkDesktop}>{t('landing.nav.contact')}</button>
+          <nav className="flex items-center gap-1.5 sm:gap-2" aria-label={t('landing.nav.mainNav')}>
+            <div className="hidden items-center gap-1 lg:flex">
+              {NAV_LINKS.map((l) => (
+                <a key={l.href} href={l.href} onClick={() => onAnchorNavigate(l.href)} className={navLinkDesktop}>{l.label}</a>
+              ))}
+              <PublicLink to="/docs" className={navLinkDesktop}>{t('landing.nav.docs')}</PublicLink>
+              <button type="button" onClick={() => openContact()} className={navLinkDesktop}>{t('landing.nav.contact')}</button>
+            </div>
+            <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-enterprise-border lg:inline-block" />
             <LanguageSwitch compact className="hidden sm:inline-flex" />
             <ThemeToggle compact className="hidden sm:inline-flex" />
             {user ? (
-              <Link to="/dashboard" className={navPill}>{t('landing.nav.console')}</Link>
+              <Link to="/dashboard" className={`${navPill} ml-1`}>{t('landing.nav.console')}</Link>
             ) : AUTH_CLOSED ? null : (
               <>
+                <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-enterprise-border lg:inline-block" />
                 <PublicLink to="/login" className={navLinkDesktop}>{t('auth.login')}</PublicLink>
                 {!REGISTRATION_CLOSED ? (
                   <PublicLink to="/register" onClick={onSignupCta} className={`${navPill} hidden lg:inline-flex`}>{t('landing.nav.register')}</PublicLink>

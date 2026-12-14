@@ -95,14 +95,14 @@ export function SectionRail({
     }
   }, [sections])
   return (
-    <nav aria-label={navLabel} className="fixed right-2 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-2 xl:flex print:hidden">
+    <nav aria-label={navLabel} className="fixed right-3 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-2.5 min-[1360px]:flex print:hidden">
       {sections.map((s) => (
         <a
           key={s.id}
           href={`#${s.id}`}
           aria-label={s.label}
           aria-current={active === s.id ? 'true' : undefined}
-          className="group flex items-center gap-1.5 py-0.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-enterprise-indigo"
+          className="group flex items-center gap-2 py-0.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-enterprise-indigo"
         >
           <span className="pointer-events-none hidden max-w-[10rem] truncate border border-enterprise-border bg-enterprise-surface px-2 py-0.5 font-sans text-xs text-enterprise-text shadow-hairline group-hover:inline-block group-focus-visible:inline-block">
             {s.label}
@@ -112,7 +112,7 @@ export function SectionRail({
             className={`h-px transition-all duration-base ${active === s.id ? 'w-5 bg-enterprise-indigo' : 'w-2.5 bg-enterprise-dim group-hover:bg-enterprise-subtle'}`}
           />
           <span
-            className={`font-sans text-xs tabular-nums leading-none transition-colors ${active === s.id ? 'text-enterprise-indigo' : 'text-enterprise-subtle group-hover:text-enterprise-text'}`}
+            className={`font-mono text-xs tabular-nums leading-none transition-colors ${active === s.id ? 'text-enterprise-indigo' : 'text-enterprise-subtle group-hover:text-enterprise-text'}`}
           >
             {s.index}
           </span>
@@ -142,23 +142,24 @@ export function SectionHeader({
   return (
     <div
       ref={ref}
-      className={`landing-head-reveal ${inView ? 'landing-head-in' : ''} ${centered ? 'mx-auto max-w-[64ch] text-center' : 'max-w-[64ch]'}`}
+      className={`landing-head-reveal ${inView ? 'landing-head-in' : ''} ${centered ? 'mx-auto max-w-[64ch] text-center' : 'max-w-[68ch]'}`}
     >
       <div
-        className="landing-head-pill inline-flex items-center rounded-pill border border-enterprise-border bg-enterprise-surface px-3 py-1 font-sans text-xs tracking-wide text-enterprise-subtle"
+        className={`inline-flex items-center gap-2.5 font-mono text-xs tracking-wide text-enterprise-subtle ${centered ? 'justify-center' : ''}`}
         aria-hidden="true"
       >
-        {index ? <span className="mr-2 text-enterprise-indigo">{index}</span> : null}
-        {eyebrow}
+        {index ? <span className="font-medium tabular-nums text-enterprise-indigo">{index}</span> : null}
+        {index ? <span className="h-px w-5 bg-enterprise-border-strong" /> : null}
+        <span className="font-sans text-xs font-medium text-enterprise-muted">{eyebrow}</span>
       </div>
       <h2
         id={titleId}
-        className="mt-3 font-serif font-semibold leading-tight tracking-tight text-enterprise-text text-balance text-3xl break-words [word-break:keep-all] sm:text-5xl"
+        className="mt-3.5 font-serif text-3xl font-semibold leading-[1.14] tracking-[-0.025em] text-enterprise-text text-balance break-words [word-break:keep-all] sm:text-5xl"
       >
         {title}
       </h2>
       {subtitle ? (
-        <p className={`mt-3 text-sm leading-7 sm:text-base ${centered ? 'mx-auto max-w-[60ch] text-enterprise-muted' : 'text-enterprise-muted'}`}>
+        <p className={`mt-3.5 text-sm leading-7 sm:text-base ${centered ? 'mx-auto max-w-[60ch] text-enterprise-muted' : 'max-w-[58ch] text-enterprise-muted'}`}>
           {subtitle}
         </p>
       ) : null}

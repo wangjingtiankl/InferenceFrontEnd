@@ -8,7 +8,7 @@ import { COMPARE_ASSUMPTION_DEFAULTS, estimateMigration, monthlyComparison, type
 import { CompareBand, type BandRow } from './band'
 import { SectionHeader } from './chrome'
 import { sectionIndex } from './content'
-import { CALC_ENTRY_STATE, eyebrowLabel, onCalcEntryClick, secondaryBtn, sectionShell } from './shared'
+import { CALC_ENTRY_STATE, eyebrowLabel, onCalcEntryClick, secondaryBtn, sectionShell, tileIcon } from './shared'
 
 const HOOK_EXAMPLE: CalculatorInput = {
   stack: 'cloud-self',
@@ -52,6 +52,17 @@ export function CompareSection() {
           price: yuan(hook.tierCents / 100),
         }
       : null
+  const oursMonthlyCny = hook.tierCents != null ? hook.tierCents / 100 : null
+  const selfTotalCny = hook.selfHost.cashTotalCny
+  const selfMachineCny = hook.selfHost.machineMonthlyCny ?? 0
+  const maxBarCny =
+    oursMonthlyCny != null && selfTotalCny != null ? Math.max(oursMonthlyCny, selfTotalCny, 1) : null
+  const selfBarPct = maxBarCny != null && selfTotalCny != null ? Math.min(100, (selfTotalCny / maxBarCny) * 100) : 0
+  const oursBarPct = maxBarCny != null && oursMonthlyCny != null ? Math.min(100, (oursMonthlyCny / maxBarCny) * 100) : 0
+  const machineInsideSelfPct =
+    selfTotalCny != null && selfTotalCny > 0 ? Math.min(100, (selfMachineCny / selfTotalCny) * 100) : 0
+  const opsInsideSelfPct = Math.max(0, 100 - machineInsideSelfPct)
+
   return (
     <section id="compare" aria-labelledby="compare-title" className={sectionShell}>
       <div className="px-4 sm:px-6">
@@ -61,104 +72,180 @@ export function CompareSection() {
           title={String(t('landing.compare.title'))}
           titleId="compare-title"
         />
-      </div>
-      <div className="mt-12">
-        <CompareBand rows={ROWS} oursIndex={1} />
-      </div>
-      <div className="mx-auto mt-6 max-w-4xl px-4 sm:px-6">
-        <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-5 shadow-hairline sm:p-6">
-          <div className="flex items-start gap-3">
-            <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-pill border border-enterprise-border bg-enterprise-bg text-enterprise-indigo">
-              <CalculatorIcon className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className={eyebrowLabel}>{t('landing.compare.calcHook.caption')}</p>
-              {hookRow ? (
-                <>
-                  <p className="group mt-2 font-sans text-sm leading-6 text-enterprise-muted">
+
+        <div className="mt-10">
+          <CompareBand rows={ROWS} oursIndex={1} />
+        </div>
+
+        <div className="mt-6 border border-enterprise-border bg-enterprise-surface">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-enterprise-border bg-enterprise-bg px-5 py-4 sm:px-6">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className={tileIcon}>
+                <CalculatorIcon className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className={eyebrowLabel}>{t('landing.compare.calcHook.caption')}</p>
+                {hookRow ? (
+                  <p className="group mt-0.5 font-sans text-sm leading-6 text-enterprise-muted">
                     {t('landing.compare.calcHook.example')}{' '}
-                    <span className="tabular-nums text-enterprise-text">{hookRow.cap}</span>{' '}
-                    <span aria-hidden="true" className="landing-chev">→</span>{' '}
-                    <span className="tabular-nums font-medium text-enterprise-text">{hookRow.price}</span>
-                    {hook.selfHost.cashTotalCny != null ? (
+                    <span className="font-mono text-xs tabular-nums text-enterprise-text sm:text-sm">{hookRow.cap}</span>{' '}
+                    <span aria-hidden="true" className="landing-chev text-enterprise-indigo">→</span>{' '}
+                    <span className="font-mono text-sm font-semibold tabular-nums text-enterprise-text">{hookRow.price}</span>
+                    {selfTotalCny != null ? (
                       <span className="ml-2 font-mono text-xs text-enterprise-subtle">
-                        ({t('landing.compare.colSelf')}: {yuan(hook.selfHost.cashTotalCny)} / {t('calculator.tier.month')})
+                        ({t('landing.compare.colSelf')}: {yuan(selfTotalCny)} / {t('calculator.tier.month')})
                       </span>
                     ) : null}
                   </p>
-                  <div className="mt-4 grid gap-px border border-enterprise-border bg-enterprise-border sm:grid-cols-3">
-                    <div className="bg-enterprise-bg p-3.5">
-                      <p className="font-mono text-xl font-semibold tabular-nums text-enterprise-indigo">
+                ) : null}
+              </div>
+            </div>
+            <PublicLink
+              to="/calculator"
+              state={CALC_ENTRY_STATE}
+              onClick={onCalcEntryClick('calculator_click_pricing')}
+              className={`${secondaryBtn} group shrink-0`}
+            >
+              {t('landing.compare.calcHook.cta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+            </PublicLink>
+          </div>
+
+          <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-12 lg:gap-8">
+            <div className="min-w-0 lg:col-span-7">
+              {hookRow ? (
+                <>
+                  <div className="grid gap-px border border-enterprise-border bg-enterprise-border sm:grid-cols-3">
+                    <div className="bg-enterprise-bg p-4">
+                      <p className="font-mono text-2xl font-semibold tabular-nums text-enterprise-indigo sm:text-3xl">
                         {hook.ratio != null ? `${hook.ratio.toFixed(1)}×` : '—'}
                       </p>
-                      <p className="mt-1 text-sm leading-6 text-enterprise-muted">
+                      <p className="mt-1.5 text-xs leading-5 text-enterprise-muted sm:text-sm">
                         {t(hook.ratio != null ? 'landing.compare.calcHook.ratioCaption' : 'landing.compare.calcHook.noSavings')}
                       </p>
                     </div>
-                    <div className="bg-enterprise-bg p-3.5">
-                      <p className="font-mono text-xl font-semibold tabular-nums text-enterprise-text">
+                    <div className="bg-enterprise-bg p-4">
+                      <p className="font-mono text-2xl font-semibold tabular-nums text-enterprise-text sm:text-3xl">
                         {opsShare?.pct != null ? `${opsShare.pct}%` : '—'}
                       </p>
-                      <p className="mt-1 text-sm leading-6 text-enterprise-muted">
+                      <p className="mt-1.5 text-xs leading-5 text-enterprise-muted sm:text-sm">
                         {t('landing.compare.calcHook.opsCaption')}
                       </p>
                     </div>
-                    <div className="bg-enterprise-bg p-3.5">
-                      <p className="font-mono text-xl font-semibold tabular-nums text-enterprise-text">
+                    <div className="bg-enterprise-bg p-4">
+                      <p className="font-mono text-2xl font-semibold tabular-nums text-enterprise-text sm:text-3xl">
                         {`${days(migration.minDays)}–${days(migration.maxDays)}`}
                         <span className="ml-1 text-xs font-normal text-enterprise-muted">{t('calculator.manDay')}</span>
                       </p>
-                      <p className="mt-1 text-sm leading-6 text-enterprise-muted">
+                      <p className="mt-1.5 text-xs leading-5 text-enterprise-muted sm:text-sm">
                         {t('landing.compare.calcHook.migrationCaption')}
                       </p>
                     </div>
                   </div>
-                  <div className="mt-4 border-t border-enterprise-border pt-4">
-                    <p className="font-sans text-xs font-medium text-enterprise-subtle">
-                      {t('landing.compare.calcHook.assumptionsTitle')} ·{' '}
-                      {t('landing.compare.calcHook.assumptionsNote', {
-                        fte: COMPARE_ASSUMPTION_DEFAULTS.opsFte,
-                        machine: yuan(COMPARE_ASSUMPTION_DEFAULTS.machineMonthlyCny),
-                      })}
-                    </p>
-                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                      <div>
-                        <Label htmlFor="compare-machine-cost">{t('landing.compare.calcHook.machineCostLabel')}</Label>
-                        <Input
-                          id="compare-machine-cost"
-                          type="number"
-                          min="0"
-                          step="100"
-                          value={machineCost}
-                          onChange={(event) => setMachineCost(event.target.value)}
-                          className="mt-1.5 rounded-none"
-                        />
+
+                  {maxBarCny != null && selfTotalCny != null && oursMonthlyCny != null ? (
+                    <div className="mt-5 border border-enterprise-border bg-enterprise-bg p-4 sm:p-5">
+                      <div className="space-y-4">
+                        <div>
+                          <div className="flex items-baseline justify-between gap-2 text-xs sm:text-sm">
+                            <span className="font-sans font-medium text-enterprise-muted">{t('landing.compare.colSelf')}</span>
+                            <span className="font-mono tabular-nums text-enterprise-muted">
+                              {yuan(selfTotalCny)} / {t('calculator.tier.month')}
+                            </span>
+                          </div>
+                          <div className="mt-2 h-2.5 w-full bg-enterprise-surface">
+                            <div
+                              className="flex h-full overflow-hidden transition-all duration-base motion-reduce:transition-none"
+                              style={{ width: `${selfBarPct.toFixed(1)}%` }}
+                            >
+                              <div
+                                className="h-full bg-enterprise-dim transition-all duration-base motion-reduce:transition-none"
+                                style={{ width: `${machineInsideSelfPct.toFixed(1)}%` }}
+                              />
+                              <div
+                                className="h-full bg-enterprise-danger/70 transition-all duration-base motion-reduce:transition-none"
+                                style={{ width: `${opsInsideSelfPct.toFixed(1)}%` }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        <div>
+                          <div className="flex items-baseline justify-between gap-2 text-xs sm:text-sm">
+                            <span className="font-sans font-semibold text-enterprise-text">{t('landing.compare.colTogence')}</span>
+                            <span className="font-mono font-semibold tabular-nums text-enterprise-indigo">
+                              {yuan(oursMonthlyCny)} / {t('calculator.tier.month')}
+                            </span>
+                          </div>
+                          <div className="mt-2 h-2.5 w-full bg-enterprise-surface">
+                            <div
+                              className="h-full bg-enterprise-indigo transition-all duration-base motion-reduce:transition-none"
+                              style={{ width: `${oursBarPct.toFixed(1)}%` }}
+                            />
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <Label htmlFor="compare-ops-fte">{t('landing.compare.calcHook.opsFteLabel')}</Label>
-                        <Input
-                          id="compare-ops-fte"
-                          type="number"
-                          min="0"
-                          step="0.05"
-                          value={opsFte}
-                          onChange={(event) => setOpsFte(event.target.value)}
-                          className="mt-1.5 rounded-none"
-                        />
+
+                      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-enterprise-border pt-3 font-sans text-xs text-enterprise-subtle">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span aria-hidden="true" className="h-2 w-2 bg-enterprise-dim" />
+                          {t('calculator.sh.machine')}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <span aria-hidden="true" className="h-2 w-2 bg-enterprise-danger/70" />
+                          {t('calculator.sh.labor')}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <span aria-hidden="true" className="h-2 w-2 bg-enterprise-indigo" />
+                          {t('landing.compare.colTogence')}
+                        </span>
                       </div>
                     </div>
-                  </div>
+                  ) : null}
                 </>
               ) : null}
-              <p className="mt-3 font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.compare.calcHook.scope')}</p>
-              <PublicLink
-                to="/calculator"
-                state={CALC_ENTRY_STATE}
-                onClick={onCalcEntryClick('calculator_click_pricing')}
-                className={`${secondaryBtn} group mt-4`}
-              >
-                {t('landing.compare.calcHook.cta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-              </PublicLink>
+            </div>
+
+            <div className="flex min-w-0 flex-col justify-between border-t border-enterprise-border pt-5 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+              <div>
+                <p className="font-sans text-sm font-semibold text-enterprise-text">
+                  {t('landing.compare.calcHook.assumptionsTitle')}
+                </p>
+                <p className="mt-1 font-sans text-xs leading-5 text-enterprise-subtle">
+                  {t('landing.compare.calcHook.assumptionsNote', {
+                    fte: COMPARE_ASSUMPTION_DEFAULTS.opsFte,
+                    machine: yuan(COMPARE_ASSUMPTION_DEFAULTS.machineMonthlyCny),
+                  })}
+                </p>
+                <div className="mt-4 space-y-3.5">
+                  <div>
+                    <Label htmlFor="compare-machine-cost">{t('landing.compare.calcHook.machineCostLabel')}</Label>
+                    <Input
+                      id="compare-machine-cost"
+                      type="number"
+                      min="0"
+                      step="100"
+                      value={machineCost}
+                      onChange={(event) => setMachineCost(event.target.value)}
+                      className="mt-1.5 rounded-none"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="compare-ops-fte">{t('landing.compare.calcHook.opsFteLabel')}</Label>
+                    <Input
+                      id="compare-ops-fte"
+                      type="number"
+                      min="0"
+                      step="0.05"
+                      value={opsFte}
+                      onChange={(event) => setOpsFte(event.target.value)}
+                      className="mt-1.5 rounded-none"
+                    />
+                  </div>
+                </div>
+              </div>
+              <p className="mt-5 border-t border-enterprise-border pt-4 font-sans text-xs leading-6 text-enterprise-subtle sm:text-sm">
+                {t('landing.compare.calcHook.scope')}
+              </p>
             </div>
           </div>
         </div>

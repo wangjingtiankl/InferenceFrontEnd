@@ -13,17 +13,26 @@ export function ClosingSection({ onOpenContact }: { onOpenContact: () => void })
   return (
     <section id="closing" aria-label={String(t('landing.closing.aria'))} className={sectionShellPapered}>
       <div className="landing-paper" aria-hidden="true" />
-      <div className="grid gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)] lg:items-center">
-        <div>
-          <ul ref={ref} className={`landing-head-reveal max-w-[720px] ${inView ? 'landing-head-in' : ''}`}>
-            {lines.map((line) => (
-              <li
-                key={line}
-                className="font-serif font-bold leading-snug tracking-tight text-enterprise-text text-3xl break-words [word-break:keep-all] sm:text-5xl"
-              >
-                {line}
-              </li>
-            ))}
+      <div className="landing-hero-aura" aria-hidden="true" />
+      <div className="grid gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:items-center lg:gap-10">
+        <div className="min-w-0 lg:col-span-7">
+          <ul ref={ref} className={`landing-head-reveal max-w-[680px] space-y-1 ${inView ? 'landing-head-in' : ''}`}>
+            {lines.map((line, i) => {
+              const tone =
+                i === lines.length - 1
+                  ? 'text-enterprise-indigo'
+                  : i === 0
+                    ? 'text-enterprise-muted'
+                    : 'text-enterprise-text'
+              return (
+                <li
+                  key={line}
+                  className={`font-serif text-3xl font-bold leading-[1.18] tracking-[-0.025em] break-words [word-break:keep-all] sm:text-5xl ${tone}`}
+                >
+                  {line}
+                </li>
+              )
+            })}
           </ul>
           <div className="mt-10 flex flex-wrap items-center gap-3">
             {!cta.closed ? (
@@ -37,7 +46,7 @@ export function ClosingSection({ onOpenContact }: { onOpenContact: () => void })
             )}
           </div>
         </div>
-        <div className={cardCls + ' p-5 sm:p-6'}>
+        <div className={`${cardCls} border-t-2 border-t-enterprise-indigo p-5 sm:p-6 lg:col-span-5`}>
           <p className="font-sans text-sm font-semibold text-enterprise-text">{t('landing.closing.contactTitle')}</p>
           <p className="mt-1 text-sm leading-6 text-enterprise-muted">{t('landing.closing.contactHint')}</p>
           <div className="mt-4 border-t border-enterprise-border pt-4">
