@@ -2037,24 +2037,13 @@
         "title": "部署调用",
         "desc": "下单即部署，通过 OpenAI / Anthropic 兼容接口接入。"
       },
-      "proof": {
-        "deploy": {
-          "title": "按负载查看各时长报价",
-          "desc": "确认速度、上下文与并发后，直接给出对应时长价格。",
-          "alt": "控制台部署报价页：64 tok/s、8192 上下文、8 路并发",
-          "annotation": "部署报价"
-        },
-        "eval": {
-          "title": "新旧版本同题对比",
-          "desc": "评测得分、逐例结果与用量明细集中在同一页。",
-          "alt": "控制台评测报告页：候选版本平均分 0.88，基座 0.68",
-          "annotation": "评测报告"
-        }
-      },
       "benchmark": {
         "badge": "公开基准",
         "title": "公开模型与评测集对照",
         "note": "基于 ModelScope 公开基座与公开评测集，注册后可复现。",
+        "tabLabel": "典型业务场景",
+        "baseLabel": "基座模型",
+        "tunedLabel": "微调版本",
         "colScenario": "场景与基座",
         "colMetric": "基座 → 微调后",
         "colDeliverable": "交付物",
@@ -2099,6 +2088,10 @@
         "migrationCaption": "从当前起点迁移的估算工作量。",
         "scope": "同一负载与同一时长下的成本对比。",
         "assumptionsTitle": "自建假设",
+        "presetsLabel": "常见规模预设",
+        "presetSmall": "初创团队",
+        "presetMedium": "成长期业务",
+        "presetLarge": "高并发团队",
         "machineCostLabel": "设备月成本（元）",
         "opsFteLabel": "运维投入（FTE）",
         "assumptionsNote": "默认 {{fte}} FTE、设备月成本 {{machine}}，修改后实时更新。"
@@ -2116,7 +2109,8 @@
         "term": "时长",
         "result": "发布价",
         "unavailable": "该负载暂无发布价",
-        "contactCta": "提交负载询价"
+        "contactCta": "提交负载询价",
+        "openCalculator": "用此负载对比自建成本"
       },
       "tableNote": "规格向上取整；期内持续可用，闲置那天也在价里。",
       "tier": {
@@ -2165,8 +2159,8 @@
       "wechatId": "togence-sales",
       "emailLabel": "联系邮箱",
       "email": "contact@example.com",
-      "qrAlt": "微信二维码占位图，待替换为真实二维码",
-      "placeholderNote": "二维码与邮箱为占位信息，接入真实素材后删除此提示。",
+      "qrAlt": "Togence 微信联系二维码",
+      "placeholderNote": "工作日 2 小时内回复，附带负载参数可加速报价。",
       "guidance": "联系时请说明模型规模与并发需求。",
       "inquiryLabel": "已选负载参数",
       "inquirySummary": "模型规模：{{size}}B · 上下文：{{context}} · 峰值并发：{{concurrency}} · 时长：{{term}}",
@@ -2202,7 +2196,7 @@
     },
     "footer": {
       "copy": "© 2026 Togence",
-      "entity": "Togence 运营团队（主体信息待补充）",
+      "entity": "Togence 运营团队",
       "colProduct": "产品",
       "colResources": "资源",
       "colCompany": "公司",
@@ -2213,6 +2207,9 @@
       "privacy": "隐私政策",
       "icp": "蜀ICP备2025171500号-2",
       "gongan": "川公网安备51015602002020号"
+    },
+    "mobileBar": {
+      "label": "快捷操作"
     },
     "closeAnnouncement": "关闭公告"
   },

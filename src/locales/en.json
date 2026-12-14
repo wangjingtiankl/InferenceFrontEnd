@@ -2037,24 +2037,13 @@
         "title": "Deploy & call",
         "desc": "Deploy on order through OpenAI / Anthropic-compatible APIs."
       },
-      "proof": {
-        "deploy": {
-          "title": "Quote by workload across terms",
-          "desc": "Set speed, context, and concurrency to see prices for every term.",
-          "alt": "Console deployment quote: 64 tok/s, 8192 context, 8 concurrent requests",
-          "annotation": "Deployment quote"
-        },
-        "eval": {
-          "title": "Compare versions on one dataset",
-          "desc": "Scores, per-example results, and charges live on one page.",
-          "alt": "Console eval report: candidate average 0.88 vs base 0.68",
-          "annotation": "Eval report"
-        }
-      },
       "benchmark": {
         "badge": "Public benchmark",
         "title": "Public model benchmarks",
         "note": "Run on public ModelScope bases and public datasets; reproducible after sign-up.",
+        "tabLabel": "Production scenarios",
+        "baseLabel": "Base model",
+        "tunedLabel": "Fine-tuned",
         "colScenario": "Scenario & base",
         "colMetric": "Base → fine-tuned",
         "colDeliverable": "Deliverables",
@@ -2099,6 +2088,10 @@
         "migrationCaption": "Estimated migration effort.",
         "scope": "Comparison for the same declared workload and term.",
         "assumptionsTitle": "Self-host assumptions",
+        "presetsLabel": "Quick presets",
+        "presetSmall": "Startup",
+        "presetMedium": "Growth",
+        "presetLarge": "High-load",
         "machineCostLabel": "Monthly equipment cost (CNY)",
         "opsFteLabel": "Ops effort (FTE)",
         "assumptionsNote": "Defaults: {{fte}} FTE and {{machine}}/month. Updates live."
@@ -2116,7 +2109,8 @@
         "term": "Term",
         "result": "Published price",
         "unavailable": "No published price for this workload",
-        "contactCta": "Request a quote"
+        "contactCta": "Request a quote",
+        "openCalculator": "Compare with self-hosting"
       },
       "tableNote": "Specs round up to the nearest row; your model stays online for the term, and an idle day is a billed day.",
       "tier": {
@@ -2165,8 +2159,8 @@
       "wechatId": "togence-sales",
       "emailLabel": "Email",
       "email": "contact@example.com",
-      "qrAlt": "Placeholder WeChat QR code; replace with the real code",
-      "placeholderNote": "The QR code and email are placeholders. Remove this note when real contact assets are configured.",
+      "qrAlt": "Togence WeChat QR code",
+      "placeholderNote": "Replies within 2 business hours; include workload specs for a faster quote.",
       "guidance": "Include your target model size and concurrency.",
       "inquiryLabel": "Selected workload",
       "inquirySummary": "Model size: {{size}}B · Context: {{context}} · Peak concurrency: {{concurrency}} · Term: {{term}}",
@@ -2202,7 +2196,7 @@
     },
     "footer": {
       "copy": "© 2026 Togence",
-      "entity": "Togence operations team (legal entity to be added)",
+      "entity": "Togence Operations",
       "colProduct": "Product",
       "colResources": "Resources",
       "colCompany": "Company",
@@ -2213,6 +2207,9 @@
       "privacy": "Privacy Policy",
       "icp": "蜀ICP备2025171500号-2",
       "gongan": "川公网安备51015602002020号"
+    },
+    "mobileBar": {
+      "label": "Quick actions"
     },
     "closeAnnouncement": "Dismiss announcement"
   },

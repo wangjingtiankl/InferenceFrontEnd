@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Link, useNavigationType } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Menu, X } from 'lucide-react'
+import { Menu, MessageCircle, Play, X } from 'lucide-react'
 import { useAuth } from '@/stores/auth'
 import { AUTH_CLOSED, REGISTRATION_CLOSED } from '@/lib/constants'
 import { SK } from '@/lib/storageKeys'
@@ -16,13 +16,16 @@ import { captureReferralCode } from '@/lib/acquisition'
 import { initLandingRum } from '@/lib/rum'
 import { announcementsKeys, announcementTitle, announcementBody, announcementPublicActionPath, fetchPublicAnnouncements } from '@/lib/resources/announcements'
 import { LANDING_SECTIONS, sectionIndex, type ContactInquiry } from './landing/content'
-import { ScrollProgress, SectionRail } from './landing/chrome'
+import { ScrollProgress, SectionRail, useActiveSection } from './landing/chrome'
 import {
   consumeLandingScroll,
+  usePrimaryCta,
   useSignupCta,
   navLinkDesktop,
+  navLinkDesktopActive,
   navLinkMobile,
   navPill,
+  primaryBtn,
   footerLink,
   beianLink,
   statusDot,
@@ -52,11 +55,14 @@ export function Landing() {
   const navigationType = useNavigationType()
   const { refresh } = useAuth()
   const { user, onSignupCta } = useSignupCta()
+  const primaryCta = usePrimaryCta()
   const inviteOnly = REGISTRATION_CLOSED && !user
   const [demoOpen, setDemoOpen] = useState(false)
   const [contactOpen, setContactOpen] = useState(false)
   const [contactInquiry, setContactInquiry] = useState<ContactInquiry | null>(null)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [pastHero, setPastHero] = useState(false)
+  const activeSection = useActiveSection(LANDING_SECTIONS)
   const initialHash = readInitialHashTarget()
   const [forceSections, setForceSections] = useState<boolean>(() => initialHash !== null)
   const pendingHashRef = useRef<string | null>(initialHash)
@@ -141,6 +147,20 @@ export function Landing() {
     const frame = requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'instant' }))
     return () => cancelAnimationFrame(frame)
   }, [navigationType])
+
+  useEffect(() => {
+    const hero = document.getElementById('hero')
+    if (!hero || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0]
+        if (entry) setPastHero(!entry.isIntersecting)
+      },
+      { threshold: 0.05 },
+    )
+    observer.observe(hero)
+    return () => observer.disconnect()
+  }, [])
 
   const closeAnnouncement = () => {
     const key = topAnnouncement?.id ?? 'static'
@@ -232,9 +252,21 @@ export function Landing() {
           </div>
           <nav className="flex items-center gap-1.5 sm:gap-2" aria-label={t('landing.nav.mainNav')}>
             <div className="hidden items-center gap-1 lg:flex">
-              {NAV_LINKS.map((l) => (
-                <a key={l.href} href={l.href} onClick={() => onAnchorNavigate(l.href)} className={navLinkDesktop}>{l.label}</a>
-              ))}
+              {NAV_LINKS.map((l) => {
+                const targetId = l.href.replace(/^#/, '')
+                const isActive = activeSection === targetId
+                return (
+                  <a
+                    key={l.href}
+                    href={l.href}
+                    onClick={() => onAnchorNavigate(l.href)}
+                    aria-current={isActive ? 'location' : undefined}
+                    className={isActive ? navLinkDesktopActive : navLinkDesktop}
+                  >
+                    {l.label}
+                  </a>
+                )
+              })}
               <PublicLink to="/docs" className={navLinkDesktop}>{t('landing.nav.docs')}</PublicLink>
               <button type="button" onClick={() => openContact()} className={navLinkDesktop}>{t('landing.nav.contact')}</button>
             </div>
@@ -286,33 +318,33 @@ export function Landing() {
 
         <HeroSection onWatchDemo={() => setDemoOpen(true)} onOpenContact={() => openContact()} />
         <MechanismSection />
-        <DeferredSection id="sovereignty" minHeight={420} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
+        <DeferredSection id="sovereignty" minHeight={520} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
           <Suspense fallback={SECTION_FALLBACK}>
             <SovereigntySection />
           </Suspense>
         </DeferredSection>
-        <DeferredSection id="compare" minHeight={640} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
+        <DeferredSection id="compare" minHeight={680} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
           <Suspense fallback={SECTION_FALLBACK}>
             <CompareSection />
           </Suspense>
         </DeferredSection>
-        <DeferredSection id="pricing" minHeight={900} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
+        <DeferredSection id="pricing" minHeight={980} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
           <Suspense fallback={SECTION_FALLBACK}>
             <PricingSection onOpenContact={openContact} />
           </Suspense>
         </DeferredSection>
-        <DeferredSection id="faq" minHeight={520} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
+        <DeferredSection id="faq" minHeight={480} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
           <Suspense fallback={SECTION_FALLBACK}>
             <FaqSection />
           </Suspense>
         </DeferredSection>
-        <DeferredSection id="closing" minHeight={440} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
+        <DeferredSection id="closing" minHeight={420} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
           <Suspense fallback={SECTION_FALLBACK}>
             <ClosingSection onOpenContact={() => openContact()} />
           </Suspense>
         </DeferredSection>
 
-        <footer className="border-t border-enterprise-border">
+        <footer className="border-t border-enterprise-border pb-16 lg:pb-0">
           <div className="grid gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
             <div className="min-w-0">
               <span className="flex items-center gap-2.5 text-xs tracking-wide text-enterprise-text">
@@ -376,7 +408,45 @@ export function Landing() {
       </div>
       <div aria-hidden="true" className="pointer-events-none fixed bottom-2 left-2 z-30 hidden h-3.5 w-3.5 border-b border-l border-enterprise-border-strong lg:block print:hidden" />
       <div aria-hidden="true" className="pointer-events-none fixed bottom-2 right-2 z-30 hidden h-3.5 w-3.5 border-b border-r border-enterprise-border-strong lg:block print:hidden" />
-      <SectionRail sections={railSections} navLabel={String(t('landing.nav.sectionRail'))} />
+      <SectionRail
+        sections={railSections}
+        navLabel={String(t('landing.nav.sectionRail'))}
+        activeId={activeSection}
+        onNavigate={onAnchorNavigate}
+      />
+      {pastHero && !mobileNavOpen ? (
+        <div
+          role="region"
+          aria-label={String(t('landing.mobileBar.label'))}
+          className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-enterprise-border bg-enterprise-bg/95 px-4 py-2.5 backdrop-blur lg:hidden print:hidden"
+        >
+          {!primaryCta.closed ? (
+            <PublicLink to={primaryCta.to} onClick={primaryCta.onClick} className={`${primaryBtn} flex-1`}>
+              {String(t(primaryCta.labelKey))} <span aria-hidden="true" className="ml-1">→</span>
+            </PublicLink>
+          ) : (
+            <button type="button" onClick={() => openContact()} className={`${primaryBtn} flex-1`}>
+              {t('landing.contactCta')} <span aria-hidden="true" className="ml-1">→</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setDemoOpen(true)}
+            aria-label={String(t('landing.hero.watchDemo'))}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface text-enterprise-text transition-colors duration-fast hover:border-enterprise-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+          >
+            <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => openContact()}
+            aria-label={String(t('landing.nav.contact'))}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface text-enterprise-text transition-colors duration-fast hover:border-enterprise-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+          >
+            <MessageCircle className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
       <DemoVideoModal
         open={demoOpen}
         onClose={() => setDemoOpen(false)}

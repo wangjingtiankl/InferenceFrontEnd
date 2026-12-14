@@ -27,14 +27,27 @@ const ROWS: ReadonlyArray<BandRow> = [
   },
 ]
 
+const PRESETS: ReadonlyArray<{
+  key: 'presetSmall' | 'presetMedium' | 'presetLarge'
+  machineCost: number
+  opsFte: number
+}> = [
+  { key: 'presetSmall', machineCost: COMPARE_ASSUMPTION_DEFAULTS.machineMonthlyCny, opsFte: COMPARE_ASSUMPTION_DEFAULTS.opsFte },
+  { key: 'presetMedium', machineCost: 8000, opsFte: 0.5 },
+  { key: 'presetLarge', machineCost: 20000, opsFte: 1 },
+]
+
 export function CompareSection() {
   const { t, i18n } = useTranslation()
   const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
   const [machineCost, setMachineCost] = useState(String(COMPARE_ASSUMPTION_DEFAULTS.machineMonthlyCny))
   const [opsFte, setOpsFte] = useState(String(COMPARE_ASSUMPTION_DEFAULTS.opsFte))
   const yuan = (cny: number) => formatCnyWhole(cny, { locale })
+  const parsedMachine = Number(machineCost)
+  const sliderMachine = Number.isFinite(parsedMachine) && parsedMachine >= 0 ? Math.min(30000, parsedMachine) : 0
   const parsedFte = Number(opsFte)
   const safeFte = Number.isFinite(parsedFte) && parsedFte >= 0 ? parsedFte : COMPARE_ASSUMPTION_DEFAULTS.opsFte
+  const sliderFte = Math.min(1.5, safeFte)
   const hook = monthlyComparison(
     {
       ...HOOK_EXAMPLE,
@@ -116,7 +129,10 @@ export function CompareSection() {
                 <>
                   <div className="grid gap-px border border-enterprise-border bg-enterprise-border sm:grid-cols-3">
                     <div className="bg-enterprise-bg p-4">
-                      <p className="font-mono text-2xl font-semibold tabular-nums text-enterprise-indigo sm:text-3xl">
+                      <p
+                        key={hook.ratio != null ? hook.ratio.toFixed(1) : 'none'}
+                        className="motion-fade font-mono text-2xl font-semibold tabular-nums text-enterprise-indigo sm:text-3xl"
+                      >
                         {hook.ratio != null ? `${hook.ratio.toFixed(1)}×` : '—'}
                       </p>
                       <p className="mt-1.5 text-xs leading-5 text-enterprise-muted sm:text-sm">
@@ -124,7 +140,10 @@ export function CompareSection() {
                       </p>
                     </div>
                     <div className="bg-enterprise-bg p-4">
-                      <p className="font-mono text-2xl font-semibold tabular-nums text-enterprise-text sm:text-3xl">
+                      <p
+                        key={opsShare?.pct ?? 'none'}
+                        className="motion-fade font-mono text-2xl font-semibold tabular-nums text-enterprise-text sm:text-3xl"
+                      >
                         {opsShare?.pct != null ? `${opsShare.pct}%` : '—'}
                       </p>
                       <p className="mt-1.5 text-xs leading-5 text-enterprise-muted sm:text-sm">
@@ -216,7 +235,37 @@ export function CompareSection() {
                     machine: yuan(COMPARE_ASSUMPTION_DEFAULTS.machineMonthlyCny),
                   })}
                 </p>
-                <div className="mt-4 space-y-3.5">
+                <div className="mt-4">
+                  <p className="font-sans text-xs text-enterprise-subtle">
+                    {t('landing.compare.calcHook.presetsLabel')}
+                  </p>
+                  <div className="mt-2 grid grid-cols-3 gap-1.5">
+                    {PRESETS.map((preset) => {
+                      const active =
+                        Number(machineCost) === preset.machineCost &&
+                        Number(opsFte) === preset.opsFte
+                      return (
+                        <button
+                          key={preset.key}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => {
+                            setMachineCost(String(preset.machineCost))
+                            setOpsFte(String(preset.opsFte))
+                          }}
+                          className={`border px-2 py-1.5 font-sans text-xs font-medium transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${
+                            active
+                              ? 'border-enterprise-indigo bg-enterprise-indigo/10 text-enterprise-indigo'
+                              : 'border-enterprise-border bg-enterprise-bg text-enterprise-muted hover:border-enterprise-border-strong hover:text-enterprise-text'
+                          }`}
+                        >
+                          {t(`landing.compare.calcHook.${preset.key}`)}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+                <div className="mt-4 space-y-4">
                   <div>
                     <Label htmlFor="compare-machine-cost">{t('landing.compare.calcHook.machineCostLabel')}</Label>
                     <Input
@@ -227,6 +276,16 @@ export function CompareSection() {
                       value={machineCost}
                       onChange={(event) => setMachineCost(event.target.value)}
                       className="mt-1.5 rounded-none"
+                    />
+                    <input
+                      type="range"
+                      aria-label={String(t('landing.compare.calcHook.machineCostLabel'))}
+                      min={0}
+                      max={30000}
+                      step={500}
+                      value={sliderMachine}
+                      onChange={(event) => setMachineCost(event.target.value)}
+                      className="mt-2 h-1.5 w-full cursor-pointer accent-enterprise-indigo"
                     />
                   </div>
                   <div>
@@ -239,6 +298,16 @@ export function CompareSection() {
                       value={opsFte}
                       onChange={(event) => setOpsFte(event.target.value)}
                       className="mt-1.5 rounded-none"
+                    />
+                    <input
+                      type="range"
+                      aria-label={String(t('landing.compare.calcHook.opsFteLabel'))}
+                      min={0}
+                      max={1.5}
+                      step={0.05}
+                      value={sliderFte}
+                      onChange={(event) => setOpsFte(event.target.value)}
+                      className="mt-2 h-1.5 w-full cursor-pointer accent-enterprise-indigo"
                     />
                   </div>
                 </div>

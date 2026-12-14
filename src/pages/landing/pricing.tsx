@@ -210,6 +210,13 @@ function QuickQuote({
   const [contextTokens, setContextTokens] = useState<number>(starting?.contextTokens ?? PUBLIC_CONTEXT_LADDER[0]!)
   const [peakConcurrency, setPeakConcurrency] = useState<number>(starting?.peakConcurrency ?? PUBLIC_CONCURRENCY_LADDER[0]!)
   const cents = publicPriceCents({ modelSizeB, contextTokens, peakConcurrency }, tier)
+  const quoteParams = `size=${modelSizeB}&ctx=${contextTokens}&conc=${peakConcurrency}&term=${tier}`
+  const quoteTo = cta.to.includes('?') ? `${cta.to}&${quoteParams}` : `${cta.to}?${quoteParams}`
+  const calcState: CalculatorEntryState = {
+    ...CALC_ENTRY_STATE,
+    workload: { modelSizeB, contextTokens, peakConcurrency },
+    tier,
+  }
 
   return (
     <div className={`${cardCls} flex h-full flex-col justify-between p-5 sm:p-6`}>
@@ -251,11 +258,14 @@ function QuickQuote({
       <div className="mt-6 border-t border-enterprise-border pt-5">
         <div aria-live="polite" className="border border-enterprise-border bg-enterprise-bg p-4">
           <p className="font-sans text-xs text-enterprise-subtle">{t('landing.pricing.quickQuote.result')}</p>
-          <p className={`mt-1 font-mono font-semibold tabular-nums ${cents === undefined ? 'text-lg text-enterprise-text' : 'text-3xl text-enterprise-indigo'}`}>
+          <p
+            key={`${modelSizeB}-${contextTokens}-${peakConcurrency}-${tier}`}
+            className={`motion-fade mt-1 font-mono font-semibold tabular-nums ${cents === undefined ? 'text-lg text-enterprise-text' : 'text-3xl text-enterprise-indigo'}`}
+          >
             {cents === undefined ? t('landing.pricing.quickQuote.unavailable') : formatCnyWhole(cents / 100, { locale })}
           </p>
         </div>
-        <div className="mt-4">
+        <div className="mt-4 space-y-2.5">
           {cents === undefined || cta.closed ? (
             <button
               type="button"
@@ -265,10 +275,18 @@ function QuickQuote({
               {t('landing.pricing.quickQuote.contactCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
             </button>
           ) : (
-            <PublicLink to={cta.to} onClick={cta.onClick} className={`${primaryBtn} w-full`}>
+            <PublicLink to={quoteTo} onClick={cta.onClick} className={`${primaryBtn} w-full`}>
               {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1">→</span>
             </PublicLink>
           )}
+          <PublicLink
+            to="/calculator"
+            state={calcState}
+            onClick={onCalcEntryClick('calculator_click_pricing')}
+            className="flex w-full items-center justify-center gap-1 py-1.5 font-sans text-xs font-medium text-enterprise-muted underline decoration-enterprise-dim underline-offset-4 transition-colors duration-fast hover:text-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+          >
+            {t('landing.pricing.quickQuote.openCalculator')} <span aria-hidden="true">→</span>
+          </PublicLink>
         </div>
       </div>
     </div>

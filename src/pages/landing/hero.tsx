@@ -5,6 +5,7 @@ import { formatCnyWhole } from '@/lib/format'
 import { publicTableStartingRow } from '@/lib/publicRateCard'
 import { HEAD_FONT } from './content'
 import { ClosedLoopFigure } from '@/components/ClosedLoopFigure'
+import { ModelFamilyGrid } from './ModelFamilyGrid'
 import { primaryBtn, secondaryBtn, usePrimaryCta, blueprintLabel } from './shared'
 
 export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () => void; onOpenContact: () => void }) {
@@ -19,11 +20,11 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
   return (
     <section
       id="hero"
-      className="relative isolate grid items-start gap-8 border-b border-enterprise-border px-4 pt-12 sm:px-6 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_50%] lg:items-center lg:gap-10 lg:pt-20"
+      className="relative isolate grid items-start gap-6 border-b border-enterprise-border px-4 pt-8 sm:gap-8 sm:px-6 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_50%] lg:items-center lg:gap-10 lg:pt-20"
     >
       <div className="landing-paper landing-hero-grid landing-grid-reveal" aria-hidden="true" />
       <div className="landing-hero-aura" aria-hidden="true" />
-      <div className="landing-hero-stagger min-w-0 max-w-[640px] pb-2 lg:pb-6">
+      <div className="landing-hero-stagger min-w-0 max-w-[640px] pb-1 lg:pb-6">
         <h1
           className="landing-hero-title font-serif font-bold leading-[1.08] tracking-[-0.03em] text-enterprise-text [overflow-wrap:anywhere]"
         >
@@ -31,11 +32,11 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
           <br />
           <span className="text-enterprise-indigo">{t('landing.hero.title2')}</span>
         </h1>
-        <p className="mt-5 max-w-[54ch] text-base leading-7 text-enterprise-muted sm:text-lg sm:leading-8" style={{ fontFamily: HEAD_FONT }}>
+        <p className="mt-4 max-w-[54ch] text-base leading-7 text-enterprise-muted sm:mt-5 sm:text-lg sm:leading-8" style={{ fontFamily: HEAD_FONT }}>
           {t('landing.hero.subtitle')}
         </p>
 
-        <div className="mt-8 flex flex-wrap items-center gap-3">
+        <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-8">
           {!cta.closed ? (
             <PublicLink to={cta.to} onClick={cta.onClick} className={primaryBtn}>
               {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1">→</span>
@@ -53,7 +54,7 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
           ) : null}
         </div>
         {starting && day !== undefined && month !== undefined ? (
-          <p className="mt-6 border-l-2 border-enterprise-indigo/70 pl-3 font-mono text-xs leading-5 text-enterprise-muted sm:text-sm">
+          <p className="mt-5 border-l-2 border-enterprise-indigo/70 pl-3 font-mono text-xs leading-5 text-enterprise-muted sm:mt-6 sm:text-sm">
             {t('landing.hero.priceFrom', { size: starting.maxSizeB, day: yuan(day / 100), month: yuan(month / 100) })}
           </p>
         ) : null}
@@ -77,17 +78,7 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
             ))}
           </div>
         </div>
-        <div className="mt-px flex flex-wrap items-center gap-x-2.5 gap-y-2 bg-enterprise-surface/60 px-4 py-3 text-sm text-enterprise-muted sm:px-6">
-          <span className={`${blueprintLabel} mr-1`}>{t('landing.hero.supportedModelsLabel')}</span>
-          {(t('landing.hero.supportedModels', { returnObjects: true }) as unknown as string[]).map((model) => (
-            <span
-              key={model}
-              className="border border-enterprise-border bg-enterprise-bg px-2.5 py-0.5 font-mono text-xs text-enterprise-text"
-            >
-              {model}
-            </span>
-          ))}
-        </div>
+        <ModelFamilyGrid />
       </div>
     </section>
   )

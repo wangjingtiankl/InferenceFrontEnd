@@ -63,22 +63,16 @@ export function ScrollProgress() {
   return <div aria-hidden="true" className="landing-scroll-progress" style={{ transform: `scaleX(${progress})` }} />
 }
 
-export function SectionRail({
-  sections,
-  navLabel,
-}: {
-  sections: ReadonlyArray<{ id: string; index: string; label: string }>
-  navLabel: string
-}) {
+export function useActiveSection(ids: ReadonlyArray<string>): string | null {
   const [active, setActive] = useState<string | null>(null)
   useEffect(() => {
     let raf = 0
     const update = () => {
       raf = 0
       let current: string | null = null
-      for (const s of sections) {
-        const el = document.getElementById(s.id)
-        if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.4) current = s.id
+      for (const id of ids) {
+        const el = document.getElementById(id)
+        if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.4) current = id
       }
       setActive(current)
     }
@@ -93,13 +87,29 @@ export function SectionRail({
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onScroll)
     }
-  }, [sections])
+  }, [ids])
+  return active
+}
+
+export function SectionRail({
+  sections,
+  navLabel,
+  activeId,
+  onNavigate,
+}: {
+  sections: ReadonlyArray<{ id: string; index: string; label: string }>
+  navLabel: string
+  activeId?: string | null
+  onNavigate?: (href: string) => void
+}) {
+  const active = activeId ?? null
   return (
     <nav aria-label={navLabel} className="fixed right-3 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-2.5 min-[1360px]:flex print:hidden">
       {sections.map((s) => (
         <a
           key={s.id}
           href={`#${s.id}`}
+          onClick={() => onNavigate?.(`#${s.id}`)}
           aria-label={s.label}
           aria-current={active === s.id ? 'true' : undefined}
           className="group flex items-center gap-2 py-0.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-enterprise-indigo"

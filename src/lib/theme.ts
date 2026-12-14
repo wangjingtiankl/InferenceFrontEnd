@@ -74,3 +74,23 @@ export function useTheme() {
 
   return { theme, setTheme }
 }
+
+function readEffectiveTheme(): 'light' | 'dark' {
+  if (typeof document === 'undefined') return 'dark'
+  return document.documentElement.classList.contains('light') ? 'light' : 'dark'
+}
+
+export function useEffectiveTheme(): 'light' | 'dark' {
+  const [effective, setEffective] = useState<'light' | 'dark'>(readEffectiveTheme)
+
+  useEffect(() => {
+    const sync = () => setEffective(readEffectiveTheme())
+    sync()
+    if (typeof MutationObserver === 'undefined') return
+    const observer = new MutationObserver(sync)
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+    return () => observer.disconnect()
+  }, [])
+
+  return effective
+}
