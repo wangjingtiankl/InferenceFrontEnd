@@ -1,6 +1,5 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Users } from 'lucide-react'
 import { PublicLink } from '@/components/PublicLink'
 import { Label, Select } from '@/components/ui/input'
 import { formatCnyWhole } from '@/lib/format'
@@ -162,28 +161,16 @@ function TierPriceList({ tier, onTierChange }: { tier: PublicTier; onTierChange:
 
 function PerUseCard({ cardKey }: { cardKey: 'training' | 'eval' }) {
   const { t } = useTranslation()
-  const spec = t(`landing.pricing.perUse.${cardKey}.spec`, { returnObjects: true }) as unknown as Array<{ k: string; v: string }>
   const p = (suffix: string) => t(`landing.pricing.perUse.${cardKey}.${suffix}`)
   return (
     <div className={cardCls + ' flex flex-col p-6'}>
       <p className={eyebrowLabel}>{p('eyebrow')}</p>
-      <div className="mt-6 flex flex-wrap items-baseline gap-3">
-        <span className="text-4xl font-semibold tracking-tight text-enterprise-text">{p('unit')}</span>
+      <div className="mt-5 flex flex-wrap items-baseline gap-3">
+        <span className="text-3xl font-semibold tracking-tight text-enterprise-text">{p('unit')}</span>
         <span className="text-sm text-enterprise-muted">{p('unitNote')}</span>
       </div>
       <p className="mt-3 text-base leading-7 text-enterprise-muted">{p('desc')}</p>
-      <div className="mt-5 border-t border-enterprise-border pt-4">
-        <p className={eyebrowLabel}>{p('specTitle')}</p>
-        <dl className="mt-2.5 space-y-1.5 font-sans text-sm leading-6">
-          {spec.map((row) => (
-            <div key={row.k} className="flex gap-3">
-              <dt className="w-14 shrink-0 text-enterprise-subtle">{row.k}</dt>
-              <dd className="min-w-0 flex-1 text-enterprise-muted">{row.v}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-      <p className="mt-auto pt-6 font-sans text-sm leading-6 text-enterprise-subtle">{p('note')}</p>
+      <p className="mt-auto border-t border-enterprise-border pt-4 font-sans text-sm leading-6 text-enterprise-subtle">{p('note')}</p>
     </div>
   )
 }
@@ -256,7 +243,6 @@ function QuickQuote({
           </PublicLink>
         )}
       </div>
-      <p className="mt-3 font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.pricing.quickQuote.note')}</p>
     </div>
   )
 }
@@ -285,10 +271,9 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
 
           <div className={cardCls + ' p-5 sm:p-6 lg:col-start-1 lg:row-start-2'}>
             <TierPriceList tier={tier} onTierChange={setTier} />
-            <div className="mt-6 space-y-2 border-t border-enterprise-border pt-5">
-              <p className="font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.pricing.tableNote')}</p>
-              <p className="font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.pricing.tierNote')}</p>
-            </div>
+            <p className="mt-6 border-t border-enterprise-border pt-4 font-sans text-sm leading-6 text-enterprise-subtle">
+              {t('landing.pricing.tableNote')}
+            </p>
           </div>
 
           <div className="grid content-start gap-6 lg:col-start-2 lg:row-span-3 lg:row-start-1">
@@ -298,10 +283,8 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
 
           <div className="lg:col-start-1 lg:row-start-3">
             <div className="mt-2 space-y-2">
-              <p className="font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.pricing.certaintyNote')}</p>
               <p className="font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.pricing.perUse.terms')}</p>
               <p className="font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.pricing.invoice')}</p>
-              <p className="font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.pricing.overseasNote')}</p>
             </div>
 
             <div className="mt-6">
@@ -317,24 +300,6 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
             </div>
           </div>
         </div>
-
-        {!cta.closed ? (
-          <>
-            <div className="mt-6 flex flex-col items-start gap-4 rounded-control border border-enterprise-border bg-enterprise-surface p-5 sm:flex-row sm:items-center sm:p-6">
-              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-pill border border-enterprise-border bg-enterprise-bg text-enterprise-indigo">
-                <Users className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className={eyebrowLabel}>{t('landing.pricing.referral.title')}</p>
-                <p className="mt-1 text-sm font-medium text-enterprise-text sm:text-base">{t('landing.pricing.referral.desc')}</p>
-                <p className="mt-1.5 font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.pricing.referral.terms')}</p>
-              </div>
-            </div>
-            <p className="mx-auto mt-4 max-w-[64ch] text-center font-sans text-sm leading-6 text-enterprise-subtle">
-              {t('landing.pricing.giftNote')}
-            </p>
-          </>
-        ) : null}
       </div>
     </section>
   )

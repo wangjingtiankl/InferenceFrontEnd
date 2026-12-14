@@ -1,12 +1,11 @@
 import { Fragment, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { GraduationCap, Layers, Rocket, ScanSearch, Upload, X, ZoomIn } from 'lucide-react'
+import { Layers, Rocket, ScanSearch, Upload, X, ZoomIn } from 'lucide-react'
 import { IconButton } from '@/components/ui/icon-button'
 import { Modal } from '@/components/ui/modal'
 import type { LucideIcon } from 'lucide-react'
 import { RevealGrid, SectionHeader } from './chrome'
-import { UseCaseDirectory } from './UseCaseDirectory'
-import { BENCHMARK_PROOFS, DELIVERY_RECORDS, sectionIndex } from './content'
+import { BENCHMARK_PROOFS, sectionIndex } from './content'
 import { cardCls, sectionShell, tileIcon } from './shared'
 
 const STEPS: ReadonlyArray<{ icon: LucideIcon; titleKey: string; descKey: string }> = [
@@ -45,6 +44,50 @@ export function MechanismSection() {
           titleId="mechanism-title"
         />
       </div>
+      <RevealGrid className="mt-10 flex flex-col gap-3 px-4 sm:px-6 lg:flex-row lg:items-stretch lg:gap-0">
+        {STEPS.map((s, i) => {
+          const Icon = s.icon
+          return (
+            <Fragment key={s.titleKey}>
+              <div className={`${cardCls} min-w-0 flex-1 p-5 sm:p-6`}>
+                <div className="flex items-center justify-between">
+                  <span className={tileIcon}>
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="font-mono text-xs tabular-nums text-enterprise-indigo">{String(i + 1).padStart(2, '0')}</span>
+                </div>
+                <h3 className="mt-4 font-serif text-lg leading-tight tracking-tight text-enterprise-text">
+                  {t(`landing.mechanism.${s.titleKey}`)}
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t(`landing.mechanism.${s.descKey}`)}</p>
+              </div>
+              {i < STEPS.length - 1 ? (
+                <div aria-hidden="true" className="group flex items-center justify-center px-1 text-enterprise-indigo lg:px-2">
+                  <span className="hidden lg:inline"><span className="landing-chev text-lg leading-none">→</span></span>
+                  <span className="text-lg leading-none lg:hidden">↓</span>
+                </div>
+              ) : null}
+            </Fragment>
+          )
+        })}
+      </RevealGrid>
+
+      <div className="mx-auto mt-4 max-w-5xl px-4 sm:px-6">
+        <div className="flex items-start gap-3 border border-enterprise-border bg-enterprise-surface p-5">
+          <span className={tileIcon}>
+            <Layers className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <h3 className="font-sans text-sm font-semibold text-enterprise-text">
+              {t('landing.mechanism.scaleLimits.title')}
+            </h3>
+            <p className="mt-1 text-sm leading-6 text-enterprise-muted">
+              {t('landing.mechanism.scaleLimits.families')} {t('landing.mechanism.scaleLimits.fineTuneBase')}
+            </p>
+          </div>
+        </div>
+      </div>
+
       <div className="mx-auto mt-10 grid max-w-5xl gap-4 px-4 sm:px-6 lg:grid-cols-2">
         {proofItems.map((item) => (
           <figure key={item.key} className={`${cardCls} overflow-hidden`}>
@@ -125,119 +168,6 @@ export function MechanismSection() {
               </li>
             ))}
           </ul>
-        </div>
-      </div>
-
-      <div className="mx-auto mt-4 max-w-5xl px-4 sm:px-6">
-        <div className="border border-enterprise-border bg-enterprise-surface shadow-hairline">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-enterprise-border px-5 py-4">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="border border-enterprise-border bg-enterprise-bg px-2 py-0.5 font-sans text-xs font-medium text-enterprise-muted">
-                {t('landing.mechanism.deliveryRecords.badge')}
-              </span>
-              <h3 className="font-sans text-base font-semibold text-enterprise-text">
-                {t('landing.mechanism.deliveryRecords.title')}
-              </h3>
-            </div>
-            <p className="font-sans text-xs leading-5 text-enterprise-subtle">
-              {t('landing.mechanism.deliveryRecords.note')}
-            </p>
-          </div>
-          <div className="grid gap-px bg-enterprise-border lg:grid-cols-3">
-            {DELIVERY_RECORDS.map((rec) => (
-              <article key={rec.roleKey} className="flex flex-col bg-enterprise-surface p-5">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="font-sans text-sm font-semibold text-enterprise-text">
-                    {t(`landing.mechanism.deliveryRecords.${rec.roleKey}`)}
-                  </p>
-                  <span className="font-mono text-xs text-enterprise-indigo">
-                    {t(`landing.mechanism.deliveryRecords.${rec.specKey}`)}
-                  </span>
-                </div>
-                <p className="mt-2.5 text-sm leading-6 text-enterprise-muted">
-                  {t(`landing.mechanism.deliveryRecords.${rec.summaryKey}`)}
-                </p>
-                <p className="mt-3 font-mono text-xs font-medium tabular-nums text-enterprise-text">
-                  {t(`landing.mechanism.deliveryRecords.${rec.metricKey}`)}
-                </p>
-                <p className="mt-auto border-t border-enterprise-border pt-3 font-sans text-xs text-enterprise-subtle">
-                  {t(`landing.mechanism.deliveryRecords.${rec.handoverKey}`)}
-                </p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <RevealGrid className="mt-12 flex flex-col gap-3 px-4 sm:px-6 lg:flex-row lg:items-stretch lg:gap-0">
-        {STEPS.map((s, i) => {
-          const Icon = s.icon
-          return (
-            <Fragment key={s.titleKey}>
-              <div className={`${cardCls} min-w-0 flex-1 p-5 sm:p-6`}>
-                <div className="flex items-center justify-between">
-                  <span className={tileIcon}>
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <span className="font-mono text-xs tabular-nums text-enterprise-indigo">{String(i + 1).padStart(2, '0')}</span>
-                </div>
-                <h3 className="mt-4 font-serif text-lg leading-tight tracking-tight text-enterprise-text">
-                  {t(`landing.mechanism.${s.titleKey}`)}
-                </h3>
-                <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t(`landing.mechanism.${s.descKey}`)}</p>
-              </div>
-              {i < STEPS.length - 1 ? (
-                <div aria-hidden="true" className="group flex items-center justify-center px-1 text-enterprise-indigo lg:px-2">
-                  <span className="hidden lg:inline"><span className="landing-chev text-lg leading-none">→</span></span>
-                  <span className="text-lg leading-none lg:hidden">↓</span>
-                </div>
-              ) : null}
-            </Fragment>
-          )
-        })}
-      </RevealGrid>
-
-      <div className="mt-3 px-4 sm:px-6">
-        <div className="grid gap-px border border-enterprise-border bg-enterprise-border lg:grid-cols-2">
-          <div className="flex items-start gap-3 bg-enterprise-surface p-5">
-            <span className={tileIcon}>
-              <Layers className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <h3 className="font-sans text-sm font-semibold text-enterprise-text">
-                {t('landing.mechanism.scaleLimits.title')}
-              </h3>
-              <p className="mt-1.5 text-sm leading-6 text-enterprise-muted">
-                {t('landing.mechanism.scaleLimits.families')} {t('landing.mechanism.scaleLimits.fineTuneBase')}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-start gap-3 bg-enterprise-surface p-5">
-            <span className={tileIcon}>
-              <GraduationCap className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <h3 className="font-sans text-sm font-semibold text-enterprise-text">
-                {t('landing.mechanism.evalGate.title')}
-              </h3>
-              <p className="mt-1.5 text-sm leading-6 text-enterprise-muted">{t('landing.mechanism.evalGate.desc')}</p>
-              <p className="mt-1.5 font-sans text-xs text-enterprise-subtle">{t('landing.mechanism.evalGate.foot')}</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-12">
-        <div className="px-4 sm:px-6">
-          <SectionHeader
-            eyebrow={String(t('landing.mechanism.useCase.eyebrow'))}
-            title={String(t('landing.mechanism.useCase.title'))}
-            subtitle={String(t('landing.mechanism.useCase.subtitle'))}
-            align="left"
-          />
-        </div>
-        <div className="px-4 sm:px-6">
-          <UseCaseDirectory />
         </div>
       </div>
       <Modal

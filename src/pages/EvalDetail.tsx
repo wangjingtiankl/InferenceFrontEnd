@@ -315,7 +315,7 @@ export function EvalDetail() {
                   <div className="flex flex-col items-center gap-3 py-6 text-center" role="status" aria-live="polite" aria-busy="true">
                     <div className="h-8 w-8 rounded-full border-2 border-enterprise-border border-t-enterprise-indigo motion-safe:animate-spin motion-reduce:animate-none" aria-hidden="true" />
                     <p className="text-sm font-medium text-enterprise-text">{t('eval.detail.evaluatingTitle')}</p>
-                    <p className="max-w-[60ch] text-xs leading-5 text-enterprise-muted">{t('eval.detail.evaluatingDesc', { ms: EVAL_POLL_MS })}</p>
+                    <p className="max-w-[60ch] text-xs leading-5 text-enterprise-muted">{t('eval.detail.evaluatingDesc')}</p>
                     <div className="mt-2 grid w-full max-w-[560px] gap-3 md:grid-cols-2">
                       {(run.mode === 'paired' ? (['candidate', 'base'] as const) : (['candidate'] as const)).map((leg) => (
                         <div key={leg} className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4">

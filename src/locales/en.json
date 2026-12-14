@@ -59,7 +59,7 @@
     "moreNav": "More navigation",
     "closeMoreNav": "Close more navigation",
     "mainContent": "Main content",
-    "mockMode": "MOCK MODE — data comes from the in-process mock; requests never reach a real backend",
+    "mockMode": "MOCK MODE (using in-process mock data)",
     "notificationsAria": "Notifications, {{count}} unread",
     "userMenu": {
       "label": "Account menu"
@@ -67,7 +67,7 @@
   },
   "notFound": {
     "title": "Page not found",
-    "desc": "This path doesn't exist in the console — the URL may be mistyped, or the resource was removed.",
+    "desc": "This path does not exist or may have been removed.",
     "back": "Go back",
     "home": "Dashboard"
   },
@@ -138,7 +138,7 @@
       "lessThan": "must be less than {{max}}",
       "atMost": "must be at most {{max}}"
     }
-      },
+  },
   "commandPalette": {
     "open": "Open command palette",
     "close": "Close command palette",
@@ -182,11 +182,11 @@
     "loginTitle": "Sign in",
     "registerTitle": "Create account",
     "closedTitle": "Sign-up & login temporarily closed",
-    "closedBody": "We're performing maintenance — new registrations and sign-ins are paused. Signed-in users are unaffected and can keep using the console as usual. Check the site announcement for when access reopens.",
+    "closedBody": "Maintenance is in progress; sign-in and registration are paused while active sessions continue normally.",
     "closedBackHome": "Back to home",
     "registrationClosedTitle": "Registration is temporarily closed",
-    "registrationClosedBody": "New account registration is paused for now. Existing accounts can sign in directly; check the site announcement for when it reopens.",
-    "registrationClosedHint": "Registration is temporarily closed — existing accounts can sign in.",
+    "registrationClosedBody": "New account registration is paused; existing accounts can sign in.",
+    "registrationClosedHint": "Registration paused; existing accounts can sign in.",
     "errors": {
       "rateLimitedRetry_one": "Too many attempts. Try again in {{count}} second.",
       "rateLimitedRetry_other": "Too many attempts. Try again in {{count}} seconds.",
@@ -245,20 +245,20 @@
     },
     "cards": {
       "modelTitle": "Import model",
-      "modelDesc": "Step one — import a base model from ModelScope",
+      "modelDesc": "Import a base model from ModelScope",
       "modelReady": "Ready",
       "modelAwaitingUpload": "Awaiting a version",
       "modelNoUsable": "No usable version",
       "dataPrepTitle": "Data Prep",
-      "dataPrepDesc": "Upload your conversations",
+      "dataPrepDesc": "Upload datasets for tuning and eval",
       "tuningTitle": "Tuning",
-      "tuningDesc": "Make the model smarter",
+      "tuningDesc": "Fine-tune models on your data",
       "evalTitle": "Evaluation",
-      "evalDesc": "Benchmark the tuned model before you ship it",
+      "evalDesc": "Compare candidate vs baseline",
       "deployTitle": "Deploy",
-      "deployDesc": "Live API in 2 minutes",
+      "deployDesc": "Publish as a dedicated API",
       "integrationTitle": "Integration",
-      "integrationDesc": "Try online, then ship",
+      "integrationDesc": "Test in Playground and integrate",
       "modelsSummary": "{{count}} models total",
       "datasetsSummary": "{{count}} datasets total",
       "jobsSummary": "{{count}} jobs total",
@@ -275,7 +275,7 @@
       "basedOn": "Based on latest completed job",
       "noMetrics": "No results yet — they appear when training completes"
     },
-    "workflowHint": "Each step works alone — chain them for more",
+    "workflowHint": "Use independently or as an end-to-end workflow.",
     "datasets": {
       "ready": "ready"
     },
@@ -284,7 +284,7 @@
       "tryHint": "Ready to call — try it in the Playground",
       "waitingHint": "Waiting for deployment to be ready",
       "blockedLabel": "Awaiting deployment",
-      "blockedHint": "Deployment failed — restore it to try this step"
+      "blockedHint": "Deployment failed; restore to test"
     },
     "updates": {
       "title": "Latest updates",
@@ -294,32 +294,32 @@
   },
   "empty": {
     "models": {
-      "value": "Start with your model — import it from ModelScope (weights stay on the hub)",
+      "value": "Import a base model from ModelScope",
       "action": "Import model",
-      "example": "e.g. Qwen/Qwen3.8-0.6B-Instruct · auto-detected · weights stay on ModelScope"
+      "example": "e.g. Qwen/Qwen3.8-0.6B-Instruct"
     },
     "datasets": {
-      "value": "Upload your customer chats — the model will learn your business",
+      "value": "Upload a dataset for tuning and evaluation",
       "action": "Upload",
       "example": "e.g. customer-1k.jsonl · 1,000 chats"
     },
     "training": {
-      "value": "Make the model smarter with your data — avg +9% accuracy",
+      "value": "Fine-tune a model on your dataset",
       "action": "Tune",
       "example": "e.g. Qwen3.8-0.6B + 1k samples → loss 0.82→0.31"
     },
     "evals": {
-      "value": "Run a benchmark — tuned vs base at a glance",
+      "value": "Compare tuned vs base on the same dataset",
       "action": "Evaluate",
       "example": "e.g. tuned vs base · acc 0.71 → 0.83"
     },
     "deployments": {
-      "value": "Pick a model, get a callable API in 2 minutes",
+      "value": "Publish a model as a dedicated API",
       "action": "Deploy",
-      "example": "e.g. qwen-7b · ready in 2 min"
+      "example": "e.g. qwen-7b"
     },
     "playground": {
-      "value": "Try it live — take the key to prod when satisfied",
+      "value": "Test inference in Playground before integrating",
       "action": "Try",
       "example": "e.g. curl -H 'Authorization: Bearer sk_xxx' /v1/chat/completions"
     }
@@ -327,12 +327,12 @@
   "models": {
     "title": "Models",
     "noModels": "No models yet",
-    "noModelsDesc": "Import your first model from ModelScope and you're on the way to deploy.",
+    "noModelsDesc": "Import a model from ModelScope to tune or deploy.",
     "importFirst": "Import your first model",
     "importModel": "Import model",
     "hubImport": {
       "title": "Import from ModelScope",
-      "desc": "Paste a ModelScope URL or repo id — metadata is copied and detected; weights stay on the hub.",
+      "desc": "Paste a ModelScope URL or repo ID to import metadata; weights stay on the hub.",
       "sourceLabel": "ModelScope URL or repo id",
       "sourcePlaceholder": "Qwen/Qwen3.8-0.6B-Instruct",
       "sourceHint": "Full URL or repo id both work",
@@ -345,7 +345,7 @@
       "submit": "Import",
       "successTitle": "Model imported",
       "summaryStaged": "{{staged}} files staged · {{hub}} files still on the hub",
-      "weightsHint": "Weights stay on ModelScope — deploy and train read them from the hub; the platform keeps no copy.",
+      "weightsHint": "Weights remain on ModelScope and are streamed on deploy or training.",
       "openModel": "Open model",
       "failed": "Import failed",
       "failedTitle": "Import failed"
@@ -355,7 +355,7 @@
       "title": "No organization selected",
       "desc": "Select an organization to manage your models."
     },
-    "registryDescription": "All models and versions in one place",
+    "registryDescription": "Manage models and versions.",
     "list": {
       "title": "Your models",
       "total": "{{count}} total"
@@ -370,11 +370,11 @@
     },
     "loadFailed": "Failed to load models",
     "errors": {
-      "modelNotFound": "Model not found — it may have been deleted or may belong to another organization.",
-      "versionNotFound": "Model version not found — it may have been deleted or may belong to another organization.",
-      "versionNotAvailable": "This model version is not ready yet — wait for validation to finish.",
-      "invalidStateTransition": "The model version changed state before this action applied — refresh and try again.",
-      "invalidBaseVersion": "This base version is unavailable — pick a ready, detected version under the same model."
+      "modelNotFound": "Model not found. It may have been deleted or belong to another organization.",
+      "versionNotFound": "Model version not found. It may have been deleted or belong to another organization.",
+      "versionNotAvailable": "This version is not ready yet. Wait for validation to finish.",
+      "invalidStateTransition": "Model version state changed. Refresh and try again.",
+      "invalidBaseVersion": "Base version unavailable. Pick a ready version under the same model."
     },
     "stateActive": "Active",
     "action": {
@@ -398,13 +398,13 @@
     },
     "delete": "Delete model",
     "deleteTitle": "Delete this model?",
-    "deleteDesc": "\"{{name}}\" leaves the model list and every picker. The platform publishes no restore path — using it again means registering it again. Deployments already running are unaffected: they reference the version rows, not the model row.",
+    "deleteDesc": "Deleting “{{name}}” cannot be undone. Running deployments are unaffected.",
     "deleteFailed": "Failed to delete the model",
     "deletedTitle": "Model deleted",
-    "deletedDesc": "\"{{name}}\" is delisted and no longer appears in the model list.",
+    "deletedDesc": "“{{name}}” has been removed from the model list.",
     "adapter": {
       "title": "Upload adapter",
-      "subtitle": "Attach LoRA adapter files as a new version of this model, deployed on a picked base version",
+      "subtitle": "Upload LoRA adapter files onto a selected base version.",
       "expand": "Upload adapter",
       "collapse": "Collapse",
       "fileLabel": "Adapter files",
@@ -416,11 +416,11 @@
       "tagPlaceholder": "lora-r8",
       "tagHelp": "Optional",
       "submit": "Upload and create version",
-      "hint": "LoRA/QLoRA adapters only — base weights come from a ModelScope import",
+      "hint": "LoRA/QLoRA adapters only; base weights come from ModelScope.",
       "pickBase": "Pick a base version first"
     },
     "progress": {
-      "versionCreated": "Version created — validating…",
+      "versionCreated": "Version created, validating…",
       "uploading": "Uploading…",
       "hashing": "Hashing…",
       "cancel": "Cancel upload",
@@ -441,7 +441,7 @@
       "filterClear": "Clear filter",
       "shown": "{{count}} shown",
       "stateFailed": "Failed",
-      "emptyNoVersions": "No versions yet — import weights from ModelScope first.",
+      "emptyNoVersions": "No versions yet. Import weights from ModelScope first.",
       "emptyNoMatch": "No versions match.",
       "goImport": "Import from ModelScope",
       "lineageAdapter": "Adapter",
@@ -466,15 +466,15 @@
       "retrieve": {
         "button": "Retrieve",
         "title": "Retrieve files · version {{version}}",
-        "desc": "Downloads the files this version has in our object storage, named by the path they were uploaded from.",
+        "desc": "Download files stored for this version.",
         "expires": "Links are valid for {{minutes}} minutes",
         "file": "Download",
         "downloadAll": "Download all ({{count}})",
         "downloading": "Downloading {{done}}/{{total}}",
         "doneTitle": "Retrieved {{count}} files",
-        "empty": "This version has no files in our storage.",
+        "empty": "No stored files for this version.",
         "failed": "Retrieve failed",
-        "networkHint": "Could not read the bytes from storage: the bucket usually does not allow GET via CORS, or the deployed CSP connect-src omits the storage origin."
+        "networkHint": "Could not read stored files. Check network or browser CORS/CSP settings."
       }
     },
     "detection": {
@@ -492,15 +492,15 @@
     "uploadFailed": {
       "toastTitle": "Upload failed",
       "fileTooLarge": "File exceeds the {{limit}} GiB upload limit",
-      "createFailed": "Couldn't create the version — please retry"
+      "createFailed": "Failed to create version. Please retry."
     }
   },
   "deployments": {
     "title": "Deployments",
-    "desc": "Serve a model version as a dedicated endpoint — one prepaid price per term, serving and first wake-up inside it, renew before it expires.",
-    "selectModel": "Pick this model →",
+    "desc": "Publish a model version as a dedicated endpoint.",
+    "selectModel": "Select model",
     "noDeployments": "No deployments yet",
-    "noDeploymentsDesc": "Preview the cost first, then publish your model as an API.",
+    "noDeploymentsDesc": "Pick a model and version to publish a dedicated endpoint.",
     "goSizing": "Sizing & Deploy",
     "count": "{{count}} deployments",
     "noOrg": {
@@ -516,55 +516,55 @@
       "declare": "Declare usage"
     },
     "stateMachine": {
-      "title": "Status flow — creating → provisioning → loading → ready, plus sleep",
-      "pollingAria": "Updating every {{seconds}} seconds",
+      "title": "Lifecycle",
+      "pollingAria": "Updating status automatically",
       "idle": "Idle",
       "idleBranch": "sleep branch",
       "autoscale": "autoscale",
       "aux": "aux",
-      "detailsSummary": "What each deployment status means"
+      "detailsSummary": "Status reference"
     },
     "stateDescriptions": {
-      "creating": "starting up",
-      "provisioning": "preparing your endpoint",
-      "loading": "loading your model",
-      "ready": "live — answering calls",
-      "idle": "waiting for traffic",
-      "scaling_down": "falling asleep (30s)",
-      "scaled_to_zero": "asleep — first call wakes it",
-      "cold_starting": "waking up",
-      "failed": "failed — start a new one"
+      "creating": "Creating",
+      "provisioning": "Provisioning endpoint",
+      "loading": "Loading model",
+      "ready": "Ready to serve",
+      "idle": "Idle",
+      "scaling_down": "Scaling down",
+      "scaled_to_zero": "Asleep; wakes on next request",
+      "cold_starting": "Waking up",
+      "failed": "Failed; start a new deployment"
     },
     "glossary": {
-      "title": "All statuses — 9 total",
+      "title": "All statuses",
       "hide": "Hide list",
       "show": "Show all statuses"
     },
     "sizing": {
-      "selectPlaceholder": "— select —",
-      "pickModelFirst": "— pick model first —",
+      "selectPlaceholder": "Select",
+      "pickModelFirst": "Select a model first",
       "noAvailableVersions": "No ready versions"
     },
     "quote": {},
     "deploy": {
       "deploy": "Deploy",
-      "deployed": "Deployed — status updates itself",
+      "deployed": "Deployed. Status updates automatically.",
       "edit": "Edit"
     },
     "pickModel": {
-      "desc": "Select a model to continue; the default version shows a day-price hint at the lowest declaration.",
+      "desc": "Select a model to view ready versions and starting price.",
       "priceLoading": "Checking price…",
       "priceFromDay": "Default version, lowest declaration: {{price}}/day",
       "priceAfterVersion": "Pick a version to see its price",
       "priceUnavailable": "Default version is not sellable",
-      "empty": "No models yet — create one first.",
-      "goToModels": "Go to Models →",
+      "empty": "No models yet. Import one first.",
+      "goToModels": "Go to Models",
       "selected": "selected",
       "expert": "Expert: paste a model ID",
-      "next": "Next → Pick version"
+      "next": "Next: Pick version"
     },
     "pickVersion": {
-      "desc": "Only ready versions are listed.",
+      "desc": "Ready versions only.",
       "selectModelFirst": "Select a model to load versions.",
       "noAvailable": "No ready versions for this model.",
       "filterPlaceholder": "filter versions by id or tag",
@@ -572,35 +572,35 @@
       "noMatch": "No versions match “{{query}}”.",
       "availableOnly": "Ready versions only",
       "expert": "Expert: paste a version ID",
-      "next": "Next → Declare usage"
+      "next": "Next: Declare usage"
     },
     "sizingPreview": {
       "pickFirst": "Pick a model and version to preview cost."
     },
     "deployConfig": {
-      "desc": "Name the endpoint — your code calls it by this name.",
+      "desc": "Name this endpoint for inference requests.",
       "nameLabel": "Deployment name",
       "namePlaceholder": "my-deployment",
-      "nameHint": "Your code calls this name as the model",
+      "nameHint": "Used as the model field in API requests",
       "durationDay": "1 day",
       "durationWeek": "1 week",
       "durationMonth": "1 month",
       "durationQuarter": "1 quarter",
-      "reservedHint": "One up-front charge covers the whole window (cold start, upload and storage included); the endpoint releases at expiry and weights are kept 7 days",
+      "reservedHint": "Prepaid for the selected term (includes first load and storage). Releases at expiry; weights stay 7 days.",
       "packagePrice": "Package {{price}}",
-      "quoteRequired": "A dedicated endpoint is priced from the usage you declare — the platform quotes it as you change the declaration.",
+      "quoteRequired": "Priced for the selected specs; updates automatically when specs change.",
       "promised": "Promised spec",
-      "promisedHint": "The platform fits and locks a machine for your declaration; the machine itself stays hidden."
+      "promisedHint": "Resources are allocated and locked to these specs."
     },
     "list": {
       "title": "My deployments",
-      "desc": "Status updates itself — open a row for details.",
+      "desc": "Select a row for details.",
       "version": "version",
       "meteredBilling": "Metered",
       "reservedWindow": "reserved until {{date}}",
       "noEndpoint": "No URL yet",
-      "viewBilling": "View billing →",
-      "viewLogs": "View logs →",
+      "viewBilling": "View billing",
+      "viewLogs": "View logs",
       "polling": "updating",
       "newDeploy": "New deployment",
       "collapse": "Collapse",
@@ -618,7 +618,7 @@
     },
     "toast": {
       "deployCreatedTitle": "Deployment created",
-      "deployCreatedDesc": "Your endpoint is being prepared — status updates itself.",
+      "deployCreatedDesc": "Endpoint is provisioning; status updates automatically.",
       "deployFailedTitle": "Deploy failed"
     },
     "error": {
@@ -627,14 +627,14 @@
       "loadModelsFailed": "Failed to load models",
       "loadVersionsFailed": "Failed to load versions",
       "loadDeployments": "Failed to load deployments",
-      "upstreamUnreachable": "The model link is no longer reachable — fix the repo on ModelScope or re-import it.",
-      "operatorOnly": "This purchase option is platform-operations only. Use a prepaid dedicated (reserved) endpoint instead.",
-      "noMeasurement": "This endpoint cannot be renewed right now — its promised configuration has no current measurement. It keeps serving until its current window ends.",
-      "balanceNotFound": "This organization has no prepaid balance yet — top up before buying a dedicated (reserved) endpoint.",
-      "balanceInsufficient": "The prepaid balance does not cover this window — top up and buy again.",
-      "noCapacity": "No capacity was available, so the deployment could not finish — try again shortly.",
-      "providerUnavailable": "The model service is unavailable, so the deployment could not finish — try again shortly or contact support.",
-      "needQuote": "Quote first, then buy",
+      "upstreamUnreachable": "Model link is unreachable. Fix the repo on ModelScope or re-import.",
+      "operatorOnly": "Please purchase a prepaid dedicated endpoint.",
+      "noMeasurement": "Cannot renew this configuration without current observed data. The endpoint continues serving until expiry.",
+      "balanceNotFound": "Top up your balance before purchasing a dedicated endpoint.",
+      "balanceInsufficient": "Insufficient balance. Top up and try again.",
+      "noCapacity": "Insufficient capacity right now. Try again shortly.",
+      "providerUnavailable": "Model service unavailable. Try again shortly or contact support.",
+      "needQuote": "Get a quote first",
       "reservedQuoteFailed": "Quote failed",
       "reservedOptionsFailed": "Failed to read the sellable specs"
     },
@@ -642,7 +642,7 @@
     "placeholders": {
       "selectOrPaste": "Select or paste",
       "availableVersion": "Available version",
-      "availableOption": "— available —"
+      "availableOption": "Available"
     },
     "aria": {
       "selectModel": "Select model",
@@ -653,8 +653,8 @@
     },
     "gpuSelect": {},
     "reserved": {
-      "declarationDesc": "Say what you need: speed, context, concurrency. The platform fits the machine and returns four all-inclusive tier prices — the hardware details are the platform's business.",
-      "speechDeclarationDesc": "Say what you need: the real-time factor each stream must hold, and the peak concurrency. Audio requests count audio seconds, not tokens — there is no context axis. The platform fits the machine and returns four all-inclusive tier prices.",
+      "declarationDesc": "Choose target speed, context length, and concurrency to get term pricing.",
+      "speechDeclarationDesc": "Choose per-stream realtime factor and peak concurrency (audio bills by second).",
       "speedLabel": "Speed (tok/s)",
       "speedHint": "The speed rungs the platform can serve",
       "speedRtfLabel": "Realtime factor (RTF, per stream)",
@@ -668,19 +668,19 @@
       "startup": {
         "title": "First load",
         "class": {
-          "hot": "Every weight this load needs already has a verified replica on the delivery side — the first load does not cross the model hub.",
-          "cold": "Worst case across every delivery seat that could take this quote: at least one would have to transfer model weights — no verified replica covers every one. The seat actually chosen may already have them (hot)."
+          "hot": "Weights are already cached; first load skips hub transfer.",
+          "cold": "First load may pull weights from the hub depending on node cache."
         },
         "percentile": "Of {{samples}} cold starts for this size band in the last 30 days, 90% finished within {{p90}}s",
-        "interval": "{{samples}} cold starts for this size band in the last 30 days took {{min}}–{{max}}s (measured history, not an SLA; the platform screens delivery seats against a 300s measured-ready budget)",
-        "noEta": "Too few samples to draw a conclusion — no ready time is given here",
-        "noSamples": "This size band has no cold-start samples yet — the platform gives no estimate"
+        "interval": "{{samples}} measured cold starts in 30 days took {{min}}–{{max}}s (screened against a 300s readiness budget).",
+        "noEta": "Too few samples to estimate ready time.",
+        "noSamples": "No cold-start samples for this size yet."
       },
-      "pricesTitle": "Four tier prices (cold start, staging and storage included)",
+      "pricesTitle": "Term pricing",
       "tierColumn": "Duration",
       "priceColumn": "Price",
       "stateColumn": "Availability",
-      "pricesNote": "Each price includes cold start, staging and storage. The tier you pick is what the purchase debits. Model size and the sellable declaration determine the price; changing the declaration requests a fresh quote. If all four prices stay the same, the declaration still falls in the same price class.",
+      "pricesNote": "Prices include first load and storage, billed once on purchase. Changing specs requests a new quote.",
       "availability": {
         "available": "Available now",
         "unavailable": "Not available"
@@ -692,12 +692,12 @@
         "cold_start_over_budget": "Outside the cold-start delivery budget"
       },
       "refusalHint": {
-        "over_limit": "This declaration is outside the sellable range — lower the speed, context or concurrency and try again.",
-        "no_measurement": "The platform has no basis to price this model at this spec yet, so it is not sellable — this is not an estimate.",
-        "no_capacity": "The declaration itself is fine — the platform has no deliverable capacity for it right now. Please try again later.",
-        "cold_start_over_budget": "The declaration itself is fine and the room exists — but the platform's measured history says this configuration cannot come up inside the committed cold-start budget, so waiting changes nothing. The budget and the measured window are in the platform note below."
+        "over_limit": "Exceeds sellable limits. Lower speed, context, or concurrency.",
+        "no_measurement": "No pricing data for this spec yet.",
+        "no_capacity": "Insufficient capacity right now. Please try again later.",
+        "cold_start_over_budget": "Measured history shows this configuration exceeds the cold-start budget. Adjust specs or review the note below."
       },
-      "alternativesTitle": "Alternatives — click one to re-quote the new declaration",
+      "alternativesTitle": "Suggested alternatives",
       "alternative": {
         "lower_speed": "Lower the speed",
         "lower_context": "Shorten the context",
@@ -706,7 +706,7 @@
       },
       "menuLoading": "Reading the platform's sellable specs…",
       "pricing": "Pricing…",
-      "next": "Next → Deploy"
+      "next": "Next: Deploy"
     },
     "legacyPackage": "Legacy package"
   },
@@ -721,10 +721,9 @@
     "requested": "requested",
     "notFound404": "Deployment not found",
     "backToDeploymentsBtn": "Back to deployments",
-    "polling": "updating · {{seconds}}s",
-    "pollingAria": "Updating every {{seconds}} seconds",
-    "monitorIdle": "monitor standby",
-    "pollPillHint": "This pill is the page's poll status, not the deployment state — the lifecycle badge is the source of truth",
+    "polling": "Updating",
+    "pollingAria": "Updating status automatically",
+    "monitorIdle": "Standby",
     "modelFieldHint": "The deployment name is the model field for inference requests",
     "details": {
       "title": "Details",
@@ -748,7 +747,7 @@
       "renewDescription": "The wallet is charged now for {{duration}}; the expiry moves out accordingly.",
       "renewDescriptionWithPrice": "The wallet is charged now for {{duration}} ({{price}}); the expiry moves out accordingly.",
       "renewPrice": "Renewal price {{price}}",
-      "renewHint": "Renewal extends the current expiry — renewing early is fine",
+      "renewHint": "Extends from current expiry; early renewal is supported.",
       "renewedTitle": "Renewed",
       "renewedDesc": "The reservation expiry moved out.",
       "renewFailed": "Renewal failed",
@@ -759,30 +758,30 @@
     },
     "failed": {
       "title": "Deployment failed",
-      "desc": "This one can't recover — create a replacement.",
+      "desc": "This deployment cannot recover. Create a replacement.",
       "createReplacement": "Create replacement"
     },
     "coldStart": {
-      "title": "Waking up — retrying in ~5s",
-      "desc": "It was asleep; your request is waking it. Checking every {{seconds}}s.",
+      "title": "Waking up",
+      "desc": "Your request triggered wake-up; loading now.",
       "estimate": {
         "label": "Warming time",
         "percentile": "Of {{samples}} cold starts for this spec in the last 30 days, 90% finished within {{p90}}s",
         "readyBy": "Expected ready {{time}}",
-        "interval": "{{samples}} cold starts for this spec in the last 30 days took {{min}}–{{max}}s (measured history, not an SLA)",
-        "noEta": "Too few samples to name a ready time"
+        "interval": "{{samples}} measured wake-ups in 30 days took {{min}}–{{max}}s (observed range).",
+        "noEta": "Too few samples to estimate ready time."
       }
     },
     "playground": "Playground",
     "refresh": "Refresh",
     "release": "Release endpoint",
     "releaseTitle": "Release this endpoint?",
-    "releaseDesc": "“{{name}}” stops serving at once and its capacity goes back to the platform. This cannot be undone — using it again means buying again.",
+    "releaseDesc": "Releasing “{{name}}” stops serving immediately and cannot be undone.",
     "releaseFailed": "Failed to release the endpoint",
-    "releaseRefundPending": "This endpoint was never delivered, so the window you paid for is reversed to your balance.",
-    "releaseRefundServed": "This endpoint has already served, so the part of the window it did not use is not refunded.",
+    "releaseRefundPending": "This endpoint was never ready; your prepaid fee returns to your balance.",
+    "releaseRefundServed": "This endpoint has served traffic; remaining time is non-refundable.",
     "releasedTitle": "Endpoint released",
-    "releasedDesc": "Calls that use it start failing immediately.",
+    "releasedDesc": "Calls to this endpoint will fail immediately.",
     "progress": {
       "title": "Progress",
       "desc": "Deployment status updates automatically",
@@ -791,15 +790,15 @@
       "idleBranch": "Auto-scaling",
       "autoScaleHint": "Sleeps when idle, wakes on next call"
     },
-    "rawPayloadCollapsed": "Diagnostics — full deployment JSON for debugging",
+    "rawPayloadCollapsed": "Raw payload (JSON)",
     "deletedFailure": {
       "title": "Deleted deployment",
-      "desc": "The deployment record is gone, but its durable failure details remain.",
-      "noReason": "No failure reason was recorded for this deployment.",
+      "desc": "Deployment deleted; retained failure details below.",
+      "noReason": "No failure reason recorded.",
       "failedAt": "Failed at",
       "deletedAt": "Deleted at",
-      "logTailUnavailable": "The container log tail is not retained.",
-      "loadFailed": "Failed to load the retained failure details."
+      "logTailUnavailable": "No container log retained.",
+      "loadFailed": "Failed to load failure details."
     },
     "timeline": {
       "title": "Timeline",
@@ -809,9 +808,9 @@
       "failureTitle": "Failure detail",
       "failureCode": "Code",
       "failureCause": "Cause",
-      "deploymentFailed": "The deployment failed — deploy it again; contact support if it keeps failing.",
-      "provisioningFailed": "The deployment could not prepare its resources — try again shortly or contact support.",
-      "runtimeLoadFailed": "The model could not load — deploy it again; contact support if it keeps failing.",
+      "deploymentFailed": "Deployment failed. Try again or contact support.",
+      "provisioningFailed": "Resource provisioning failed. Try again shortly or contact support.",
+      "runtimeLoadFailed": "Model load failed. Try again or contact support.",
       "unknownFailure": "The deployment failed, but no customer-safe reason was recorded.",
       "eventDetailsUnavailable": "No customer-safe details were recorded for this event.",
       "kinds": {
@@ -830,7 +829,7 @@
     "noOrgTitle": "No organization selected",
     "noOrgDesc": "Select an organization to manage datasets.",
     "headerDesc": "Data for training and eval",
-    "headerDescLong": "Manage datasets for training and eval — pick one when you train",
+    "headerDescLong": "Manage datasets for training and evaluation.",
     "refreshing": "Refreshing…",
     "datasetsIdle": "Idle",
     "count": "{{count}} datasets",
@@ -846,10 +845,10 @@
       "sourcePlaceholder": "s3://bucket/datasets/my-ds/manifest.json",
       "nameRequired": "Name required",
       "sourceMustS3": "Source must start with s3://",
-      "sourceHelp": "File list address — blank auto-generates",
+      "sourceHelp": "Manifest URI; auto-generated if blank",
       "uploadLabel": "Local file (optional)",
-      "uploadHelp": "Picked file uploads to platform storage on create; jsonl is directly readable by eval",
-      "uploadHelpDetail": "manifest is recorded as blobs/{sha256}",
+      "uploadHelp": "Uploads directly to storage; JSONL files can be used for eval.",
+      "uploadHelpDetail": "Stored at blobs/{sha256}",
       "uploading": "Uploading",
       "hashing": "Hashing",
       "fileTooLarge": "File exceeds the {{limit}} GiB upload limit",
@@ -859,8 +858,8 @@
       "creating": "Creating…",
       "createSuccess": "Dataset created",
       "createFailed": "Create failed",
-      "createFailedDesc": "Couldn't create the dataset",
-      "desc": "Name it and point at the files"
+      "createFailedDesc": "Failed to create dataset",
+      "desc": "Name the dataset and attach files or a source URI"
     },
     "search": {
       "placeholder": "Search name or id…",
@@ -873,12 +872,12 @@
       "title": "Failed to load datasets"
     },
     "empty": {
-      "desc": "No datasets yet — create one, then pick it when you train.",
+      "desc": "Create a dataset to use in training and evaluation.",
       "noDatasets": "No datasets yet",
       "createFirst": "Create first dataset",
       "noMatches": "No matches"
     },
-    "noMatchDesc": "Nothing matches — try another keyword or clear filters.",
+    "noMatchDesc": "No matching datasets. Try another keyword or clear filters.",
     "rows": "{{count}} rows",
     "manifest": "manifest",
     "useInTraining": "Train on this",
@@ -886,9 +885,9 @@
       "action": "Delete",
       "button": "Delete dataset {{name}}",
       "title": "Delete dataset?",
-      "description": "Hide “{{name}}” from dataset lists and new training or eval selections. Submitted training and eval jobs keep running, stored bytes are retained, and the console offers no restore path.",
+      "description": "Deleting “{{name}}” cannot be undone. Running training and eval jobs are unaffected.",
       "success": "Dataset deleted",
-      "successDesc": "{{name}} is now hidden from lists and pickers",
+      "successDesc": "“{{name}}” has been removed",
       "failed": "Failed to delete dataset"
     }
   },
@@ -901,16 +900,16 @@
     },
     "selectedWithVersions": "· {{id}} · {{count}} ready",
     "loading": "Loading…",
-    "selectModelFirst": "Select a model to see ready versions",
+    "selectModelFirst": "Select a model first",
     "loadingVersions": "Loading versions…",
     "selected": "Selected",
-    "selectAvailableVersion": "Pick a ready version",
+    "selectAvailableVersion": "Select a ready version",
     "selectedDataset": "· Selected {{id}}",
     "datasetsCount": "{{count}} datasets",
     "clear": "Clear",
     "loadFailed": "Load failed",
     "advanced": "Advanced",
-    "availableVersionPaste": "Ready version · can paste",
+    "availableVersionPaste": "Ready version (or paste ID)",
     "pasteOrSelect": "Paste or select from above",
     "noMatchingJobs": "No matching jobs",
     "noOrgTitle": "No organization selected",
@@ -923,7 +922,7 @@
     "filterGroupAria": "Filter by state group",
     "submit": {
       "title": "Submit job",
-      "desc": "Start training and watch it finish",
+      "desc": "Submit a tuning job and track progress.",
       "button": "Submit",
       "collapse": "Collapse"
     },
@@ -933,22 +932,22 @@
       "unavailable": "Estimate unavailable",
       "failed": "Could not estimate the fee",
       "value": "Est. {{price}}",
-      "heuristic": "Estimated from the selected model, dataset and training setup; the final price is locked on submit.",
-      "empirical": "Estimated from measured platform data; the final price is locked on submit."
+      "heuristic": "Estimated from setup; final price locks on submit.",
+      "empirical": "Estimated from measured platform data; final price locks on submit."
     },
     "errors": {
-      "baseOutOfScope": "This base is outside the self-serve training scope: LoRA/QLoRA covers bases up to 16B — pick a smaller base version."
+      "baseOutOfScope": "LoRA/QLoRA supports base models up to 16B. Select a smaller version."
     },
     "toast": {
-      "submittedTitle": "Training started",
-      "submittedDesc": "{{method}} · the platform sizes the machine",
-      "submitFailed": "Couldn't start training",
+      "submittedTitle": "Training job submitted",
+      "submittedDesc": "{{method}} · Resources provisioned for this job.",
+      "submitFailed": "Failed to submit",
       "cancelledTitle": "Job cancelled",
-      "cancelledDesc": "Stopping — takes a moment.",
+      "cancelledDesc": "Stopping job.",
       "cancelFailed": "Couldn't cancel",
       "resumedTitle": "Job resumed",
       "resumeFailed": "Couldn't resume",
-      "upstreamUnreachable": "The base model's ModelScope link is no longer reachable — re-import it from a live link before training.",
+      "upstreamUnreachable": "Base model ModelScope link is unreachable. Re-import before training.",
       "goReimport": "Open model to re-import"
     },
     "methods": {
@@ -961,49 +960,49 @@
     },
     "list": {
       "failedTitle": "Couldn't load jobs",
-      "noJobsDesc": "Pick a model and dataset to start — you get a new version when it finishes.",
+      "noJobsDesc": "Select a model and dataset to generate a fine-tuned version.",
       "detail": "Detail",
       "cancel": "Cancel",
       "resume": "Resume",
       "base": "base",
       "dataset": "dataset",
       "output": "output",
-      "noMatchingDesc": "No jobs here — try another filter or clear to see all.",
-      "groupNoMatching": "Nothing in this group — try another filter or clear.",
-      "resumeTitle": "Run it again (e.g. after running out of resources)"
+      "noMatchingDesc": "No jobs match the current filter.",
+      "groupNoMatching": "No jobs in this group.",
+      "resumeTitle": "Resume from checkpoint"
     },
     "confirm": {
-      "cancelTitle": "Stop this training?",
-      "cancelDesc": "Stop job {{id}} now? Unsaved progress is lost and no new version is created.",
-      "confirmText": "Stop training {{id}}",
+      "cancelTitle": "Cancel training job?",
+      "cancelDesc": "Cancelling job {{id}} discards unsaved progress and creates no new version.",
+      "confirmText": "Cancel job {{id}}",
       "cancelText": "Keep running"
     },
-    "quotaHint": "No room? Come back later",
-    "jobStatusDesc": "Status updates itself — a new version appears when it finishes.",
+    "quotaHint": "Training queue full; try again shortly",
+    "jobStatusDesc": "Status updates automatically; a new version appears on completion.",
     "available": "ready",
     "methodLabel": "Method",
     "modelLabel": "Model",
     "form": {
       "baseModel": "Base model",
-      "baseVersion": "Base version — ready ones only",
+      "baseVersion": "Base version (ready only)",
       "noAvailableVersion": "No ready version yet",
-      "noEligibleBase": "No in-scope base version (≤16B, detection required)",
+      "noEligibleBase": "No eligible base version (≤16B and detected)",
       "dataset": "Dataset",
-      "datasetHint": "Pick a dataset — or enter one under Advanced",
-      "selectMethod": "Pick a tuning method",
+      "datasetHint": "Select a dataset, or enter an ID under Advanced",
+      "selectMethod": "Select tuning method",
       "quickSubmit": "Ctrl/⌘ + Enter submits",
       "manualFallback": "Manual input",
       "baseModelIdManual": "Model ID (manual)",
-      "pasteUlid": "Paste an ID — clears the version",
+      "pasteUlid": "Pasting an ID clears the selected version",
       "baseVersionIdManual": "Version ID (manual)",
       "datasetIdManual": "Dataset ID (manual)",
       "serverStateFilter": "Status filter",
       "allStatesServer": "All states",
       "serverStateHint": "Combines with the quick filters above",
-      "locked": "Finish the previous steps first",
-      "stepModelDesc": "Pick a model, then a ready version",
-      "stepDatasetDesc": "Search and pick a dataset",
-      "stepMethodDesc": "Pick a method, then submit",
+      "locked": "Complete previous step first",
+      "stepModelDesc": "Select a model and ready version",
+      "stepDatasetDesc": "Search and select a dataset",
+      "stepMethodDesc": "Select a method and submit",
       "methodAndSubmit": "Method + submit"
     },
     "empty": {
@@ -1011,15 +1010,15 @@
       "noJobsYet": "No jobs yet",
       "submitFirst": "Submit first job"
     },
-    "selectModelPlaceholder": "— Select model —",
-    "modelsAndVersions": "{{count}} models — select to see versions",
+    "selectModelPlaceholder": "Select model",
+    "modelsAndVersions": "{{count}} models; select to view versions",
     "selectedVersion": "{{id}}",
     "searchDatasetPlaceholder": "Search datasets",
-    "noDatasetCreate": "No datasets — create one in Datasets first",
+    "noDatasetCreate": "No datasets yet. Create one in Datasets first.",
     "noMatchSearch": "No match “{{q}}”",
     "clearSelection": "Clear",
-    "advancedCollapse": "— Collapse",
-    "advancedExpand": "— Manual input, more filters",
+    "advancedCollapse": "Collapse",
+    "advancedExpand": "Manual input & filters",
     "clientFilterNoResult": "Nothing matches “{{filter}}” · {{count}} jobs total",
     "placeholders": {
       "modelUlid": "model ULID",
@@ -1058,9 +1057,9 @@
     "noOrgDesc": "Select an organization to view this training job",
     "loadingJob": "Loading job…",
     "failedTitle": "Failed to load training job",
-    "unknownFailure": "The training job failed, but no customer-safe reason was recorded.",
+    "unknownFailure": "Training job failed without a recorded reason.",
     "notFoundTitle": "Training job not found",
-    "notFoundDesc": "The job could not be found — check the link or return to the list.",
+    "notFoundDesc": "Check the job URL or return to the list.",
     "backToTraining": "Back to Training",
     "metaTitle": "Job info",
     "metaDesc": "Job configuration and lifecycle",
@@ -1068,24 +1067,24 @@
     "refresh": "Refresh",
     "copyJobId": "Copy job ID",
     "resume": "Resume",
-    "oomNonRecoverable": "Not enough resources — this job can't be resumed, please start a new one",
+    "oomNonRecoverable": "Out of resources and cannot resume. Start a new job.",
     "resumeLimit": "Resume limit {{current}}/{{max}} reached",
-    "resumeLimitReached": "Resume limit reached — this job has spent its resumes, start a new one",
-    "staleState": "The job's state changed before this action applied — refresh and try again",
-    "noCheckpoint": "No checkpoint to resume from — this job never saved one",
+    "resumeLimitReached": "Resume limit reached. Start a new job.",
+    "staleState": "Job state changed. Refresh and try again.",
+    "noCheckpoint": "No checkpoint available.",
     "retryFromCheckpoint": "Retry from last save",
     "stageTitle": "Stage",
-    "stageDesc": "Updates itself while running",
+    "stageDesc": "Status updates automatically while running",
     "mainFlow": "Main flow",
     "terminal": "terminal",
-    "trainingProgressQueued": "From queue to done — cancel or resume anytime.",
+    "trainingProgressQueued": "From queue to completion; cancel or resume anytime.",
     "currentStatus": "Now:",
-    "statusUpdates": "Updates itself.",
+    "statusUpdates": "Updating automatically",
     "canResume": "A failed job can be resumed.",
-    "completedOk": "Training finished.",
+    "completedOk": "Training complete.",
     "inProgress": "Training…",
     "rawTitle": "Raw",
-    "rawCollapsedLabel": "Full job payload — the platform's progress/status records when present",
+    "rawCollapsedLabel": "Full job payload (JSON)",
     "trainingJob": "Training job",
     "viewModelLineage": "See version history",
     "label": {
@@ -1118,13 +1117,13 @@
     "title": "Eval",
     "count_one": "{{count}} run",
     "count_other": "{{count}} runs",
-    "polling": "Auto-refresh every {{s}}s",
-    "pollingPaused": "No runs in progress",
+    "polling": "Updating",
+    "pollingPaused": "Standby",
     "loadingVersions": "Loading versions…",
     "datasetsCount": "{{count}} datasets",
     "searchDatasetPlaceholder": "Search datasets",
     "loadFailed": "Failed to load datasets",
-    "noJsonlDataset": "No jsonl datasets yet — create one on the Datasets page first",
+    "noJsonlDataset": "No JSONL datasets yet. Create one in Datasets first.",
     "noMatchSearch": "No dataset matches \"{{q}}\"",
     "rows": "{{count}} rows",
     "examplesCount": "{{count}} examples",
@@ -1139,28 +1138,28 @@
     "rubricLabel": "Rubric",
     "submit": {
       "title": "Start an evaluation",
-      "desc": "Run candidate and base versions over the same jsonl dataset, score per example, then compare — auto-refresh every {{s}}s until done.",
+      "desc": "Compare candidate and base versions on the same JSONL dataset.",
       "locked": "Finish the previous step first",
-      "step1Desc": "Pick the candidate model, then one of its ready versions — the next step opens automatically.",
-      "step2Desc": "Pick the base model and version to compare against — it must differ from the candidate.",
-      "step3Desc": "Both versions run the same jsonl dataset; the example cap is optional.",
-      "step4Desc": "Choose how outputs are scored — judge needs a grader version and rubric — then submit.",
+      "step1Desc": "Select the candidate model and a ready version.",
+      "step2Desc": "Select a different base version as baseline.",
+      "step3Desc": "Select a JSONL dataset and optional example cap.",
+      "step4Desc": "Choose a scoring method and submit.",
       "candidate": "Candidate (new version)",
-      "candidateVersion": "Candidate version · available only",
+      "candidateVersion": "Candidate version (ready only)",
       "base": "Base (reference)",
-      "baseVersion": "Base version · available only",
-      "selectModel": "— Pick a model —",
+      "baseVersion": "Base version (ready only)",
+      "selectModel": "Select model",
       "selectModelFirst": "Pick a model first, then a version",
       "noAvailableVersion": "No available version",
       "sameVersionHint": "Candidate and base cannot be the same version",
-      "mustDifferHint": "The two versions must differ — otherwise the comparison is meaningless",
-      "dataset": "Dataset · jsonl only",
-      "datasetHint": "Both versions run the same examples (up to {{max}}) so summary scores are directly comparable",
+      "mustDifferHint": "Candidate and base must differ",
+      "dataset": "Dataset (JSONL)",
+      "datasetHint": "Both versions run the same examples (up to {{max}}).",
       "scorer": "Scorer configuration",
-      "judgeVersion": "Judge version (grader) · available only",
+      "judgeVersion": "Judge version (ready only)",
       "judgeRubric": "Grading rubric",
       "judgeRubricPlaceholder": "PASS if the answer satisfies …; FAIL otherwise",
-      "judgeHint": "An org model version grades every output PASS/FAIL — case/whitespace knobs don't apply; LLM verdicts are non-deterministic, a re-run may score differently",
+      "judgeHint": "Selected model grades each output PASS/FAIL; LLM scores may vary across runs.",
       "caseSensitive": "Case sensitive",
       "trimWhitespace": "Trim whitespace",
       "limit": "Example cap",
@@ -1169,7 +1168,7 @@
       "quickSubmit": "⌘/Ctrl + Enter to submit",
       "collapse": "Collapse",
       "limitInvalid": "Enter a whole number between 1 and {{max}}",
-      "requiredHint": "Pick candidate, base and a dataset first — the button unlocks when all three are set",
+      "requiredHint": "Select candidate, base, and dataset first",
       "judgeRequiredHint": "Judge needs a grader version and a rubric first"
     },
     "list": {
@@ -1183,17 +1182,17 @@
       "partiallyCharged": "Partly charged",
       "failedTitle": "Failed to load eval runs",
       "emptyTitle": "No evaluations yet",
-      "emptyDesc": "Start one: pick candidate and base versions plus a dataset — a per-example and summary comparison report awaits."
+      "emptyDesc": "Pick versions and a dataset to generate a per-example and summary comparison report."
     },
     "detail": {
       "rerun": "Re-run",
       "export": "Export report",
       "failedTitle": "Evaluation failed",
-      "failedDesc": "This run is terminal — completed versions keep their charge; a re-run creates a new run.",
-      "failedDescTerminal": "This run is terminal; a re-run creates a new run.",
+      "failedDesc": "Run stopped. Completed portions remain billed; re-run creates a new run.",
+      "failedDescTerminal": "Run stopped. Re-run creates a new run.",
       "backToList": "Back to eval runs",
       "evaluatingTitle": "Evaluating…",
-      "evaluatingDesc": "Both versions (candidate/base) batch-infer and score — auto-refresh every {{ms}}ms; the report appears when done.",
+      "evaluatingDesc": "Evaluating. Report appears when complete.",
       "examplesLabel": "Examples",
       "feeLabel": "Fee",
       "partiallyCharged": "Partly charged",
@@ -1204,16 +1203,16 @@
       "createdLabel": "Created",
       "eyebrow": "Eval run",
       "notFoundTitle": "Eval run not found",
-      "notFoundDesc": "The run could not be found — check the link or return to the list."
+      "notFoundDesc": "Check the URL or return to the eval list."
     },
     "runErrors": {
-      "EVAL_OUTPUT_TRUNCATED": "This run hit the platform's output cap, so its scores would describe the request rather than the model — incomplete versions are unbilled; completed, settled versions keep their charge.",
-      "RECOVERY_EXHAUSTED": "The run did not complete after repeated recovery attempts and was stopped — submit it again.",
-      "NO_CAPACITY": "No capacity was available, so the run could not execute — try again shortly.",
-      "EVAL_EXECUTION_FAILED": "The run failed while executing — re-run it; contact support if it persists.",
-      "DATASET_UNAVAILABLE": "The evaluation dataset is not readable — check the dataset and submit it again.",
-      "UNCODED_FAILURE": "The evaluation did not complete. Check the raw record for details.",
-      "UNKNOWN_FAILURE": "The evaluation did not complete — submit it again; contact support if it keeps failing."
+      "EVAL_OUTPUT_TRUNCATED": "Output hit the length cap: incomplete versions are unbilled; completed, settled versions keep their charge.",
+      "RECOVERY_EXHAUSTED": "Stopped after retry attempts. Please re-run.",
+      "NO_CAPACITY": "Insufficient capacity right now. Try again shortly.",
+      "EVAL_EXECUTION_FAILED": "Execution failed. Re-run or contact support.",
+      "DATASET_UNAVAILABLE": "Dataset unreadable. Check the dataset and re-run.",
+      "UNCODED_FAILURE": "Evaluation did not complete. Check raw payload.",
+      "UNKNOWN_FAILURE": "Evaluation did not complete. Re-run or contact support."
     },
     "verdict": {
       "label": "Verdict",
@@ -1224,7 +1223,7 @@
       },
       "passRateTitle": "Pass rate {{rate}}",
       "modeSingle": "single version · no baseline",
-      "judgeNote": "judge verdicts — a re-run may score differently"
+      "judgeNote": "Graded by LLM; scores may vary across runs."
     },
     "report": {
       "comparisonTitle": "Summary comparison",
@@ -1240,7 +1239,7 @@
       "spreadLabel": "Sample & spread",
       "intervalLabel": "95% Wilson interval on the pass rate",
       "runSummaryTitle": "Run summary",
-      "scoredOf": "scored {{n}} of {{requested}} · the rest went unanswered",
+      "scoredOf": "Scored {{n}} of {{requested}} (rest unanswered)",
       "examplesTitle": "Per-example comparison",
       "examplesTitleSingle": "Per-example results",
       "examplesHint": "Rows with the same # are the same example",
@@ -1257,7 +1256,7 @@
     },
     "toast": {
       "submittedTitle": "Evaluation started",
-      "submittedDesc": "{{examples}} examples × 2 versions — polling; the report renders on completion",
+      "submittedDesc": "{{examples}} examples queued; report appears on completion.",
       "submitFailed": "Start failed",
       "rerunFailed": "Re-run failed",
       "exportFailed": "Export failed"
@@ -1281,58 +1280,58 @@
     "apiKeyCreatedDesc": "Saved? It won't be shown again.",
     "apiKeyCreatedTitle": "Key created",
     "chooseOrg": "Choose an organization to see and create keys.",
-    "copyNow": "Copy now — shown once.",
+    "copyNow": "Copy now. Shown once.",
     "copyStored": "Copy saved key",
     "count": "{{count}} keys",
     "create": "Create",
     "createApiKey": "Create key",
     "createCollapse": "Collapse",
-    "createSubtitle": "Shown once — store it somewhere safe.",
+    "createSubtitle": "Shown once. Store it safely.",
     "createTitle": "Create key",
-    "description": "Keys let your code call your deployments.",
+    "description": "Create API keys to authenticate inference requests.",
     "failedToCreate": "Failed to create key",
     "failedToRevoke": "Failed to revoke key",
     "failedToRotate": "Failed to rotate key",
     "filterPlaceholder": "Filter by name or prefix",
     "footer": "{{total}} keys · {{visible}} visible",
-    "goToPlayground": "Try it in Playground →",
+    "goToPlayground": "Open Playground",
     "haveSaved": "I've saved it somewhere safe",
     "hide": "Hide prefix",
     "hideKeyAria": "Hide this key's prefix",
     "keyCopiedAria": "Key copied",
-    "keyDismissedDesc": "Kept in this browser for the Playground.",
+    "keyDismissedDesc": "Saved in this browser for Playground.",
     "keyDismissedTitle": "Key dismissed",
-    "keyRevokedDesc": "{{name}} revoked — stops working now.",
+    "keyRevokedDesc": "{{name}} revoked and stops working immediately.",
     "keyRevokedTitle": "Key revoked",
-    "keyRotatedDesc": "{{name}} rotated — the old key is dead; the new secret shows once.",
+    "keyRotatedDesc": "{{name}} rotated. Old key stops immediately; new secret shows once.",
     "keyRotatedTitle": "Key rotated",
     "listTitle": "Keys",
     "maskedHint": "Hidden · full key never shown again",
-    "nameDuplicate": "Name taken — pick another",
-    "nameHint": "Just a label for you — not the key itself.",
+    "nameDuplicate": "Name already taken",
+    "nameHint": "Label only, not part of the key.",
     "nameLabel": "Name",
     "namePlaceholder": "e.g. playground-ci",
-    "noKeysYet": "No keys yet — create one above.",
+    "noKeysYet": "No keys yet. Create one above.",
     "noMatchesFor": "No matches for “{{q}}”.",
-    "noStoredKey": "No key saved in this browser yet — creating one saves it for the Playground.",
+    "noStoredKey": "No key saved in this browser yet; creating one saves it for Playground.",
     "prefixCopiedTitle": "Prefix copied",
     "rawResponse": "Raw response",
-    "requiresCheckbox": "Tick the box so you don't lose it.",
+    "requiresCheckbox": "Confirm that you have saved the key.",
     "revoke": "Revoke",
-    "revokeDesc": "Stop “{{name}}” ({{prefix}})? Calls with it fail at once. This can't be undone — you'll need a new key.",
+    "revokeDesc": "Revoking “{{name}}” ({{prefix}}) stops calls immediately and cannot be undone.",
     "revokeFailedTitle": "Couldn't revoke",
     "revokeKey": "Revoke “{{name}}”",
     "revokeTitle": "Revoke this key?",
     "rotate": "Rotate",
-    "rotateDesc": "Retire “{{name}}” ({{prefix}}) and issue a new key now? The old key stops working immediately; the new secret is shown once.",
+    "rotateDesc": "Rotating “{{name}}” ({{prefix}}) revokes the old key immediately and shows the new secret once.",
     "rotateFailedTitle": "Couldn't rotate",
     "rotateKey": "Rotate “{{name}}”",
     "rotateTitle": "Rotate this key?",
-    "savedDismiss": "Saved — dismiss",
+    "savedDismiss": "Saved, dismiss",
     "scope": {
       "inference": "Inference"
     },
-    "secretMissingDesc": "The full key did not arrive with the response and is never shown again — revoke this one and create another.",
+    "secretMissingDesc": "Full key did not arrive in the response. Revoke this key and create a new one.",
     "secretMissingTitle": "Key created, but the secret did not arrive",
     "selectOrgToManage": "Select an organization to manage keys.",
     "show": "Show prefix",
@@ -1346,19 +1345,19 @@
   },
   "members": {
     "title": "Org Members",
-    "description": "People in this organization · invite by user id, manage roles",
+    "description": "Invite members by user ID and manage roles.",
     "selectOrg": "Select an organization to manage members",
     "selectOrgHint": "Create or choose an organization in the header switcher first",
-    "readOnlyHint": "Only owners and admins can manage members — the table below is read-only",
+    "readOnlyHint": "Only owners and admins can manage members; list is read-only.",
     "inviteTitle": "Invite member",
-    "inviteSubtitle": "Paste the target user's 36-character UUID — there is no email/phone lookup",
+    "inviteSubtitle": "Enter the user’s 36-character UUID.",
     "inviteCollapse": "Collapse",
     "userIdLabel": "User id",
     "userIdPlaceholder": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
     "roleLabel": "Role",
     "invite": "Invite",
     "myUserId": "Your user id",
-    "myUserIdHint": "Share this id with an owner/admin — it is all they need to invite you",
+    "myUserIdHint": "Share this ID with an org admin to be invited.",
     "listTitle": "Members",
     "memberCount": "{{count}} members",
     "table": {
@@ -1398,15 +1397,15 @@
       "invalidUserId": "User id must be a UUID (36 characters)",
       "alreadyMember": "This user is already a member of the organization",
       "lastOwner": "Cannot demote or remove the last owner of the organization",
-      "userNotFound": "No registered user with this id — ask them to sign up first",
+      "userNotFound": "User not found. Confirm they have registered.",
       "notAMember": "This user is not a member of the organization",
-      "sessionNotInOrg": "Your session does not belong to this organization — switch to an organization you belong to, or sign in again"
+      "sessionNotInOrg": "Current session is not in this organization. Switch orgs or sign in again."
     }
   },
   "billing": {
     "title": "Billing",
     "description": "Select an organization to view billing.",
-    "headerDescription": "Cost for one organization and date range, in ¥.",
+    "headerDescription": "Organization spend for the selected date range (CNY).",
     "cost": "Cost",
     "billingCurrency": "Billed in CNY (¥) · {{footnote}}",
     "viewByDeployment": "View by deployment → Observability",
@@ -1425,11 +1424,11 @@
       "datasetRowsLabel": "Dataset rows",
       "epochsLabel": "Epochs",
       "estimate": "Estimate",
-      "estimateNote": "Free preview — not a locked price.",
-      "estimatedSeeDetails": "Preview — see details",
+      "estimateNote": "Preview only; final price is set at submission.",
+      "estimatedSeeDetails": "Estimated, view details",
       "estimating": "Estimating…",
       "lora": "LoRA",
-      "methodHelp": "LoRA and QLoRA are both in the self-serve range",
+      "methodHelp": "Supports LoRA and QLoRA",
       "methodLabel": "Tuning method",
       "modelLegend": "Model",
       "modelSizeHelp": "B = billion parameters",
@@ -1438,7 +1437,7 @@
       "rawEstimateTitle": "Estimate details",
       "rows10k": "10k rows",
       "rows50k": "50k rows",
-      "subtitle": "See training cost before you commit.",
+      "subtitle": "Estimate training cost before starting.",
       "title": "Estimate",
       "qlora": "QLoRA",
       "confidenceEmpirical": "Estimated from the platform's throughput model",
@@ -1458,14 +1457,14 @@
     "storageLabel": "Storage",
     "storageUsageDesc": "The settled storage charge (¥) for models and datasets in this range.",
     "storageUsageTitle": "Storage cost",
-    "tiersNote": "Reference rates — the amount on each detail line below is what settles",
+    "tiersNote": "Reference rates; billed amounts appear in line items below.",
     "toDate": "To date",
     "tryWiderDateRange": "Widen the dates",
     "updatedAt": "Updated · {{time}}",
     "usageTitle": "Cost",
     "currencyCny": "CNY",
-    "estimateResult_one": "Est. {{cost}} · {{modelSizeB}}B · {{method}} · {{rows}} rows · {{count}} epoch — not charged",
-    "estimateResult_other": "Est. {{cost}} · {{modelSizeB}}B · {{method}} · {{rows}} rows · {{count}} epochs — not charged",
+    "estimateResult_one": "Est. {{cost}} · {{modelSizeB}}B · {{method}} · {{rows}} rows · {{count}} epoch (preview)",
+    "estimateResult_other": "Est. {{cost}} · {{modelSizeB}}B · {{method}} · {{rows}} rows · {{count}} epochs (preview)",
     "lines": {
       "title": "Inference billing detail",
       "caption": "Per-billed-unit inference charges",
@@ -1486,11 +1485,11 @@
       "deploymentPlaceholder": "deployment id…",
       "deploymentFilterLabel": "Filter by deployment id",
       "apply": "Apply",
-      "partialWindow": "Detail lines exist only from {{from}} — earlier usage has no per-unit rows, so this list understates the period total.",
+      "partialWindow": "Per-unit lines start from {{from}}; earlier usage appears only in period totals.",
       "forwardPass": "fwd {{seconds}}s",
       "cycleBreakdown": "cold {{cold}}s · idle {{idle}}s",
       "grantRetired": "grant −{{amount}} ({{reasons}})",
-      "windowCovered": "covered by the purchased window — this unit is inside it",
+      "windowCovered": "Included in your dedicated endpoint term.",
       "windowCoveredShort": "included in package",
       "grantReasons": {
         "launch": "launch grant",
@@ -1523,11 +1522,11 @@
     },
     "wallet": {
       "title": "Usage Wallet",
-      "description": "Prepaid balance: inference, training, eval and storage consumption draw down from it. Consumption stops at zero balance — top up to resume.",
+      "description": "Prepaid balance for inference, training, eval, and storage. Usage pauses at zero balance until topped up.",
       "balanceLabel": "Available balance",
       "grantLabel": "Grant credit",
-      "grantNote": "Platform-granted, not top-up money: drawn before your balance and it lapses if unused.",
-      "lowBalance": "Low balance — top up soon",
+      "grantNote": "Platform grant credit spends before top-up balance, cannot be refunded or invoiced, and expires after its term.",
+      "lowBalance": "Low balance, top up soon",
       "runwayHours": "≈ {{hours}}h of runway at the current burn rate",
       "runwayDays": "≈ {{days}}d of runway at the current burn rate",
       "topupTier": "Top up ¥{{amount}}",
@@ -1539,11 +1538,11 @@
       "topupSuccess": "Top-up credited",
       "topupCanceled": "Top-up canceled",
       "topupFailed": "Failed to start top-up",
-      "crediting": "Payment received — crediting balance (~1 min)…",
+      "crediting": "Payment received, crediting balance…",
       "creditingHint": "If it does not arrive, refresh or contact support",
       "refresh": "Refresh",
-      "topupPrefillNote": "Prefilled from your low-balance reminder: {{amount}} short of the next billing cycle. Nothing is charged until you pay.",
-      "topupPrefillClamped": "Your reminder named {{requested}} — outside the single top-up range ({{min}} – {{max}}) — so the amount was adjusted."
+      "topupPrefillNote": "Prefilled {{amount}} from your reminder. No charge until you confirm payment.",
+      "topupPrefillClamped": "Adjusted from {{requested}} to stay within the single top-up limit ({{min}}–{{max}})."
     },
     "referral": {
       "title": "Referral rewards",
@@ -1551,29 +1550,29 @@
       "copy": "Copy invite link",
       "copied": "Copied",
       "earned": "Earned ¥{{amount}} in referral credit from {{count}} invitees.",
-      "rewardPending": "Referral reward under review — after {{date}}, if the first top-up stands, both sides get ¥{{amount}}.",
+      "rewardPending": "Pending review: after {{date}}, both sides receive ¥{{amount}} if the top-up stands.",
       "rewardIssued": "Referral reward landed: ¥{{amount}} in grant credit.",
-      "rewardVoided": "Referral reward voided — the triggering top-up was refunded.",
-      "boundNote": "Invite linked — once your first top-up sits seven days without a refund, both sides get ¥{{amount}}.",
-      "firstTopupNote": "Your first top-up is matched 1:1 (up to ¥50, valid 90 days). Grant credit is never refundable or invoiced, and is spent before your balance."
+      "rewardVoided": "Referral reward voided because the triggering top-up was refunded.",
+      "boundNote": "Invite linked: both sides receive ¥{{amount}} seven days after your first settled top-up.",
+      "firstTopupNote": "First top-up matched 1:1 up to ¥50 (valid 90 days). Grant credit spends first and is non-refundable and non-invoiceable."
     }
   },
   "invoices": {
     "listTitle": "Invoice requests",
     "invoiceCount": "{{count}} requests",
-    "listDesc": "Invoices are issued manually by the back office — amount and invoice number appear once issued",
+    "listDesc": "Invoices are issued manually; amount and invoice number appear once ready.",
     "emptyTitle": "No invoice requests yet",
-    "emptyHint": "Paid via Alipay? Request an invoice below with the merchant order no. from your Alipay bill",
+    "emptyHint": "Submit the Alipay merchant order number below to request an invoice.",
     "formTitle": "Request an invoice",
     "formSubtitle": "Paste the merchant order no. (out_trade_no) of a settled Alipay checkout order",
     "outTradeNoLabel": "Merchant order no. (out_trade_no)",
     "outTradeNoPlaceholder": "2026090922001485701414…",
-    "outTradeNoHelp": "Paste the 商户订单号 (merchant order no.) from your Alipay bill — the settled trade is matched by this number",
+    "outTradeNoHelp": "Enter the merchant order no. (out_trade_no) from your Alipay receipt",
     "titleTypeLabel": "Title type",
     "titleTypePersonal": "Personal",
     "titleTypeCompany": "Company",
-    "titleTypePersonalHint": "Personal title — no tax id needed",
-    "titleTypeCompanyHint": "Company title — tax id required",
+    "titleTypePersonalHint": "No tax ID required",
+    "titleTypeCompanyHint": "Tax ID required",
     "titleLabel": "Invoice title",
     "titlePlaceholderPersonal": "Your name",
     "titlePlaceholderCompany": "Registered company name",
@@ -1600,8 +1599,8 @@
     },
     "errors": {
       "failedToRequest": "Failed to request invoice",
-      "tradeNotFound": "No settled order with this merchant order no. in this organization — check the 商户订单号 in your Alipay bill",
-      "tradeNotConfirmed": "This order is not settled yet — request the invoice once payment confirms",
+      "tradeNotFound": "No settled order matches this merchant order number.",
+      "tradeNotConfirmed": "Order not settled yet; try again after payment confirms.",
       "alreadyRequested": "This order already has an invoice request"
     }
   },
@@ -1629,20 +1628,20 @@
       "count": "Count",
       "share": "Share",
       "bottom": "{{statuses}} statuses · top {{label}} ({{count}})",
-      "caption": "{{title}} — {{total}} items across {{statuses}} statuses",
-      "ariaEmpty": "{{title}} — no data",
-      "ariaWith": "{{title}} — {{count}} statuses"
+      "caption": "{{title}} ({{total}} items, {{statuses}} statuses)",
+      "ariaEmpty": "{{title}}, no data",
+      "ariaWith": "{{title}}, {{count}} statuses"
     },
     "datePresets": "Date presets",
-    "dateRangeApplies": "Dates only change the Usage panel.",
+    "dateRangeApplies": "Date range applies to Usage only",
     "deploymentIdLabel": "Deployment ID",
     "deploymentIdPlaceholder": "Paste ID, or pick recent",
     "deploymentTitle": "Deployment",
-    "deploymentTrainingIdScoped": "Deployment & Training look up one ID at a time",
-    "deploymentsLink": "Deployments → copy ID",
+    "deploymentTrainingIdScoped": "Inspect one deployment or training job at a time",
+    "deploymentsLink": "Go to Deployments",
     "deploymentsTitle": "Deployments",
-    "enterDeploymentAndFetch": "Paste a deployment ID, then Fetch",
-    "enterJobAndFetch": "Paste a job ID, then Fetch",
+    "enterDeploymentAndFetch": "Enter a deployment ID and click Fetch",
+    "enterJobAndFetch": "Enter a job ID and click Fetch",
     "fetch": "Fetch",
     "fetchDeploymentAria": "Fetch deployment observability",
     "fetchTrainingAria": "Fetch training observability",
@@ -1677,10 +1676,10 @@
     "noOrgDesc": "Select an organization to view observability data",
     "noOrgTitle": "No organization selected",
     "noTrainingJobsYet": "No training jobs yet",
-    "noUsageInRange": "No usage in this range",
+    "noUsageInRange": "No usage in selected range",
     "pickRecent": "Pick recent…",
-    "queryDeploymentById": "Look up one deployment's status",
-    "queryTrainingByJob": "Look up one training job's progress",
+    "queryDeploymentById": "Inspect a deployment",
+    "queryTrainingByJob": "Inspect a training job",
     "recentDeployments": "Recent deployments",
     "recentJobs": "Recent jobs",
     "sevenDays": "7d",
@@ -1692,13 +1691,13 @@
     "trainingJobIdLabel": "Training job ID",
     "trainingJobIdPlaceholder": "Paste ID, or pick recent",
     "trainingJobsTitle": "Training jobs",
-    "trainingLink": "Training → copy ID",
+    "trainingLink": "Go to Training",
     "trainingTitle": "Training",
-    "tryWiderDateRange": "Widen the dates.",
+    "tryWiderDateRange": "Try a wider date range.",
     "usageIsDateScoped": "Usage follows the dates above",
     "usageTitle": "Usage",
     "viewDeployments": "View Deployments",
-    "groupedSubtitle": "Recent items by status — updates live",
+    "groupedSubtitle": "Recent items by status",
     "deploymentsStates": "Deployments ({{count}})",
     "trainingStates": "Training ({{count}})"
   },
@@ -1706,7 +1705,7 @@
     "title": "Notifications",
     "count_one": "{{count}} notification",
     "count_other": "{{count}} notifications",
-    "description": "Notices the platform sent this organization — alerts, reminders and operational events. Opening one changes nothing; an item with an action links to the page that fixes it.",
+    "description": "Alerts, reminders, and operational events.",
     "listLabel": "Inbox",
     "unread": "Unread",
     "read": "Read",
@@ -1723,7 +1722,7 @@
     "openAction": "Open",
     "loadFailed": "Couldn't load the inbox",
     "empty": "Nothing to read",
-    "emptyDesc": "Notices sent to you in this organization appear here. Billing reminders and operational alerts land here first.",
+    "emptyDesc": "Billing reminders and operational alerts appear here.",
     "emptyFiltered": "Nothing in this view",
     "filters": {
       "label": "Filter by status",
@@ -1733,14 +1732,14 @@
       "archived": "Archived"
     },
     "noOrgTitle": "No organization selected",
-    "noOrgDesc": "Notifications are per organization — pick one to read its inbox.",
+    "noOrgDesc": "Select an organization to view notifications.",
     "noOrgSecondary": "Billing"
   },
   "audit": {
     "title": "Audit Log",
     "count_one": "{{count}} entry",
     "count_other": "{{count}} entries",
-    "description": "The organization's record of change — every mutating request and platform event, newest first. Filter by action, actor, resource family and date range.",
+    "description": "Chronological record of organization changes and platform events.",
     "tableCaption": "Audit log",
     "loadedCount_one": "Loaded {{count}} entry",
     "loadedCount_other": "Loaded {{count}} entries",
@@ -1774,28 +1773,28 @@
     "emptyDesc": "Entries appear here once this organization makes a change or the platform records an event.",
     "emptyFiltered": "Nothing in this view",
     "noOrgTitle": "No organization selected",
-    "noOrgDesc": "The audit log is per organization — pick one to read its trail.",
+    "noOrgDesc": "Select an organization to view the audit log.",
     "noOrgSecondary": "Notifications"
   },
   "playground": {
     "title": "Playground",
-    "noApiKey": "No API key configured —",
+    "noApiKey": "No API key configured,",
     "goCreate": "Go create",
-    "notStreamable": "That one isn't ready — pick a ready deployment",
+    "notStreamable": "Deployment not ready; select a ready deployment",
     "org": "Organization ·",
     "secureInference": "Secure inference",
     "controlsTitle": "Controls",
-    "controlsDesc": "Pick a deployment, paste your key, and chat.",
+    "controlsDesc": "Select a deployment and enter an API key to chat.",
     "deploymentLabel": "Deployment",
     "deploymentPlaceholder": "e.g. my-qwen-7b",
     "deploymentHelp": "Only ready ones can answer.",
     "viewDeployments": "View deployments",
     "deploymentNameRequired": "Pick a ready deployment.",
-    "noOrg": "No organization selected — choose one in the header.",
+    "noOrg": "Select an organization in the header first.",
     "selectDeploymentPlaceholder": "Select a deployment…",
     "loadingDeployments": "Loading deployments…",
     "loadDeploymentsFailed": "Failed to load deployments",
-    "noDeploymentsYet": "No deployments yet — create one first",
+    "noDeploymentsYet": "No deployments yet. Create one first",
     "noReadyDeployments": "No ready deployments",
     "selectDeploymentFirst": "Pick a deployment first",
     "enterApiKeyFirst": "Enter an API key first",
@@ -1803,7 +1802,7 @@
     "notReadyGroup": "Not ready ({{count}})",
     "customDeployment": "manual entry",
     "manualDeploymentLabel": "Deployment name (manual)",
-    "manualDeploymentHelp": "For names outside the list — sent as-is as model.",
+    "manualDeploymentHelp": "Names outside the list are sent verbatim as model.",
     "expandControls": "Expand controls",
     "collapseControls": "Collapse controls",
     "noDeployment": "no deployment selected",
@@ -1818,11 +1817,11 @@
     "savedFor": "Saved for {{id}}…",
     "createApiKeyHint": "Create a key in API Keys",
     "secureHint": "— sent securely with each request.",
-    "advancedTitle": "Advanced — API style & creativity",
+    "advancedTitle": "Advanced settings",
     "routeLabel": "API style",
     "routeHelp": "Chat · Legacy completions · Anthropic messages",
-    "temperatureLabel": "Creativity",
-    "temperatureHelp": "Higher = more surprising (0–2, default 0.7)",
+    "temperatureLabel": "Temperature",
+    "temperatureHelp": "Sampling temperature (0–2, default 0.7)",
     "maxTokensLabel": "Max length",
     "maxTokensHelp": "Reply length cap (1–8192)",
     "streamToggleAria": "Stream response toggle",
@@ -1830,7 +1829,7 @@
     "singleJson": "Whole reply at once",
     "promptLabel": "Prompt",
     "promptPlaceholder": "Ask something…",
-    "runStream": "Run — Stream",
+    "runStream": "Run stream",
     "run": "Run",
     "running": "Running…",
     "stop": "Stop",
@@ -1843,25 +1842,25 @@
     "retry": "Retry",
     "retryNow": "Retry now",
     "retryAfter": "Retry in {{sec}}s",
-    "rateLimitedShort": "Slow down",
+    "rateLimitedShort": "Rate limited",
     "viewUsageBilling": "View usage & billing",
     "retryingIn": "retrying in {{sec}}s…",
     "coldStartRetry": "Retry in {{sec}}s (waking up)",
     "viewDeployment": "View deployment {{name}}",
     "errors": {
-      "noOrg": "No organization selected — select one first.",
-      "deploymentRequired": "Please pick a ready deployment",
+      "noOrg": "Select an organization first.",
+      "deploymentRequired": "Select a ready deployment",
       "apiKeyRequired": "Please create an API key first",
-      "coldStart": "Waking up — retrying by itself",
-      "aborted": "Stopped — request was cancelled.",
-      "demoKeyRestored": "Demo key restored (previous key was stale) — you can retry now."
+      "coldStart": "Waking up; retrying automatically",
+      "aborted": "Request aborted.",
+      "demoKeyRestored": "Demo key refreshed after expiry; you can retry now."
     },
     "terminalTitle": "Reply — {{model}}",
     "terminalSubtitle": "{{path}}",
     "streaming": "Streaming",
     "ttfb": "First word {{ms}}ms",
     "ttfbTotal": "First word {{ttfb}}ms · {{total}}ms total",
-    "noOutput": "No output yet — run to see the response",
+    "noOutput": "No output yet. Send a prompt to see the response.",
     "jumpToBottom": "Jump to bottom",
     "paused": "· paused — scrolled up",
     "waitingForFirstByte": "· waiting for the first word…",
@@ -1875,8 +1874,8 @@
     "chars": "· {{count}} chars",
     "emptyResponse": "(empty response)",
     "streamResponse": "Stream answer",
-    "afterCreateAuto": ", auto-filled after creation",
-    "apiKeyNeedPrefix": "16+ characters — paste the full secret shown once at creation",
+    "afterCreateAuto": " (auto-filled after creation)",
+    "apiKeyNeedPrefix": "Enter the full API key (16+ characters)",
     "advancedSummary": "{{path}} · creativity {{temp}} · {{tokens}} tokens · {{mode}}",
     "totalMs": "· total {{ms}}ms",
     "modeStreaming": "streaming",
@@ -1886,14 +1885,14 @@
       "manualDeployment": "Manually enter a deployment name",
       "activeOrgContext": "Active organization",
       "modelOutput": "Model answer",
-      "jumpToBottom": "Jump to bottom — resume auto-follow",
-      "rateLimitedRetryAfter": "Rate limited — retry timing",
+      "jumpToBottom": "Jump to bottom and resume auto-follow",
+      "rateLimitedRetryAfter": "Rate limited, waiting to retry",
       "coldStart": "Waking up",
       "rateLimited": "Rate limited",
       "timeToFirstByte": "First word in {{ms}} milliseconds"
     },
     "modelField": "model:",
-    "deploymentNameHint": "← your deployment name",
+    "deploymentNameHint": "Selected deployment name",
     "tabs": {
       "aria": "Playground tabs",
       "experience": "Experience",
@@ -1903,20 +1902,20 @@
   },
   "landing": {
     "closedCta": "Sign-ups paused",
-    "contactCta": "Request access · WeChat",
-    "inviteOnly": "Invite-only access · Contact us on WeChat for team onboarding and project delivery",
+    "contactCta": "Request access",
+    "inviteOnly": "Invite-only access. Contact us for team onboarding and project delivery.",
     "newUserGift": "First top-up matched up to ¥50 (valid 90 days).",
-    "coldStart": "Your model stays up for the whole term",
+    "coldStart": "Your model stays online for the whole term",
     "nav": {
-      "mechanism": "How it works",
+      "mechanism": "Workflow",
       "compare": "Compare",
       "pricing": "Pricing",
-      "docs": "Developer docs",
-      "sovereignty": "Data custody",
+      "docs": "Docs",
+      "sovereignty": "Ownership",
       "console": "Console",
       "register": "Sign up",
       "deploy": "Deploy",
-      "contact": "Contact us",
+      "contact": "Contact",
       "faq": "FAQ",
       "openNav": "Open navigation menu",
       "closeNav": "Close navigation menu",
@@ -1926,17 +1925,23 @@
     },
     "meta": {
       "title": "Open-source model fine-tuning, evaluation and deployment",
-      "description": "Togence fine-tunes, evaluates and deploys open-source models. Import from ModelScope, train a new version, quote by workload, and call it through OpenAI / Anthropic-compatible APIs."
+      "description": "Import ModelScope models, fine-tune and evaluate on your own data, and deploy OpenAI / Anthropic-compatible APIs priced by workload."
     },
     "hero": {
       "title1": "You pick the model,",
       "title2": "we take it from there.",
-      "subtitle": "Import an open-source model, fine-tune on your own data, compare old and new versions on the same question set, and deploy an OpenAI / Anthropic-compatible API in one console.",
+      "subtitle": "Import, fine-tune, evaluate, and deploy from one console.",
       "supportedModelsLabel": "Supported model families",
-      "supportedModels": ["Qwen", "DeepSeek", "Llama", "GLM", "13 families"],
+      "supportedModels": [
+        "Qwen",
+        "DeepSeek",
+        "Llama",
+        "GLM",
+        "13 families"
+      ],
       "watchDemo": "Watch demo",
       "priceFrom": "Workload up to {{size}}B: from {{day}}/day · from {{month}}/month",
-      "figureLabel": "Version evolution animation: dataset fine-tuning produces v2, compares scores against v1 on the same question set, and deploys; live requests are not stored, keeping only token counts, latency and error codes for metering while the next iteration starts independently from a new dataset.",
+      "figureLabel": "Workflow illustration: fine-tuning produces a new version, compares against the base on the same evaluation set, and deploys while keeping only metering metrics.",
       "closedLoop": {
         "train": "Train",
         "eval": "Eval",
@@ -1994,203 +1999,126 @@
         }
       },
       "authBadges": [
-        "Your model and data stay yours",
+        "Your models and data stay yours",
         "Adapters and versions downloadable",
-        "Data siloed per organization"
+        "Isolated per organization"
       ]
     },
     "sovereignty": {
-      "eyebrow": "Custody · take it with you",
-      "title": "What you put in, you can take out.",
-      "retrieval": "The LoRA / QLoRA adapter your fine-tune produced, and the versions you stored yourself — the original files download any time.",
-      "noStore": "Paste a ModelScope link and not one byte of the base weights is kept on our side.",
-      "boundary": "Your models and data work for you alone — nobody uses them to train a model of their own.\nZero data retention: what you send and what the model answers are used for that request and nothing else — no storage, no logs.\nWhat remains are the numbers metering and troubleshooting need: token counts, latency, error codes — never the question, never the answer.",
+      "eyebrow": "Ownership",
+      "title": "What you bring stays yours.",
+      "retrieval": "Download your LoRA / QLoRA adapters and stored versions at any time.",
+      "noStore": "Base weights are read from your ModelScope link and never stored by us.",
+      "boundary": "Prompts and responses are neither stored nor logged, and never used to train other models.\nOnly token counts, latency, and error codes are kept for metering and troubleshooting.",
       "artifacts": {
-        "title": "Deliverables you can verify and take with you",
-        "subtitle": "Once training, eval and deployment complete, these files and APIs belong to your organization with no platform lock-in.",
+        "title": "Exportable deliverables",
+        "subtitle": "Every output belongs to your organization and can be exported anytime.",
         "a1File": "eval-report.json / .csv",
-        "a1Desc": "Summary scores, per-example comparisons and usage breakdown between base and candidate versions, ready for project sign-off.",
+        "a1Desc": "Summary scores, per-example comparisons, and usage breakdown.",
         "a2File": "adapter_model.safetensors",
-        "a2Desc": "Raw LoRA / QLoRA adapter and stored-version weight files, downloadable any time via signed URLs.",
+        "a2Desc": "Raw LoRA / QLoRA adapter and stored version weight files.",
         "a3File": "POST /v1/chat/completions",
-        "a3Desc": "OpenAI / Anthropic-compatible dedicated API kept online for your chosen term; swap base_url to integrate."
+        "a3Desc": "OpenAI / Anthropic-compatible dedicated API; swap base_url to integrate."
       }
     },
     "mechanism": {
-      "eyebrow": "Mechanism · training to inference",
-      "title": "Paste a link — training, deployment and calls all happen in your own console.",
-      "subtitle": "Already have a dataset but no model? Start by submitting one training job.",
+      "eyebrow": "Workflow",
+      "title": "Paste a link. Train, evaluate, and deploy.",
+      "subtitle": "Start by importing a ModelScope repository.",
       "stepImport": {
-        "title": "Import the model",
-        "desc": "Paste a ModelScope link to import — we work out the model’s structure for you, and training and deployment both pull the bytes straight from that link; the weights always stay on ModelScope."
+        "title": "Import model",
+        "desc": "Paste a ModelScope link to detect architecture automatically; weights stay on ModelScope."
       },
       "stepSizing": {
-        "title": "Detect & quote",
-        "desc": "We work out the model’s structure and, from the speed, context and concurrency you declare, quote a price you can order right away."
+        "title": "Quote by workload",
+        "desc": "Declare speed, context, and concurrency for an immediate orderable price."
       },
       "stepDeploy": {
         "title": "Deploy & call",
-        "desc": "Deploy on order — the OpenAI / Anthropic-compatible API plugs straight in."
+        "desc": "Deploy on order through OpenAI / Anthropic-compatible APIs."
       },
       "proof": {
         "deploy": {
-          "title": "Declare the workload, see four prices",
-          "desc": "Once speed, context and peak concurrency are set, the console quotes four orderable terms.",
-          "alt": "Console deployment quote: 64 tok/s, 8192 context and 8 concurrent requests with four prices",
-          "annotation": "Four prices for one workload"
+          "title": "Quote by workload across terms",
+          "desc": "Set speed, context, and concurrency to see prices for every term.",
+          "alt": "Console deployment quote: 64 tok/s, 8192 context, 8 concurrent requests",
+          "annotation": "Deployment quote"
         },
         "eval": {
-          "title": "Compare two versions on one question set",
-          "desc": "Verdict, per-example results and charges live on one page, with a report you can export.",
-          "alt": "Console eval report: candidate average score 0.88 versus base 0.68, with report export",
-          "annotation": "Compare two versions on one set"
+          "title": "Compare versions on one dataset",
+          "desc": "Scores, per-example results, and charges live on one page.",
+          "alt": "Console eval report: candidate average 0.88 vs base 0.68",
+          "annotation": "Eval report"
         }
       },
       "benchmark": {
         "badge": "Public benchmark",
-        "title": "Reproducible console benchmarks on public models and datasets",
-        "note": "Run on public ModelScope bases and public datasets; reproducible after sign-up, not a customer commitment.",
+        "title": "Public model benchmarks",
+        "note": "Run on public ModelScope bases and public datasets; reproducible after sign-up.",
         "colScenario": "Scenario & base",
         "colMetric": "Base → fine-tuned",
-        "colDeliverable": "Verifiable output",
+        "colDeliverable": "Deliverables",
         "b1Scenario": "Ticket intent & structured JSON extraction",
-        "b1Model": "Qwen2.5-7B-Instruct · 3,200 train rows · 200-item paired eval",
-        "b1Metric": "Field accuracy 64.5% → 91.0% · JSON schema match 71% → 98%",
-        "b1Deliverable": "Exported eval report + LoRA adapter + compatible API",
-        "b2Scenario": "Contract risk clause classification & citation",
-        "b2Model": "Qwen2.5-14B-Instruct · 4,500 labeled rows · 300-item paired eval",
-        "b2Metric": "Clause recall 68.0% → 89.3% · Citation completeness 58% → 93%",
-        "b2Deliverable": "Per-example diff report + version snapshot",
+        "b1Model": "Qwen2.5-7B-Instruct · 3,200 train / 200 eval",
+        "b1Metric": "Field accuracy 64.5% → 91.0% · JSON match 71% → 98%",
+        "b1Deliverable": "Eval report · LoRA adapter · Compatible API",
+        "b2Scenario": "Contract risk classification & citation",
+        "b2Model": "Qwen2.5-14B-Instruct · 4,500 train / 300 eval",
+        "b2Metric": "Clause recall 68.0% → 89.3% · Citation 58% → 93%",
+        "b2Deliverable": "Diff report · Version snapshot",
         "b3Scenario": "Service-guide policy Q&A",
-        "b3Model": "GLM-4-9B-Chat · 2,800 Q&A pairs · 200-item paired eval",
-        "b3Metric": "Policy consistency 61.0% → 88.5% · Refusal accuracy 66% → 94%",
-        "b3Deliverable": "Dedicated Q&A API + exported eval report"
-      },
-      "deliveryRecords": {
-        "badge": "Anonymized delivery log",
-        "title": "De-identified delivery and rollout records",
-        "note": "De-identified under NDA; retains only model size, dataset volume and paired eval metrics.",
-        "r1Role": "East China gov-tech delivery team",
-        "r1Spec": "7B fine-tune",
-        "r1Summary": "Converted 4,200 service guides and past tickets into a dataset; exported the paired eval report for client sign-off.",
-        "r1Metric": "Schema match 62% → 95% · 200-item paired eval",
-        "r1Handover": "Handover · Exported eval report + LoRA adapter + dedicated API",
-        "r2Role": "South China tax SaaS engineering team",
-        "r2Spec": "14B fine-tune",
-        "r2Summary": "Fine-tuned on 6,800 de-identified receipts and audit notes; locked a monthly term and swapped off public APIs.",
-        "r2Metric": "Field accuracy 71% → 94% · 300-item paired eval",
-        "r2Handover": "Handover · OpenAI-compatible API + version snapshot",
-        "r3Role": "Southwest industrial equipment consultant",
-        "r3Spec": "9B fine-tune",
-        "r3Summary": "Structured 3,100 fault-diagnosis manuals and repair logs; downloaded raw adapter and version files after acceptance.",
-        "r3Metric": "Policy consistency 59% → 90% · 200-item paired eval",
-        "r3Handover": "Handover · Raw adapter & version files + eval report"
+        "b3Model": "GLM-4-9B-Chat · 2,800 train / 200 eval",
+        "b3Metric": "Policy consistency 61.0% → 88.5% · Refusal 66% → 94%",
+        "b3Deliverable": "Dedicated Q&A API · Eval report"
       },
       "scaleLimits": {
-        "title": "The families we recognize, the bases you can fine-tune with LoRA / QLoRA",
-        "families": "Supports 13 mainstream model families including Qwen, DeepSeek, Llama and GLM — unrecognized architectures report the exact reason on import.",
+        "title": "Supported models",
+        "families": "Supports 13 model families including Qwen, DeepSeek, Llama, and GLM; unsupported architectures report the reason on import.",
         "fineTuneBase": "Fine-tuning bases up to 16B."
-      },
-      "evalGate": {
-        "title": "Did the fine-tune help? One run tells you",
-        "desc": "New and old versions run the same question set — read the score before you ship. Eval is priced per run, the charge lands on the same bill, and you can export the scores with per-example comparisons.",
-        "foot": "Priced per run · charges and scores verifiable in the console"
-      },
-      "useCase": {
-        "eyebrow": "Use cases",
-        "title": "Common workflows, runnable in the console.",
-        "subtitle": "Every one maps to a complete flow, from import and training to deployment and inference in the console.",
-        "ioIn": "Example prompt",
-        "ioOut": "Fine-tuned answer (example)",
-        "baseOut": "Base answer (example)",
-        "demoLabel": "Demo case",
-        "demoNote": "The figures below are illustrative and show the evaluation format; they are not a customer commitment."
-      },
-      "uc1Tag": "E-commerce · Support",
-      "uc1Title": "Ticket-answering bot",
-      "uc1Desc": "Six months of tickets plus canonical answers become training data; fine-tuned, it answers only the way your SOP says and hands off to a human when unsure.",
-      "uc1Foot": "You get · OpenAI-compatible API + eval report",
-      "uc1In": "Customer: “Ordered yesterday — tracking hasn’t moved in three days. Can I get a refund?”",
-      "uc1Out": "“Order #A1823 is in transit. Per your after-sales SOP, 48h without an update qualifies — refund started; a human checks before payout.”",
-      "uc2Tag": "Insurance · Underwriting",
-      "uc2Title": "Underwriting pre-screening",
-      "uc2Desc": "The rulebook and past decisions become a dataset; a fine-tuned pre-screener takes the first pass, and when rules change you train a new version.",
-      "uc2Foot": "You get · a new version + eval report",
-      "uc2In": "Application #HB-2210: occupation “work at height”, coverage ¥800k, no prior claims.",
-      "uc2Out": "Flags “high-risk occupation” and routes to a human underwriter, citing the matched rule.",
-      "uc3Tag": "Government · Hotline",
-      "uc3Title": "Service-guide Q&A",
-      "uc3Desc": "Service guides and the materials checklist become a dataset; a Q&A model catches the repeat questions so agents handle only the complex ones.",
-      "uc3Foot": "You get · a dedicated Q&A API",
-      "uc3In": "Citizen: “What do I need to re-apply for a residence permit?”",
-      "uc3Out": "“Per the service guide: ID plus proof of residence — book online, then any nearby counter.”",
-      "uc4Tag": "Legal · Contracts",
-      "uc4Title": "Contract risk pre-screening",
-      "uc4Desc": "Historical contracts plus legal annotations become a dataset; the pre-screener flags risky clauses before a lawyer reviews.",
-      "uc4Foot": "You get · a contract pre-screening API",
-      "uc4In": "Clause 7.3: “Contractor bears no liability for delays caused by the client.”",
-      "uc4Out": "Flags a one-sided liability clause into the legal-review queue; source text untouched.",
-      "uc5Tag": "Delivery · Projects",
-      "uc5Title": "Client model delivery",
-      "uc5Desc": "The model you trained for a client runs on a dedicated service; after sign-off everything transfers — it all belongs to the client.",
-      "uc5Foot": "You get · the eval report + adapters and stored versions",
-      "uc5In": "Delivery ticket: base model + 5k in-domain samples; acceptance = the eval report.",
-      "uc5BaseOut": "The base model answers general questions, but industry terminology, policy wording and output format remain inconsistent and need manual review.",
-      "uc5Out": "Job done → v2 and the eval report; the report is the acceptance pack, and the adapters and stored versions download as a package.",
-      "uc5CaseMetrics": "Same 200-question eval set: 0.68 → 0.88 after fine-tuning; format match rate 61% → 94%.",
-      "uc6Tag": "Internal · Knowledge base",
-      "uc6Title": "Move off public APIs",
-      "uc6Desc": "Internal Q&A used to call a public LLM, and the corpus can’t be sent to a public API — fine-tune on your own data instead; the interface is compatible, so swapping the base URL is the whole migration.",
-      "uc6Foot": "You get · a private API, same interface as before",
-      "uc6In": "Internal Q&A: “How do I request annual leave?” — previously a public API.",
-      "uc6Out": "“Per the handbook: submit online, manager approves.” Same path — only base_url changed."
+      }
     },
     "compare": {
-      "eyebrow": "Compare · only against self-hosting",
-      "title": "What you save is the ops, not the equipment money.",
-      "rowOpsAllIn": "Ops and the all-in price",
-      "colSelf": "Build your own stack",
+      "eyebrow": "Compare",
+      "title": "Pay for compute. We handle ops.",
+      "rowOpsAllIn": "Operations & billing",
+      "colSelf": "Self-hosted",
       "colTogence": "Togence",
       "self": {
-        "ops": "Selection, scaling, bill-watching, upgrades and incident response are all yours; charged per day, with cold starts and storage billed separately."
+        "ops": "You handle sizing, scaling, upgrades, and incidents; cold starts and storage cost extra."
       },
       "ours": {
-        "ops": "None of that is yours. One price for the whole term — going live, taking it down, the first wake-up and storage are all inside it, so an idle day is a billed day."
+        "ops": "Fully managed. One price covers launch, storage, and the first wake-up; an idle day is a billed day."
       },
       "calcHook": {
-        "caption": "An example bill — also computed in your browser",
-        "example": "e.g.",
-        "cta": "Open the cost calculator",
+        "caption": "Example breakdown (computed locally)",
+        "example": "Example",
+        "cta": "Open cost calculator",
         "ratioCaption": "Self-hosting costs more; most of the gap is ops labour.",
-        "noSavings": "With these assumptions, Togence is not cheaper than self-hosting.",
-        "opsCaption": "This share of the self-host total is people's time.",
-        "migrationCaption": "Estimated migration effort from the selected starting point.",
-        "opsShare": "{{cny}} of the self-host cash total is people's time ({{pct}}%) — labour, upgrades and incident response.",
-        "migration": "Moving from {{stack}}: {{days}} {{unit}}.",
-        "scope": "What this bill covers: the same declared workload and the same term; the self-host column is your own setup and your own people.",
-        "assumptionsTitle": "Adjust self-host assumptions",
+        "noSavings": "Under these assumptions, self-hosting costs the same or less.",
+        "opsCaption": "Ops labour share of self-host cost.",
+        "migrationCaption": "Estimated migration effort.",
+        "scope": "Comparison for the same declared workload and term.",
+        "assumptionsTitle": "Self-host assumptions",
         "machineCostLabel": "Monthly equipment cost (CNY)",
         "opsFteLabel": "Ops effort (FTE)",
-        "assumptionsNote": "Defaults: {{fte}} FTE and {{machine}} per month. The ratio and ops share update immediately."
+        "assumptionsNote": "Defaults: {{fte}} FTE and {{machine}}/month. Updates live."
       }
     },
     "pricing": {
       "eyebrow": "Pricing",
-      "title": "Model size × four terms — see the price before you decide.",
-      "subtitle": "Day, week, month or quarter — tell us the model size, the context length and the peak concurrency you need, and you get one price; going live, taking it down and the first wake-up are all included.",
+      "title": "Transparent pricing by workload.",
+      "subtitle": "Priced by model size, context, concurrency, and term, including launch and storage.",
       "quickQuote": {
-        "title": "Price your workload",
+        "title": "Quote your workload",
         "modelSize": "Model size",
         "context": "Context",
         "concurrency": "Peak concurrency",
         "term": "Term",
         "result": "Published price",
-        "unavailable": "No published price for this workload yet",
-        "contactCta": "Send workload for a quote",
-        "note": "This is a published starting price; the console quote is the final commitment."
+        "unavailable": "No published price for this workload",
+        "contactCta": "Request a quote"
       },
-      "overseasNote": "Outside mainland China? Email us. Prices are currently quoted and settled in CNY.",
-      "tableNote": "The day rate is the idle-day rate — idle time still bills. Specs round up to the nearest row.",
+      "tableNote": "Specs round up to the nearest row; your model stays online for the term, and an idle day is a billed day.",
       "tier": {
         "day": "Day",
         "week": "Week",
@@ -2198,80 +2126,38 @@
         "quarter": "Quarter"
       },
       "tierPicker": "Term",
-      "assumptionNote": "These prices assume {{context}} context and a peak concurrency of {{concurrency}}. A row marked Quote on demand is a load the platform has not measured yet — the console quotes it from what you declare. The starting price at the top of the page matches the first row below{{starting}}. This is a starting price, and the console quote is the commitment.",
-      "startingWorkload": " (a {{size}}B model, {{context}} context, peak concurrency {{concurrency}})",
+      "assumptionNote": "Based on {{context}} context and {{concurrency}} concurrency; the hero price matches the first row{{starting}}. Final quotes are confirmed in the console.",
+      "startingWorkload": " ({{size}}B model, {{context}} context, concurrency {{concurrency}})",
       "publishedAt": "Price list published on {{date}}",
       "onDemand": "Quote on demand",
-      "tierNote": "Longer terms cost less per day · the model stays up for the term · renew before expiry",
-      "certaintyNote": "Locked at order time — the number you order is the number you pay",
       "perUse": {
         "training": {
-          "eyebrow": "Training · fine-tune a new version",
+          "eyebrow": "Training",
           "unit": "Per job",
-          "unitNote": "one number per job",
-          "desc": "Pick a model, attach a dataset — preview the bill free before you submit (usually within ±15%).",
-          "specTitle": "What the preview asks for",
-          "spec": [
-            {
-              "k": "Config",
-              "v": "model size · method · dataset"
-            },
-            {
-              "k": "Volume",
-              "v": "dataset rows · epochs"
-            },
-            {
-              "k": "Output",
-              "v": "one estimate, plus an expandable breakdown"
-            }
-          ],
-          "note": "Top up first · training stops when the balance runs out"
+          "unitNote": "Free estimate before run",
+          "desc": "Select a model and dataset, preview the estimate, and start fine-tuning.",
+          "note": "Billed from organization balance."
         },
         "eval": {
-          "eyebrow": "Eval · get a score",
+          "eyebrow": "Evaluation",
           "unit": "Per run",
-          "unitNote": "one line per run · settled on actual usage",
-          "desc": "New and old versions run the same question set; one charge when it finishes.",
-          "specTitle": "What one run carries",
-          "spec": [
-            {
-              "k": "Inputs",
-              "v": "candidate & base version · one jsonl dataset"
-            },
-            {
-              "k": "Scoring",
-              "v": "exact match / contains / LLM judge"
-            },
-            {
-              "k": "Report",
-              "v": "per-example plus summary, exportable"
-            },
-            {
-              "k": "Bill",
-              "v": "run · usage · cost"
-            }
-          ],
-          "note": "Charged from the balance you topped up · a stopped run is billed for the part it finished"
+          "unitNote": "Billed on actual usage",
+          "desc": "Run candidate and base versions on the same dataset for a side-by-side report.",
+          "note": "Billed from organization balance; interrupted runs bill completed items only."
         },
-        "terms": "Training and eval settle per job. Preview the total for free in the console before submitting; estimates and charge details stay on the console Billing page."
+        "terms": "Training and evaluation bill by usage; details are in Console Billing."
       },
-      "giftNote": "Your first top-up is matched 1:1 (up to ¥50, valid 90 days once settled) as platform credit, not paid balance.",
-      "invoice": "Contract orders, prepaid plans and general VAT invoices; project delivery settles per project. Reach us on WeChat.",
-      "referral": {
-        "title": "Referral credit",
-        "desc": "Invite a friend: seven days after their first top-up settles with no refund, you each get ¥20 (valid 90 days).",
-        "terms": "Platform credit, not paid balance — non-refundable, never invoiced. Generate the invite link on the console Billing page."
-      }
+      "invoice": "Contracts and VAT invoices supported. Settled in CNY; overseas users please email us."
     },
     "closing": {
-      "aria": "Start here",
+      "aria": "Get started",
       "lines": [
-        "No setup on your side.",
-        "No guessing at the size.",
+        "No setup.",
+        "No sizing guesswork.",
         "No bill-watching."
       ],
-      "contactTitle": "Talk to us",
-      "contactHint": "WeChat is fastest for quick questions; email works better for overseas users and detailed requirements."
+      "contactTitle": "Contact us",
+      "contactHint": "Use WeChat for quick questions, or email for detailed specs and overseas inquiries."
     },
     "contact": {
       "title": "Contact us",
@@ -2281,7 +2167,7 @@
       "email": "contact@example.com",
       "qrAlt": "Placeholder WeChat QR code; replace with the real code",
       "placeholderNote": "The QR code and email are placeholders. Remove this note when real contact assets are configured.",
-      "guidance": "Tell us your model size and concurrency needs so we can help size the deployment and open access.",
+      "guidance": "Include your target model size and concurrency.",
       "inquiryLabel": "Selected workload",
       "inquirySummary": "Model size: {{size}}B · Context: {{context}} · Peak concurrency: {{concurrency}} · Term: {{term}}",
       "inquiryMailSubject": "Togence workload quote ({{size}}B)",
@@ -2292,25 +2178,25 @@
     },
     "faq": {
       "title": "Frequently asked questions",
-      "kicker": "Before access",
-      "subtitle": "The questions we answer before access is opened.",
-      "inviteOnlyAnswer": "Access is currently invite-only. Request access through WeChat or email. Overseas users should use email and include model size, context and concurrency. Prices are currently settled in CNY.",
+      "kicker": "Before you start",
+      "subtitle": "Common questions before getting started.",
+      "inviteOnlyAnswer": "Access is currently invite-only. Request access via WeChat or email. Overseas users should email us with model size, context, and concurrency. Prices are settled in CNY.",
       "items": [
         {
           "q": "Which models are supported?",
-          "a": "Qwen, DeepSeek, Llama, GLM and 12 other mainstream families are supported. Fine-tuning bases are limited to 16B. Unrecognized architectures report the reason during import."
+          "a": "Supports 13 model families including Qwen, DeepSeek, Llama, and GLM. Fine-tuning bases are limited to 16B. Unsupported architectures report the reason on import."
         },
         {
           "q": "Who owns the model and data?",
-          "a": "Base weights stay on ModelScope. Your LoRA / QLoRA adapters and stored versions can be downloaded. Prompts and answers are used only for the current request and are not stored or logged."
+          "a": "Base weights stay on ModelScope. Fine-tuned adapters and stored versions can be downloaded anytime. Prompts and answers are used only for the current request and are neither stored nor logged."
         },
         {
           "q": "How is pricing calculated?",
-          "a": "Published prices are starting prices. The console quotes the final price from your declared model size, context, concurrency and term. Training is billed per job and evaluation per run."
+          "a": "Published prices are starting prices. The console quotes the final price by model size, context, concurrency, and term. Training is billed per job and evaluation per run."
         },
         {
           "q": "How do I get access, including from outside mainland China?",
-          "a": "Click Sign up on this page to open a console account directly. For team onboarding or contract orders, reach us via WeChat or email. Overseas users should use email and include model size, context and concurrency. Prices are currently settled in CNY."
+          "a": "Click Sign up to open a console account directly. For team onboarding or contracts, contact us via WeChat or email. Overseas users should email us with model size, context, and concurrency; prices are settled in CNY."
         }
       ]
     },
@@ -2321,7 +2207,7 @@
       "colResources": "Resources",
       "colCompany": "Company",
       "colLegal": "Legal",
-      "security": "Data custody & security",
+      "security": "Data ownership & security",
       "email": "Email",
       "terms": "Terms of Service",
       "privacy": "Privacy Policy",
@@ -2404,7 +2290,7 @@
     "sloTtft": "Low-latency (ttft-sensitive)",
     "estimate": "Refresh estimate",
     "deploy": "Deploy serverless",
-    "deployOperatorOnly": "Metered serverless deploys are platform-operations only — tenants buy prepaid dedicated endpoints",
+    "deployOperatorOnly": "Please purchase a prepaid dedicated endpoint.",
     "fields": {
       "tps": "Est. TPS",
       "tier": "TTFT tier",
@@ -2430,7 +2316,7 @@
     "selectOrgHint": "Contract settlement is org-scoped.",
     "balanceTitle": "Prepaid balance",
     "balanceSubtitle": "Pooled balance fed by payment receipts; drawdowns retire it on settlement.",
-    "balanceEmpty": "No prepaid balance yet — the first payment receipt creates it.",
+    "balanceEmpty": "No prepaid balance yet; created when the first receipt clears.",
     "balanceExpires": "expires {{date}}",
     "balanceNoExpiry": "no expiry",
     "entries": {
@@ -2445,11 +2331,11 @@
       "debit": "debit"
     },
     "createTitle": "Record contract order",
-    "createSubtitle": "A negotiated contract starts as a draft order; confirm executes it.",
+    "createSubtitle": "Draft orders take effect once confirmed.",
     "createCollapse": "Collapse",
     "amountYuan": "Amount (CNY)",
     "periodDays": "Settlement period (days)",
-    "periodDaysPlaceholder": "empty = prepay",
+    "periodDaysPlaceholder": "Blank = prepay",
     "periodDaysHint": "Prepay orders settle on confirm; terms orders roll receipts to period close.",
     "titleTypeLabel": "Invoice title type",
     "titleType": {
@@ -2485,10 +2371,10 @@
       "createdTitle": "Order created",
       "createdDesc": "Draft order recorded.",
       "cancelledTitle": "Order cancelled",
-      "cancelledDesc": "The order is now terminal."
+      "cancelledDesc": "Order cancelled."
     },
     "payNow": "Pay now",
-    "payHintPrepay": "Draft prepay orders can be paid at the Alipay cashier",
+    "payHintPrepay": "Prepay draft orders can be paid via Alipay",
     "checkout": {
       "success": "Order paid and settled",
       "cancelled": "Order payment cancelled",
@@ -2508,15 +2394,15 @@
   },
   "projects": {
     "title": "Client Projects",
-    "description": "Delivery workbench: attribute spend and package deliverables per client project — clients never log in.",
+    "description": "Track spend and package deliverables per client project.",
     "selectOrg": "Select an organization to view projects",
-    "selectOrgHint": "Client projects are org-scoped — pick an organization first.",
+    "selectOrgHint": "Select an organization first.",
     "listTitle": "Projects",
     "count": "{{count}} projects",
     "empty": "No client projects yet",
     "createTitle": "New client project",
     "createCollapse": "Collapse",
-    "createDesc": "Start a project for one client engagement: attribute training, eval and deployment spend to it, then package a white-label delivery.",
+    "createDesc": "Attribute training, eval, and deployment spend to one project and export deliverables.",
     "archive": "Archive",
     "archiveTitle": "Archive project",
     "archiveDesc": "Archiving \"{{name}}\" stops new workloads from being attributed to it; history stays readable.",
@@ -2532,7 +2418,7 @@
       "namePlaceholder": "e.g. Acme support copilot phase 1",
       "clientLabel": "Client label (optional)",
       "clientLabelPlaceholder": "Client name shown on deliverables",
-      "clientLabelHint": "The label white-label deliverables carry; defaults to the project name.",
+      "clientLabelHint": "Defaults to project name if blank.",
       "createButton": "Create project"
     },
     "select": {
@@ -2555,12 +2441,12 @@
       "eyebrow": "Client project",
       "backToList": "Back to projects",
       "notFound": "Project not found",
-      "notFoundDesc": "The project could not be found — check the link or return to the list.",
+      "notFoundDesc": "Check the URL or return to the project list.",
       "idLabel": "Project ID"
     },
     "usage": {
       "title": "Project bill",
-      "subtitle": "Settlement-ledger view: metered charges and reserved-endpoint debits attributed to this project (storage excluded).",
+      "subtitle": "Metered usage and dedicated endpoint charges for this project (excludes storage).",
       "inference": "Inference",
       "training": "Training",
       "eval": "Eval",
@@ -2588,7 +2474,7 @@
       "packOpen": "Package a delivery",
       "packCollapse": "Collapse",
       "packSubmit": "Package manifest",
-      "packHint": "Items reference this org's deployments, eval reports and model versions; entities attributed to a different project are refused server-side. The export is a white-label Markdown ready for the client.",
+      "packHint": "Bundle this project’s deployments, eval reports, and model versions into a client-ready Markdown document.",
       "formTitleLabel": "Manifest title",
       "formTitlePlaceholder": "e.g. Phase 1 handover: fine-tuned model + eval report + dedicated endpoint",
       "itemKind": "Item kind",
@@ -2602,7 +2488,7 @@
       "exportFailed": "Failed to export handover",
       "packFailed": "Failed to package manifest",
       "toastPackagedTitle": "Delivery packaged",
-      "toastPackagedDesc": "Export it as white-label Markdown for the client.",
+      "toastPackagedDesc": "Ready to export as Markdown for the client.",
       "kind": {
         "endpoint": "Dedicated endpoint",
         "report": "Eval report",
@@ -2649,7 +2535,7 @@
       "title": "Announcements",
       "count_one": "{{count}} announcement",
       "count_other": "{{count}} announcements",
-      "description": "The platform board shown on the landing page and console · operator-managed, no deploy needed",
+      "description": "Manage announcements for the landing page and console.",
       "new": "New announcement",
       "publish": "Publish",
       "save": "Save",
@@ -2659,7 +2545,7 @@
       "unpin": "Unpin",
       "deleteTitle": "Delete announcement",
       "deleteDesc": "Delete \"{{title}}\"? It disappears from every surface immediately and cannot be restored.",
-      "notOperator": "This account is not on the operator roster and cannot manage platform announcements.",
+      "notOperator": "This account does not have permission to manage announcements.",
       "loadFailed": "Failed to load announcements",
       "listLabel": "Announcement list",
       "empty": "No announcements yet — the form above publishes the first."
@@ -2667,9 +2553,9 @@
   },
   "calculator": {
     "eyebrow": "Run the numbers",
-    "title": "What does building it yourself actually cost?",
-    "subtitle": "Declare a workload and get two answers: the published price of that workload, and what assembling it yourself costs per month. Everything computes in your browser.",
-    "inputsTitle": "Where you are today",
+    "title": "Self-hosted vs published monthly cost",
+    "subtitle": "Select a workload to compare the published price against your monthly self-hosted cost. Computed locally.",
+    "inputsTitle": "Current setup",
     "stackLabel": "How you run it now",
     "stack": {
       "public-api": "A public API (pay-as-you-go)",
@@ -2682,14 +2568,14 @@
     "concurrencyLabel": "Peak concurrency",
     "tierLabel": "Term",
     "streamsUnit": "peak concurrency",
-    "machineCostLabel": "What your own setup costs per month",
-    "machineCostHint": "Put in what your own stack costs you per month (hardware, storage and network all in) — the six-item breakdown and the multiple both follow it. Leave it blank and you only get our side of the price.",
-    "privacy": "Nothing is collected or uploaded — the math runs in your browser.",
+    "machineCostLabel": "Monthly self-hosted cost",
+    "machineCostHint": "Enter your monthly infrastructure spend (hardware, storage, network) to compute the breakdown and multiple.",
+    "privacy": "Calculated locally in your browser; nothing is uploaded.",
     "resTitle": "The published price for that workload",
     "priceLabel": "Total price for that period",
-    "priceNote": "Priced for the term you pick: going live, the first wake-up and storage are included, and the model stays up the whole way through; renew before it ends. This is a starting price — the console quote is the commitment.",
+    "priceNote": "Covers launch, the first wake-up, storage, and keeping the model ready for the chosen term; renewable before expiry. This is a starting price; console quotes are binding.",
     "priceUnavailable": "Quote on demand",
-    "priceUnavailableNote": "This workload has no matching price in the published price list — the public page will not guess a price; the console quotes it from the speed, context and concurrency you declare.",
+    "priceUnavailableNote": "No published price for this workload; the console quotes it from your declared speed, context, and concurrency.",
     "tierPicked": "your pick",
     "migTitle": "Migration effort",
     "mig": {
@@ -2721,11 +2607,11 @@
       "coldStart": "{{starts}}/day × {{minutes}} min × 30 days × hourly cost"
     },
     "shIdleTag": "already inside the equipment cost",
-    "ratioNote": "Same workload, same term: assembling it yourself runs about {{x}}× our monthly price — the gap is almost entirely ops labour. The equipment money you pay either way — nobody saved that.",
-    "conclusionScope": "The multiple above follows the monthly cost you entered; when self-host cash lands under this workload’s published monthly price the sentence comes off — both totals stay on screen.",
-    "conclusionScopePending": "Fill in what your own setup costs per month and the multiple and the difference appear here.",
+    "ratioNote": "For the same workload, self-hosting runs about {{x}}× our published monthly price, driven primarily by ops and maintenance overhead.",
+    "conclusionScope": "The multiple follows your entered cost and hides automatically whenever self-host cash is below the published monthly price; both totals remain shown.",
+    "conclusionScopePending": "Enter your monthly self-hosted cost to see the multiple and monthly difference.",
     "cta": "Deploy on this workload",
-    "footnote": "Basis: the self-hosted column uses 0.25 FTE ops, 2 person-days/month driver & framework upkeep, 1.5 person-days/month incident response and 20 cold starts/day; the monthly equipment cost is yours to fill in. Our price is the published rate card’s all-inclusive monthly price for this workload. This table explains the total cost of assembling the stack yourself; it is not a per-unit comparison against a third party.",
+    "footnote": "Basis: self-hosted assumes 0.25 FTE ops, 2 person-days/month driver & framework upkeep, 1.5 person-days/month incident response, and 20 cold starts/day. Ours is the published monthly price for the workload.",
     "tier": {
       "day": "Day",
       "week": "Week",

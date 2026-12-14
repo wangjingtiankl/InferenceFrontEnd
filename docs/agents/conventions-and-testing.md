@@ -2,8 +2,8 @@
 doc-type: guide
 status: living
 owner: scripts/
-last-verified: 2026-12-07
-verified-against: 6a37e1bfc4292b66e3dc5e350629d185c12009a6
+last-verified: 2026-12-14
+verified-against: 2b5ac245b40c2610f0a3317eeedec83c056580ee
 verified-worktree: true
 watch-paths:
   - package.json
@@ -33,6 +33,7 @@ trigger: changing tooling, CI, test harnesses, file-size exceptions, or reposito
 - List pages: `BlueprintShell` + `PageHeader` + collapsible create panel; async trio is skeleton → `ListError` with retry → empty/filtered state.
 - No-org branch: `useOrgGuard` + `openOrgPicker`; never hand-roll.
 - Detail pages: breadcrumb back-link, `DetailList`, `CopyableId`; destructive/billing/permission actions use `ConfirmDialog`.
+- User-facing copy (voice, length budgets, Do/Don't): [copy-standard.md](../copy-standard.md).
 - Actions use `Button`; state controls keep native buttons with ARIA pressed/tab/radio/switch semantics.
 
 ## React decisions

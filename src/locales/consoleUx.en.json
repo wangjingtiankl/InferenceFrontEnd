@@ -9,7 +9,7 @@
   },
   "modelDetail": {
     "validation": {
-      "availableReady": "Auto-detection complete — ready to deploy",
+      "availableReady": "Detection passed, ready to deploy",
       "failedCheck": "Validation failed — inspect adapter files"
     }
   },
@@ -181,7 +181,7 @@
       "openInspect": "Inspect"
     },
     "billing": {
-      "lowBalanceAlert": "Low available balance ({{balance}}). Top up to avoid interrupting renewals or evals.",
+      "lowBalanceAlert": "Low balance ({{balance}}). Top up to avoid interrupting renewals or evals.",
       "topUpNow": "Top up"
     },
     "members": {

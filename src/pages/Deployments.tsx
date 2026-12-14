@@ -11,7 +11,6 @@ import { motionSafeScrollBehavior } from '@/lib/motion'
 import { useOpenOn } from '@/lib/use-open-on'
 import { PageHeader } from '@/components/PageHeader'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
-import { DEPLOYMENT_POLL_MS } from '@/lib/constants'
 import { useTranslation } from 'react-i18next'
 import { useDeployWizard } from './deployments/useDeployWizard'
 import { useDeploymentsList } from './deployments/useDeploymentsList'
@@ -85,7 +84,7 @@ export function Deployments() {
                   <span aria-hidden="true" className="min-w-[3ch] text-center">{isPolling ? t('common.live') : t('common.idle')}</span>
                 </span>
                 <span className="sr-only" aria-live="polite" aria-atomic="true">
-                  {isPolling ? t('deployments.stateMachine.pollingAria', { seconds: DEPLOYMENT_POLL_MS / 1000 }) : t('deployments.stateMachine.idle')}
+                  {isPolling ? t('deployments.stateMachine.pollingAria') : t('deployments.stateMachine.idle')}
                 </span>
                 <Button
                   type="button"

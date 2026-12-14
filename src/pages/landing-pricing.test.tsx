@@ -129,7 +129,7 @@ describe('落地页价目表的形状', () => {
     const firstRow = rowsOf(container)[0]!
     expect(note!.compareDocumentPosition(firstRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
-    expect(note!.textContent).toContain('首屏起价对应下面第一行')
+    expect(note!.textContent).toContain('首屏起价对应第一行')
   })
 
   it('表头点名首屏起价对应的第一行负载', async () => {
@@ -168,7 +168,7 @@ describe('落地页价目表的形状', () => {
     setSelect('quick-model-size', '40')
     setSelect('quick-context', '1048576')
     setSelect('quick-concurrency', '64')
-    expect(container.textContent).toContain('这个负载还没有发布价')
+    expect(container.textContent).toContain('该负载暂无发布价')
     const contact = [...container.querySelectorAll<HTMLButtonElement>('#pricing button')].find((button) => button.textContent?.includes('询价'))
     expect(contact).toBeDefined()
     act(() => contact!.click())

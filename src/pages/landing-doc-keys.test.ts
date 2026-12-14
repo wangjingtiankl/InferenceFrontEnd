@@ -135,8 +135,8 @@ describe('文档点名的键必须真的存在', () => {
       const text = docText(doc)
       expect(text.length, `${doc} 读不到内容`).toBeGreaterThan(1000)
     }
-    expect(extract(docText('landing-copy.md'), segments)).toContain('landing.pricing.tierNote')
-    expect(extract(docText('landing-copy.md'), segments)).toContain('mechanism.uc1Foot')
+    expect(extract(docText('landing-copy.md'), segments)).toContain('landing.pricing.tableNote')
+    expect(extract(docText('landing-copy.md'), segments)).toContain('landing.mechanism.stepImport.desc')
     expect(extract(docText('landing-calculator.md'), segments)).toContain('calculator.ratioNote')
   })
 })

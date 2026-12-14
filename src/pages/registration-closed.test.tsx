@@ -110,8 +110,8 @@ describe('注册关闭时控制台不再承诺一条走不通的路', () => {
     const page = await mountAt('/', <Landing />)
 
     expect(page.hrefs(), '落地页仍在承诺注册').not.toContain('/register')
-    expect(page.text()).toContain('当前限量邀请开放中')
-    expect(page.text()).toContain('预约开通 · 微信咨询')
+    expect(page.text()).toContain('限量邀请开放中')
+    expect(page.text()).toContain('预约开通')
     expect(page.text()).not.toContain('邀请好友')
     expect(page.text()).not.toContain('首充等额送')
   })
@@ -134,7 +134,7 @@ describe('注册关闭时控制台不再承诺一条走不通的路', () => {
     ])
     const page = await mountAt('/', <Landing />)
 
-    expect(page.text()).toContain('当前限量邀请开放中')
+    expect(page.text()).toContain('限量邀请开放中')
     expect(page.text()).not.toContain('首充返现')
     expect(page.text()).not.toContain('限时活动')
   })
