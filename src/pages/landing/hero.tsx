@@ -60,6 +60,10 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
               </button>
             ) : null}
           </div>
+
+          <p className="mt-6 border-t border-enterprise-border pt-4 font-sans text-xs leading-5 text-enterprise-subtle">
+            {t('landing.hero.enterpriseLine')}
+          </p>
         </div>
 
         <ClosedLoopFigure />

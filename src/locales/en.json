@@ -1941,7 +1941,7 @@
         "GLM",
         "13 families"
       ],
-      "watchDemo": "Watch demo",
+      "watchDemo": "Watch demo (35s)",
       "enterpriseCta": "Private Deploy",
       "enterpriseLine": "Dedicated cloud & annual private licensing · OpenAI / Anthropic APIs · Turnkey sign-off deliverables",
       "figureLabel": "Workflow illustration: fine-tuning produces a new version, compares against the base on the same evaluation set, and deploys while keeping only metering metrics.",
@@ -2015,7 +2015,8 @@
       "boundary": "Prompts and responses are never stored, logged, or trained on.\nOnly metering and error codes are kept, with sha256 lineage per release.",
       "artifacts": {
         "title": "Four sign-off deliverables",
-        "subtitle": "Ready for handover and audit.",
+        "subtitle": "Select any item to inspect a sample payload.",
+        "sampleLabel": "Deliverable payload sample",
         "a1Role": "Sign-Off",
         "a1File": "eval-report.json / .csv",
         "a1Desc": "Base vs. tuned scores and per-case diffs.",
@@ -2252,6 +2253,14 @@
         {
           "q": "How is pricing calculated?",
           "a": "Published prices are starting prices. The console quotes the final price by model size, context, concurrency, and term. Training is billed per job and evaluation per run."
+        },
+        {
+          "q": "How do the first wake-up and peak concurrency limits work?",
+          "a": "After an idle period, the first wake-up typically completes within tens of seconds with live status in the console. When requests reach your declared peak concurrency, excess traffic queues or receives an explicit rate-limit code with Retry-After."
+        },
+        {
+          "q": "What environments does annual private licensing support?",
+          "a": "Licensed per environment-year with ongoing maintenance, supporting customer-managed compute clusters and isolated internal networks with the full console, train-eval-serve loop, and sign-off kit. Exact cluster sizing is confirmed 1-on-1 with our architects."
         },
         {
           "q": "How do I get dedicated cloud or annual private licensing?",

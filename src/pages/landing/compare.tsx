@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PublicLink } from '@/components/PublicLink'
 import { formatCnyWhole } from '@/lib/format'
@@ -5,14 +6,44 @@ import { COMPARE_ASSUMPTION_DEFAULTS, estimateMigration, monthlyComparison, type
 import { CompareBand, type BandRow } from './band'
 import { SectionHeader } from './chrome'
 import { sectionIndex } from './content'
-import { CALC_ENTRY_STATE, onCalcEntryClick, secondaryBtn, sectionInner, sectionShell } from './shared'
+import { CALC_ENTRY_STATE, onCalcEntryClick, secondaryBtn, sectionInner, sectionShell, segmentedBtn, segmentedBtnActive, segmentedTrack } from './shared'
 
-const HOOK_EXAMPLE: CalculatorInput = {
-  stack: 'cloud-self',
-  workload: { modelSizeB: 13, contextTokens: 8192, peakConcurrency: 8 },
-  selfHost: { machineMonthlyCny: COMPARE_ASSUMPTION_DEFAULTS.machineMonthlyCny },
-  tier: 'month',
-}
+const COMPARE_PRESETS: ReadonlyArray<{
+  labelKey: 'presetSmall' | 'presetMedium' | 'presetLarge'
+  input: CalculatorInput
+  opsFte: number
+}> = [
+  {
+    labelKey: 'presetSmall',
+    input: {
+      stack: 'cloud-self',
+      workload: { modelSizeB: 7, contextTokens: 8192, peakConcurrency: 4 },
+      selfHost: { machineMonthlyCny: 2_200 },
+      tier: 'month',
+    },
+    opsFte: 0.2,
+  },
+  {
+    labelKey: 'presetMedium',
+    input: {
+      stack: 'cloud-self',
+      workload: { modelSizeB: 13, contextTokens: 8192, peakConcurrency: 8 },
+      selfHost: { machineMonthlyCny: COMPARE_ASSUMPTION_DEFAULTS.machineMonthlyCny },
+      tier: 'month',
+    },
+    opsFte: COMPARE_ASSUMPTION_DEFAULTS.opsFte,
+  },
+  {
+    labelKey: 'presetLarge',
+    input: {
+      stack: 'own-server',
+      workload: { modelSizeB: 30, contextTokens: 8192, peakConcurrency: 8 },
+      selfHost: { machineMonthlyCny: 6_500 },
+      tier: 'month',
+    },
+    opsFte: 0.4,
+  },
+]
 
 const ROWS: ReadonlyArray<BandRow> = [
   {
@@ -45,15 +76,17 @@ const ROWS: ReadonlyArray<BandRow> = [
 export function CompareSection() {
   const { t, i18n } = useTranslation()
   const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
+  const [presetIndex, setPresetIndex] = useState(1)
+  const activePreset = COMPARE_PRESETS[presetIndex] ?? COMPARE_PRESETS[1]!
   const yuan = (cny: number) => formatCnyWhole(cny, { locale })
-  const hook = monthlyComparison(HOOK_EXAMPLE, { opsFte: COMPARE_ASSUMPTION_DEFAULTS.opsFte })
+  const hook = monthlyComparison(activePreset.input, { opsFte: activePreset.opsFte })
   const opsSharePct = hook.selfHost?.opsSharePct ?? null
-  const migration = estimateMigration(HOOK_EXAMPLE.stack)
+  const migration = estimateMigration(activePreset.input.stack)
   const days = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1))
   const hookRow =
     hook.tierCents != null
       ? {
-          cap: `${HOOK_EXAMPLE.workload.modelSizeB}B · ${HOOK_EXAMPLE.workload.contextTokens / 1024}K · ${HOOK_EXAMPLE.workload.peakConcurrency} ${t('calculator.streamsUnit')} · ${t('calculator.tier.month')}`,
+          cap: `${activePreset.input.workload.modelSizeB}B · ${activePreset.input.workload.contextTokens / 1024}K · ${activePreset.input.workload.peakConcurrency} ${t('calculator.streamsUnit')} · ${t('calculator.tier.month')}`,
           price: yuan(hook.tierCents / 100),
         }
       : null
@@ -76,10 +109,39 @@ export function CompareSection() {
 
         {hookRow ? (
           <div className="mt-14 border-t border-enterprise-border pt-10">
+            <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+              <p className="font-sans text-xs font-medium text-enterprise-subtle">
+                {t('landing.compare.calcHook.caption')}
+              </p>
+              <div
+                role="group"
+                aria-label={String(t('landing.compare.calcHook.presetsLabel'))}
+                className={`${segmentedTrack} flex-wrap`}
+              >
+                {COMPARE_PRESETS.map((preset, idx) => {
+                  const selected = idx === presetIndex
+                  return (
+                    <button
+                      key={preset.labelKey}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setPresetIndex(idx)}
+                      className={`${selected ? segmentedBtnActive : segmentedBtn} h-8 px-3`}
+                    >
+                      {t(`landing.compare.calcHook.${preset.labelKey}`)}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
             <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
               <div className="grid gap-8 sm:grid-cols-3 lg:gap-12">
                 <div>
-                  <p className="font-mono text-3xl font-semibold tabular-nums text-enterprise-indigo sm:text-4xl">
+                  <p
+                    key={`ratio-${presetIndex}`}
+                    className="motion-fade font-mono text-3xl font-semibold tabular-nums text-enterprise-indigo sm:text-4xl"
+                  >
                     {hook.ratio != null ? `${hook.ratio.toFixed(1)}×` : '—'}
                   </p>
                   <p className="mt-2 max-w-[24ch] text-xs leading-5 text-enterprise-muted sm:text-sm">
@@ -87,7 +149,10 @@ export function CompareSection() {
                   </p>
                 </div>
                 <div>
-                  <p className="font-mono text-3xl font-semibold tabular-nums text-enterprise-text sm:text-4xl">
+                  <p
+                    key={`ops-${presetIndex}`}
+                    className="motion-fade font-mono text-3xl font-semibold tabular-nums text-enterprise-text sm:text-4xl"
+                  >
                     {opsSharePct != null ? `${opsSharePct}%` : '—'}
                   </p>
                   <p className="mt-2 max-w-[24ch] text-xs leading-5 text-enterprise-muted sm:text-sm">
@@ -95,7 +160,10 @@ export function CompareSection() {
                   </p>
                 </div>
                 <div>
-                  <p className="font-mono text-3xl font-semibold tabular-nums text-enterprise-text sm:text-4xl">
+                  <p
+                    key={`mig-${presetIndex}`}
+                    className="motion-fade font-mono text-3xl font-semibold tabular-nums text-enterprise-text sm:text-4xl"
+                  >
                     {`${days(migration.minDays)}–${days(migration.maxDays)}`}
                     <span className="ml-1 text-sm font-normal text-enterprise-muted">{t('calculator.manDay')}</span>
                   </p>
@@ -133,7 +201,7 @@ export function CompareSection() {
                 <p>
                   {t('landing.compare.calcHook.breakdown', {
                     machine: yuan(hook.selfHost.machineMonthlyCny),
-                    fte: COMPARE_ASSUMPTION_DEFAULTS.opsFte,
+                    fte: activePreset.opsFte,
                     ops: yuan(hook.selfHost.opsCny),
                     startup: yuan(startupCny),
                     total: yuan(selfTotalCny),
