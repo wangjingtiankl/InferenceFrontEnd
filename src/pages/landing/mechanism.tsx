@@ -1,10 +1,10 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Rocket, ScanSearch, Upload } from 'lucide-react'
+import { Play, Rocket, ScanSearch, Upload } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { RevealGrid, SectionHeader } from './chrome'
 import { BENCHMARK_PROOFS, sectionIndex } from './content'
-import { blueprintLabel, sectionShell } from './shared'
+import { sectionShell } from './shared'
 
 const STEPS: ReadonlyArray<{ icon: LucideIcon; titleKey: string; descKey: string }> = [
   { icon: Upload, titleKey: 'stepImport.title', descKey: 'stepImport.desc' },
@@ -27,10 +27,38 @@ const SCENARIO_BARS: ReadonlyArray<ReadonlyArray<{ base: number; tuned: number }
   ],
 ]
 
-export function MechanismSection() {
-  const { t } = useTranslation()
+type PreviewView = 'quote' | 'eval'
+
+const PREVIEW_VIEWS: ReadonlyArray<{ key: PreviewView; tabKey: string; pathKey: string; altKey: string; captionKey: string }> = [
+  {
+    key: 'quote',
+    tabKey: 'quoteTab',
+    pathKey: 'quotePath',
+    altKey: 'quoteAlt',
+    captionKey: 'quoteCaption',
+  },
+  {
+    key: 'eval',
+    tabKey: 'evalTab',
+    pathKey: 'evalPath',
+    altKey: 'evalAlt',
+    captionKey: 'evalCaption',
+  },
+]
+
+export function MechanismSection({ onWatchDemo }: { onWatchDemo?: () => void }) {
+  const { t, i18n } = useTranslation()
+  const lang: 'zh' | 'en' = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
+  const [previewView, setPreviewView] = useState<PreviewView>('quote')
   const [activeScenario, setActiveScenario] = useState(0)
   const scenarioTabRefs = useRef<Array<HTMLButtonElement | null>>([])
+
+  const currentView = PREVIEW_VIEWS.find((v) => v.key === previewView) ?? PREVIEW_VIEWS[0]!
+  const previewSrc =
+    previewView === 'quote'
+      ? `/media/console-deploy-quote.dark.${lang}.png`
+      : `/media/console-eval-report.${lang}.png`
+
   const currentProof = BENCHMARK_PROOFS[activeScenario] ?? BENCHMARK_PROOFS[0]!
   const currentMetricText = String(t(`landing.mechanism.benchmark.${currentProof.metricKey}`))
   const currentMetricParts = currentMetricText.split(' · ')
@@ -87,128 +115,182 @@ export function MechanismSection() {
           {t('landing.mechanism.scaleLimits.families')} {t('landing.mechanism.scaleLimits.fineTuneBase')}
         </p>
 
-        <div className="mt-14 border border-enterprise-border bg-enterprise-surface">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-bg px-5 py-3 sm:px-6">
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="font-mono text-xs font-medium text-enterprise-indigo">
-                {t('landing.mechanism.benchmark.badge')}
+        <div className="dark mt-14 overflow-hidden border border-enterprise-border bg-enterprise-bg text-enterprise-text">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-3 sm:px-6">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-enterprise-indigo landing-status-pulse" aria-hidden="true" />
+              <span className="truncate font-mono text-xs text-enterprise-muted">
+                {t(`landing.mechanism.preview.${currentView.pathKey}`)}
               </span>
-              <h3 className="font-sans text-sm font-semibold text-enterprise-text">
-                {t('landing.mechanism.benchmark.title')}
-              </h3>
             </div>
 
-            <div
-              role="tablist"
-              aria-label={String(t('landing.mechanism.benchmark.tabLabel'))}
-              className="inline-flex border border-enterprise-border bg-enterprise-surface p-0.5"
-            >
-              {BENCHMARK_PROOFS.map((row, idx) => {
-                const selected = idx === activeScenario
-                return (
-                  <button
-                    key={row.scenarioKey}
-                    ref={(node) => {
-                      scenarioTabRefs.current[idx] = node
-                    }}
-                    type="button"
-                    role="tab"
-                    id={`scenario-tab-${idx}`}
-                    aria-selected={selected}
-                    aria-controls={`scenario-panel-${idx}`}
-                    tabIndex={selected ? 0 : -1}
-                    onClick={() => setActiveScenario(idx)}
-                    onKeyDown={(event) => onScenarioKeyDown(event, idx)}
-                    className={`px-2.5 py-1 font-mono text-xs tabular-nums transition-colors duration-fast focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-enterprise-indigo ${
-                      selected
-                        ? 'bg-enterprise-indigo text-enterprise-on-accent'
-                        : 'text-enterprise-muted hover:text-enterprise-text'
-                    }`}
-                  >
-                    {String(idx + 1).padStart(2, '0')}
-                  </button>
-                )
-              })}
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                role="tablist"
+                aria-label={String(t('landing.mechanism.preview.tabLabel'))}
+                className="inline-flex border border-enterprise-border bg-enterprise-bg p-0.5"
+              >
+                {PREVIEW_VIEWS.map((view) => {
+                  const selected = view.key === previewView
+                  return (
+                    <button
+                      key={view.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => setPreviewView(view.key)}
+                      className={`px-3 py-1 font-sans text-xs font-medium transition-colors duration-fast focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-enterprise-indigo ${
+                        selected
+                          ? 'bg-enterprise-indigo text-enterprise-on-accent'
+                          : 'text-enterprise-muted hover:text-enterprise-text'
+                      }`}
+                    >
+                      {t(`landing.mechanism.preview.${view.tabKey}`)}
+                    </button>
+                  )
+                })}
+              </div>
+
+              {onWatchDemo ? (
+                <button
+                  type="button"
+                  onClick={onWatchDemo}
+                  className="inline-flex items-center gap-1.5 border border-enterprise-border bg-enterprise-bg px-3 py-1.5 font-sans text-xs font-medium text-enterprise-text transition-colors duration-fast hover:border-enterprise-border-strong hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-enterprise-indigo"
+                >
+                  <Play className="h-3 w-3 fill-current text-enterprise-indigo" aria-hidden="true" />
+                  {t('landing.hero.watchDemo')}
+                </button>
+              ) : null}
             </div>
           </div>
 
-          <div
-            key={activeScenario}
-            role="tabpanel"
-            id={`scenario-panel-${activeScenario}`}
-            aria-labelledby={`scenario-tab-${activeScenario}`}
-            className="motion-fade grid gap-6 px-5 py-5 sm:px-6 lg:grid-cols-12 lg:items-center lg:gap-8"
-          >
-            <div className="min-w-0 lg:col-span-5">
-              <p className={blueprintLabel}>{t('landing.mechanism.benchmark.colScenario')}</p>
-              <h4 className="mt-1.5 font-serif text-lg font-semibold leading-snug tracking-tight text-enterprise-text sm:text-xl">
-                {t(`landing.mechanism.benchmark.${currentProof.scenarioKey}`)}
-              </h4>
-              <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">
-                {t(`landing.mechanism.benchmark.${currentProof.modelKey}`)}
-              </p>
-              <p className="mt-3 font-sans text-xs leading-5 text-enterprise-subtle">
-                <span className="mr-1.5 font-medium text-enterprise-muted">
-                  {t('landing.mechanism.benchmark.colDeliverable')}:
+          <div className="grid divide-y divide-enterprise-border lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+            <div className="flex flex-col justify-between bg-enterprise-bg p-4 sm:p-5 lg:col-span-8">
+              <div className="overflow-hidden border border-enterprise-border bg-enterprise-surface">
+                <img
+                  key={previewSrc}
+                  src={previewSrc}
+                  alt={String(t(`landing.mechanism.preview.${currentView.altKey}`))}
+                  loading="lazy"
+                  decoding="async"
+                  className="motion-fade block h-auto w-full"
+                />
+              </div>
+              <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2">
+                <p className="font-sans text-xs leading-5 text-enterprise-muted">
+                  {t(`landing.mechanism.preview.${currentView.captionKey}`)}
+                </p>
+                <span className="font-mono text-xs text-enterprise-subtle">
+                  {t('landing.mechanism.preview.label')}
                 </span>
-                {currentDeliverables.join(' · ')}
-              </p>
+              </div>
             </div>
 
-            <div className="min-w-0 space-y-3.5 border-t border-enterprise-border pt-4 lg:col-span-7 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className={blueprintLabel}>{t('landing.mechanism.benchmark.colMetric')}</p>
-                <div className="flex items-center gap-4 font-sans text-xs text-enterprise-subtle">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span aria-hidden="true" className="h-2 w-2 bg-enterprise-dim" />
-                    {t('landing.mechanism.benchmark.baseLabel')}
+            <div className="flex min-w-0 flex-col justify-between bg-enterprise-surface p-5 lg:col-span-4">
+              <div>
+                <div className="flex items-center justify-between gap-2 pb-3.5">
+                  <span className="font-mono text-xs font-medium text-enterprise-indigo">
+                    {t('landing.mechanism.benchmark.badge')}
                   </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span aria-hidden="true" className="h-2 w-2 bg-enterprise-indigo" />
-                    {t('landing.mechanism.benchmark.tunedLabel')}
-                  </span>
+
+                  <div
+                    role="tablist"
+                    aria-label={String(t('landing.mechanism.benchmark.tabLabel'))}
+                    className="inline-flex border border-enterprise-border bg-enterprise-bg p-0.5"
+                  >
+                    {BENCHMARK_PROOFS.map((row, idx) => {
+                      const selected = idx === activeScenario
+                      return (
+                        <button
+                          key={row.scenarioKey}
+                          ref={(node) => {
+                            scenarioTabRefs.current[idx] = node
+                          }}
+                          type="button"
+                          role="tab"
+                          id={`scenario-tab-${idx}`}
+                          aria-selected={selected}
+                          aria-controls={`scenario-panel-${idx}`}
+                          tabIndex={selected ? 0 : -1}
+                          onClick={() => setActiveScenario(idx)}
+                          onKeyDown={(event) => onScenarioKeyDown(event, idx)}
+                          className={`px-2 py-0.5 font-mono text-xs tabular-nums transition-colors duration-fast focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-enterprise-indigo ${
+                            selected
+                              ? 'bg-enterprise-indigo text-enterprise-on-accent'
+                              : 'text-enterprise-muted hover:text-enterprise-text'
+                          }`}
+                        >
+                          {String(idx + 1).padStart(2, '0')}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <div
+                  key={activeScenario}
+                  role="tabpanel"
+                  id={`scenario-panel-${activeScenario}`}
+                  aria-labelledby={`scenario-tab-${activeScenario}`}
+                  className="motion-fade border-t border-enterprise-border pt-4"
+                >
+                  <h3 className="font-sans text-xs font-medium text-enterprise-subtle">
+                    {t('landing.mechanism.benchmark.title')}
+                  </h3>
+                  <h4 className="mt-1.5 font-serif text-base font-semibold leading-snug text-enterprise-text">
+                    {t(`landing.mechanism.benchmark.${currentProof.scenarioKey}`)}
+                  </h4>
+                  <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">
+                    {t(`landing.mechanism.benchmark.${currentProof.modelKey}`)}
+                  </p>
+
+                  <div className="mt-5 space-y-4">
+                    {currentMetricParts.map((part, i) => {
+                      const bar = currentBars[i]
+                      const delta = bar ? (bar.tuned - bar.base).toFixed(1).replace(/\.0$/, '') : null
+                      return (
+                        <div key={part}>
+                          <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <p className="font-mono text-xs font-medium tabular-nums text-enterprise-text">
+                              {part}
+                            </p>
+                            {delta ? (
+                              <span className="font-mono text-xs font-semibold tabular-nums text-enterprise-indigo">
+                                +{delta}%
+                              </span>
+                            ) : null}
+                          </div>
+                          {bar ? (
+                            <div className="mt-1.5 grid grid-cols-1 gap-1">
+                              <div className="h-1 w-full bg-enterprise-raised">
+                                <div
+                                  className="h-full bg-enterprise-dim transition-all duration-base motion-reduce:transition-none"
+                                  style={{ width: `${bar.base}%` }}
+                                />
+                              </div>
+                              <div className="h-1.5 w-full bg-enterprise-raised">
+                                <div
+                                  className="h-full bg-enterprise-indigo transition-all duration-base motion-reduce:transition-none"
+                                  style={{ width: `${bar.tuned}%` }}
+                                />
+                              </div>
+                            </div>
+                          ) : null}
+                        </div>
+                      )
+                    })}
+                  </div>
+
+                  <p className="mt-5 border-t border-enterprise-border pt-3.5 font-sans text-xs leading-5 text-enterprise-muted">
+                    {currentDeliverables.join(' · ')}
+                  </p>
                 </div>
               </div>
 
-              {currentMetricParts.map((part, i) => {
-                const bar = currentBars[i]
-                const delta = bar ? (bar.tuned - bar.base).toFixed(1).replace(/\.0$/, '') : null
-                return (
-                  <div key={part}>
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <p className="font-mono text-xs font-medium tabular-nums text-enterprise-text sm:text-sm">
-                        {part}
-                      </p>
-                      {delta ? (
-                        <span className="font-mono text-xs font-semibold tabular-nums text-enterprise-indigo">
-                          +{delta}%
-                        </span>
-                      ) : null}
-                    </div>
-                    {bar ? (
-                      <div className="mt-1.5 space-y-1">
-                        <div className="h-1.5 w-full bg-enterprise-bg">
-                          <div
-                            className="h-full bg-enterprise-dim transition-all duration-base motion-reduce:transition-none"
-                            style={{ width: `${bar.base}%` }}
-                          />
-                        </div>
-                        <div className="h-1.5 w-full bg-enterprise-bg">
-                          <div
-                            className="h-full bg-enterprise-indigo transition-all duration-base motion-reduce:transition-none"
-                            style={{ width: `${bar.tuned}%` }}
-                          />
-                        </div>
-                      </div>
-                    ) : null}
-                  </div>
-                )
-              })}
+              <p className="mt-5 border-t border-enterprise-border pt-3 text-xs leading-5 text-enterprise-subtle">
+                {t('landing.mechanism.benchmark.note')}
+              </p>
             </div>
-          </div>
-
-          <div className="border-t border-enterprise-border bg-enterprise-bg px-5 py-2.5 sm:px-6">
-            <p className="text-xs text-enterprise-subtle">{t('landing.mechanism.benchmark.note')}</p>
           </div>
         </div>
       </div>

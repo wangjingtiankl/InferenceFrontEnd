@@ -2046,6 +2046,18 @@
         "title": "专享上线调用",
         "desc": "下单即交付 OpenAI / Anthropic 兼容专享接口，替换 base_url 即可接入业务。"
       },
+      "preview": {
+        "label": "控制台实机界面",
+        "tabLabel": "控制台界面切换",
+        "quoteTab": "声明与报价",
+        "quotePath": "console.togence.com/deployments/new",
+        "quoteAlt": "Togence 控制台：声明模型规模、上下文与峰值并发后即时生成可下单报价",
+        "quoteCaption": "输入业务负载即可拿到确切报价，无需手动挑机器或拼参数。",
+        "evalTab": "同题评测验收",
+        "evalPath": "console.togence.com/eval/runs",
+        "evalAlt": "Togence 控制台：微调版本与基座模型同题评测胜率分布与逐例打分对照表",
+        "evalCaption": "同一批测试题跑新旧两版，直接导出胜率分布与逐例对照验收表。"
+      },
       "benchmark": {
         "badge": "可复现实测",
         "title": "高频政企与企业场景微调基准",

@@ -116,24 +116,41 @@ function TierPriceList({
         </p>
       </div>
 
-      <div role="tabpanel" id="pricing-price-list" aria-labelledby={`pricing-tier-${tier}`} className="mt-2 flex-1">
+      <div role="tabpanel" id="pricing-price-list" aria-labelledby={`pricing-tier-${tier}`} className="mt-3 flex-1">
         <ul>
           {intervals.map((interval, index) => {
             const price = cellPrice(interval.prices, tier)
             const active = matchedMaxSizeB === interval.maxSizeB
+            const isPriced = price !== null
             return (
               <li
                 key={interval.maxSizeB}
-                className={`flex items-baseline gap-4 px-3 py-2.5 transition-colors duration-fast ${
+                className={`flex items-baseline gap-4 transition-colors duration-fast ${
                   index === 0 ? '' : 'border-t border-enterprise-border'
-                } ${active ? 'border-l-2 border-l-enterprise-indigo bg-enterprise-indigo/10' : 'border-l-2 border-l-transparent hover:bg-enterprise-raised/70'}`}
+                } ${
+                  isPriced
+                    ? 'border-l-2 border-l-enterprise-indigo bg-enterprise-indigo/10 px-4 py-4'
+                    : active
+                      ? 'border-l-2 border-l-enterprise-indigo bg-enterprise-raised/70 px-4 py-2.5'
+                      : 'border-l-2 border-l-transparent px-4 py-2 hover:bg-enterprise-raised/50'
+                }`}
               >
-                <span className={`font-mono text-sm ${active ? 'font-semibold text-enterprise-indigo' : 'text-enterprise-muted'}`}>
+                <span
+                  className={`font-mono ${
+                    isPriced
+                      ? 'text-base font-semibold text-enterprise-indigo'
+                      : active
+                        ? 'text-xs font-semibold text-enterprise-text'
+                        : 'text-xs text-enterprise-subtle'
+                  }`}
+                >
                   {`≤${interval.maxSizeB}B`}
                 </span>
                 <span
                   aria-hidden="true"
-                  className="min-w-4 flex-1 translate-y-1 border-b border-dotted border-enterprise-border-strong"
+                  className={`min-w-4 flex-1 translate-y-1 border-b border-dotted ${
+                    isPriced ? 'border-enterprise-indigo/40' : 'border-enterprise-border'
+                  }`}
                 />
                 {price === null ? (
                   <PublicLink
@@ -148,7 +165,7 @@ function TierPriceList({
                       tier,
                     } satisfies CalculatorEntryState}
                     onClick={onCalcEntryClick('calculator_click_pricing')}
-                    className="font-mono text-sm text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                    className="font-mono text-xs text-enterprise-muted transition-colors duration-fast hover:text-enterprise-indigo hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                   >
                     {String(t('landing.pricing.onDemand'))}
                   </PublicLink>
@@ -157,7 +174,7 @@ function TierPriceList({
                     <span className="sr-only">{String(t(`landing.pricing.tier.${tier}`))} </span>
                     <span
                       key={tier}
-                      className="motion-fade font-mono text-lg font-semibold tabular-nums text-enterprise-text sm:text-xl"
+                      className="motion-fade font-mono text-2xl font-semibold tabular-nums text-enterprise-text sm:text-3xl"
                     >
                       {formatCnyWhole(price, { locale })}
                     </span>
@@ -259,11 +276,11 @@ function QuickQuote({
       </div>
 
       <div className="mt-5 border-t border-enterprise-border pt-4">
-        <div aria-live="polite" className="flex items-baseline justify-between gap-3">
-          <p className="font-sans text-xs text-enterprise-subtle">{t('landing.pricing.quickQuote.result')}</p>
+        <div aria-live="polite" className="dark flex items-baseline justify-between gap-3 border border-enterprise-border bg-enterprise-bg px-4 py-3.5 text-enterprise-text">
+          <p className="font-sans text-xs text-enterprise-muted">{t('landing.pricing.quickQuote.result')}</p>
           <p
             key={`${modelSizeB}-${contextTokens}-${peakConcurrency}-${tier}`}
-            className={`motion-fade font-mono font-semibold tabular-nums ${cents === undefined ? 'text-base text-enterprise-text' : 'text-3xl text-enterprise-indigo'}`}
+            className={`motion-fade font-mono font-semibold tabular-nums ${cents === undefined ? 'text-sm text-enterprise-text' : 'text-3xl text-enterprise-indigo'}`}
           >
             {cents === undefined ? t('landing.pricing.quickQuote.unavailable') : formatCnyWhole(cents / 100, { locale })}
           </p>

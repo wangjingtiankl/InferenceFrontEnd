@@ -317,7 +317,7 @@ export function Landing() {
         ) : null}
 
         <HeroSection onWatchDemo={() => setDemoOpen(true)} onOpenContact={() => openContact()} />
-        <MechanismSection />
+        <MechanismSection onWatchDemo={() => setDemoOpen(true)} />
         <DeferredSection id="sovereignty" minHeight={520} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
           <Suspense fallback={SECTION_FALLBACK}>
             <SovereigntySection />
