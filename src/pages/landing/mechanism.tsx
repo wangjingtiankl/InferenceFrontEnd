@@ -61,38 +61,33 @@ export function MechanismSection() {
           titleId="mechanism-title"
         />
 
-        <RevealGrid className="mt-8 grid divide-y divide-enterprise-border border border-enterprise-border bg-enterprise-surface lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+        <RevealGrid className="mt-12 grid gap-8 lg:grid-cols-3 lg:gap-10">
           {STEPS.map((s, i) => {
             const Icon = s.icon
             return (
               <div
                 key={s.titleKey}
-                className="group relative flex min-w-0 flex-col p-5 transition-colors duration-fast hover:bg-enterprise-raised"
+                className="min-w-0 border-t border-enterprise-border pt-5"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 font-mono text-xs tabular-nums text-enterprise-indigo">
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{String(i + 1).padStart(2, '0')}</span>
-                  </div>
-                  {i < STEPS.length - 1 ? (
-                    <span aria-hidden="true" className="hidden font-mono text-xs text-enterprise-subtle lg:inline">→</span>
-                  ) : null}
+                <div className="flex items-center gap-2 font-mono text-xs tabular-nums text-enterprise-indigo">
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{String(i + 1).padStart(2, '0')}</span>
                 </div>
-                <h3 className="mt-3 font-serif text-lg font-semibold leading-tight tracking-tight text-enterprise-text">
+                <h3 className="mt-3 font-serif text-xl font-semibold leading-tight tracking-tight text-enterprise-text">
                   {t(`landing.mechanism.${s.titleKey}`)}
                 </h3>
-                <p className="mt-1.5 text-sm leading-6 text-enterprise-muted">{t(`landing.mechanism.${s.descKey}`)}</p>
+                <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t(`landing.mechanism.${s.descKey}`)}</p>
               </div>
             )
           })}
         </RevealGrid>
 
-        <p className="mt-3 text-xs leading-5 text-enterprise-subtle">
+        <p className="mt-6 text-xs leading-5 text-enterprise-subtle">
           <span className="mr-2 font-medium text-enterprise-muted">{t('landing.mechanism.scaleLimits.title')}</span>
           {t('landing.mechanism.scaleLimits.families')} {t('landing.mechanism.scaleLimits.fineTuneBase')}
         </p>
 
-        <div className="mt-8 border border-enterprise-border bg-enterprise-surface">
+        <div className="mt-14 border border-enterprise-border bg-enterprise-surface">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-bg px-5 py-3 sm:px-6">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="font-mono text-xs font-medium text-enterprise-indigo">

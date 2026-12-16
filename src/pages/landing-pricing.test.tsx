@@ -174,4 +174,24 @@ describe('落地页价目表的形状', () => {
     act(() => contact!.click())
     expect(onOpenContact).toHaveBeenCalledTimes(1)
   })
+
+  it('支持在公有专享部署与企业私有化年度授权之间切换', async () => {
+    const onOpenContact = vi.fn()
+    const container = await mountPricing(onOpenContact)
+    const privateBtn = [...container.querySelectorAll<HTMLButtonElement>('#pricing button')].find((b) =>
+      b.textContent?.includes('企业私有化年度授权'),
+    )
+    expect(privateBtn).toBeDefined()
+    act(() => privateBtn!.click())
+    await flush()
+
+    expect(container.querySelector('#delivery-matrix')).not.toBeNull()
+    expect(container.querySelector('#pricing [role="tabpanel"]')).toBeNull()
+    const cta = [...container.querySelectorAll<HTMLButtonElement>('#delivery-matrix button')].find((b) =>
+      b.textContent?.includes('预约私有化'),
+    )
+    expect(cta).toBeDefined()
+    act(() => cta!.click())
+    expect(onOpenContact).toHaveBeenCalledTimes(1)
+  })
 })

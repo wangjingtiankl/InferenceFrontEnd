@@ -138,13 +138,13 @@ describe('Landing 公告条', () => {
     expect([...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))).not.toContain('announcements.cta')
   })
 
-  it('静态兜底只剩赠送与常驻保温两格 ——「支持的模型」那份无源清单已删', async () => {
+  it('无实时运营公告且非邀请制时，顶部不渲染静态兜底条以免挤压首屏', async () => {
     state.announcements = []
     const { text } = mount()
     await settle()
 
-    expect(text()).toContain('landing.newUserGift')
-    expect(text()).toContain('landing.coldStart')
+    expect(text()).not.toContain('landing.newUserGift')
+    expect(text()).not.toContain('landing.coldStart')
     expect(text()).not.toContain('landing.supportedModels')
     expect(text()).not.toContain('Platform launch')
   })

@@ -13,13 +13,13 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
   return (
     <section
       id="hero"
-      className="relative isolate grid items-start gap-6 border-b border-enterprise-border px-4 pt-8 sm:gap-8 sm:px-6 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_50%] lg:items-center lg:gap-10 lg:pt-14"
+      className="relative isolate grid items-start gap-8 border-b border-enterprise-border px-4 pt-12 sm:gap-10 sm:px-6 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_48%] lg:items-center lg:gap-12 lg:pt-20"
     >
       <div className="landing-paper landing-hero-grid landing-grid-reveal" aria-hidden="true" />
       <div className="landing-hero-aura" aria-hidden="true" />
-      <div className="landing-hero-stagger min-w-0 max-w-[640px] pb-1 lg:pb-4">
+      <div className="landing-hero-stagger min-w-0 max-w-[580px] pb-2 lg:pb-8">
         <div className="min-w-0">
-          <p className="mb-4 inline-flex max-w-full flex-wrap items-center gap-2 text-xs text-enterprise-muted sm:mb-5">
+          <p className="mb-5 inline-flex max-w-full flex-wrap items-center gap-2 text-xs text-enterprise-muted">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo" aria-hidden="true" />
             <span className="font-mono font-semibold tracking-wide text-enterprise-indigo">{t('landing.hero.eyebrowTag')}</span>
             <span aria-hidden="true" className="text-enterprise-dim">·</span>
@@ -33,11 +33,11 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
             <span className="text-enterprise-indigo">{t('landing.hero.title2')}</span>
           </h1>
         </div>
-        <p className="mt-4 max-w-[54ch] text-base leading-7 text-enterprise-muted sm:mt-5 sm:text-lg sm:leading-8" style={{ fontFamily: HEAD_FONT }}>
+        <p className="mt-5 max-w-[46ch] text-base leading-7 text-enterprise-muted sm:text-lg sm:leading-8" style={{ fontFamily: HEAD_FONT }}>
           {t('landing.hero.subtitle')}
         </p>
 
-        <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-7">
+        <div className="mt-8 flex flex-wrap items-center gap-3">
           {!cta.closed ? (
             <>
               <PublicLink to={cta.to} onClick={cta.onClick} className={primaryBtn}>
@@ -63,16 +63,13 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
             </button>
           ) : null}
         </div>
-        <p className="mt-5 font-mono text-xs leading-6 text-enterprise-subtle">
-          {t('landing.hero.enterpriseLine')}
-        </p>
       </div>
 
       <ClosedLoopFigure />
 
-      <div className="landing-hero-reveal-ruler -mx-4 mt-2 border-t border-enterprise-border bg-enterprise-bg font-sans text-sm sm:-mx-6 lg:col-span-2 lg:mt-4">
+      <div className="landing-hero-reveal-ruler -mx-4 mt-4 border-t border-enterprise-border font-sans text-sm sm:-mx-6 lg:col-span-2 lg:mt-6">
         <div className="flex flex-col divide-y divide-enterprise-border lg:flex-row lg:items-center lg:justify-between lg:divide-x lg:divide-y-0">
-          <div className="flex shrink-0 items-center gap-2.5 px-4 py-3 sm:px-6">
+          <div className="flex shrink-0 items-center gap-2.5 px-4 py-3.5 sm:px-6">
             <span aria-hidden="true" className={blueprintLabel}>API</span>
             <span className="font-mono text-xs text-enterprise-text sm:text-sm">OpenAI · Anthropic</span>
           </div>

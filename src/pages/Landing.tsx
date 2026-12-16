@@ -173,7 +173,7 @@ export function Landing() {
 
   const announcementVisible = topAnnouncement
     ? dismissedAnnouncement !== topAnnouncement.id
-    : dismissedAnnouncement !== 'static'
+    : inviteOnly && dismissedAnnouncement !== 'static'
 
   const railSections = useMemo(
     () =>
