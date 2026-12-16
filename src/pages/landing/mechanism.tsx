@@ -4,7 +4,7 @@ import { Rocket, ScanSearch, Upload } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { RevealGrid, SectionHeader } from './chrome'
 import { BENCHMARK_PROOFS, sectionIndex } from './content'
-import { blueprintLabel, sectionShell, tileIcon } from './shared'
+import { blueprintLabel, sectionShell } from './shared'
 
 const STEPS: ReadonlyArray<{ icon: LucideIcon; titleKey: string; descKey: string }> = [
   { icon: Upload, titleKey: 'stepImport.title', descKey: 'stepImport.desc' },
@@ -61,26 +61,24 @@ export function MechanismSection() {
           titleId="mechanism-title"
         />
 
-        <RevealGrid className="mt-10 grid gap-px border border-enterprise-border bg-enterprise-border lg:grid-cols-3">
+        <RevealGrid className="mt-8 grid divide-y divide-enterprise-border border border-enterprise-border bg-enterprise-surface lg:grid-cols-3 lg:divide-x lg:divide-y-0">
           {STEPS.map((s, i) => {
             const Icon = s.icon
             return (
               <div
                 key={s.titleKey}
-                className="group relative flex min-w-0 flex-col bg-enterprise-surface p-5 transition-colors duration-fast hover:bg-enterprise-raised sm:p-6"
+                className="group relative flex min-w-0 flex-col p-5 transition-colors duration-fast hover:bg-enterprise-raised"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className={tileIcon}>
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </span>
                   <div className="flex items-center gap-2 font-mono text-xs tabular-nums text-enterprise-indigo">
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{String(i + 1).padStart(2, '0')}</span>
-                    {i < STEPS.length - 1 ? (
-                      <span aria-hidden="true" className="hidden text-enterprise-subtle lg:inline">→</span>
-                    ) : null}
                   </div>
+                  {i < STEPS.length - 1 ? (
+                    <span aria-hidden="true" className="hidden font-mono text-xs text-enterprise-subtle lg:inline">→</span>
+                  ) : null}
                 </div>
-                <h3 className="mt-4 font-serif text-lg font-semibold leading-tight tracking-tight text-enterprise-text">
+                <h3 className="mt-3 font-serif text-lg font-semibold leading-tight tracking-tight text-enterprise-text">
                   {t(`landing.mechanism.${s.titleKey}`)}
                 </h3>
                 <p className="mt-1.5 text-sm leading-6 text-enterprise-muted">{t(`landing.mechanism.${s.descKey}`)}</p>
@@ -89,23 +87,20 @@ export function MechanismSection() {
           })}
         </RevealGrid>
 
-        <p className="mt-3.5 text-xs leading-6 text-enterprise-subtle sm:text-sm">
+        <p className="mt-3 text-xs leading-5 text-enterprise-subtle">
           <span className="mr-2 font-medium text-enterprise-muted">{t('landing.mechanism.scaleLimits.title')}</span>
           {t('landing.mechanism.scaleLimits.families')} {t('landing.mechanism.scaleLimits.fineTuneBase')}
         </p>
 
-        <div className="mt-12 border border-enterprise-border bg-enterprise-surface">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-bg px-5 py-3.5 sm:px-6">
+        <div className="mt-8 border border-enterprise-border bg-enterprise-surface">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-bg px-5 py-3 sm:px-6">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="font-mono text-xs font-medium text-enterprise-indigo">
                 {t('landing.mechanism.benchmark.badge')}
               </span>
-              <h3 className="font-sans text-sm font-semibold text-enterprise-text sm:text-base">
+              <h3 className="font-sans text-sm font-semibold text-enterprise-text">
                 {t('landing.mechanism.benchmark.title')}
               </h3>
-              <span className="hidden text-xs text-enterprise-subtle xl:inline">
-                {t('landing.mechanism.benchmark.note')}
-              </span>
             </div>
 
             <div
@@ -147,32 +142,25 @@ export function MechanismSection() {
             role="tabpanel"
             id={`scenario-panel-${activeScenario}`}
             aria-labelledby={`scenario-tab-${activeScenario}`}
-            className="motion-fade grid gap-6 px-5 py-5 sm:px-6 sm:py-6 lg:grid-cols-12 lg:items-center lg:gap-8"
+            className="motion-fade grid gap-6 px-5 py-5 sm:px-6 lg:grid-cols-12 lg:items-center lg:gap-8"
           >
             <div className="min-w-0 lg:col-span-5">
               <p className={blueprintLabel}>{t('landing.mechanism.benchmark.colScenario')}</p>
               <h4 className="mt-1.5 font-serif text-lg font-semibold leading-snug tracking-tight text-enterprise-text sm:text-xl">
                 {t(`landing.mechanism.benchmark.${currentProof.scenarioKey}`)}
               </h4>
-              <p className="mt-1.5 font-mono text-xs leading-5 text-enterprise-muted">
+              <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">
                 {t(`landing.mechanism.benchmark.${currentProof.modelKey}`)}
               </p>
-              <div className="mt-4 flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 font-sans text-xs text-enterprise-subtle">
+              <p className="mt-3 font-sans text-xs leading-5 text-enterprise-subtle">
+                <span className="mr-1.5 font-medium text-enterprise-muted">
                   {t('landing.mechanism.benchmark.colDeliverable')}:
                 </span>
-                {currentDeliverables.map((chip) => (
-                  <span
-                    key={chip}
-                    className="border border-enterprise-border bg-enterprise-bg px-2 py-0.5 font-sans text-xs text-enterprise-muted"
-                  >
-                    {chip}
-                  </span>
-                ))}
-              </div>
+                {currentDeliverables.join(' · ')}
+              </p>
             </div>
 
-            <div className="min-w-0 space-y-4 border-t border-enterprise-border pt-5 lg:col-span-7 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+            <div className="min-w-0 space-y-3.5 border-t border-enterprise-border pt-4 lg:col-span-7 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className={blueprintLabel}>{t('landing.mechanism.benchmark.colMetric')}</p>
                 <div className="flex items-center gap-4 font-sans text-xs text-enterprise-subtle">
@@ -203,7 +191,7 @@ export function MechanismSection() {
                       ) : null}
                     </div>
                     {bar ? (
-                      <div className="mt-2 space-y-1.5">
+                      <div className="mt-1.5 space-y-1">
                         <div className="h-1.5 w-full bg-enterprise-bg">
                           <div
                             className="h-full bg-enterprise-dim transition-all duration-base motion-reduce:transition-none"
@@ -221,10 +209,11 @@ export function MechanismSection() {
                   </div>
                 )
               })}
-              <p className="text-xs text-enterprise-subtle xl:hidden">
-                {t('landing.mechanism.benchmark.note')}
-              </p>
             </div>
+          </div>
+
+          <div className="border-t border-enterprise-border bg-enterprise-bg px-5 py-2.5 sm:px-6">
+            <p className="text-xs text-enterprise-subtle">{t('landing.mechanism.benchmark.note')}</p>
           </div>
         </div>
       </div>

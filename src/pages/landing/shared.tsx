@@ -55,11 +55,9 @@ export const footerLink =
 export const beianLink =
   'hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
 
-export const sectionShell = 'scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24'
+export const sectionShell = 'scroll-mt-20 border-b border-enterprise-border py-14 sm:py-20'
 export const sectionShellAlt = `landing-section-alt ${sectionShell}`
 export const sectionShellPapered = `relative isolate ${sectionShell}`
-export const tileIcon =
-  'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-none border border-enterprise-border bg-enterprise-bg text-enterprise-indigo'
 export const eyebrowLabel = 'font-sans text-xs tracking-wide text-enterprise-subtle'
 export const blueprintLabel = 'text-eyebrow uppercase text-enterprise-subtle'
 
