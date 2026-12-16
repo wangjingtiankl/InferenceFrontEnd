@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
 import { TerminalCard } from '@/components/blueprint/TerminalCard'
+import { DedicatedPublicSummaryCard } from '@/components/DedicatedBadgeCard'
 import type { ModelVersion } from '@/types/api'
 import { isDeploymentPollable } from '@/lib/states'
 import { DEPLOYMENT_POLL_MS } from '@/lib/constants'
@@ -48,6 +49,7 @@ export function ServerlessEstimatePanel({
       return fetchServerlessEstimate(orgId, {
         detection: selected.detectionResult,
         slo: { ttftSensitive, concurrency: 1 },
+        versionId: selected.id,
       })
     },
     {
@@ -73,6 +75,7 @@ export function ServerlessEstimatePanel({
         tokenPriceCnyPerMTokens: r.tokenPriceCnyPerMTokens,
         status: r.status,
         warnings: r.warnings ?? [],
+        ...(r.dedicated ? { dedicated: r.dedicated } : {}),
       })
       if (r.deploymentId && r.deploymentId !== 'pending') {
         await startDeployment(orgId, r.deploymentId)
@@ -232,6 +235,7 @@ export function ServerlessEstimatePanel({
                   ))}
                 </ul>
               )}
+              <DedicatedPublicSummaryCard dedicated={estimate.dedicated} className="mt-2.5" />
             </div>
           )}
           {deployedQ.data && (

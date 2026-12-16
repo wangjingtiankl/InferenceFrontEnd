@@ -455,4 +455,26 @@ export function seedRegistry(ctx: SeedCtx): void {
       updatedAt: iso(t - 4 * 864e5),
     },
   )
+
+  db.dedicatedProfiles.push({
+    id: 'dp_qwen38hub00000000000',
+    modelKey: 'qwen/qwen3.8-0.6b-instruct',
+    revision: null,
+    gpuType: null,
+    engine: 'vllm',
+    quantization: 'bf16',
+    kvDtype: 'auto',
+    maxModelLen: 32768,
+    maxNumSeqs: 32,
+    maxNumBatchedTokens: 8192,
+    compileCacheDir: '/opt/cache/vllm/qwen38',
+    extra: { enforceEager: false },
+    requireShelf: true,
+    verifiedSingleStreamTps: 128,
+    verifiedTtftMs: 185,
+    verifiedContextTokens: 32768,
+    verifiedConcurrency: 16,
+    dedicatedTier: 'dedicated-pro',
+    notes: 'Verified single-node Shelf-attested vLLM profile',
+  })
 }

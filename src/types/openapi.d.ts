@@ -2157,7 +2157,7 @@ export interface paths {
                         /** @description Defaults to the repo's {name} segment */
                         name?: string;
                         tag?: string;
-                        /** @description Repository-relative files or directories to import. A directory includes all descendants; a file path selects exactly that file. Omit to import the whole repository. Selection happens before manifest validation; originalPath keeps the full repository path. */
+                        /** @description Repository-relative files or directories to import. A directory includes all descendants; a file path selects exactly that file. Omit to run the ADR-0111 auto-resolver (one complete variant: diffusers/speech/safetensors/gguf/pytorch/modelscope_pipeline, safetensors before gguf, format-pure). Selection happens before manifest validation; originalPath keeps the full repository path. */
                         includePaths?: string[];
                     };
                 };
@@ -2172,7 +2172,7 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
-                /** @description Repo unusable (too many files, no weight files, or includePaths matched no files) */
+                /** @description Repo unusable (too many files, no weight files, includePaths matched no files, two or more independent model subdirectories — details.choices lists the variants — or a raw non-diffusers checkpoint layout, which carries details.suggestions naming the official '-Diffusers' variant) */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -2212,6 +2212,8 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
+                        /** @description Optional model version id used to resolve a dedicated model profile. */
+                        versionId?: string;
                         detection: components["schemas"]["DetectionResult"];
                         gpuCatalog: components["schemas"]["GpuCatalog"];
                         /** @description Manual plan overrides — all fields optional (runtime schema `sizingOverridesSchema`) */
@@ -2223,6 +2225,12 @@ export interface paths {
                             maxModelLen?: number;
                             maxNumBatchedTokens?: number;
                             maxNumSeqs?: number;
+                            quantization?: string;
+                            /** @enum {string} */
+                            kvDtype?: "auto" | "fp8";
+                            extra?: {
+                                [key: string]: unknown;
+                            };
                         };
                         slo?: components["schemas"]["SloInput"];
                     };
@@ -2325,6 +2333,8 @@ export interface paths {
                     "application/json": {
                         detection: components["schemas"]["DetectionResult"];
                         slo?: components["schemas"]["SloInput"];
+                        /** @description Optional model version id used to resolve a dedicated model profile. */
+                        versionId?: string;
                     };
                 };
             };
@@ -2407,7 +2417,7 @@ export interface paths {
                                 /** @description Billed card-hours/month (1 card-hour = 1 GPU-hour): the runtime `ready` → release window, idle inside that window included */
                                 billedGpuHoursPerMonth?: number;
                                 deployment?: {
-                                    /** @description Catalog GPU type the estimate sized; resolves to one published capability band (24G | 32G | 48G | 80G | 80G-H | 96G, ADR-0036; 32G added by ADR-0097) */
+                                    /** @description Catalog GPU type the estimate sized; resolves to one published capability band (24G | 32G | 48G | 80G | 80G-H | 96G-P | 96G, ADR-0036; 32G added by ADR-0097; 96G-P added 2026-12-16) */
                                     gpuType?: string;
                                     gpuCount?: number;
                                 };
@@ -2687,6 +2697,14 @@ export interface paths {
                         versionId: string;
                         name?: string;
                         slo?: components["schemas"]["SloInput"];
+                        overrides?: {
+                            quantization?: string;
+                            /** @enum {string} */
+                            kvDtype?: "auto" | "fp8";
+                            maxModelLen?: number;
+                            maxNumSeqs?: number;
+                            maxNumBatchedTokens?: number;
+                        };
                     };
                 };
             };
@@ -2754,15 +2772,6 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 404: components["responses"]["NotFound"];
-                /** @description deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE — the model is above the platform's serving scope (ADR-0102: dedicated endpoints are sold for models up to 60B parameters). A product boundary, not a verdict about the declaration */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
             };
         };
         delete?: never;
@@ -2807,15 +2816,6 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
-                /** @description deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE — the model is above the platform's serving scope (ADR-0102: dedicated endpoints are sold for models up to 60B parameters). A product boundary, not an empty menu */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
             };
         };
         put?: never;
@@ -7562,6 +7562,259 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/dedicated-model-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Operator: list curated dedicated model profiles */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            data: {
+                                profiles: components["schemas"]["DedicatedProfile"][];
+                            };
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /** Operator: create a curated dedicated model profile */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DedicatedProfileInput"];
+                };
+            };
+            responses: {
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            data: {
+                                profile: components["schemas"]["DedicatedProfile"];
+                            };
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                /** @description gpu-sizing.DEDICATED_PROFILE_CONFLICT — another profile already owns (modelKey, revision?, gpuType?) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dedicated-model-profiles/{profileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Operator: read one dedicated model profile */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    profileId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            data: {
+                                profile: components["schemas"]["DedicatedProfile"];
+                            };
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                /** @description gpu-sizing.DEDICATED_PROFILE_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Operator: save/replace a dedicated model profile at profileId */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    profileId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DedicatedProfileInput"];
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            data: {
+                                profile: components["schemas"]["DedicatedProfile"];
+                            };
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                /** @description gpu-sizing.DEDICATED_PROFILE_CONFLICT */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** Operator: delete a dedicated model profile */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    profileId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            data: {
+                                deleted: boolean;
+                            };
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                /** @description gpu-sizing.DEDICATED_PROFILE_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Operator: partially update a dedicated model profile */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    profileId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DedicatedProfilePatch"];
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            data: {
+                                profile: components["schemas"]["DedicatedProfile"];
+                            };
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                /** @description gpu-sizing.DEDICATED_PROFILE_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description gpu-sizing.DEDICATED_PROFILE_CONFLICT */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
     "/api/admin/announcements": {
         parameters: {
             query?: never;
@@ -7898,17 +8151,123 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        /** @description Read-only tenant-safe dedicated badge and verified SLA metadata. Never carries pricing, provider identity, or internal launch paths. */
+        DedicatedProfilePublicSummary: {
+            /** @enum {string} */
+            badge: "dedicated";
+            dedicatedTier?: string;
+            verifiedSingleStreamTps?: number;
+            verifiedTtftMs?: number;
+            verifiedContextTokens?: number;
+            verifiedConcurrency?: number;
+            notes?: string;
+        };
+        /** @description Curated optimization profile for one checkpoint identity (normalized repository/source), optional revision and optional gpuType (null = wildcard/default). */
+        DedicatedProfileInput: {
+            /** @description Normalized repository/source identifier; URLs are stripped of scheme/host and models/ prefix. */
+            modelKey: string;
+            /** @default null */
+            revision: string | null;
+            /**
+             * @description null or '*' = wildcard fallback across GPU types.
+             * @default null
+             */
+            gpuType: string | null;
+            /** @enum {string} */
+            engine: "vllm" | "llama_cpp";
+            quantization?: string;
+            /** @enum {string} */
+            kvDtype?: "auto" | "fp8";
+            maxModelLen?: number;
+            maxNumSeqs?: number;
+            maxNumBatchedTokens?: number;
+            /** @description Optional compile cache root; vllm containers receive TRITON_CACHE_DIR, TORCHINDUCTOR_CACHE_DIR and VLLM_CACHE_ROOT. */
+            compileCacheDir?: string;
+            /**
+             * @description Launch extras such as reasoningParser, toolCallParser, enforceEager, llamaCppArgs.
+             * @default {}
+             */
+            extra: {
+                [key: string]: unknown;
+            };
+            /** @default true */
+            requireShelf: boolean;
+            verifiedSingleStreamTps?: number;
+            verifiedTtftMs?: number;
+            verifiedContextTokens?: number;
+            verifiedConcurrency?: number;
+            dedicatedTier?: string;
+            notes?: string;
+        };
+        /** @description Partial update of a dedicated profile; absent fields remain unchanged. */
+        DedicatedProfilePatch: {
+            modelKey?: string;
+            revision?: string | null;
+            gpuType?: string | null;
+            /** @enum {string} */
+            engine?: "vllm" | "llama_cpp";
+            quantization?: string;
+            /** @enum {string} */
+            kvDtype?: "auto" | "fp8";
+            maxModelLen?: number;
+            maxNumSeqs?: number;
+            maxNumBatchedTokens?: number;
+            compileCacheDir?: string;
+            extra?: {
+                [key: string]: unknown;
+            };
+            requireShelf?: boolean;
+            verifiedSingleStreamTps?: number;
+            verifiedTtftMs?: number;
+            verifiedContextTokens?: number;
+            verifiedConcurrency?: number;
+            dedicatedTier?: string;
+            notes?: string;
+        };
+        DedicatedProfile: components["schemas"]["DedicatedProfileInput"] & {
+            id: string;
+        };
+        DedicatedProfilePlanSummary: {
+            /** @enum {string} */
+            badge: "dedicated";
+            id: string;
+            modelKey: string;
+            revision: string | null;
+            gpuType: string | null;
+            /** @enum {string} */
+            engine: "vllm" | "llama_cpp";
+            quantization?: string;
+            /** @enum {string} */
+            kvDtype?: "auto" | "fp8";
+            requireShelf: boolean;
+            compileCacheDir?: string;
+            verifiedSingleStreamTps?: number;
+            verifiedTtftMs?: number;
+            verifiedContextTokens?: number;
+            verifiedConcurrency?: number;
+            dedicatedTier?: string;
+            notes?: string;
+        };
         DeploymentPlan: {
             gpuType?: string;
             gpuCount?: number;
             tensorParallelSize?: number;
             pipelineParallelSize?: number;
             vramBreakdown?: Record<string, never>;
-            runtimeConfig?: Record<string, never>;
+            runtimeConfig?: {
+                extra?: {
+                    /** @description Operator-only deployment option. Require provider shelf attestation for every model artifact and an available node blob seed before loading. NodeAgent may still fall back to network during ensure (ADR-0108). */
+                    requireShelf?: boolean;
+                } & {
+                    [key: string]: unknown;
+                };
+            };
             warnings?: string[];
             costPreview?: {
                 hourlyCostCny: number;
             };
+            dedicatedProfile?: components["schemas"]["DedicatedProfilePlanSummary"];
+            dedicated?: components["schemas"]["DedicatedProfilePublicSummary"];
         };
         /** @description Reader-facing announcement — the fields the landing bar / console dashboard / banner render. Operator internals (createdBy, updatedAt) never appear here. */
         PublicAnnouncement: {
@@ -8045,6 +8404,7 @@ export interface components {
              */
             startupClass: "hot" | "cold";
             startupEstimate: components["schemas"]["ReservedStartupEstimate"];
+            dedicated?: components["schemas"]["DedicatedProfilePublicSummary"];
         };
         /** @description A named refusal (ADR-0052 decision 10). The wire vocabulary is four codes; the finer matcher diagnosis stays in `detail`. */
         ReservedQuoteRefusal: {
@@ -8081,6 +8441,7 @@ export interface components {
              */
             startupClass: "hot" | "cold";
             startupEstimate: components["schemas"]["ReservedStartupEstimate"];
+            dedicated?: components["schemas"]["DedicatedProfilePublicSummary"];
         };
         /** @description A speech counterfactual the console can offer as ONE CLICK. `kind` has no `lower_context` on this arm — the arm has no context; the direction follows the refusal's binding axis (speed or concurrency). `params` is a complete re-sendable speech declaration, solved before it is offered. */
         ReservedSpeechQuoteAlternative: {
@@ -8116,6 +8477,7 @@ export interface components {
             reasons?: components["schemas"]["ReservedQuoteRefusal"][];
             /** @description The counterfactuals that would sell — present only when the menu is empty. */
             alternatives?: components["schemas"]["ReservedQuoteAlternative"][];
+            dedicated?: components["schemas"]["DedicatedProfilePublicSummary"];
             /** @description Reachable speed rungs, ascending. A token rung carries the contexts it reaches; a speech rung (ADR-0084) carries no `contexts` — its absence is the wire's arm discriminant. */
             speeds: (components["schemas"]["ReservedSpeedOption"] | components["schemas"]["ReservedSpeechSpeedOption"])[];
         };
@@ -8160,6 +8522,7 @@ export interface components {
             /** @enum {string} */
             status: "ready" | "queuing" | "needs_attention" | "undeployable";
             warnings: string[];
+            dedicated?: components["schemas"]["DedicatedProfilePublicSummary"];
         };
         GpuType: {
             /** @example A100-80G */
@@ -8961,6 +9324,20 @@ export interface components {
             stagedBytes?: number;
             hubBytes?: number;
             durationMs?: number;
+            selectedVariant?: components["schemas"]["HubVariantSummary"];
+            availableVariants?: components["schemas"]["HubVariantSummary"][];
+        };
+        HubVariantSummary: {
+            id: string;
+            /** @enum {string} */
+            kind: "safetensors" | "gguf" | "pytorch" | "diffusers" | "modelscope_pipeline" | "speech";
+            label: string;
+            quantization?: string;
+            mmprojPath?: string;
+            fileCount: number;
+            totalBytes: number;
+            /** @description Exact repo-relative paths of the variant's files; passing these back as includePaths reproduces the identical set (ADR-0111). */
+            includePaths: string[];
         };
         CheckoutSession: {
             sessionId: string;

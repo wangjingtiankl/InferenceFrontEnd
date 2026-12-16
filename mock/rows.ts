@@ -83,6 +83,28 @@ export type ModelVersionRow = {
 
 export type GpuTypeRow = { id: string; vramMb: number; pricePerSecondCny: number }
 
+export type DedicatedProfileRow = {
+  id: string
+  modelKey: string
+  revision: string | null
+  gpuType: string | null
+  engine: 'vllm' | 'llama_cpp'
+  quantization?: string
+  kvDtype?: 'auto' | 'fp8'
+  maxModelLen?: number
+  maxNumSeqs?: number
+  maxNumBatchedTokens?: number
+  compileCacheDir?: string
+  extra: Record<string, unknown>
+  requireShelf: boolean
+  verifiedSingleStreamTps?: number
+  verifiedTtftMs?: number
+  verifiedContextTokens?: number
+  verifiedConcurrency?: number
+  dedicatedTier?: string
+  notes?: string
+}
+
 type DeploymentEventRow = {
   kind: string
   code?: string
@@ -507,6 +529,7 @@ export type Db = {
   models: ModelRow[]
   versions: ModelVersionRow[]
   gpuTypes: GpuTypeRow[]
+  dedicatedProfiles: DedicatedProfileRow[]
   deployments: DeploymentRow[]
   deploymentFailureFacts: DeploymentFailureFactRow[]
   reservedQuotes: ReservedQuoteRow[]

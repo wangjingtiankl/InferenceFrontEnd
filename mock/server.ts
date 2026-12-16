@@ -9,6 +9,7 @@ import { coreAuditRoutes } from './handlers/core/audit.js'
 import { registryModelRoutes } from './handlers/registry/models.js'
 import { registryArtifactRoutes } from './handlers/registry/artifacts.js'
 import { registrySizingRoutes } from './handlers/registry/sizing.js'
+import { registryDedicatedProfileRoutes } from './handlers/registry/dedicatedProfiles.js'
 import { registryDeploymentRoutes } from './handlers/registry/deployments.js'
 import { registryHubImportRoutes } from './handlers/registry/hubImport.js'
 import { mlopsDatasetRoutes } from './handlers/mlops/datasets.js'
@@ -125,6 +126,7 @@ export function allRoutes(): Route[] {
     ...registryModelRoutes,
     ...registryArtifactRoutes,
     ...registrySizingRoutes,
+    ...registryDedicatedProfileRoutes,
     ...registryDeploymentRoutes,
     ...registryHubImportRoutes,
     ...mlopsDatasetRoutes,

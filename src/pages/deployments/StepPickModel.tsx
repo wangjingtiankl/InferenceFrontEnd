@@ -14,6 +14,8 @@ import { ListError } from '@/components/ui/list-row'
 import { Skeleton } from '@/components/ui/skeleton'
 import { explainError } from '@/lib/error-taxonomy'
 import { useTranslation } from 'react-i18next'
+import { DedicatedBadgePill } from '@/components/DedicatedBadgeCard'
+import type { DedicatedProfilePublicSummary } from '@/types/api'
 import type { DeployWizard } from './useDeployWizard'
 
 export function StepPickModel({ w }: { w: DeployWizard }) {
@@ -38,11 +40,11 @@ export function StepPickModel({ w }: { w: DeployWizard }) {
       const versionId = model.defaultVersionId ?? ''
       return {
         queryKey: reservedEndpointKeys.modelPriceHint(activeOrgId, id, versionId),
-        queryFn: async (): Promise<number | 'unavailable' | null> => {
+        queryFn: async (): Promise<{ priceCents: number | 'unavailable'; dedicated?: DedicatedProfilePublicSummary } | null> => {
           if (!activeOrgId || !versionId) return null
           const menu = await fetchReservedOptions(activeOrgId, { modelId: id, versionId })
           const usage = lowestUsageFrom(menu)
-          if (!usage) return 'unavailable'
+          if (!usage) return { priceCents: 'unavailable', dedicated: menu.dedicated }
           const declaration = 'speedTps' in usage
             ? {
                 modelId: id,
@@ -58,8 +60,10 @@ export function StepPickModel({ w }: { w: DeployWizard }) {
                 peakConcurrency: usage.peakConcurrency,
               }
           const quote = await quoteReservedEndpoint(activeOrgId, declaration)
-          if (!quote.sellable) return 'unavailable'
-          return quote.tiers.find((tier) => tier.duration === 'day' && tier.availability !== 'unavailable')?.priceCents ?? 'unavailable'
+          if (!quote.sellable) return { priceCents: 'unavailable', dedicated: menu.dedicated }
+          const dayPrice =
+            quote.tiers.find((tier) => tier.duration === 'day' && tier.availability !== 'unavailable')?.priceCents ?? 'unavailable'
+          return { priceCents: dayPrice, dedicated: quote.dedicated ?? menu.dedicated }
         },
         enabled: !!activeOrgId && !!versionId,
         retry: false,
@@ -110,13 +114,14 @@ export function StepPickModel({ w }: { w: DeployWizard }) {
                     <Badge variant={stateBadge(model.lifecycleState)} className="shrink-0 font-mono text-xs">{model.lifecycleState}</Badge>
                   </div>
                   <div className="mt-1 font-mono text-xs text-enterprise-muted">{shortId(id)}</div>
+                  <DedicatedBadgePill dedicated={priceQuery?.data?.dedicated} className="mt-2 self-start" />
                   <span className="mt-2 block text-xs leading-5 text-enterprise-muted">
                     {pricePending
                       ? t('deployments.pickModel.priceLoading')
-                      : priceQuery?.data === 'unavailable'
+                      : priceQuery?.data?.priceCents === 'unavailable'
                         ? t('deployments.pickModel.priceUnavailable')
-                        : typeof priceQuery?.data === 'number'
-                          ? t('deployments.pickModel.priceFromDay', { price: formatPrice(priceQuery.data / 100, { locale }) })
+                        : typeof priceQuery?.data?.priceCents === 'number'
+                          ? t('deployments.pickModel.priceFromDay', { price: formatPrice(priceQuery.data.priceCents / 100, { locale }) })
                           : t('deployments.pickModel.priceAfterVersion')}
                   </span>
                   {selectedModel && isSelected ? <span className="mt-2 inline-flex self-start rounded-full bg-enterprise-indigo px-2 py-0.5 font-mono text-xs font-semibold text-white">{t('deployments.pickModel.selected')}</span> : null}

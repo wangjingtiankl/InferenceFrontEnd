@@ -637,7 +637,12 @@
       "providerUnavailable": "模型服务当前不可用，部署未能完成 —— 请稍后重试或联系支持。",
       "needQuote": "先报价再购买",
       "reservedQuoteFailed": "报价失败",
-      "reservedOptionsFailed": "读取平台可售规格失败"
+      "reservedOptionsFailed": "读取平台可售规格失败",
+      "insufficientCapacity": "当前节点池容量不足以承载该模型，请尝试其他规格或扩充节点。",
+      "insufficientMemory": "当前指定的 GPU 规格容量不足，请调整数量或切换更高规格。",
+      "gpuTypeUnavailable": "指定的 GPU 型号当前不可用或已禁用。",
+      "shelfRequiredFailed": "已启用强制 Shelf 预置节点调度，但未找到可用的 Shelf 构件认证或节点本地种子，拉起已拒绝。",
+      "shelfBlobSeedMissing": "强制 Shelf 预置节点调度失败：节点本地缺少已验证的模型块种子。"
     },
     "fields": {},
     "placeholders": {
@@ -2872,6 +2877,129 @@
           ]
         }
       ]
+    }
+  },
+  "dedicated": {
+    "badge": "专属支持",
+    "verifiedSubtitle": "已通过平台专属优化与 SLA 指标验证",
+    "metrics": {
+      "tps": "单流输出",
+      "ttft": "首字延迟",
+      "context": "支持上下文",
+      "concurrency": "支持并发"
+    }
+  },
+  "adminDedicatedProfiles": {
+    "title": "专属模型配置",
+    "description": "运营端专属模型优化配置（modelKey / revision / GPU 型号匹配，决定 Shelf 预置调度与启动参数）",
+    "count_one": "{{count}} 条配置",
+    "count_other": "{{count}} 条配置",
+    "backToDeployments": "返回部署",
+    "searchPlaceholder": "搜索 modelKey、GPU 型号、层级或引擎…",
+    "listLabel": "专属模型配置列表",
+    "empty": "暂无专属模型配置，可在上方表单创建第一条。",
+    "loadFailed": "加载专属模型配置失败",
+    "deleteTitle": "删除专属模型配置",
+    "deleteDesc": "确定删除「{{modelKey}}」？删除后将不再命中该专属优化配置（已冻结的报价不受影响）。",
+    "badges": {
+      "shelfRequired": "Shelf 强制调度",
+      "shelfOptional": "Shelf 可选"
+    },
+    "actions": {
+      "new": "新建配置",
+      "create": "创建配置",
+      "save": "保存修改",
+      "edit": "编辑",
+      "delete": "删除"
+    },
+    "form": {
+      "modelKey": "modelKey",
+      "modelKeyHint": "规范化仓库标识（自动去除协议域名与 models/ 前缀）",
+      "revision": "版本 / Revision",
+      "acceleratorTarget": "GPU 型号",
+      "wildcardHint": "留空或填 * 表示通配匹配",
+      "engine": "推理引擎",
+      "quantization": "量化方式",
+      "kvDtype": "KV Cache 精度",
+      "unsetOption": "默认（不指定）",
+      "maxModelLen": "最大上下文长度",
+      "maxNumSeqs": "最大并发序列数",
+      "maxNumBatchedTokens": "最大批处理 Token 数",
+      "compileCacheDir": "编译缓存目录",
+      "dedicatedTier": "专属层级标签",
+      "requireShelf": "Shelf 调度策略",
+      "requireShelfLabel": "强制 Shelf 预置节点调度 (requireShelf)",
+      "requireShelfHint": "开启后仅允许调度至具备 Shelf 认证及本地种子节点的机房",
+      "verifiedSingleStreamTps": "已验证单流速度 (tok/s)",
+      "verifiedTtftMs": "已验证 TTFT (ms)",
+      "verifiedContextTokens": "已验证上下文 (tokens)",
+      "verifiedConcurrency": "已验证并发数",
+      "extra": "启动扩展参数 (JSON)",
+      "extraHint": "如 reasoningParser、toolCallParser、enforceEager 等 JSON 对象",
+      "notes": "备注说明",
+      "saveFailed": "保存配置失败"
+    },
+    "validation": {
+      "modelKeyRequired": "modelKey 不能为空",
+      "positiveInteger": "长度、并发数等整数字段必须为正整数",
+      "positiveNumber": "已验证单流速度必须为大于 0 的数字",
+      "nonNegativeNumber": "已验证 TTFT 不能为负数",
+      "extraJson": "启动扩展参数必须是合法的 JSON 对象"
+    },
+    "toast": {
+      "saved": "专属模型配置已保存",
+      "deleted": "专属模型配置已删除",
+      "actionFailed": "操作失败，请重试"
+    },
+    "errors": {
+      "conflict": "同一模型标识、版本与 GPU 型号组合已存在专属配置，请直接编辑原记录。",
+      "notFound": "未找到对应的专属模型配置。",
+      "notOperator": "当前账号不在运营名单内，无权管理专属模型配置。",
+      "invalidInput": "配置参数格式不合法，请检查字段值。"
+    }
+  },
+  "adminMetered": {
+    "operatorBadge": "运营通道",
+    "title": "运营按量部署与方案测算",
+    "desc": "仅限运营人员：查看专属配置命中结果、配置 requireShelf 调度约束并创建按量部署。",
+    "manageProfiles": "管理专属模型配置 →",
+    "expand": "展开运营部署",
+    "collapse": "收起",
+    "fields": {
+      "model": "模型",
+      "version": "可用版本",
+      "gpuOverride": "GPU 型号（可选覆盖）",
+      "name": "部署名称"
+    },
+    "placeholders": {
+      "model": "选择模型",
+      "version": "选择版本",
+      "autoGpu": "自动选择"
+    },
+    "actions": {
+      "computePlan": "测算部署方案 (Sizing Plan)",
+      "deployMetered": "创建按量部署"
+    },
+    "plan": {
+      "title": "测算方案结果",
+      "acceleratorTarget": "GPU 型号",
+      "acceleratorCount": "GPU 数量",
+      "parallelism": "并行切分",
+      "shelfState": "Shelf 策略"
+    },
+    "requireShelf": {
+      "label": "强制 Shelf 预置节点调度 (requireShelf)",
+      "hint": "写入 plan.runtimeConfig.extra.requireShelf，要求目标机房具备 Shelf 构件认证且节点命中本地块种子。"
+    },
+    "toast": {
+      "createdTitle": "按量部署已创建",
+      "createdDesc": "部署 {{name}} 已进入拉起流程"
+    },
+    "errors": {
+      "needDetection": "所选版本缺少模型检测结果",
+      "needPlan": "请先测算部署方案",
+      "planFailed": "测算部署方案失败",
+      "deployFailed": "创建按量部署失败"
     }
   }
 }

@@ -18,6 +18,7 @@ import { useDeploymentsList } from './deployments/useDeploymentsList'
 import { DeploymentList } from './deployments/DeploymentList'
 import { DeployWizardSteps } from './deployments/DeployWizardSteps'
 import { DeploymentStateDiagram } from './deployments/DeploymentStateDiagram'
+import { OperatorMeteredDeployPanel } from './deployments/OperatorMeteredDeployPanel'
 
 export function Deployments() {
   const { t } = useTranslation()
@@ -138,6 +139,8 @@ export function Deployments() {
             <DeployWizardSteps w={w} list={dl.list} />
           </div>
         ) : null}
+
+        <OperatorMeteredDeployPanel models={w.models} />
 
         <DeploymentList dl={dl} onOpenWizard={openWizard} />
 

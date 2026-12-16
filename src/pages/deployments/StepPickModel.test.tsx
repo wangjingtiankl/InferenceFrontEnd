@@ -139,4 +139,17 @@ describe('StepPickModel', () => {
     expect(container.textContent).toContain('deployments.pickModel.priceFromDay')
     expect(container.textContent).toContain('¥112.32')
   })
+
+  it('shows the dedicated badge pill when the quote carries dedicated summary', async () => {
+    vi.mocked(quoteReservedEndpoint).mockResolvedValue({
+      ...QUOTE,
+      dedicated: {
+        badge: 'dedicated',
+        dedicatedTier: 'dedicated-pro',
+      },
+    } as never)
+    const container = await mount()
+    expect(container.textContent).toContain('dedicated.badge')
+    expect(container.textContent).toContain('dedicated-pro')
+  })
 })

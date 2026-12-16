@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatPrice } from '@/lib/format'
 import { formatDeclaredSpec } from '@/lib/declaredSpec'
+import { DedicatedBadgePill } from '@/components/DedicatedBadgeCard'
 import { ProjectSelect } from '@/components/ProjectSelect'
 import type { DeployWizard } from './useDeployWizard'
 import type { DeploymentsList } from './useDeploymentsList'
@@ -56,6 +57,7 @@ export function StepDeployConfig({ w, list }: { w: DeployWizard; list: Deploymen
                 {reservedSellable ? formatDeclaredSpec(reservedSellable.echo) : '—'}
               </span>
             </span>
+            <DedicatedBadgePill dedicated={reservedSellable?.dedicated} />
             <Button
               size="sm"
               variant="outline"
