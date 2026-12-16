@@ -14,16 +14,16 @@ const STEPS: ReadonlyArray<{ icon: LucideIcon; titleKey: string; descKey: string
 
 const SCENARIO_BARS: ReadonlyArray<ReadonlyArray<{ base: number; tuned: number }>> = [
   [
-    { base: 64.5, tuned: 91.0 },
-    { base: 71, tuned: 98 },
-  ],
-  [
     { base: 68.0, tuned: 89.3 },
     { base: 58, tuned: 93 },
   ],
   [
     { base: 61.0, tuned: 88.5 },
     { base: 66, tuned: 94 },
+  ],
+  [
+    { base: 64.5, tuned: 91.0 },
+    { base: 71, tuned: 98 },
   ],
 ]
 

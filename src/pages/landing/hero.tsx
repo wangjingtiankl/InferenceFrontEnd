@@ -1,21 +1,14 @@
 import { useTranslation } from 'react-i18next'
 import { Play } from 'lucide-react'
 import { PublicLink } from '@/components/PublicLink'
-import { formatCnyWhole } from '@/lib/format'
-import { publicTableStartingRow } from '@/lib/publicRateCard'
 import { HEAD_FONT } from './content'
 import { ClosedLoopFigure } from '@/components/ClosedLoopFigure'
 import { ModelFamilyGrid } from './ModelFamilyGrid'
 import { primaryBtn, secondaryBtn, usePrimaryCta, blueprintLabel } from './shared'
 
 export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () => void; onOpenContact: () => void }) {
-  const { t, i18n } = useTranslation()
-  const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
+  const { t } = useTranslation()
   const cta = usePrimaryCta()
-  const starting = publicTableStartingRow()
-  const day = starting?.prices.find((price) => price.tier === 'day')?.cents
-  const month = starting?.prices.find((price) => price.tier === 'month')?.cents
-  const yuan = (cny: number) => formatCnyWhole(cny, { locale })
 
   return (
     <section
@@ -25,39 +18,54 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
       <div className="landing-paper landing-hero-grid landing-grid-reveal" aria-hidden="true" />
       <div className="landing-hero-aura" aria-hidden="true" />
       <div className="landing-hero-stagger min-w-0 max-w-[640px] pb-1 lg:pb-6">
-        <h1
-          className="landing-hero-title font-serif font-bold leading-[1.08] tracking-[-0.03em] text-enterprise-text [overflow-wrap:anywhere]"
-        >
-          <span className="landing-hero-title-lead">{t('landing.hero.title1')}</span>
-          <br />
-          <span className="text-enterprise-indigo">{t('landing.hero.title2')}</span>
-        </h1>
+        <div className="min-w-0">
+          <p className="mb-4 inline-flex max-w-full flex-wrap items-center gap-2 border border-enterprise-border bg-enterprise-surface px-3 py-1.5 text-xs text-enterprise-text sm:mb-5">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo" aria-hidden="true" />
+            <span className="font-mono font-semibold tracking-wide text-enterprise-indigo">{t('landing.hero.eyebrowTag')}</span>
+            <span aria-hidden="true" className="text-enterprise-dim">·</span>
+            <span className="font-sans text-enterprise-text">{t('landing.hero.eyebrow')}</span>
+          </p>
+          <h1
+            className="landing-hero-title font-serif font-bold leading-[1.08] tracking-[-0.03em] text-enterprise-text [overflow-wrap:anywhere]"
+          >
+            <span className="landing-hero-title-lead">{t('landing.hero.title1')}</span>
+            <br />
+            <span className="text-enterprise-indigo">{t('landing.hero.title2')}</span>
+          </h1>
+        </div>
         <p className="mt-4 max-w-[54ch] text-base leading-7 text-enterprise-muted sm:mt-5 sm:text-lg sm:leading-8" style={{ fontFamily: HEAD_FONT }}>
           {t('landing.hero.subtitle')}
         </p>
 
         <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-8">
           {!cta.closed ? (
-            <PublicLink to={cta.to} onClick={cta.onClick} className={primaryBtn}>
-              {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-            </PublicLink>
+            <>
+              <PublicLink to={cta.to} onClick={cta.onClick} className={primaryBtn}>
+                {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+              </PublicLink>
+              <button type="button" onClick={onOpenContact} className={secondaryBtn}>
+                {t('landing.hero.enterpriseCta')}
+              </button>
+            </>
           ) : (
             <button type="button" onClick={onOpenContact} className={primaryBtn}>
               {t('landing.contactCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
             </button>
           )}
           {onWatchDemo ? (
-            <button type="button" onClick={onWatchDemo} className={secondaryBtn}>
-              <Play className="mr-1.5 h-3.5 w-3.5 fill-current" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={onWatchDemo}
+              className="inline-flex h-11 min-h-[44px] items-center justify-center px-3 text-sm font-medium text-enterprise-muted transition-colors duration-fast hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:min-h-0"
+            >
+              <Play className="mr-1.5 h-3.5 w-3.5 fill-current text-enterprise-indigo" aria-hidden="true" />
               {t('landing.hero.watchDemo')}
             </button>
           ) : null}
         </div>
-        {starting && day !== undefined && month !== undefined ? (
-          <p className="mt-5 border-l-2 border-enterprise-indigo/70 pl-3 font-mono text-xs leading-5 text-enterprise-muted sm:mt-6 sm:text-sm">
-            {t('landing.hero.priceFrom', { size: starting.maxSizeB, day: yuan(day / 100), month: yuan(month / 100) })}
-          </p>
-        ) : null}
+        <p className="mt-5 font-mono text-xs leading-6 text-enterprise-subtle sm:mt-6 sm:text-sm">
+          {t('landing.hero.enterpriseLine')}
+        </p>
       </div>
 
       <ClosedLoopFigure />

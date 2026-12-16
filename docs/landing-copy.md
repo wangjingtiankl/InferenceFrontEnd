@@ -2,8 +2,8 @@
 doc-type: guide
 status: living
 owner: src/pages/landing/
-last-verified: 2026-12-14
-verified-against: 2b5ac245b40c2610f0a3317eeedec83c056580ee
+last-verified: 2026-12-16
+verified-against: 95ebe39e744af8fe55a728bd8f2d0f402b445bcf
 verified-worktree: true
 watch-paths:
   - src/pages/Landing.tsx
@@ -42,11 +42,11 @@ trigger: editing landing or calculator copy, structure, pricing, metadata, or pu
 
 | 区块 | 唯一主张 | 当前实现约束 |
 |---|---|---|
-| `hero` | 开源模型微调、评测与部署由平台完成 | `landing.meta.title` / `landing.meta.description` 与页面 head 逐字镜像；`landing.hero.subtitle` 说明流程；主 CTA 走 `usePrimaryCta`；右栏保留 `ClosedLoopFigure`（展示版本演进与计量隔离）；起价来自 `landing.hero.priceFrom` 与生成费率卡 |
-| `01 mechanism` | 贴一个链接能跑起来；支持 13 个家族，微调上限 16B | 三步流程（`landing.mechanism.stepImport.desc` 等） + 支持范围（`scaleLimits.*`） + 2 张控制台截图 + 一组公开基准表（`mechanism.benchmark.*`，须注明基于公开基座与公开评测集可复现）；不再叠加交付实录、用例目录或 curl 示例 |
-| `02 sovereignty` | 你带来的随时能带走；底座权重留在 ModelScope | 只承诺可取证范围；`landing.sovereignty.retrieval`、`landing.sovereignty.noStore` 与 `landing.sovereignty.boundary` 陈述边界；`sovereignty.artifacts.*` 列出可导出的交付物 |
-| `03 compare` | 只付算力，运维交给我们；只与自建比 | 轴是 `landing.compare.rowOpsAllIn`；两列文案走 `landing.compare.self.ops` / `landing.compare.ours.ops`；算账盒走 `landing.compare.calcHook.*`；机器月成本与运维 FTE 可编辑且无效输入回退默认值；不写竞品单价，不写“闲置免费” |
-| `04 pricing` | 先看价格，再决定 | `quickQuote` 置于首位并默认对齐起价负载，与下方价格表共享时长状态；无公开价负载打开带参数摘要的联系弹窗；`landing.pricing.assumptionNote` / `landing.pricing.tableNote` 保留口径与假设负载；`PerUseCard` 只保留按作业/按次简介，不展开控制台字段清单 |
+| `hero` | 开源模型微调、评测与部署由平台完成 | `landing.meta.title` / `landing.meta.description` 与页面 head 逐字镜像；`landing.hero.eyebrow` 给出行业定位锚点，`landing.hero.subtitle` 说明流程；主 CTA 走 `usePrimaryCta` 并配企业私有化预约与演示入口，`landing.hero.enterpriseLine` 概述交付形态（首屏不再突出日租起价）；右栏保留 `ClosedLoopFigure`（展示版本演进与计量隔离） |
+| `01 mechanism` | 贴一个链接能跑起来；支持 13 个家族，微调上限 16B | 三步流程（`landing.mechanism.stepImport.desc` 等） + 支持范围（`scaleLimits.*`） + 一组可复现公开基准表（`mechanism.benchmark.*`，须注明基于公开基座与公开评测集可复现）；不再叠加交付实录、用例目录或 curl 示例 |
+| `02 sovereignty` | 你带来的随时能带走；底座权重留在 ModelScope | 只承诺可取证范围；`landing.sovereignty.retrieval`、`landing.sovereignty.noStore` 与 `landing.sovereignty.boundary` 陈述边界；`sovereignty.artifacts.*` 列出可导出的四类项目验收交付物（含角色标） |
+| `03 compare` | 只为确定的业务负载买单，告别底层拼装；只与自建比 | 轴是 `landing.compare.rowOpsAllIn`；两列文案走 `landing.compare.self.ops` / `landing.compare.ours.ops` 及三行范式对照；算账盒走 `landing.compare.calcHook.*`；机器月成本与运维 FTE 可编辑且无效输入回退默认值；不写竞品单价，不写“闲置免费” |
+| `04 pricing` | 先看价格，再决定 | `quickQuote` 置于首位并默认对齐起价负载，与下方价格表共享时长状态；无公开价负载打开带参数摘要的联系弹窗；`landing.pricing.assumptionNote` / `landing.pricing.tableNote` 保留口径与假设负载；`PerUseCard` 只保留按作业/按次简介；下方并列公有专享与企业私有化年度授权双交付矩阵（`landing.pricing.delivery.*`） |
 | `05 faq` | 开通前必须回答的问题 | 只列 `landing.faq.items` 四项：模型、归属、价格、开通与海外联系（根据 `REGISTRATION_CLOSED` 切换开放注册或 `landing.faq.inviteOnlyAnswer`）；与静态 JSON-LD 逐字对应 |
 | `closing` | 无新主张，只复述 | `landing.closing.lines` 三行复述 + 一个主 CTA + 联系卡；不编号、不进 `LANDING_SECTIONS`；不再扩大成“不用运维”或“比自建省 X” |
 
@@ -59,8 +59,8 @@ trigger: editing landing or calculator copy, structure, pricing, metadata, or pu
 - 公开面不出现带宽档、卡数、卡型、供应商、卡时费率、时长乘数、窗口秒数、显存、每卡、GPU、卡时、租卡、选卡。
 - 训练与评测在 landing **不出现金额或单价**；只陈述按作业/按次的形态，不写“锁定报价”“只为交付付费”等未接能力。
 - 不写按 token 计费、缩容到零免费、竞品比价、未认证合规徽章。
-- 赠额与发票规则：首充等额赠送上限 ¥50（90 天有效）归顶部公告位 `landing.newUserGift` 与控制台，邀请奖励归控制台，不在落地页价格区堆砌；`landing.pricing.invoice` 承载对公合同、发票与人民币/海外联系说明。
-- 价格只归首屏起价行与价目表两处；块 03 算账盒读同一份费率卡，不构成第三处价格来源。
+- 公告与发票规则：顶部公告位静态兜底走 `landing.newUserGift` / `landing.coldStart`（展示支持的模型家族与交付形态，首充赠额与邀请奖励归控制台内部），不在落地页价格区堆砌促销；`landing.pricing.invoice` 承载对公合同、发票、私有化授权与人民币/海外联系说明。
+- 价格只归价目表与按负载看价处；块 03 算账盒读同一份费率卡，不构成额外价格来源。
 
 ## 4. 不可从代码自动推导的约束
 

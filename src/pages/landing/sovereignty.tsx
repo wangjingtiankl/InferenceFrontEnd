@@ -55,9 +55,14 @@ export function SovereigntySection() {
                   key={item.fileKey}
                   className="flex flex-col gap-1.5 px-5 py-4 transition-colors duration-fast hover:bg-enterprise-raised sm:flex-row sm:items-baseline sm:gap-4 sm:px-6"
                 >
-                  <span className="font-mono text-xs font-medium text-enterprise-indigo sm:w-60 sm:shrink-0">
-                    {t(`landing.sovereignty.artifacts.${item.fileKey}`)}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2 sm:w-64 sm:shrink-0">
+                    <span className="border border-enterprise-border-strong bg-enterprise-bg px-1.5 py-0.5 font-sans text-xs font-medium text-enterprise-text">
+                      {t(`landing.sovereignty.artifacts.${item.roleKey}`)}
+                    </span>
+                    <span className="font-mono text-xs font-medium text-enterprise-indigo">
+                      {t(`landing.sovereignty.artifacts.${item.fileKey}`)}
+                    </span>
+                  </div>
                   <span className="font-sans text-sm leading-6 text-enterprise-muted">
                     {t(`landing.sovereignty.artifacts.${item.descKey}`)}
                   </span>

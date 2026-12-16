@@ -210,8 +210,6 @@ function QuickQuote({
   const [contextTokens, setContextTokens] = useState<number>(starting?.contextTokens ?? PUBLIC_CONTEXT_LADDER[0]!)
   const [peakConcurrency, setPeakConcurrency] = useState<number>(starting?.peakConcurrency ?? PUBLIC_CONCURRENCY_LADDER[0]!)
   const cents = publicPriceCents({ modelSizeB, contextTokens, peakConcurrency }, tier)
-  const quoteParams = `size=${modelSizeB}&ctx=${contextTokens}&conc=${peakConcurrency}&term=${tier}`
-  const quoteTo = cta.to.includes('?') ? `${cta.to}&${quoteParams}` : `${cta.to}?${quoteParams}`
   const calcState: CalculatorEntryState = {
     ...CALC_ENTRY_STATE,
     workload: { modelSizeB, contextTokens, peakConcurrency },
@@ -275,7 +273,7 @@ function QuickQuote({
               {t('landing.pricing.quickQuote.contactCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
             </button>
           ) : (
-            <PublicLink to={quoteTo} onClick={cta.onClick} className={`${primaryBtn} w-full`}>
+            <PublicLink to={cta.to} onClick={cta.onClick} className={`${primaryBtn} w-full`}>
               {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1">→</span>
             </PublicLink>
           )}
@@ -293,9 +291,72 @@ function QuickQuote({
   )
 }
 
-export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: ContactInquiry) => void }) {
+const DELIVERY_ROW_KEYS = ['r1', 'r2', 'r3', 'r4'] as const
+
+function DeliveryMatrix({ onOpenContact }: { onOpenContact: () => void }) {
   const { t } = useTranslation()
   const cta = usePrimaryCta()
+  return (
+    <div id="delivery-matrix" className="mt-6 grid gap-px border border-enterprise-border bg-enterprise-border lg:grid-cols-2">
+      <div className="flex min-w-0 flex-col justify-between bg-enterprise-surface p-6 sm:p-7">
+        <div>
+          <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{t('landing.pricing.delivery.cloud.badge')}</p>
+          <h3 className="mt-2 font-serif text-2xl font-semibold leading-tight tracking-tight text-enterprise-text">
+            {t('landing.pricing.delivery.cloud.title')}
+          </h3>
+          <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t('landing.pricing.delivery.cloud.subtitle')}</p>
+          <dl className="mt-5 divide-y divide-enterprise-border border-y border-enterprise-border">
+            {DELIVERY_ROW_KEYS.map((rowKey) => (
+              <div key={rowKey} className="grid grid-cols-[84px_minmax(0,1fr)] gap-3 py-2.5 text-sm leading-6">
+                <dt className="font-mono text-xs text-enterprise-subtle">{t(`landing.pricing.delivery.cloud.${rowKey}Key`)}</dt>
+                <dd className="text-enterprise-text">{t(`landing.pricing.delivery.cloud.${rowKey}Val`)}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+          <span className="font-sans text-xs text-enterprise-subtle">{t('landing.pricing.delivery.cloud.footNote')}</span>
+          {!cta.closed ? (
+            <PublicLink to={cta.to} onClick={cta.onClick} className={`${secondaryBtn} group`}>
+              {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+            </PublicLink>
+          ) : (
+            <button type="button" onClick={onOpenContact} className={`${secondaryBtn} group`}>
+              {t('landing.contactCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="flex min-w-0 flex-col justify-between border-t-2 border-t-enterprise-indigo bg-enterprise-raised p-6 sm:p-7">
+        <div>
+          <p className="font-mono text-xs font-medium tracking-wide text-enterprise-indigo">{t('landing.pricing.delivery.private.badge')}</p>
+          <h3 className="mt-2 font-serif text-2xl font-semibold leading-tight tracking-tight text-enterprise-text">
+            {t('landing.pricing.delivery.private.title')}
+          </h3>
+          <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t('landing.pricing.delivery.private.subtitle')}</p>
+          <dl className="mt-5 divide-y divide-enterprise-border border-y border-enterprise-border">
+            {DELIVERY_ROW_KEYS.map((rowKey) => (
+              <div key={rowKey} className="grid grid-cols-[84px_minmax(0,1fr)] gap-3 py-2.5 text-sm leading-6">
+                <dt className="font-mono text-xs text-enterprise-subtle">{t(`landing.pricing.delivery.private.${rowKey}Key`)}</dt>
+                <dd className="text-enterprise-text">{t(`landing.pricing.delivery.private.${rowKey}Val`)}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+          <span className="font-sans text-xs text-enterprise-subtle">{t('landing.pricing.delivery.private.footNote')}</span>
+          <button type="button" onClick={onOpenContact} className={`${primaryBtn} group`}>
+            {t('landing.pricing.delivery.private.cta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: ContactInquiry) => void }) {
+  const { t } = useTranslation()
   const [tier, setTier] = useState<PublicTier>(DEFAULT_TIER)
   const [modelSizeB, setModelSizeB] = useState<number>(
     () => publicTableStartingRow()?.workload.modelSizeB ?? PUBLIC_SIZE_LADDER[0]!,
@@ -336,23 +397,11 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
           <PerUseCard cardKey="eval" />
         </div>
 
-        <div className="mt-6 flex flex-col gap-4 border border-enterprise-border bg-enterprise-surface p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <div className="space-y-1">
-            <p className="font-sans text-sm leading-6 text-enterprise-muted">{t('landing.pricing.perUse.terms')}</p>
-            <p className="font-sans text-xs leading-5 text-enterprise-subtle sm:text-sm">{t('landing.pricing.invoice')}</p>
-          </div>
+        <DeliveryMatrix onOpenContact={() => onOpenContact()} />
 
-          <div className="shrink-0">
-            {!cta.closed ? (
-              <PublicLink to={cta.to} onClick={cta.onClick} className={`${secondaryBtn} group`}>
-                {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-              </PublicLink>
-            ) : (
-              <button type="button" onClick={() => onOpenContact()} className={`${secondaryBtn} group`}>
-                {t('landing.contactCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-              </button>
-            )}
-          </div>
+        <div className="mt-6 flex flex-col gap-2 border border-enterprise-border bg-enterprise-surface p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p className="font-sans text-sm leading-6 text-enterprise-muted">{t('landing.pricing.perUse.terms')}</p>
+          <p className="font-sans text-xs leading-5 text-enterprise-subtle sm:text-sm">{t('landing.pricing.invoice')}</p>
         </div>
       </div>
     </section>

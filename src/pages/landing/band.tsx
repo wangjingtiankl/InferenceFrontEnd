@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { Check, X } from 'lucide-react'
 
-type BandCell = { kind: 'good' | 'bad';  labelKey: string;  textKey: string }
-export type BandRow = {  labelKey: string;  bandTagKey?: string; cells: BandCell[] }
+type BandDetailRow = { labelKey: string; textKey: string }
+type BandCell = { kind: 'good' | 'bad'; labelKey: string; textKey: string; details?: ReadonlyArray<BandDetailRow> }
+export type BandRow = { labelKey: string; bandTagKey?: string; cells: BandCell[] }
 
 export function CompareBand({ rows, oursIndex }: { rows: ReadonlyArray<BandRow>; oursIndex: number }) {
   const { t } = useTranslation()
@@ -54,6 +55,16 @@ export function CompareBand({ rows, oursIndex }: { rows: ReadonlyArray<BandRow>;
                     <p className={`mt-1 text-sm leading-6 ${isOurs ? 'text-enterprise-text' : 'text-enterprise-muted'}`}>
                       {t(cell.textKey)}
                     </p>
+                    {cell.details && cell.details.length > 0 ? (
+                      <dl className="mt-4 divide-y divide-enterprise-border border-t border-enterprise-border">
+                        {cell.details.map((detail) => (
+                          <div key={detail.labelKey} className="grid grid-cols-[80px_minmax(0,1fr)] gap-3 py-2.5 text-xs leading-5 sm:text-sm sm:leading-6">
+                            <dt className="font-mono text-xs text-enterprise-subtle">{t(detail.labelKey)}</dt>
+                            <dd className={isOurs ? 'text-enterprise-text' : 'text-enterprise-muted'}>{t(detail.textKey)}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    ) : null}
                   </div>
                 </div>
               )

@@ -40,6 +40,7 @@ const RETIRED: Record<string, string> = {
   'self.idle': '2026-10-18 块 03 的自建列改轴：idle → ops（`self.ops`）',
   'ours.idle': '同上：ours.idle → ours.ops',
   'hero.topBadge': '旧 hero 徽章（现在只有 `hero.authBadges`）',
+  'hero.priceFrom': '2026-12-16 首屏撤掉低价锚点，改由 `hero.enterpriseLine` 概述公有专享与私有化交付；起价回归 04 价目表',
   'hero.exitLine': '旧 hero 收尾句',
   'mechanism.verifyNote': '已删的校验说明',
   'proof.subtitle': '旧用例证明段副标题已删；现在的 mechanism.proof 是控制台截图证明',

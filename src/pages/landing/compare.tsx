@@ -21,8 +21,26 @@ const ROWS: ReadonlyArray<BandRow> = [
   {
     labelKey: 'landing.compare.rowOpsAllIn',
     cells: [
-      { kind: 'bad', labelKey: 'landing.compare.colSelf', textKey: 'landing.compare.self.ops' },
-      { kind: 'good', labelKey: 'landing.compare.colTogence', textKey: 'landing.compare.ours.ops' },
+      {
+        kind: 'bad',
+        labelKey: 'landing.compare.colSelf',
+        textKey: 'landing.compare.self.ops',
+        details: [
+          { labelKey: 'landing.compare.self.r1Key', textKey: 'landing.compare.self.r1Val' },
+          { labelKey: 'landing.compare.self.r2Key', textKey: 'landing.compare.self.r2Val' },
+          { labelKey: 'landing.compare.self.r3Key', textKey: 'landing.compare.self.r3Val' },
+        ],
+      },
+      {
+        kind: 'good',
+        labelKey: 'landing.compare.colTogence',
+        textKey: 'landing.compare.ours.ops',
+        details: [
+          { labelKey: 'landing.compare.ours.r1Key', textKey: 'landing.compare.ours.r1Val' },
+          { labelKey: 'landing.compare.ours.r2Key', textKey: 'landing.compare.ours.r2Val' },
+          { labelKey: 'landing.compare.ours.r3Key', textKey: 'landing.compare.ours.r3Val' },
+        ],
+      },
     ],
   },
 ]

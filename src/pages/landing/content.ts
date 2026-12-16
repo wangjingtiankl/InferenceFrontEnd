@@ -18,10 +18,11 @@ export const BENCHMARK_PROOFS: ReadonlyArray<{
   { scenarioKey: 'b3Scenario', modelKey: 'b3Model', metricKey: 'b3Metric', deliverableKey: 'b3Deliverable' },
 ]
 
-export const DELIVERABLE_ARTIFACTS: ReadonlyArray<{ fileKey: string; descKey: string }> = [
-  { fileKey: 'a1File', descKey: 'a1Desc' },
-  { fileKey: 'a2File', descKey: 'a2Desc' },
-  { fileKey: 'a3File', descKey: 'a3Desc' },
+export const DELIVERABLE_ARTIFACTS: ReadonlyArray<{ roleKey: string; fileKey: string; descKey: string }> = [
+  { roleKey: 'a1Role', fileKey: 'a1File', descKey: 'a1Desc' },
+  { roleKey: 'a2Role', fileKey: 'a2File', descKey: 'a2Desc' },
+  { roleKey: 'a3Role', fileKey: 'a3File', descKey: 'a3Desc' },
+  { roleKey: 'a4Role', fileKey: 'a4File', descKey: 'a4Desc' },
 ]
 
 export const HEAD_FONT = 'var(--font-head)'

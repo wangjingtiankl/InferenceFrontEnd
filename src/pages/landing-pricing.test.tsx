@@ -121,7 +121,7 @@ describe('落地页价目表的形状', () => {
     expect(rowsOf(container)[0]!.lastElementChild?.textContent?.trim()).toBe(formatCnyWhole(dayPrice.cents / 100))
   })
 
-  it('假设负载写在表头（价目行之前），并说清首屏起价对应第一行', async () => {
+  it('假设负载写在表头（价目行之前），并说清第一行对应起价负载', async () => {
     const container = await mountPricing()
     const note = [...container.querySelectorAll('#pricing p')].find((p) => p.textContent?.includes('32K'))
     expect(note).toBeDefined()
@@ -129,10 +129,10 @@ describe('落地页价目表的形状', () => {
     const firstRow = rowsOf(container)[0]!
     expect(note!.compareDocumentPosition(firstRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
-    expect(note!.textContent).toContain('首屏起价对应第一行')
+    expect(note!.textContent).toContain('表格第一行对应起价负载')
   })
 
-  it('表头点名首屏起价对应的第一行负载', async () => {
+  it('表头点名第一行对应的起价负载', async () => {
     const start = publicTableStartingRow()
     expect(start).not.toBeNull()
     expect(start!.maxSizeB).toBe(publicSizeIntervals()[0]!.maxSizeB)
