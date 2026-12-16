@@ -105,7 +105,7 @@ export function ClosedLoopFigure() {
   }
 
   return (
-    <div className="closed-loop-figure relative mx-auto w-full max-w-[560px] border border-enterprise-border bg-enterprise-surface lg:max-w-none">
+    <div className="closed-loop-figure landing-panel relative mx-auto w-full max-w-[560px] border border-enterprise-border bg-enterprise-surface lg:max-w-none">
       <div className="flex items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-bg px-3.5 py-2">
         <div className="flex items-center gap-2 font-mono text-xs text-enterprise-subtle">
           <span

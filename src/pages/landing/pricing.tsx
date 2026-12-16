@@ -23,10 +23,10 @@ import {
   CALC_ENTRY_STATE,
   type CalculatorEntryState,
   eyebrowLabel,
+  landingFrame,
+  landingSectionPapered,
   onCalcEntryClick,
   primaryBtn,
-  sectionInner,
-  sectionShellPapered,
   segmentedBtn,
   segmentedBtnActive,
   segmentedTrack,
@@ -136,21 +136,19 @@ function TierPriceList({
                 className={`flex flex-1 items-center gap-4 transition-colors duration-fast ${
                   index === 0 ? '' : 'border-t border-enterprise-border'
                 } ${
-                  isPriced
-                    ? active
-                      ? 'border-l-2 border-l-enterprise-indigo bg-enterprise-indigo/15 px-4 py-3.5'
-                      : 'border-l-2 border-l-enterprise-indigo/60 bg-enterprise-indigo/5 px-4 py-3.5'
-                    : active
-                      ? 'border-l-2 border-l-enterprise-indigo bg-enterprise-raised/70 px-4 py-3'
-                      : 'border-l-2 border-l-transparent px-4 py-3 hover:bg-enterprise-raised/50'
+                  active
+                    ? 'border-l-2 border-l-enterprise-indigo bg-enterprise-indigo/10 px-4 py-3.5'
+                    : isPriced
+                      ? 'border-l-2 border-l-transparent px-4 py-3.5 hover:bg-enterprise-raised/50'
+                      : 'border-l-2 border-l-transparent px-4 py-3 hover:bg-enterprise-raised/40'
                 }`}
               >
                 <span
                   className={`font-mono ${
-                    isPriced
+                    active
                       ? 'text-base font-semibold text-enterprise-indigo'
-                      : active
-                        ? 'text-xs font-semibold text-enterprise-text'
+                      : isPriced
+                        ? 'text-base font-semibold text-enterprise-text'
                         : 'text-xs text-enterprise-subtle'
                   }`}
                 >
@@ -159,7 +157,7 @@ function TierPriceList({
                 <span
                   aria-hidden="true"
                   className={`min-w-4 flex-1 border-b border-dotted ${
-                    isPriced ? 'border-enterprise-indigo/40' : 'border-enterprise-border'
+                    active ? 'border-enterprise-indigo/50' : 'border-enterprise-border'
                   }`}
                 />
                 {price === null ? (
@@ -370,9 +368,9 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
     contextTokens === PUBLIC_TABLE_ASSUMPTION.contextTokens &&
     peakConcurrency === PUBLIC_TABLE_ASSUMPTION.peakConcurrency
   return (
-    <section id="pricing" aria-labelledby="pricing-title" className={sectionShellPapered}>
+    <section id="pricing" aria-labelledby="pricing-title" className={landingSectionPapered}>
       <div className="landing-paper" aria-hidden="true" />
-      <div className={sectionInner}>
+      <div className={landingFrame}>
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <SectionHeader
             eyebrow={String(t('landing.pricing.eyebrow'))}
@@ -404,7 +402,7 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
 
         {deliveryMode === 'cloud' ? (
           <>
-            <div className="mt-8 border border-enterprise-border bg-enterprise-surface">
+            <div className="landing-panel mt-8 border border-enterprise-border bg-enterprise-surface">
               <div className="grid divide-y divide-enterprise-border lg:grid-cols-12 lg:divide-x lg:divide-y-0">
                 <div className="min-w-0 lg:col-span-5">
                   <QuickQuote
@@ -435,7 +433,7 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
 
             <PerUseSummary />
 
-            <div className="mt-6 flex flex-col justify-between gap-4 border border-enterprise-border border-l-2 border-l-enterprise-indigo bg-enterprise-surface px-5 py-4 sm:flex-row sm:items-center">
+            <div className="landing-panel mt-6 flex flex-col justify-between gap-4 border border-enterprise-border border-l-2 border-l-enterprise-indigo bg-enterprise-surface px-5 py-4 sm:flex-row sm:items-center">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-xs font-medium text-enterprise-indigo">

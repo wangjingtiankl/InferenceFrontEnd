@@ -4,18 +4,19 @@ import { PublicLink } from '@/components/PublicLink'
 import { HEAD_FONT } from './content'
 import { ClosedLoopFigure } from '@/components/ClosedLoopFigure'
 import { ModelFamilyGrid } from './ModelFamilyGrid'
-import { blueprintLabel, primaryBtn, secondaryBtn, sectionInner, usePrimaryCta } from './shared'
+import { blueprintLabel, primaryBtn, railInner, secondaryBtn, usePrimaryCta } from './shared'
 
 export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () => void; onOpenContact: () => void }) {
   const { t } = useTranslation()
   const cta = usePrimaryCta()
+  const enterpriseItems = String(t('landing.hero.enterpriseLine')).split(' · ').filter(Boolean)
 
   return (
     <section id="hero" className="relative isolate border-b border-enterprise-border">
       <div className="landing-paper landing-hero-grid landing-grid-reveal" aria-hidden="true" />
       <div className="landing-hero-aura" aria-hidden="true" />
 
-      <div className={`${sectionInner} grid items-start gap-8 pb-12 pt-12 sm:gap-10 sm:pb-14 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_48%] lg:items-center lg:gap-12 lg:pb-16 lg:pt-20`}>
+      <div className={`${railInner} grid items-start gap-8 pb-12 pt-10 sm:gap-10 sm:pb-14 sm:pt-14 lg:grid-cols-[minmax(0,1fr)_48%] lg:items-center lg:gap-12 lg:pb-16 lg:pt-16`}>
         <div className="landing-hero-stagger min-w-0 max-w-[560px]">
           <div className="min-w-0">
             <p className="mb-5 inline-flex max-w-full flex-wrap items-center gap-2 text-xs text-enterprise-muted">
@@ -61,16 +62,21 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
             ) : null}
           </div>
 
-          <p className="mt-6 border-t border-enterprise-border pt-4 font-sans text-xs leading-5 text-enterprise-subtle">
-            {t('landing.hero.enterpriseLine')}
-          </p>
+          <ul className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-enterprise-border pt-4 font-sans text-xs leading-5 text-enterprise-subtle">
+            {enterpriseItems.map((item) => (
+              <li key={item} className="inline-flex items-center gap-2 whitespace-nowrap">
+                <span aria-hidden="true" className="h-1 w-1 shrink-0 bg-enterprise-indigo/70" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
         </div>
 
         <ClosedLoopFigure />
       </div>
 
       <div className="landing-hero-reveal-ruler border-t border-enterprise-border bg-enterprise-surface/40 font-sans text-sm">
-        <div className={`${sectionInner} flex flex-col divide-y divide-enterprise-border lg:flex-row lg:items-center lg:justify-between lg:divide-x lg:divide-y-0`}>
+        <div className={`${railInner} flex flex-col divide-y divide-enterprise-border lg:flex-row lg:items-center lg:justify-between lg:divide-x lg:divide-y-0`}>
           <div className="flex shrink-0 items-center gap-2.5 py-3.5 lg:pr-6">
             <span aria-hidden="true" className={blueprintLabel}>API</span>
             <span className="font-mono text-xs text-enterprise-text sm:text-sm">OpenAI · Anthropic</span>

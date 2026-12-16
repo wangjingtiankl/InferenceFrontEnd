@@ -4,7 +4,7 @@ import { Rocket, ScanSearch, SlidersHorizontal, Upload } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { RevealGrid, SectionHeader } from './chrome'
 import { BENCHMARK_PROOFS, sectionIndex } from './content'
-import { sectionInner, sectionShell, segmentedBtn, segmentedBtnActive, segmentedTrack } from './shared'
+import { landingFrame, landingSection, segmentedBtn, segmentedBtnActive, segmentedTrack } from './shared'
 
 const STEPS: ReadonlyArray<{ icon: LucideIcon; titleKey: string; descKey: string }> = [
   { icon: Upload, titleKey: 'stepImport.title', descKey: 'stepImport.desc' },
@@ -52,8 +52,8 @@ export function MechanismSection() {
   }
 
   return (
-    <section id="mechanism" aria-labelledby="mechanism-title" className={sectionShell}>
-      <div className={sectionInner}>
+    <section id="mechanism" aria-labelledby="mechanism-title" className={landingSection}>
+      <div className={landingFrame}>
         <SectionHeader
           eyebrow={String(t('landing.mechanism.eyebrow'))}
           index={sectionIndex('mechanism')}
@@ -62,19 +62,19 @@ export function MechanismSection() {
           titleId="mechanism-title"
         />
 
-        <RevealGrid className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+        <RevealGrid className="mt-10 grid gap-7 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
           {STEPS.map((s, i) => {
             const Icon = s.icon
             return (
               <div
                 key={s.titleKey}
-                className="min-w-0 border-t border-enterprise-border pt-5"
+                className="min-w-0 border-t border-enterprise-border pt-4"
               >
-                <div className="flex items-center gap-2 font-mono text-xs tabular-nums text-enterprise-indigo">
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{String(i + 1).padStart(2, '0')}</span>
+                <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
+                  <Icon className="h-3.5 w-3.5 shrink-0 text-enterprise-subtle" aria-hidden="true" />
+                  <span className="font-medium text-enterprise-indigo">{String(i + 1).padStart(2, '0')}</span>
                 </div>
-                <h3 className="mt-3 font-serif text-xl font-semibold leading-tight tracking-tight text-enterprise-text">
+                <h3 className="mt-3 font-serif text-lg font-semibold leading-tight tracking-tight text-enterprise-text sm:text-xl">
                   {t(`landing.mechanism.${s.titleKey}`)}
                 </h3>
                 <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t(`landing.mechanism.${s.descKey}`)}</p>
@@ -83,12 +83,12 @@ export function MechanismSection() {
           })}
         </RevealGrid>
 
-        <p className="mt-6 text-xs leading-5 text-enterprise-subtle">
+        <p className="mt-5 text-xs leading-5 text-enterprise-subtle">
           <span className="mr-2 font-medium text-enterprise-muted">{t('landing.mechanism.scaleLimits.title')}</span>
           {t('landing.mechanism.scaleLimits.families')} {t('landing.mechanism.scaleLimits.fineTuneBase')}
         </p>
 
-        <div className="mt-14 border border-enterprise-border bg-enterprise-surface">
+        <div className="landing-panel mt-10 border border-enterprise-border bg-enterprise-surface">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-bg px-5 py-3 sm:px-6">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="font-mono text-xs font-medium text-enterprise-indigo">
@@ -168,29 +168,22 @@ export function MechanismSection() {
                 const delta = bar ? (bar.tuned - bar.base).toFixed(1).replace(/\.0$/, '') : null
                 const metricName = part.replace(/\s*\d+(?:\.\d+)?%\s*→\s*\d+(?:\.\d+)?%\s*$/, '').trim()
                 return (
-                  <div key={part} className="border border-enterprise-border bg-enterprise-bg p-3.5 sm:p-4">
+                  <div key={part} className="border border-enterprise-border bg-enterprise-bg p-4">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <p className="font-sans text-xs font-semibold text-enterprise-text sm:text-sm">
                         {metricName || part}
                       </p>
-                      <div className="flex items-baseline gap-2.5">
-                        {bar ? (
-                          <span className="font-mono text-xs tabular-nums text-enterprise-muted">
-                            {bar.base}% → <span className="font-semibold text-enterprise-text">{bar.tuned}%</span>
-                          </span>
-                        ) : null}
-                        {delta ? (
-                          <span className="font-mono text-xs font-semibold tabular-nums text-enterprise-indigo">
-                            +{delta} pp
-                          </span>
-                        ) : null}
-                      </div>
+                      {delta ? (
+                        <span className="font-mono text-sm font-semibold tabular-nums text-enterprise-indigo">
+                          +{delta} pp
+                        </span>
+                      ) : null}
                     </div>
                     {bar ? (
                       <div className="mt-3 space-y-2">
                         <div className="flex items-center gap-3">
-                          <span className="w-12 shrink-0 font-mono text-[11px] tabular-nums text-enterprise-subtle">
-                            {bar.base}%
+                          <span className="w-16 shrink-0 font-sans text-xs text-enterprise-subtle">
+                            {t('landing.mechanism.benchmark.baseLabel')}
                           </span>
                           <div className="h-2 flex-1 bg-enterprise-surface">
                             <div
@@ -198,10 +191,13 @@ export function MechanismSection() {
                               style={{ width: `${bar.base}%` }}
                             />
                           </div>
+                          <span className="w-12 shrink-0 text-right font-mono text-xs tabular-nums text-enterprise-muted">
+                            {bar.base.toFixed(1)}%
+                          </span>
                         </div>
                         <div className="flex items-center gap-3">
-                          <span className="w-12 shrink-0 font-mono text-[11px] font-semibold tabular-nums text-enterprise-indigo">
-                            {bar.tuned}%
+                          <span className="w-16 shrink-0 font-sans text-xs font-medium text-enterprise-text">
+                            {t('landing.mechanism.benchmark.tunedLabel')}
                           </span>
                           <div className="h-2 flex-1 bg-enterprise-surface">
                             <div
@@ -209,6 +205,9 @@ export function MechanismSection() {
                               style={{ width: `${bar.tuned}%` }}
                             />
                           </div>
+                          <span className="w-12 shrink-0 text-right font-mono text-xs font-semibold tabular-nums text-enterprise-text">
+                            {bar.tuned.toFixed(1)}%
+                          </span>
                         </div>
                       </div>
                     ) : null}

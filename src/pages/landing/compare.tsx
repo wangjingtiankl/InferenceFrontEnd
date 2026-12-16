@@ -6,7 +6,7 @@ import { COMPARE_ASSUMPTION_DEFAULTS, estimateMigration, monthlyComparison, type
 import { CompareBand, type BandRow } from './band'
 import { SectionHeader } from './chrome'
 import { sectionIndex } from './content'
-import { CALC_ENTRY_STATE, onCalcEntryClick, secondaryBtn, sectionInner, sectionShell, segmentedBtn, segmentedBtnActive, segmentedTrack } from './shared'
+import { CALC_ENTRY_STATE, landingFrame, landingSection, onCalcEntryClick, secondaryBtn, segmentedBtn, segmentedBtnActive, segmentedTrack } from './shared'
 
 const COMPARE_PRESETS: ReadonlyArray<{
   labelKey: 'presetSmall' | 'presetMedium' | 'presetLarge'
@@ -94,8 +94,8 @@ export function CompareSection() {
   const startupCny = hook.selfHost.lines.find((line) => line.key === 'coldStart')?.cny ?? 0
 
   return (
-    <section id="compare" aria-labelledby="compare-title" className={sectionShell}>
-      <div className={sectionInner}>
+    <section id="compare" aria-labelledby="compare-title" className={landingSection}>
+      <div className={landingFrame}>
         <SectionHeader
           eyebrow={String(t('landing.compare.eyebrow'))}
           index={sectionIndex('compare')}
@@ -103,13 +103,13 @@ export function CompareSection() {
           titleId="compare-title"
         />
 
-        <div className="mt-12">
+        <div className="mt-10">
           <CompareBand rows={ROWS} oursIndex={1} />
         </div>
 
         {hookRow ? (
-          <div className="mt-14 border-t border-enterprise-border pt-10">
-            <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-10 border-t border-enterprise-border pt-8">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
               <p className="font-sans text-xs font-medium text-enterprise-subtle">
                 {t('landing.compare.calcHook.caption')}
               </p>

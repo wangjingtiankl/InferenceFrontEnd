@@ -259,8 +259,69 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 }
 
 .landing-section-alt {
-  background: color-mix(in oklab, var(--enterprise-surface) 38%, var(--enterprise-bg));
+  background: #0f0f16;
 }
+.light .landing-section-alt {
+  background: #f3f3f6;
+}
+
+.landing-panel {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07);
+}
+.light .landing-panel {
+  box-shadow: 0 1px 2px rgb(9 9 13 / 0.04);
+}
+
+@media (min-width: 1024px) {
+  .landing-frame::before,
+  .landing-frame::after {
+    content: "";
+    position: absolute;
+    top: -5px;
+    width: 9px;
+    height: 9px;
+    pointer-events: none;
+    z-index: 2;
+    background:
+      linear-gradient(var(--enterprise-border-strong), var(--enterprise-border-strong)) center / 9px 1px no-repeat,
+      linear-gradient(var(--enterprise-border-strong), var(--enterprise-border-strong)) center / 1px 9px no-repeat;
+  }
+  .landing-frame::before { left: -5px; }
+  .landing-frame::after { right: -5px; }
+}
+
+.landing-terminal {
+  background: var(--enterprise-terminal);
+  border: 1px solid #26263c;
+  color: #e4e4ee;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+.landing-terminal-head {
+  background: #0b0b1d;
+  border-bottom: 1px solid #23233a;
+  color: #a1a1b5;
+}
+.landing-terminal-foot {
+  background: #0b0b1d;
+  border-top: 1px solid #23233a;
+  color: #7c7c96;
+}
+.landing-terminal-copy {
+  border: 1px solid #2c2c46;
+  background: #151531;
+  color: #e4e4ee;
+}
+.landing-terminal-copy:hover {
+  border-color: #4f46e5;
+  color: #ffffff;
+}
+.lt-ln { color: #545472; user-select: none; }
+.lt-key { color: #93a3ff; }
+.lt-str { color: #f4f4fa; }
+.lt-num { color: #c4b5fd; }
+.lt-ok { color: #4ade80; }
+.lt-cmd { color: #a5b4fc; }
+.lt-dim { color: #8c8ca8; }
 
 
 .landing-grain {
@@ -336,22 +397,22 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   --cl-card-fill: #13131A;
   --cl-glow: #818CF8;
   --cl-tick-off: #22222E;
-  --cl-tick-claim: #22C55E;
+  --cl-tick-claim: #34D399;
   --cl-slot-fill: #1A1A28;
   --cl-slot-edge: #4338CA;
   --cl-rail: #232332;
-  --cl-rail-mint: #163024;
+  --cl-rail-mint: #1B2928;
   --cl-core: #6366F1;
-  --cl-core-mint: #22C55E;
+  --cl-core-mint: #34D399;
   --cl-txt: #FAFAFA;
   --cl-txt-2: #8A8A98;
   --cl-txt-3: #A1A1AA;
   --cl-ink: #FAFAFA;
-  --cl-mint: #22C55E;
-  --cl-mint-txt: #4ADE80;
+  --cl-mint: #34D399;
+  --cl-mint-txt: #6EE7B7;
   --cl-pin: #2A2A38;
-  --cl-slot-arr: #12281D;
-  --cl-slot-edge-arr: #22C55E;
+  --cl-slot-arr: #142622;
+  --cl-slot-edge-arr: #34D399;
   --cl-pk-data: #2A2A38;
   --cl-pk-two-old: #323244;
   --cl-pk-node: #1E1B4B;
@@ -373,8 +434,8 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 
 
 .cl-rail-halo {
-  fill: none; stroke: var(--cl-core); stroke-width: 13; stroke-linecap: round;
-  opacity: 0.16; filter: url(#closedLoopFGlow); animation: clHaloPulse 14s ease-in-out infinite;
+  fill: none; stroke: var(--cl-core); stroke-width: 11; stroke-linecap: round;
+  opacity: 0.1; filter: url(#closedLoopFGlow); animation: clHaloPulse 14s ease-in-out infinite;
 }
 .cl-rail { fill: none; stroke: var(--cl-rail); stroke-width: 5; stroke-linecap: round; }
 .cl-rail-core { fill: none; stroke: var(--cl-core); stroke-width: 1.6; stroke-linecap: round; }
@@ -388,8 +449,8 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 .cl-rail-core.cl-mint { stroke: var(--cl-core-mint); }
 .cl-rail-flow.cl-mint { stroke: var(--cl-core-mint); }
 @keyframes clHaloPulse {
-  0%, 100% { opacity: 0.11; }
-  50% { opacity: 0.22; }
+  0%, 100% { opacity: 0.06; }
+  50% { opacity: 0.14; }
 }
 
 
@@ -503,12 +564,12 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   font-size: 10px; fill: var(--cl-txt-2); letter-spacing: 0.2em;
 }
 .cl-readout-stage {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 17px; fill: var(--cl-ink); letter-spacing: 0.04em;
+  font-family: "Public Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 16px; font-weight: 600; fill: var(--cl-ink); letter-spacing: -0.01em;
 }
 .cl-readout-detail {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 10.5px; fill: var(--cl-txt-2); letter-spacing: 0.02em;
+  font-family: "Public Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 11.5px; fill: var(--cl-txt-2); letter-spacing: 0.01em;
 }
 .cl-readout-metric {
   font-family: "JetBrains Mono", ui-monospace, monospace;

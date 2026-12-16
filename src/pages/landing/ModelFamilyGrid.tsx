@@ -36,7 +36,7 @@ export function ModelFamilyGrid() {
                   height={16}
                   loading="eager"
                   decoding="async"
-                  className="h-4 w-4 shrink-0 object-contain"
+                  className="h-4 w-4 shrink-0 object-contain opacity-80 saturate-75 transition-all duration-fast hover:opacity-100 hover:saturate-100"
                 />
               ) : (
                 <span aria-hidden="true" className="h-3 w-px bg-enterprise-border-strong" />

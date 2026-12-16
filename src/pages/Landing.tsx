@@ -28,6 +28,7 @@ import {
   primaryBtn,
   footerLink,
   beianLink,
+  railInner,
   sectionInner,
   statusDot,
 } from './landing/shared'
@@ -246,7 +247,7 @@ export function Landing() {
       ) : null}
 
       <header className="landing-nav border-b border-enterprise-border">
-        <div className={`${sectionInner} flex h-16 min-w-0 items-center justify-between gap-4`}>
+        <div className={`${railInner} flex h-16 min-w-0 items-center justify-between gap-4`}>
           <div className="flex min-w-0 items-center gap-3">
             <PublicLink to="/" className="flex min-w-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
               <span className="flex min-w-0 items-center gap-2.5 text-xs tracking-wide text-enterprise-text">
@@ -352,7 +353,7 @@ export function Landing() {
       </DeferredSection>
 
       <footer className="pb-16 lg:pb-0">
-        <div className={`${sectionInner} grid gap-10 py-14 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr]`}>
+        <div className={`${railInner} grid gap-10 py-12 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr]`}>
           <div className="min-w-0">
             <span className="flex items-center gap-2.5 text-xs tracking-wide text-enterprise-text">
               <Logo className="h-9 w-auto" />
@@ -404,7 +405,7 @@ export function Landing() {
           ))}
         </div>
         <div className="border-t border-enterprise-border">
-          <div className={`${sectionInner} flex flex-wrap items-center gap-x-4 gap-y-2 py-4 font-sans text-sm text-enterprise-subtle`}>
+          <div className={`${railInner} flex flex-wrap items-center gap-x-4 gap-y-2 py-4 font-sans text-sm text-enterprise-subtle`}>
             <span>{t('landing.footer.copy')}</span>
             <div className="flex flex-wrap gap-x-4 gap-y-2 sm:ml-auto">
               <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer" className={beianLink}>{t('landing.footer.icp')}</a>

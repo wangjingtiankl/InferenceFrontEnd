@@ -4,10 +4,22 @@ import { Check, Copy, Download, ShieldCheck } from 'lucide-react'
 import { copyText } from '@/lib/unwrap'
 import { SectionHeader } from './chrome'
 import { DELIVERABLE_ARTIFACTS, sectionIndex } from './content'
-import { sectionInner, sectionShellAlt } from './shared'
+import { landingFrame, landingSectionAlt } from './shared'
 
-const ARTIFACT_SAMPLES: ReadonlyArray<string> = [
-  `{
+type TokenKind = 'key' | 'str' | 'num' | 'ok' | 'cmd' | 'dim'
+type TerminalSpan = { text: string; kind?: TokenKind }
+type ArtifactSample = {
+  format: string
+  meta: string
+  raw: string
+  lines: ReadonlyArray<ReadonlyArray<TerminalSpan>>
+}
+
+const ARTIFACT_SAMPLES: ReadonlyArray<ArtifactSample> = [
+  {
+    format: 'JSON',
+    meta: 'UTF-8 · paired_eval · 300 cases',
+    raw: `{
   "eval_id": "eval_01JFC9M2K8",
   "dataset": "contract-risk-300.jsonl",
   "base_model": "Qwen/Qwen2.5-14B-Instruct",
@@ -17,22 +29,105 @@ const ARTIFACT_SAMPLES: ReadonlyArray<string> = [
     "citation_match": { "base": 0.580, "tuned": 0.930, "delta": "+0.350" }
   }
 }`,
-  `version_id:   ver_01JFC98H4P
+    lines: [
+      [{ text: '{', kind: 'dim' }],
+      [{ text: '  ' }, { text: '"eval_id"', kind: 'key' }, { text: ': ', kind: 'dim' }, { text: '"eval_01JFC9M2K8"', kind: 'str' }, { text: ',', kind: 'dim' }],
+      [{ text: '  ' }, { text: '"dataset"', kind: 'key' }, { text: ': ', kind: 'dim' }, { text: '"contract-risk-300.jsonl"', kind: 'str' }, { text: ',', kind: 'dim' }],
+      [{ text: '  ' }, { text: '"base_model"', kind: 'key' }, { text: ': ', kind: 'dim' }, { text: '"Qwen/Qwen2.5-14B-Instruct"', kind: 'str' }, { text: ',', kind: 'dim' }],
+      [{ text: '  ' }, { text: '"candidate_version"', kind: 'key' }, { text: ': ', kind: 'dim' }, { text: '"ver_01JFC98H4P"', kind: 'str' }, { text: ',', kind: 'dim' }],
+      [{ text: '  ' }, { text: '"summary"', kind: 'key' }, { text: ': {', kind: 'dim' }],
+      [
+        { text: '    ' },
+        { text: '"clause_recall"', kind: 'key' },
+        { text: ': { ', kind: 'dim' },
+        { text: '"base"', kind: 'key' },
+        { text: ': ', kind: 'dim' },
+        { text: '0.680', kind: 'num' },
+        { text: ', ', kind: 'dim' },
+        { text: '"tuned"', kind: 'key' },
+        { text: ': ', kind: 'dim' },
+        { text: '0.893', kind: 'num' },
+        { text: ', ', kind: 'dim' },
+        { text: '"delta"', kind: 'key' },
+        { text: ': ', kind: 'dim' },
+        { text: '"+0.213"', kind: 'ok' },
+        { text: ' },', kind: 'dim' },
+      ],
+      [
+        { text: '    ' },
+        { text: '"citation_match"', kind: 'key' },
+        { text: ': { ', kind: 'dim' },
+        { text: '"base"', kind: 'key' },
+        { text: ': ', kind: 'dim' },
+        { text: '0.580', kind: 'num' },
+        { text: ', ', kind: 'dim' },
+        { text: '"tuned"', kind: 'key' },
+        { text: ': ', kind: 'dim' },
+        { text: '0.930', kind: 'num' },
+        { text: ', ', kind: 'dim' },
+        { text: '"delta"', kind: 'key' },
+        { text: ': ', kind: 'dim' },
+        { text: '"+0.350"', kind: 'ok' },
+        { text: ' }', kind: 'dim' },
+      ],
+      [{ text: '  }', kind: 'dim' }],
+      [{ text: '}', kind: 'dim' }],
+    ],
+  },
+  {
+    format: 'MANIFEST',
+    meta: 'sha256 verified · org_isolated · downloadable',
+    raw: `version_id:   ver_01JFC98H4P
 base_repo:    Qwen/Qwen2.5-14B-Instruct
 adapter_file: adapter_model.safetensors
+format:       LoRA · safetensors
 sha256:       9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
-ownership:    org_isolated · downloadable`,
-  `curl https://togence.com/api/v1/chat/completions \\
+ownership:    org_isolated · exportable anytime`,
+    lines: [
+      [{ text: 'version_id:   ', kind: 'key' }, { text: 'ver_01JFC98H4P', kind: 'str' }],
+      [{ text: 'base_repo:    ', kind: 'key' }, { text: 'Qwen/Qwen2.5-14B-Instruct', kind: 'str' }],
+      [{ text: 'adapter_file: ', kind: 'key' }, { text: 'adapter_model.safetensors', kind: 'ok' }],
+      [{ text: 'format:       ', kind: 'key' }, { text: 'LoRA · safetensors', kind: 'num' }],
+      [{ text: 'sha256:       ', kind: 'key' }, { text: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08', kind: 'dim' }],
+      [{ text: 'ownership:    ', kind: 'key' }, { text: 'org_isolated · exportable anytime', kind: 'ok' }],
+    ],
+  },
+  {
+    format: 'HTTP SSE',
+    meta: 'OpenAI / Anthropic compatible · zero retention',
+    raw: `curl https://togence.com/api/v1/chat/completions \\
   -H "Authorization: Bearer $TOGENCE_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"model":"contract-risk-v2","stream":true,"messages":[{"role":"user","content":"审查第4条违约责任"}]}'
 
+HTTP/1.1 200 OK  content-type: text/event-stream
 data: {"choices":[{"delta":{"content":"第4条存在单方免责风险，建议补充上限约定。"}}]}
 data: [DONE]`,
-  `org_id,item_type,reference_id,workload,amount_cny
+    lines: [
+      [{ text: '$ ', kind: 'dim' }, { text: 'curl', kind: 'cmd' }, { text: ' https://togence.com/api/v1/chat/completions \\', kind: 'str' }],
+      [{ text: '  -H ', kind: 'key' }, { text: '"Authorization: Bearer $TOGENCE_API_KEY" \\', kind: 'str' }],
+      [{ text: '  -H ', kind: 'key' }, { text: '"Content-Type: application/json" \\', kind: 'str' }],
+      [{ text: '  -d ', kind: 'key' }, { text: '\'{"model":"contract-risk-v2","stream":true,"messages":[{"role":"user","content":"审查第4条违约责任"}]}\'', kind: 'dim' }],
+      [{ text: ' ' }],
+      [{ text: 'HTTP/1.1 200 OK', kind: 'ok' }, { text: '  content-type: text/event-stream', kind: 'dim' }],
+      [{ text: 'data: ', kind: 'cmd' }, { text: '{"choices":[{"delta":{"content":"第4条存在单方免责风险，建议补充上限约定。"}}]}', kind: 'str' }],
+      [{ text: 'data: ', kind: 'cmd' }, { text: '[DONE]', kind: 'ok' }],
+    ],
+  },
+  {
+    format: 'CSV',
+    meta: 'CNY settled · org-scoped audit ledger',
+    raw: `org_id,item_type,reference_id,workload,amount_cny
 org_acme,fine_tune_job,job_01JFC8W1R2,14B · lora,186.00
 org_acme,paired_eval,eval_01JFC9M2K8,300_items,12.00
 org_acme,reserved_deploy,dep_01JFCA10Q7,13B · 8K · 8x · month,4867.21`,
+    lines: [
+      [{ text: 'org_id,item_type,reference_id,workload,amount_cny', kind: 'key' }],
+      [{ text: 'org_acme,', kind: 'dim' }, { text: 'fine_tune_job', kind: 'str' }, { text: ',job_01JFC8W1R2,14B · lora,', kind: 'dim' }, { text: '186.00', kind: 'ok' }],
+      [{ text: 'org_acme,', kind: 'dim' }, { text: 'paired_eval', kind: 'str' }, { text: ',eval_01JFC9M2K8,300_items,', kind: 'dim' }, { text: '12.00', kind: 'ok' }],
+      [{ text: 'org_acme,', kind: 'dim' }, { text: 'reserved_deploy', kind: 'str' }, { text: ',dep_01JFCA10Q7,13B · 8K · 8x · month,', kind: 'dim' }, { text: '4867.21', kind: 'ok' }],
+    ],
+  },
 ]
 
 export function SovereigntySection() {
@@ -58,15 +153,15 @@ export function SovereigntySection() {
   }
 
   const onCopySample = async () => {
-    if (await copyText(activeSample)) {
+    if (await copyText(activeSample.raw)) {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1600)
     }
   }
 
   return (
-    <section id="sovereignty" aria-labelledby="sovereignty-title" className={sectionShellAlt}>
-      <div className={sectionInner}>
+    <section id="sovereignty" aria-labelledby="sovereignty-title" className={landingSectionAlt}>
+      <div className={landingFrame}>
         <div className="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-12">
           <div className="min-w-0 lg:col-span-5">
             <SectionHeader
@@ -82,20 +177,20 @@ export function SovereigntySection() {
           </div>
 
           <div className="grid min-w-0 gap-6 sm:grid-cols-2 lg:col-span-7">
-            <div className="flex min-w-0 items-start gap-3 border-t border-enterprise-border pt-5">
-              <Download className="mt-1 h-4 w-4 shrink-0 text-enterprise-indigo" aria-hidden="true" />
+            <div className="flex min-w-0 items-start gap-3 border-t border-enterprise-border pt-4">
+              <Download className="mt-1 h-4 w-4 shrink-0 text-enterprise-subtle" aria-hidden="true" />
               <p className="text-sm leading-6 text-enterprise-text">{t('landing.sovereignty.retrieval')}</p>
             </div>
-            <div className="flex min-w-0 items-start gap-3 border-t border-enterprise-border pt-5">
-              <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-enterprise-indigo" aria-hidden="true" />
+            <div className="flex min-w-0 items-start gap-3 border-t border-enterprise-border pt-4">
+              <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-enterprise-subtle" aria-hidden="true" />
               <p className="text-sm leading-6 text-enterprise-text">{t('landing.sovereignty.noStore')}</p>
             </div>
           </div>
         </div>
 
-        <div className="mt-12 grid gap-8 lg:grid-cols-12 lg:items-stretch lg:gap-10">
+        <div className="mt-10 grid gap-8 lg:grid-cols-12 lg:items-stretch lg:gap-10">
           <div className="min-w-0 lg:col-span-5">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3.5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3">
               <h3 className="font-sans text-sm font-semibold text-enterprise-text">
                 {t('landing.sovereignty.artifacts.title')}
               </h3>
@@ -127,17 +222,17 @@ export function SovereigntySection() {
                       setCopied(false)
                     }}
                     onKeyDown={(event) => onTabKeyDown(event, idx)}
-                    className={`block w-full border-l-2 py-3.5 pl-3.5 pr-2 text-left transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${
+                    className={`block w-full border-l-2 py-3 pl-3.5 pr-2 text-left transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${
                       selected
                         ? 'border-l-enterprise-indigo bg-enterprise-surface'
                         : 'border-l-transparent hover:bg-enterprise-surface/60'
                     }`}
                   >
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className={`font-sans text-xs font-semibold ${selected ? 'text-enterprise-indigo' : 'text-enterprise-text'}`}>
+                      <span className={`font-sans text-xs font-semibold ${selected ? 'text-enterprise-text' : 'text-enterprise-muted'}`}>
                         {t(`landing.sovereignty.artifacts.${item.roleKey}`)}
                       </span>
-                      <span className="font-mono text-xs font-medium text-enterprise-indigo">
+                      <span className={`font-mono text-xs font-medium ${selected ? 'text-enterprise-indigo' : 'text-enterprise-subtle'}`}>
                         {t(`landing.sovereignty.artifacts.${item.fileKey}`)}
                       </span>
                     </div>
@@ -156,30 +251,50 @@ export function SovereigntySection() {
             id={`artifact-panel-${activeIndex}`}
             aria-labelledby={`artifact-tab-${activeIndex}`}
             aria-label={String(t('landing.sovereignty.artifacts.sampleLabel'))}
-            className="flex min-w-0 flex-col border border-enterprise-border bg-enterprise-surface lg:col-span-7"
+            className="landing-terminal flex min-w-0 flex-col lg:col-span-7"
           >
-            <div className="flex items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-raised px-4 py-2.5">
+            <div className="landing-terminal-head flex items-center justify-between gap-3 px-4 py-2.5">
               <div className="flex min-w-0 items-center gap-2.5">
-                <span className="font-mono text-xs font-medium text-enterprise-indigo">
+                <span className="h-2 w-2 shrink-0 bg-enterprise-indigo" aria-hidden="true" />
+                <span className="font-mono text-xs font-medium lt-key">
                   {t(`landing.sovereignty.artifacts.${activeItem.roleKey}`)}
                 </span>
-                <span aria-hidden="true" className="text-enterprise-dim">·</span>
-                <span className="truncate font-mono text-xs text-enterprise-text">
+                <span aria-hidden="true" className="lt-ln">/</span>
+                <span className="truncate font-mono text-xs lt-str">
                   {t(`landing.sovereignty.artifacts.${activeItem.fileKey}`)}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={onCopySample}
-                className="inline-flex h-7 shrink-0 items-center gap-1.5 border border-enterprise-border bg-enterprise-surface px-2.5 font-mono text-xs text-enterprise-text transition-colors duration-fast hover:border-enterprise-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                className="landing-terminal-copy inline-flex h-7 shrink-0 items-center gap-1.5 px-2.5 font-mono text-xs transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
               >
-                {copied ? <Check className="h-3 w-3 text-enterprise-indigo" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
+                {copied ? <Check className="h-3 w-3 lt-ok" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
                 {copied ? t('common.copied') : t('common.copy')}
               </button>
             </div>
-            <pre className="motion-fade scroll-hint-x flex-1 overflow-x-auto p-4 font-mono text-xs leading-6 text-enterprise-text sm:p-5">
-              <code>{activeSample}</code>
+            <pre className="motion-fade scroll-hint-x flex-1 overflow-x-auto px-4 py-5 font-mono text-xs leading-7 sm:px-5">
+              <code>
+                {activeSample.lines.map((line, lineIdx) => (
+                  <span key={lineIdx} className="flex gap-4">
+                    <span className="lt-ln w-5 shrink-0 select-none text-right tabular-nums">
+                      {String(lineIdx + 1).padStart(2, '0')}
+                    </span>
+                    <span className="whitespace-pre">
+                      {line.map((span, spanIdx) => (
+                        <span key={spanIdx} className={span.kind ? `lt-${span.kind}` : undefined}>
+                          {span.text}
+                        </span>
+                      ))}
+                    </span>
+                  </span>
+                ))}
+              </code>
             </pre>
+            <div className="landing-terminal-foot flex flex-wrap items-center justify-between gap-2 px-4 py-2 font-mono text-[11px]">
+              <span>{activeSample.meta}</span>
+              <span className="lt-key">{activeSample.format}</span>
+            </div>
           </div>
         </div>
       </div>
