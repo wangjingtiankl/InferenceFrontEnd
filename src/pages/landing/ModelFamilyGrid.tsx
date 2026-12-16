@@ -9,7 +9,6 @@ const FAMILY_META: ReadonlyArray<{
   { vendor: 'DeepSeek AI', logoSrc: '/media/logos/deepseek-color.svg' },
   { vendor: 'Meta AI', logoSrc: '/media/logos/meta-color.svg' },
   { vendor: 'Zhipu AI', logoSrc: '/media/logos/zhipu-color.svg' },
-  { vendor: 'ModelScope', logoSrc: '/media/logos/modelscope-color.svg' },
 ]
 
 export function ModelFamilyGrid() {
@@ -25,23 +24,27 @@ export function ModelFamilyGrid() {
       <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2">
         {supportedModels.map((model, idx) => {
           const isTail = idx === supportedModels.length - 1
-          const meta = FAMILY_META[idx] ?? FAMILY_META[FAMILY_META.length - 1]!
+          const meta = !isTail ? FAMILY_META[idx] : undefined
           return (
             <span key={model} className="inline-flex items-center gap-1.5">
-              <img
-                src={meta.logoSrc}
-                alt=""
-                aria-hidden="true"
-                width={16}
-                height={16}
-                loading="eager"
-                decoding="async"
-                className="h-4 w-4 shrink-0 object-contain"
-              />
+              {meta ? (
+                <img
+                  src={meta.logoSrc}
+                  alt=""
+                  aria-hidden="true"
+                  width={16}
+                  height={16}
+                  loading="eager"
+                  decoding="async"
+                  className="h-4 w-4 shrink-0 object-contain"
+                />
+              ) : (
+                <span aria-hidden="true" className="h-3 w-px bg-enterprise-border-strong" />
+              )}
               <span
                 className={`font-sans text-xs sm:text-sm ${
                   isTail
-                    ? 'font-medium text-enterprise-indigo'
+                    ? 'text-enterprise-muted'
                     : 'font-medium text-enterprise-text'
                 }`}
               >

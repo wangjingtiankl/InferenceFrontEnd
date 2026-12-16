@@ -6,6 +6,7 @@ import i18n from '@/i18n'
 import { flush, flushTask, makeQueryClient, withQueryClient } from '@/test/testkit'
 import { formatCnyWhole } from '@/lib/format'
 import {
+  PUBLIC_TABLE_ASSUMPTION,
   publicSizeIntervals,
   publicPriceCents,
   publicTableStartingRow,
@@ -73,9 +74,9 @@ describe('落地页价目表的形状', () => {
     const container = await mountPricing()
     const rows = rowsOf(container)
 
-    expect(rows.map((row) => row.firstElementChild?.textContent?.trim())).toEqual(['≤3B', '≤7B', '≤13B', '≤30B', '≤40B', '≤60B'])
+    expect(rows.map((row) => row.firstElementChild?.textContent?.trim())).toEqual(['≤3B', '≤13B', '≤30B', '≤40B', '≤60B'])
     const quoteLinks = [...container.querySelectorAll<HTMLAnchorElement>('#pricing [role="tabpanel"] a')]
-    expect(quoteLinks).toHaveLength(5)
+    expect(quoteLinks).toHaveLength(2)
     expect(quoteLinks.every((link) => link.textContent?.trim() === '按需报价')).toBe(true)
     expect(quoteLinks.every((link) => link.getAttribute('href') === '/calculator')).toBe(true)
   })
@@ -123,7 +124,8 @@ describe('落地页价目表的形状', () => {
 
   it('假设负载写在表头（价目行之前），并说清第一行对应起价负载', async () => {
     const container = await mountPricing()
-    const note = [...container.querySelectorAll('#pricing p')].find((p) => p.textContent?.includes('32K'))
+    const assumptionLabel = `${PUBLIC_TABLE_ASSUMPTION.contextTokens / 1024}K`
+    const note = [...container.querySelectorAll('#pricing p')].find((p) => p.textContent?.includes(assumptionLabel))
     expect(note).toBeDefined()
 
     const firstRow = rowsOf(container)[0]!
@@ -138,7 +140,8 @@ describe('落地页价目表的形状', () => {
     expect(start!.maxSizeB).toBe(publicSizeIntervals()[0]!.maxSizeB)
 
     const container = await mountPricing()
-    const note = [...container.querySelectorAll('#pricing p')].find((p) => p.textContent?.includes('32K'))
+    const assumptionLabel = `${PUBLIC_TABLE_ASSUMPTION.contextTokens / 1024}K`
+    const note = [...container.querySelectorAll('#pricing p')].find((p) => p.textContent?.includes(assumptionLabel))
     expect(note).toBeDefined()
     expect(note!.textContent).toContain(`${start!.workload.modelSizeB}B 模型`)
     expect(note!.textContent).toContain(`${start!.workload.contextTokens / 1024}K 上下文`)

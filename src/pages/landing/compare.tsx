@@ -58,6 +58,7 @@ export function CompareSection() {
         }
       : null
   const selfTotalCny = hook.selfHost.cashTotalCny
+  const startupCny = hook.selfHost.lines.find((line) => line.key === 'coldStart')?.cny ?? 0
 
   return (
     <section id="compare" aria-labelledby="compare-title" className={sectionShell}>
@@ -114,19 +115,32 @@ export function CompareSection() {
               </PublicLink>
             </div>
 
-            <p className="mt-6 font-sans text-xs leading-5 text-enterprise-subtle">
-              {t('landing.compare.calcHook.example')}{' '}
-              <span className="font-mono tabular-nums text-enterprise-muted">{hookRow.cap}</span>
-              {' → '}
-              <span className="font-mono font-medium tabular-nums text-enterprise-text">{hookRow.price}</span>
-              {selfTotalCny != null ? (
-                <span className="ml-2 font-mono tabular-nums">
-                  ({t('landing.compare.colSelf')}: {yuan(selfTotalCny)} / {t('calculator.tier.month')})
-                </span>
+            <div className="mt-6 space-y-1.5 font-sans text-xs leading-5 text-enterprise-subtle">
+              <p>
+                {t('landing.compare.calcHook.example')}{' '}
+                <span className="font-mono tabular-nums text-enterprise-muted">{hookRow.cap}</span>
+                {' → '}
+                <span className="font-mono font-medium tabular-nums text-enterprise-text">{hookRow.price}</span>
+                {selfTotalCny != null ? (
+                  <span className="ml-2 font-mono tabular-nums">
+                    ({t('landing.compare.colSelf')}: {yuan(selfTotalCny)} / {t('calculator.tier.month')})
+                  </span>
+                ) : null}
+                {' · '}
+                {t('landing.compare.calcHook.scope')}
+              </p>
+              {selfTotalCny != null && hook.selfHost.machineMonthlyCny != null ? (
+                <p>
+                  {t('landing.compare.calcHook.breakdown', {
+                    machine: yuan(hook.selfHost.machineMonthlyCny),
+                    fte: COMPARE_ASSUMPTION_DEFAULTS.opsFte,
+                    ops: yuan(hook.selfHost.opsCny),
+                    startup: yuan(startupCny),
+                    total: yuan(selfTotalCny),
+                  })}
+                </p>
               ) : null}
-              {' · '}
-              {t('landing.compare.calcHook.scope')}
-            </p>
+            </div>
           </div>
         ) : null}
       </div>

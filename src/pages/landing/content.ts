@@ -8,14 +8,15 @@ export type ContactInquiry = {
 }
 
 export const BENCHMARK_PROOFS: ReadonlyArray<{
+  tabKey: string
   scenarioKey: string
   modelKey: string
   metricKey: string
   deliverableKey: string
 }> = [
-  { scenarioKey: 'b1Scenario', modelKey: 'b1Model', metricKey: 'b1Metric', deliverableKey: 'b1Deliverable' },
-  { scenarioKey: 'b2Scenario', modelKey: 'b2Model', metricKey: 'b2Metric', deliverableKey: 'b2Deliverable' },
-  { scenarioKey: 'b3Scenario', modelKey: 'b3Model', metricKey: 'b3Metric', deliverableKey: 'b3Deliverable' },
+  { tabKey: 'b1Tab', scenarioKey: 'b1Scenario', modelKey: 'b1Model', metricKey: 'b1Metric', deliverableKey: 'b1Deliverable' },
+  { tabKey: 'b2Tab', scenarioKey: 'b2Scenario', modelKey: 'b2Model', metricKey: 'b2Metric', deliverableKey: 'b2Deliverable' },
+  { tabKey: 'b3Tab', scenarioKey: 'b3Scenario', modelKey: 'b3Model', metricKey: 'b3Metric', deliverableKey: 'b3Deliverable' },
 ]
 
 export const DELIVERABLE_ARTIFACTS: ReadonlyArray<{ roleKey: string; fileKey: string; descKey: string }> = [

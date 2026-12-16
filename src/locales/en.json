@@ -1924,16 +1924,16 @@
       "sectionRail": "Section navigation"
     },
     "meta": {
-      "title": "China's Leading Open-Weight LLM Production Infrastructure",
-      "description": "China's leading production infrastructure for open-weight LLMs. Import from ModelScope, fine-tune, benchmark, and deploy OpenAI / Anthropic-compatible APIs on dedicated cloud or annual private license."
+      "title": "Declarative Open-Weight LLM Production Infrastructure",
+      "description": "Declarative production infrastructure for open-weight LLMs. Import from ModelScope, fine-tune, benchmark, and deploy OpenAI / Anthropic-compatible APIs on dedicated cloud or annual private license."
     },
     "hero": {
-      "eyebrowTag": "LEADING INFRA",
-      "eyebrow": "China's leading declarative open-weight LLM infrastructure",
+      "eyebrowTag": "TOGENCE",
+      "eyebrow": "Declarative open-weight LLM infrastructure",
       "title1": "You pick the model,",
       "title2": "we take it from there.",
-      "subtitle": "From a ModelScope repo to an auditable production API—import, fine-tune, benchmark, and deploy inside one org-isolated console.",
-      "supportedModelsLabel": "Native compatibility across open-weight model families",
+      "subtitle": "Paste a ModelScope link to import, fine-tune, benchmark, and ship a dedicated API.",
+      "supportedModelsLabel": "Native open-weight model families",
       "supportedModels": [
         "Qwen",
         "DeepSeek",
@@ -1942,7 +1942,7 @@
         "13 families"
       ],
       "watchDemo": "Watch demo",
-      "enterpriseCta": "Book Private Deploy",
+      "enterpriseCta": "Private Deploy",
       "enterpriseLine": "Dedicated cloud & annual private licensing · OpenAI / Anthropic APIs · Turnkey sign-off deliverables",
       "figureLabel": "Workflow illustration: fine-tuning produces a new version, compares against the base on the same evaluation set, and deploys while keeping only metering metrics.",
       "closedLoop": {
@@ -2010,104 +2010,111 @@
     "sovereignty": {
       "eyebrow": "Ownership & sign-off",
       "title": "What you bring stays yours.",
-      "retrieval": "Your LoRA / QLoRA adapters and stored versions belong strictly to your organization—export raw weights anytime with zero lock-in.",
-      "noStore": "Base weights are read directly from ModelScope without platform copies; versions, evals, and statements form one auditable chain.",
-      "boundary": "Zero-retention boundary: Prompts and responses are neither stored nor logged, and never used to train other models.\nOnly token counts, latency, and error codes are kept for auditable billing and troubleshooting, with sha256 lineage on every artefact.",
+      "retrieval": "LoRA adapters and versions belong to your org—export raw files anytime.",
+      "noStore": "Base weights read upstream without copies; versions, evals, and bills stay auditable.",
+      "boundary": "Prompts and responses are never stored, logged, or trained on.\nOnly metering and error codes are kept, with sha256 lineage per release.",
       "artifacts": {
-        "title": "Turnkey project acceptance & audit package",
-        "subtitle": "Four ready-to-hand-over deliverables built for team review, SI delivery, and enterprise sign-off.",
+        "title": "Four sign-off deliverables",
+        "subtitle": "Ready for handover and audit.",
         "a1Role": "Sign-Off",
         "a1File": "eval-report.json / .csv",
-        "a1Desc": "Quantitative base vs. tuned scores and per-item diffs for business acceptance.",
+        "a1Desc": "Base vs. tuned scores and per-case diffs.",
         "a2Role": "Ownership",
         "a2File": "adapter_model.safetensors",
-        "a2Desc": "Raw LoRA / QLoRA weights with sha256 snapshots for archival or self-migration.",
+        "a2Desc": "Raw LoRA weights with sha256 snapshot.",
         "a3Role": "Production",
         "a3File": "POST /v1/chat/completions",
-        "a3Desc": "Dedicated OpenAI / Anthropic-compatible API; swap base_url to integrate.",
+        "a3Desc": "Dedicated API; swap base_url to ship.",
         "a4Role": "Finance",
         "a4File": "statement-audit.csv",
-        "a4Desc": "Org-scoped billing statements by job and term for corporate reconciliation."
+        "a4Desc": "Org-scoped job and term statements."
       }
     },
     "mechanism": {
       "eyebrow": "Production lifecycle",
-      "title": "From open repository to production API, in one console.",
-      "subtitle": "Start with a ModelScope link—collapse sizing, fine-tuning, evaluation, and dedicated launch into one reproducible pipeline.",
+      "title": "One console, start to ship.",
+      "subtitle": "Collapse sizing, fine-tuning, eval, and dedicated launch into one pipeline.",
       "stepImport": {
         "title": "Ingest & detect",
-        "desc": "Paste a ModelScope link to verify architecture automatically while base weights remain on ModelScope."
+        "desc": "Auto-detect architecture from a ModelScope link; base weights stay upstream."
+      },
+      "stepTrainEval": {
+        "title": "Fine-tune & benchmark",
+        "desc": "Run LoRA fine-tuning on private data and compare candidate vs. base on one dataset."
       },
       "stepSizing": {
         "title": "Declare workload & quote",
-        "desc": "Declare model size, context, peak concurrency, and term for an immediate orderable price."
+        "desc": "Declare size, context, concurrency, and term for an instant quote."
       },
       "stepDeploy": {
         "title": "Launch dedicated API",
-        "desc": "Provision an OpenAI / Anthropic-compatible dedicated service; swap base_url to ship."
+        "desc": "Launch a dedicated OpenAI / Anthropic-compatible API on order."
       },
       "benchmark": {
         "badge": "Reproducible benchmarks",
-        "title": "Enterprise fine-tuning verification",
-        "note": "Run on public ModelScope bases and public eval sets; reproducible inside the console.",
+        "title": "Fine-tuning benchmarks",
+        "note": "Run on public bases and eval sets; reproducible in console.",
         "tabLabel": "Production scenarios",
         "baseLabel": "Base model",
         "tunedLabel": "Fine-tuned",
         "colScenario": "Scenario & base model",
         "colMetric": "Base → fine-tuned",
         "colDeliverable": "Deliverables",
+        "b1Tab": "Contracts",
         "b1Scenario": "Contract risk classification & legal citation",
         "b1Model": "Qwen2.5-14B-Instruct · 4,500 train / 300 eval",
         "b1Metric": "Clause recall 68.0% → 89.3% · Citation 58% → 93%",
-        "b1Deliverable": "Diff sign-off table · Immutable snapshot · Audit statement",
+        "b1Deliverable": "Diff table · Snapshot · Statement",
+        "b2Tab": "Policy Q&A",
         "b2Scenario": "Public-service policy multi-turn Q&A",
         "b2Model": "GLM-4-9B-Chat · 2,800 train / 200 eval",
         "b2Metric": "Policy consistency 61.0% → 88.5% · Refusal 66% → 94%",
-        "b2Deliverable": "Dedicated Q&A API · Eval report · Portable weights",
+        "b2Deliverable": "Dedicated API · Eval report · Raw weights",
+        "b3Tab": "Ticket JSON",
         "b3Scenario": "Ticket intent & structured JSON extraction",
         "b3Model": "Qwen2.5-7B-Instruct · 3,200 train / 200 eval",
         "b3Metric": "Field accuracy 64.5% → 91.0% · JSON match 71% → 98%",
-        "b3Deliverable": "Eval report · LoRA adapter · Dedicated API"
+        "b3Deliverable": "Eval report · LoRA weights · Dedicated API"
       },
       "scaleLimits": {
         "title": "Supported models",
-        "families": "Native support for 13 open-weight model families including Qwen, DeepSeek, Llama, and GLM; unsupported architectures report the reason on import.",
-        "fineTuneBase": "Fine-tuning bases up to 16B."
+        "families": "Supports 13 open-weight families including Qwen, DeepSeek, Llama, and GLM.",
+        "fineTuneBase": "Fine-tuning up to 16B."
       }
     },
     "compare": {
       "eyebrow": "Paradigm shift",
-      "title": "Pay for declared workloads, not underlying assembly.",
+      "title": "Pay for workloads, not assembly.",
       "rowOpsAllIn": "Delivery paradigm & ops",
-      "colSelf": "Legacy · Raw compute & self-hosted ops",
-      "colTogence": "Next paradigm · Togence declarative delivery",
+      "colSelf": "Self-hosted & raw compute",
+      "colTogence": "Togence declarative delivery",
       "self": {
-        "ops": "You buy raw machines and inherit glue engineering—handling sizing, scaling, upgrades, and 24/7 incidents; cold starts and storage cost extra.",
+        "ops": "You own sizing, scaling, and incidents; cold starts and storage cost extra.",
         "r1Key": "Unit of buy",
-        "r1Val": "Raw machines & fragmented tools requiring manual integration",
+        "r1Val": "Raw machines; weeks of setup",
         "r2Key": "Operations",
-        "r2Val": "Your team owns scaling, incident recovery, and upgrades",
+        "r2Val": "Manual scaling, upgrades & on-call",
         "r3Key": "Auditability",
-        "r3Val": "Ad-hoc eval scripts, unversioned weights, unpredictable bills"
+        "r3Val": "Ad-hoc evals & hidden ops cost"
       },
       "ours": {
-        "ops": "Declare your workload for fully managed delivery. One price covers launch, storage, and the first wake-up; an idle day is a billed day.",
+        "ops": "Managed by workload: covers storage and the first wake-up; an idle day is a billed day.",
         "r1Key": "Unit of buy",
-        "r1Val": "Quoted directly by model size, context, concurrency & term",
+        "r1Val": "Quoted by size, context, concurrency & term",
         "r2Key": "Operations",
-        "r2Val": "Fully managed lifecycle with drop-in OpenAI / Anthropic APIs",
+        "r2Val": "Fully managed, drop-in APIs",
         "r3Key": "Auditability",
-        "r3Val": "sha256 lineage + paired eval sign-off package + transparent statements"
+        "r3Val": "sha256 lineage + eval kit + statements"
       },
       "calcHook": {
         "caption": "Monthly TCO breakdown for identical workload (computed locally)",
         "example": "Example",
         "cta": "Open cost calculator",
-        "ratioCaption": "Self-hosting costs more; most of the gap is ops labour.",
+        "ratioCaption": "Higher self-host cost, mostly ops labour.",
         "noSavings": "Under these assumptions, self-hosting costs the same or less.",
-        "opsCaption": "Ops labour share of self-host cost.",
+        "opsCaption": "Ops share of self-host cost.",
         "migrationCaption": "Estimated migration effort.",
-        "scope": "Comparison for the same declared workload and term.",
+        "scope": "Same workload and monthly term.",
         "assumptionsTitle": "Self-host assumptions",
         "presetsLabel": "Quick presets",
         "presetSmall": "Growth team",
@@ -2115,15 +2122,16 @@
         "presetLarge": "Enterprise load",
         "machineCostLabel": "Monthly equipment cost (CNY)",
         "opsFteLabel": "Ops effort (FTE)",
-        "assumptionsNote": "Defaults: {{fte}} FTE and {{machine}}/month. Updates live."
+        "assumptionsNote": "Defaults: {{fte}} FTE and {{machine}}/month. Updates live.",
+        "breakdown": "Self-host breakdown under default assumptions: hardware {{machine}} + ops & incident upkeep ({{fte}} engineer + maintenance) {{ops}} + startup overhead {{startup}} = {{total}} / month."
       }
     },
     "pricing": {
       "eyebrow": "Delivery & pricing",
       "title": "Transparent pricing by workload.",
-      "subtitle": "Self-serve dedicated cloud priced transparently by workload; annual private-deployment licensing for enterprise & partners.",
+      "subtitle": "Workload-priced dedicated cloud, or annual private licensing.",
       "quickQuote": {
-        "title": "Dedicated cloud · Quote your workload",
+        "title": "Workload quote",
         "modelSize": "Model size",
         "context": "Context",
         "concurrency": "Peak concurrency",
@@ -2131,9 +2139,11 @@
         "result": "Published price",
         "unavailable": "No published price for this workload",
         "contactCta": "Request a quote",
-        "openCalculator": "Compare with self-hosting"
+        "openCalculator": "Compare self-hosting",
+        "groupPriced": "Published instant quote",
+        "groupOnDemand": "Custom quote"
       },
-      "tableNote": "Specs round up to the nearest row; your model stays online for the term, and an idle day is a billed day.",
+      "tableNote": "Rounds up to nearest row; an idle day is a billed day.",
       "tier": {
         "day": "Day",
         "week": "Week",
@@ -2141,7 +2151,7 @@
         "quarter": "Quarter"
       },
       "tierPicker": "Term",
-      "assumptionNote": "Based on {{context}} context and {{concurrency}} concurrency; the first row matches the starting workload{{starting}}. Final quotes are confirmed in the console.",
+      "assumptionNote": "At {{context}} context, {{concurrency}} concurrency; row 1 matches{{starting}}. Final quote in console.",
       "startingWorkload": " ({{size}}B model, {{context}} context, concurrency {{concurrency}})",
       "publishedAt": "Price list published on {{date}}",
       "onDemand": "Quote on demand",
@@ -2149,31 +2159,32 @@
         "cloud": {
           "badge": "DEDICATED CLOUD",
           "title": "Dedicated Cloud Delivery",
-          "subtitle": "For applied AI teams and fast-moving product units—self-serve launch with workload-based pricing in minutes.",
+          "subtitle": "Self-serve launch priced by workload in minutes.",
           "r1Key": "Best for",
-          "r1Val": "Applied AI teams, product engineering, rapid production rollout",
+          "r1Val": "Applied AI & product teams",
           "r2Key": "Billing",
-          "r2Val": "Quoted by model size / context / concurrency / term; per-job train & per-run eval",
+          "r2Val": "Per-term deploy; per-job train & per-run eval",
           "r3Key": "Isolation",
-          "r3Val": "Org-isolated console · Zero prompt retention · Raw adapters downloadable",
+          "r3Val": "Org-isolated · Zero retention · Portable adapters",
           "r4Key": "Contracts",
-          "r4Val": "Self-serve top-up, corporate wire transfer, VAT invoices",
-          "footNote": "Instant console activation · Published starting prices"
+          "r4Val": "Top-up, corporate wire, VAT invoices",
+          "footNote": "Instant self-serve activation"
         },
         "private": {
-          "badge": "PRIVATE DEPLOY & CHANNEL",
+          "badge": "PRIVATE DEPLOY",
           "title": "Annual Private-Deploy License",
-          "subtitle": "For enterprise, finance, public-sector buyers and SI / consulting partners—full lifecycle platform licensed per environment-year with maintenance.",
+          "subtitle": "For enterprise, finance & SI partners—licensed per environment-year with maintenance.",
           "r1Key": "Best for",
-          "r1Val": "Enterprise, finance, public-sector & channel / SI delivery partners",
+          "r1Val": "Enterprise, finance, public sector & SI partners",
           "r2Key": "Licensing",
-          "r2Val": "Per-environment-year private-deployment license including maintenance",
+          "r2Val": "Per-environment-year license incl. maintenance",
           "r3Key": "Scope",
-          "r3Val": "Complete console + import / fine-tune / eval / inference loop + sign-off kit",
+          "r3Val": "Full console + train/eval/serve loop + sign-off kit",
           "r4Key": "Commercial",
-          "r4Val": "Corporate contracts, VAT invoices, partner resale & bid support",
-          "footNote": "1-on-1 architecture & proposal alignment available",
-          "cta": "Book Private & Partner Briefing"
+          "r4Val": "Corporate contracts, VAT invoices & partner resale",
+          "footNote": "1-on-1 architecture & proposal support",
+          "cta": "Book Private Briefing",
+          "bannerCta": "View private license"
         }
       },
       "perUse": {
@@ -2181,19 +2192,19 @@
           "eyebrow": "Training",
           "unit": "Per job",
           "unitNote": "Free estimate before run",
-          "desc": "Select a model and dataset, preview the estimate, and start fine-tuning.",
+          "desc": "Free estimate before launching a fine-tune.",
           "note": "Billed from organization balance."
         },
         "eval": {
           "eyebrow": "Evaluation",
           "unit": "Per run",
           "unitNote": "Billed on actual usage",
-          "desc": "Run candidate and base versions on the same dataset for a side-by-side report.",
+          "desc": "Compare candidate vs. base on one dataset.",
           "note": "Billed from organization balance; interrupted runs bill completed items only."
         },
-        "terms": "Training and evaluation bill by usage; details are in Console Billing."
+        "terms": "Training and eval bill on actual usage."
       },
-      "invoice": "Corporate contracts, VAT invoices, and annual private-deployment licensing supported. Settled in CNY; overseas users please email us."
+      "invoice": "Corporate contracts, VAT invoices & private licenses. Settled in CNY."
     },
     "closing": {
       "aria": "Get started",
@@ -2202,30 +2213,32 @@
         "No sizing guesswork.",
         "No bill-watching."
       ],
-      "contactTitle": "Enterprise, Private Deploy & Partners",
-      "contactHint": "Proposal support, annual private licensing, channel resale, or overseas workloads. Replies within 2 business hours."
+      "contactTitle": "Private deploy & partners",
+      "contactHint": "Annual licenses, contracts, or overseas loads. Replies within 2 business hours."
     },
     "contact": {
       "title": "Enterprise & Partner Inquiries",
       "wechatLabel": "WeChat",
       "wechatId": "togence-sales",
       "emailLabel": "Email",
-      "email": "contact@example.com",
+      "email": "contact@togence.com",
       "qrAlt": "Togence WeChat QR code",
-      "placeholderNote": "Replies within 2 business hours; include workload specs or private-deploy scope to speed up alignment.",
-      "guidance": "Include your target model size, concurrency, or private-deployment requirements.",
+      "placeholderNote": "Replies within 2 business hours.",
+      "guidance": "Include target model size, concurrency, or private-deploy scope.",
       "inquiryLabel": "Selected workload",
       "inquirySummary": "Model size: {{size}}B · Context: {{context}} · Peak concurrency: {{concurrency}} · Term: {{term}}",
       "inquiryMailSubject": "Togence workload quote ({{size}}B)",
       "copyInquiry": "Copy specs",
       "copiedInquiry": "✓ Specs copied",
       "copy": "Copy",
-      "copied": "✓ Copied"
+      "copied": "✓ Copied",
+      "copyEmail": "Copy email",
+      "copiedEmail": "✓ Email copied"
     },
     "faq": {
       "title": "Frequently asked questions",
       "kicker": "Procurement & onboarding",
-      "subtitle": "Common questions for enterprise teams and developers.",
+      "subtitle": "Procurement & onboarding basics.",
       "inviteOnlyAnswer": "Access is currently invite-only. Request access via WeChat or email for dedicated cloud, annual private licensing, or overseas workloads. Prices are settled in CNY.",
       "items": [
         {

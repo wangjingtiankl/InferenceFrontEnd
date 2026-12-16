@@ -22,7 +22,7 @@ export const PUBLIC_CONCURRENCY_LADDER = PUBLIC_RATE_CARD.concurrencyLadder
 export const PUBLIC_RATE_CARD_PUBLISHED_AT: string = PUBLIC_RATE_CARD.publishedAt
 
 export const PUBLIC_TABLE_ASSUMPTION = {
-  contextTokens: 32768,
+  contextTokens: 8192,
   peakConcurrency: 8,
 } as const
 

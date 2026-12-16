@@ -188,6 +188,7 @@ export function Landing() {
 
   const NAV_LINKS: ReadonlyArray<{ href: string; label: string }> = [
     { href: '#mechanism', label: t('landing.nav.mechanism') },
+    { href: '#sovereignty', label: t('landing.nav.sovereignty') },
     { href: '#compare', label: t('landing.nav.compare') },
     { href: '#pricing', label: t('landing.nav.pricing') },
     { href: '#faq', label: t('landing.nav.faq') },
@@ -369,7 +370,6 @@ export function Landing() {
             ] },
             { titleKey: 'colResources', items: [
               { label: t('landing.nav.docs'), href: '/docs' },
-              { label: t('landing.nav.faq'), href: '#faq' },
               { label: t('landing.footer.security'), href: '#sovereignty' },
               { label: t('landing.hero.watchDemo'), action: 'demo' as const },
               ...(AUTH_CLOSED || REGISTRATION_CLOSED || user ? [] : [{ label: t('landing.nav.register'), href: '/register' }]),

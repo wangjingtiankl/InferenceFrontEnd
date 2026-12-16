@@ -17,6 +17,7 @@ import {
   type PublicTierPrice,
 } from '@/lib/publicRateCard'
 import { SectionHeader } from './chrome'
+import { PrivateDeliveryPanel } from './PrivateDeliveryPanel'
 import { sectionIndex, type ContactInquiry } from './content'
 import {
   CALC_ENTRY_STATE,
@@ -49,14 +50,17 @@ function TierPriceList({
 }: {
   tier: PublicTier
   onTierChange: (tier: PublicTier) => void
-  highlightedSizeB: number
+  highlightedSizeB: number | null
 }) {
   const { t, i18n } = useTranslation()
   const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const intervals = publicSizeIntervals()
   const starting = publicTableStartingRow()
-  const matchedMaxSizeB = intervals.find((interval) => interval.maxSizeB >= highlightedSizeB)?.maxSizeB ?? null
+  const matchedMaxSizeB =
+    highlightedSizeB === null
+      ? null
+      : (intervals.find((interval) => interval.maxSizeB >= highlightedSizeB)?.maxSizeB ?? null)
 
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const last = PUBLIC_TIER_ORDER.length - 1
@@ -120,8 +124,8 @@ function TierPriceList({
         </p>
       </div>
 
-      <div role="tabpanel" id="pricing-price-list" aria-labelledby={`pricing-tier-${tier}`} className="mt-3 flex-1">
-        <ul>
+      <div role="tabpanel" id="pricing-price-list" aria-labelledby={`pricing-tier-${tier}`} className="mt-3 flex flex-1 flex-col">
+        <ul className="flex flex-1 flex-col justify-between">
           {intervals.map((interval, index) => {
             const price = cellPrice(interval.prices, tier)
             const active = matchedMaxSizeB === interval.maxSizeB
@@ -129,14 +133,16 @@ function TierPriceList({
             return (
               <li
                 key={interval.maxSizeB}
-                className={`flex items-baseline gap-4 transition-colors duration-fast ${
+                className={`flex flex-1 items-center gap-4 transition-colors duration-fast ${
                   index === 0 ? '' : 'border-t border-enterprise-border'
                 } ${
                   isPriced
-                    ? 'border-l-2 border-l-enterprise-indigo bg-enterprise-indigo/10 px-4 py-4'
+                    ? active
+                      ? 'border-l-2 border-l-enterprise-indigo bg-enterprise-indigo/15 px-4 py-3.5'
+                      : 'border-l-2 border-l-enterprise-indigo/60 bg-enterprise-indigo/5 px-4 py-3.5'
                     : active
-                      ? 'border-l-2 border-l-enterprise-indigo bg-enterprise-raised/70 px-4 py-2.5'
-                      : 'border-l-2 border-l-transparent px-4 py-2 hover:bg-enterprise-raised/50'
+                      ? 'border-l-2 border-l-enterprise-indigo bg-enterprise-raised/70 px-4 py-3'
+                      : 'border-l-2 border-l-transparent px-4 py-3 hover:bg-enterprise-raised/50'
                 }`}
               >
                 <span
@@ -152,7 +158,7 @@ function TierPriceList({
                 </span>
                 <span
                   aria-hidden="true"
-                  className={`min-w-4 flex-1 translate-y-1 border-b border-dotted ${
+                  className={`min-w-4 flex-1 border-b border-dotted ${
                     isPriced ? 'border-enterprise-indigo/40' : 'border-enterprise-border'
                   }`}
                 />
@@ -207,7 +213,7 @@ function PerUseSummary() {
               <span className="font-mono text-xs text-enterprise-indigo">{p('unitNote')}</span>
             </div>
             <p className="mt-1.5 text-sm leading-6 text-enterprise-muted">
-              {p('desc')} <span className="text-xs text-enterprise-subtle">{p('note')}</span>
+              {p('desc')}
             </p>
           </div>
         )
@@ -216,26 +222,41 @@ function PerUseSummary() {
   )
 }
 
+function hasPricedContext(contextTokens: number): boolean {
+  return PUBLIC_SIZE_LADDER.some(
+    (modelSizeB) => publicPriceCents({ modelSizeB, contextTokens, peakConcurrency: 1 }, 'day') !== undefined,
+  )
+}
+
 function QuickQuote({
   tier,
   onTierChange,
   modelSizeB,
   onModelSizeChange,
+  contextTokens,
+  onContextChange,
+  peakConcurrency,
+  onConcurrencyChange,
   onOpenContact,
 }: {
   tier: PublicTier
   onTierChange: (tier: PublicTier) => void
   modelSizeB: number
   onModelSizeChange: (size: number) => void
+  contextTokens: number
+  onContextChange: (context: number) => void
+  peakConcurrency: number
+  onConcurrencyChange: (concurrency: number) => void
   onOpenContact: (inquiry?: ContactInquiry) => void
 }) {
   const { t, i18n } = useTranslation()
   const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
   const cta = usePrimaryCta()
-  const starting = publicTableStartingRow()?.workload
-  const [contextTokens, setContextTokens] = useState<number>(starting?.contextTokens ?? PUBLIC_CONTEXT_LADDER[0]!)
-  const [peakConcurrency, setPeakConcurrency] = useState<number>(starting?.peakConcurrency ?? PUBLIC_CONCURRENCY_LADDER[0]!)
   const cents = publicPriceCents({ modelSizeB, contextTokens, peakConcurrency }, tier)
+  const pricedContexts = PUBLIC_CONTEXT_LADDER.filter((context) => hasPricedContext(context))
+  const customContexts = PUBLIC_CONTEXT_LADDER.filter((context) => !hasPricedContext(context))
+  const standardConcurrencies = PUBLIC_CONCURRENCY_LADDER.filter((c) => c <= PUBLIC_TABLE_ASSUMPTION.peakConcurrency)
+  const highConcurrencies = PUBLIC_CONCURRENCY_LADDER.filter((c) => c > PUBLIC_TABLE_ASSUMPTION.peakConcurrency)
   const calcState: CalculatorEntryState = {
     ...CALC_ENTRY_STATE,
     workload: { modelSizeB, contextTokens, peakConcurrency },
@@ -260,14 +281,28 @@ function QuickQuote({
           </div>
           <div>
             <Label htmlFor="quick-context">{t('landing.pricing.quickQuote.context')}</Label>
-            <Select id="quick-context" value={contextTokens} onChange={(event) => setContextTokens(Number(event.target.value))} className="mt-1 rounded-none">
-              {PUBLIC_CONTEXT_LADDER.map((context) => <option key={context} value={context}>{`${context / 1024}K`}</option>)}
+            <Select id="quick-context" value={contextTokens} onChange={(event) => onContextChange(Number(event.target.value))} className="mt-1 rounded-none">
+              <optgroup label={String(t('landing.pricing.quickQuote.groupPriced'))}>
+                {pricedContexts.map((context) => <option key={context} value={context}>{`${context / 1024}K`}</option>)}
+              </optgroup>
+              {customContexts.length > 0 ? (
+                <optgroup label={String(t('landing.pricing.quickQuote.groupOnDemand'))}>
+                  {customContexts.map((context) => <option key={context} value={context}>{`${context / 1024}K`}</option>)}
+                </optgroup>
+              ) : null}
             </Select>
           </div>
           <div>
             <Label htmlFor="quick-concurrency">{t('landing.pricing.quickQuote.concurrency')}</Label>
-            <Select id="quick-concurrency" value={peakConcurrency} onChange={(event) => setPeakConcurrency(Number(event.target.value))} className="mt-1 rounded-none">
-              {PUBLIC_CONCURRENCY_LADDER.map((concurrency) => <option key={concurrency} value={concurrency}>{concurrency}</option>)}
+            <Select id="quick-concurrency" value={peakConcurrency} onChange={(event) => onConcurrencyChange(Number(event.target.value))} className="mt-1 rounded-none">
+              <optgroup label={String(t('landing.pricing.quickQuote.groupPriced'))}>
+                {standardConcurrencies.map((concurrency) => <option key={concurrency} value={concurrency}>{concurrency}</option>)}
+              </optgroup>
+              {highConcurrencies.length > 0 ? (
+                <optgroup label={String(t('landing.pricing.quickQuote.groupOnDemand'))}>
+                  {highConcurrencies.map((concurrency) => <option key={concurrency} value={concurrency}>{concurrency}</option>)}
+                </optgroup>
+              ) : null}
             </Select>
           </div>
           <div>
@@ -317,57 +352,23 @@ function QuickQuote({
   )
 }
 
-const DELIVERY_ROW_KEYS = ['r1', 'r2', 'r3', 'r4'] as const
-
-function PrivateDeliveryPanel({ onOpenContact }: { onOpenContact: () => void }) {
-  const { t } = useTranslation()
-  return (
-    <div id="delivery-matrix" className="mt-8 border border-enterprise-border border-t-2 border-t-enterprise-indigo bg-enterprise-surface p-6 sm:p-8">
-      <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-        <div className="min-w-0 lg:col-span-5">
-          <p className="font-mono text-xs font-medium tracking-wide text-enterprise-indigo">
-            {t('landing.pricing.delivery.private.badge')}
-          </p>
-          <h3 className="mt-2 font-serif text-2xl font-semibold leading-tight tracking-tight text-enterprise-text sm:text-3xl">
-            {t('landing.pricing.delivery.private.title')}
-          </h3>
-          <p className="mt-3 text-sm leading-7 text-enterprise-muted">
-            {t('landing.pricing.delivery.private.subtitle')}
-          </p>
-          <div className="mt-6 flex flex-col items-start gap-3">
-            <button type="button" onClick={onOpenContact} className={`${primaryBtn} group`}>
-              {t('landing.pricing.delivery.private.cta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-            </button>
-            <span className="font-sans text-xs text-enterprise-subtle">
-              {t('landing.pricing.delivery.private.footNote')}
-            </span>
-          </div>
-        </div>
-
-        <dl className="min-w-0 divide-y divide-enterprise-border border-y border-enterprise-border lg:col-span-7">
-          {DELIVERY_ROW_KEYS.map((rowKey) => (
-            <div key={rowKey} className="grid grid-cols-[84px_minmax(0,1fr)] gap-4 py-3.5 text-sm leading-6">
-              <dt className="font-mono text-xs leading-6 text-enterprise-subtle">
-                {t(`landing.pricing.delivery.private.${rowKey}Key`)}
-              </dt>
-              <dd className="text-enterprise-text">
-                {t(`landing.pricing.delivery.private.${rowKey}Val`)}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </div>
-  )
-}
-
 export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: ContactInquiry) => void }) {
   const { t } = useTranslation()
   const [deliveryMode, setDeliveryMode] = useState<'cloud' | 'private'>('cloud')
   const [tier, setTier] = useState<PublicTier>(DEFAULT_TIER)
+  const startingWorkload = publicTableStartingRow()?.workload
   const [modelSizeB, setModelSizeB] = useState<number>(
-    () => publicTableStartingRow()?.workload.modelSizeB ?? PUBLIC_SIZE_LADDER[0]!,
+    () => startingWorkload?.modelSizeB ?? PUBLIC_SIZE_LADDER[0]!,
   )
+  const [contextTokens, setContextTokens] = useState<number>(
+    () => startingWorkload?.contextTokens ?? PUBLIC_TABLE_ASSUMPTION.contextTokens,
+  )
+  const [peakConcurrency, setPeakConcurrency] = useState<number>(
+    () => startingWorkload?.peakConcurrency ?? PUBLIC_TABLE_ASSUMPTION.peakConcurrency,
+  )
+  const matchesTableAssumption =
+    contextTokens === PUBLIC_TABLE_ASSUMPTION.contextTokens &&
+    peakConcurrency === PUBLIC_TABLE_ASSUMPTION.peakConcurrency
   return (
     <section id="pricing" aria-labelledby="pricing-title" className={sectionShellPapered}>
       <div className="landing-paper" aria-hidden="true" />
@@ -411,12 +412,20 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
                     onTierChange={setTier}
                     modelSizeB={modelSizeB}
                     onModelSizeChange={setModelSizeB}
+                    contextTokens={contextTokens}
+                    onContextChange={setContextTokens}
+                    peakConcurrency={peakConcurrency}
+                    onConcurrencyChange={setPeakConcurrency}
                     onOpenContact={onOpenContact}
                   />
                 </div>
 
                 <div className="flex min-w-0 flex-col p-5 sm:p-6 lg:col-span-7">
-                  <TierPriceList tier={tier} onTierChange={setTier} highlightedSizeB={modelSizeB} />
+                  <TierPriceList
+                    tier={tier}
+                    onTierChange={setTier}
+                    highlightedSizeB={matchesTableAssumption ? modelSizeB : null}
+                  />
                   <p className="mt-4 border-t border-enterprise-border pt-3 font-sans text-xs leading-5 text-enterprise-subtle sm:text-sm">
                     {t('landing.pricing.tableNote')}
                   </p>
@@ -425,6 +434,39 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
             </div>
 
             <PerUseSummary />
+
+            <div className="mt-6 flex flex-col justify-between gap-4 border border-enterprise-border border-l-2 border-l-enterprise-indigo bg-enterprise-surface px-5 py-4 sm:flex-row sm:items-center">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-medium text-enterprise-indigo">
+                    {t('landing.pricing.delivery.private.badge')}
+                  </span>
+                  <span aria-hidden="true" className="text-enterprise-dim">·</span>
+                  <h3 className="font-sans text-sm font-semibold text-enterprise-text">
+                    {t('landing.pricing.delivery.private.title')}
+                  </h3>
+                </div>
+                <p className="mt-1 font-sans text-xs leading-5 text-enterprise-muted sm:text-sm">
+                  {t('landing.pricing.delivery.private.subtitle')}
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setDeliveryMode('private')}
+                  className="inline-flex h-9 items-center justify-center border border-enterprise-border-strong bg-enterprise-bg px-3.5 font-sans text-xs font-medium text-enterprise-text transition-colors duration-fast hover:border-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                >
+                  {t('landing.pricing.delivery.private.bannerCta')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenContact()}
+                  className="inline-flex h-9 items-center justify-center bg-enterprise-indigo px-4 font-sans text-xs font-medium text-white transition-colors duration-fast hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                >
+                  {t('landing.pricing.delivery.private.cta')} <span aria-hidden="true" className="ml-1">→</span>
+                </button>
+              </div>
+            </div>
           </>
         ) : (
           <PrivateDeliveryPanel onOpenContact={() => onOpenContact()} />

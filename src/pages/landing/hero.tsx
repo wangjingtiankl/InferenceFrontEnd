@@ -20,8 +20,6 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
           <div className="min-w-0">
             <p className="mb-5 inline-flex max-w-full flex-wrap items-center gap-2 text-xs text-enterprise-muted">
               <span className="h-1.5 w-1.5 shrink-0 bg-enterprise-indigo" aria-hidden="true" />
-              <span className="font-mono font-semibold tracking-wide text-enterprise-indigo">{t('landing.hero.eyebrowTag')}</span>
-              <span aria-hidden="true" className="text-enterprise-dim">·</span>
               <span className="font-sans text-enterprise-muted">{t('landing.hero.eyebrow')}</span>
             </p>
             <h1

@@ -1924,16 +1924,16 @@
       "sectionRail": "分节导航"
     },
     "meta": {
-      "title": "中国领先的开源大模型生产基础设施",
-      "description": "中国领先的开源大模型生产基础设施。导入 ModelScope 模型，私有数据微调并同题评测，按负载发布为 OpenAI / Anthropic 兼容接口，支持公有专享与企业私有化年度授权。"
+      "title": "开源大模型声明式生产基础设施",
+      "description": "开源大模型声明式生产基础设施。导入 ModelScope 模型，私有数据微调并同题评测，按负载发布为 OpenAI / Anthropic 兼容接口，支持公有专享与企业私有化年度授权。"
     },
     "hero": {
-      "eyebrowTag": "LEADING INFRA",
-      "eyebrow": "中国领先的开源大模型声明式生产基础设施",
+      "eyebrowTag": "TOGENCE",
+      "eyebrow": "开源大模型声明式生产基础设施",
       "title1": "模型你选，",
       "title2": "剩下的我们跑。",
-      "subtitle": "从 ModelScope 仓库到可验收的专享生产接口——在一个组织隔离控制台内，完成导入、微调、同题评测与高可用上线。",
-      "supportedModelsLabel": "原生支持主流国产与国际开源模型家族",
+      "subtitle": "贴一个 ModelScope 链接，完成导入、微调、同题评测与专享上线。",
+      "supportedModelsLabel": "原生支持主流开源模型家族",
       "supportedModels": [
         "Qwen",
         "DeepSeek",
@@ -1942,7 +1942,7 @@
         "等 13 个家族"
       ],
       "watchDemo": "观看演示",
-      "enterpriseCta": "预约私有化与企业方案",
+      "enterpriseCta": "预约私有化",
       "enterpriseLine": "支持公有专享与年度私有化授权 · OpenAI / Anthropic 双协议 · 支持对公合同与项目验收包",
       "figureLabel": "版本演进示意：微调生成新版本并与基座同题评测后上线；请求内容不落盘，仅记录计量指标。",
       "closedLoop": {
@@ -2010,104 +2010,111 @@
     "sovereignty": {
       "eyebrow": "资产归属与项目验收",
       "title": "你带来的，随时能带走。",
-      "retrieval": "微调产出的 LoRA / QLoRA 适配器与已存版本完全归属当前组织，随时导出原始权重，零平台锁定。",
-      "noStore": "ModelScope 底座仅按链接读取，平台不保存副本；所有版本、评测与账单天然构成可交接的审计证据链。",
-      "boundary": "零内容留存边界：推理请求与回答内容不落盘、不写入日志、不用于训练任何其他模型。\n系统仅保留账单审计与排障所需的 token 计量、耗时与错误码，每一次训练与发布均可按内容哈希溯源。",
+      "retrieval": "LoRA 适配器与已存版本归属当前组织，随时导出原文件。",
+      "noStore": "底座仅按链接读取不留副本，版本、评测与账单天然可审计。",
+      "boundary": "请求与回答不落盘、不写日志、不用于训练。\n仅保留计量与错误码用于审计，每次发布均以内容哈希溯源。",
       "artifacts": {
-        "title": "开箱即用的项目验收交付包",
-        "subtitle": "为团队交付、渠道交接与政企项目验收直接备好四类证据。",
+        "title": "四类验收交付物",
+        "subtitle": "项目交接与审计直接导出。",
         "a1Role": "业务验收",
         "a1File": "eval-report.json / .csv",
-        "a1Desc": "基座与候选版本的量化提分、逐例对照表，直接作为业务验收附件。",
+        "a1Desc": "基座与微调版本提分、逐例对照表。",
         "a2Role": "资产确权",
         "a2File": "adapter_model.safetensors",
-        "a2Desc": "LoRA / QLoRA 原始权重与内容哈希快照，随时归档或迁移至自有环境。",
+        "a2Desc": "LoRA 原始权重与内容哈希快照。",
         "a3Role": "生产接入",
         "a3File": "POST /v1/chat/completions",
-        "a3Desc": "兼容 OpenAI / Anthropic 的专享接口，替换 base_url 即刻上线。",
+        "a3Desc": "专享兼容接口，换 base_url 即接。",
         "a4Role": "财务审计",
         "a4File": "statement-audit.csv",
-        "a4Desc": "按组织、作业与交付时长生成的明细账单，支持对公对账与成本核算。"
+        "a4Desc": "按组织、作业与时长生成的对账明细。"
       }
     },
     "mechanism": {
       "eyebrow": "生产闭环",
-      "title": "从开源仓库到生产接口，一个控制台跑完。",
-      "subtitle": "贴一个 ModelScope 链接即可开始——把选型、微调、同题评测与专享上线收拢成一条可复现的标准链路。",
+      "title": "一个控制台，跑完生产闭环。",
+      "subtitle": "贴上仓库链接，把选型、微调、评测与上线收进一条链路。",
       "stepImport": {
         "title": "导入与识别",
-        "desc": "粘贴 ModelScope 仓库链接自动识别架构并校验支持范围，底座权重留在 ModelScope。"
+        "desc": "贴 ModelScope 链接自动识别架构，底座权重保留在原仓库。"
+      },
+      "stepTrainEval": {
+        "title": "微调与同题评测",
+        "desc": "挂载私有数据完成 LoRA 微调，同题对照基座与新版本输出验收表。"
       },
       "stepSizing": {
         "title": "按负载声明报价",
-        "desc": "只声明模型规模、上下文、峰值并发与时长，平台直接给出可下单报价。"
+        "desc": "声明规模、上下文、并发与时长，直接拿到可下单报价。"
       },
       "stepDeploy": {
         "title": "专享上线调用",
-        "desc": "下单即交付 OpenAI / Anthropic 兼容专享接口，替换 base_url 即可接入业务。"
+        "desc": "下单即交付 OpenAI / Anthropic 兼容专享接口。"
       },
       "benchmark": {
-        "badge": "可复现实测",
-        "title": "高频政企与企业场景微调基准",
-        "note": "基于 ModelScope 公开基座与公开评测集，开通控制台后可完整复现。",
+        "badge": "可复现基准",
+        "title": "典型业务微调基准",
+        "note": "基于公开基座与公开评测集，控制台内可复现。",
         "tabLabel": "典型业务场景",
         "baseLabel": "基座模型",
         "tunedLabel": "微调版本",
         "colScenario": "业务场景与模型底座",
         "colMetric": "基座 → 微调后",
         "colDeliverable": "交付物",
+        "b1Tab": "合同风控",
         "b1Scenario": "合同风险条款分类与依据引用",
         "b1Model": "Qwen2.5-14B-Instruct · 4,500 训练 / 300 评测",
         "b1Metric": "条款命中率 68.0% → 89.3% · 依据引用完整率 58% → 93%",
-        "b1Deliverable": "逐例对照验收表 · 不可变版本快照 · 审计账单",
+        "b1Deliverable": "逐例验收表 · 版本快照 · 账单",
+        "b2Tab": "政务口径",
         "b2Scenario": "政务办事指南多轮标准口径问答",
         "b2Model": "GLM-4-9B-Chat · 2,800 训练 / 200 评测",
         "b2Metric": "口径一致率 61.0% → 88.5% · 越界拒答准确率 66% → 94%",
-        "b2Deliverable": "专享问答接口 · 口径验收报告 · 权重可带走",
+        "b2Deliverable": "专享接口 · 口径验收表 · 原始权重",
+        "b3Tab": "工单提取",
         "b3Scenario": "工单意图与结构化 JSON 提取",
         "b3Model": "Qwen2.5-7B-Instruct · 3,200 训练 / 200 评测",
         "b3Metric": "字段准确率 64.5% → 91.0% · JSON 合规率 71% → 98%",
-        "b3Deliverable": "验收评测报告 · LoRA 适配器 · 专享兼容接口"
+        "b3Deliverable": "评测报告 · LoRA 权重 · 专享接口"
       },
       "scaleLimits": {
         "title": "支持范围",
-        "families": "原生支持 Qwen、DeepSeek、Llama、GLM 等 13 个主流开源模型家族；未识别架构在导入时提示原因。",
-        "fineTuneBase": "微调底座上限 16B。"
+        "families": "支持 Qwen、DeepSeek、Llama、GLM 等 13 个开源家族。",
+        "fineTuneBase": "微调上限 16B。"
       }
     },
     "compare": {
       "eyebrow": "代际对比",
-      "title": "只为确定的业务负载买单，告别底层拼装。",
+      "title": "只为业务负载买单。",
       "rowOpsAllIn": "交付范式与运维计费",
-      "colSelf": "上一代 · 裸算力租赁与自建集群",
-      "colTogence": "新一代 · Togence 声明式生产交付",
+      "colSelf": "自建与裸算力",
+      "colTogence": "Togence 声明式交付",
       "self": {
-        "ops": "买回来的是裸机器和胶水工程，需自行负责选型、扩缩容、升级与全天候故障响应；冷启动与存储另计。",
+        "ops": "自扛选型、扩缩容与故障值守，冷启动与存储另计。",
         "r1Key": "交付单位",
-        "r1Val": "裸机与零散组件，上线前需数周环境拼装",
-        "r2Key": "运维与值守",
-        "r2Val": "自行负责扩缩容、异常恢复与框架升级",
-        "r3Key": "验收与账单",
-        "r3Val": "评测脚本自写、版本难溯源、隐性人力高"
+        "r1Val": "裸机拼装，上线耗时数周",
+        "r2Key": "运维值守",
+        "r2Val": "自负扩缩容、升级与排障",
+        "r3Key": "验收账单",
+        "r3Val": "评测自写，隐性人力高"
       },
       "ours": {
-        "ops": "只声明业务负载，全程托管交付可验收的专享接口；一个价格覆盖上线、存储与第一次唤醒，闲置那天也在价里。",
+        "ops": "按负载全托管交付，一价含存储与第一次唤醒，闲置那天也在价里。",
         "r1Key": "交付单位",
-        "r1Val": "按模型规模、上下文、并发与时长直接交付",
-        "r2Key": "运维与值守",
-        "r2Val": "全托管运行，原生兼容 OpenAI / Anthropic 协议",
-        "r3Key": "验收与账单",
-        "r3Val": "内容哈希血缘 + 同题评测验收包 + 透明结算账单"
+        "r1Val": "按规模、上下文、并发与时长交付",
+        "r2Key": "运维值守",
+        "r2Val": "全托管运行，协议原生兼容",
+        "r3Key": "验收账单",
+        "r3Val": "哈希血缘 + 评测包 + 明细账单"
       },
       "calcHook": {
         "caption": "同负载月度总成本对照（浏览器实时计算）",
         "example": "示例",
         "cta": "打开算账计算器",
-        "ratioCaption": "自建总成本更高，差额主要来自运维人力。",
+        "ratioCaption": "自建总成本更高，大头在运维人力。",
         "noSavings": "当前假设下，自建总成本不高于 Togence 发布价。",
-        "opsCaption": "自建成本中运维人力占比。",
-        "migrationCaption": "从当前起点迁移的估算工作量。",
-        "scope": "同一负载与同一时长下的成本对比。",
+        "opsCaption": "自建中运维人力占比。",
+        "migrationCaption": "从自建迁移估算。",
+        "scope": "同负载同月时长对比。",
         "assumptionsTitle": "自建假设",
         "presetsLabel": "常见规模预设",
         "presetSmall": "成长应用团队",
@@ -2115,15 +2122,16 @@
         "presetLarge": "高并发政企",
         "machineCostLabel": "设备月成本（元）",
         "opsFteLabel": "运维投入（FTE）",
-        "assumptionsNote": "默认 {{fte}} FTE、设备月成本 {{machine}}，修改后实时更新。"
+        "assumptionsNote": "默认 {{fte}} FTE、设备月成本 {{machine}}，修改后实时更新。",
+        "breakdown": "自建按默认假设构成：设备 {{machine}} + 运维人力与维护（{{fte}} 人月 + 例行与故障）{{ops}} + 启动损耗 {{startup}} = {{total}} / 月。"
       }
     },
     "pricing": {
       "eyebrow": "交付与定价",
       "title": "先看价格，再决定。",
-      "subtitle": "公有专享按负载公开起价、即买即用；政企与渠道项目支持年度私有化环境授权。",
+      "subtitle": "公有专享按负载公开起价；政企支持年度私有化授权。",
       "quickQuote": {
-        "title": "公有专享 · 按负载看价",
+        "title": "按负载试算",
         "modelSize": "模型规模",
         "context": "上下文",
         "concurrency": "峰值并发",
@@ -2131,9 +2139,11 @@
         "result": "发布价",
         "unavailable": "该负载暂无发布价",
         "contactCta": "提交负载询价",
-        "openCalculator": "用此负载对比自建成本"
+        "openCalculator": "对比自建成本",
+        "groupPriced": "即刻出价范围",
+        "groupOnDemand": "需提交询价"
       },
-      "tableNote": "规格向上取整；期内持续可用，闲置那天也在价里。",
+      "tableNote": "规格向上取整，闲置那天也在价里。",
       "tier": {
         "day": "包天",
         "week": "包周",
@@ -2141,39 +2151,40 @@
         "quarter": "包季"
       },
       "tierPicker": "时长",
-      "assumptionNote": "按 {{context}} 上下文、{{concurrency}} 并发计算；表格第一行对应起价负载{{starting}}。「按需报价」规格与最终价格以控制台报价为准。",
+      "assumptionNote": "按 {{context}} 上下文、{{concurrency}} 并发；表格第一行对应起价负载{{starting}}，最终以控制台报价为准。",
       "startingWorkload": "（{{size}}B 模型、{{context}} 上下文、{{concurrency}} 路并发）",
       "publishedAt": "价格表发布于 {{date}}",
       "onDemand": "按需报价",
       "delivery": {
         "cloud": {
-          "badge": "DEDICATED CLOUD · 公有专享云",
+          "badge": "DEDICATED CLOUD",
           "title": "公有专享部署",
-          "subtitle": "面向 AI 应用团队与敏捷业务线——自助开通，按声明负载包期计费，分钟级上线生产接口。",
+          "subtitle": "自助开通，按声明负载计费，分钟级上线。",
           "r1Key": "适用对象",
-          "r1Val": "垂直 AI 应用团队、研发部门、独立项目验证",
-          "r2Key": "交付与计费",
-          "r2Val": "按规模 / 上下文 / 并发 / 时长报价，训练按作业、评测按次",
-          "r3Key": "隔离与安全",
-          "r3Val": "多租户组织隔离 · 推理请求不落盘 · 原始权重随时下载",
+          "r1Val": "AI 应用团队、研发部门",
+          "r2Key": "交付计费",
+          "r2Val": "按负载包期，训练按作业、评测按次",
+          "r3Key": "隔离安全",
+          "r3Val": "组织隔离 · 请求不落盘 · 权重可带走",
           "r4Key": "采购支持",
-          "r4Val": "自助充值、对公银行转账、增值税发票",
-          "footNote": "自助注册即刻开通 · 透明发布起价"
+          "r4Val": "自助充值、对公转账、增值税发票",
+          "footNote": "自助注册即刻开通"
         },
         "private": {
-          "badge": "PRIVATE DEPLOY & CHANNEL · 私有化与渠道交付",
+          "badge": "PRIVATE DEPLOY",
           "title": "企业私有化年度授权",
-          "subtitle": "面向政企、金融客户及系统集成 / 独立咨询伙伴——按环境年度授权交付完整平台，含持续版本维护与验收支持。",
+          "subtitle": "面向政企、金融与交付伙伴，按环境年度授权并含持续维护。",
           "r1Key": "适用对象",
-          "r1Val": "国企、金融、政务甲方及渠道交付与系统集成伙伴",
+          "r1Val": "国企、金融、政务及系统集成伙伴",
           "r2Key": "授权形态",
-          "r2Val": "按客户环境年度私有化授权（含平台维护与模型家族跟进）",
+          "r2Val": "按环境年度私有化授权（含维护）",
           "r3Key": "完整能力",
-          "r3Val": "整套控制台 + 导入 / 微调 / 评测 / 专享推理闭环 + 验收交付包",
+          "r3Val": "完整控制台 + 训推评闭环 + 验收交付包",
           "r4Key": "商务合作",
-          "r4Val": "正式对公合同、增值税发票、渠道转售与联合投标技术背书",
-          "footNote": "支持立项方案与架构师 1 对 1 对接",
-          "cta": "预约私有化与渠道方案"
+          "r4Val": "对公合同、增值税发票、渠道转售",
+          "footNote": "架构师 1 对 1 对接立项方案",
+          "cta": "预约私有化方案",
+          "bannerCta": "查看私有化方案"
         }
       },
       "perUse": {
@@ -2181,19 +2192,19 @@
           "eyebrow": "训练",
           "unit": "按作业",
           "unitNote": "提交前免费预估",
-          "desc": "选定模型与数据集，确认预估费用后启动微调。",
+          "desc": "提交前免费预估，确认后启动微调。",
           "note": "从组织余额扣费，用完即停。"
         },
         "eval": {
           "eyebrow": "评测",
           "unit": "按次",
           "unitNote": "按实际用量结算",
-          "desc": "候选与基座版本运行同一评测集，生成对照报告。",
+          "desc": "同题跑新旧两版，生成对照验收报告。",
           "note": "从组织余额扣费，中断时按已完成部分计费。"
         },
-        "terms": "训练与评测按实际用量结算，详情见控制台「用量与账单」。"
+        "terms": "训练与评测按实际用量结算。"
       },
-      "invoice": "支持对公合同、增值税普通发票与年度私有化授权；当前以人民币结算，海外用户请邮件联系。"
+      "invoice": "支持对公合同、增值税发票与私有化授权，人民币结算。"
     },
     "closing": {
       "aria": "开始使用",
@@ -2202,30 +2213,32 @@
         "不用猜规格。",
         "不用盯账单。"
       ],
-      "contactTitle": "企业交付、私有化与渠道合作",
-      "contactHint": "项目立项背书、私有化年度授权、渠道合作或海外负载咨询，工作日 2 小时内响应。"
+      "contactTitle": "私有化与渠道合作",
+      "contactHint": "年度授权、对公采购或海外需求，工作日 2 小时内回复。"
     },
     "contact": {
       "title": "企业交付与咨询",
       "wechatLabel": "商务微信",
       "wechatId": "togence-sales",
       "emailLabel": "联系邮箱",
-      "email": "contact@example.com",
+      "email": "contact@togence.com",
       "qrAlt": "Togence 微信联系二维码",
-      "placeholderNote": "工作日 2 小时内回复，附带负载参数或私有化需求可加速对接。",
-      "guidance": "联系时请说明模型规模、并发需求或私有化交付场景。",
+      "placeholderNote": "工作日 2 小时内回复。",
+      "guidance": "请附带模型规模、并发或私有化需求。",
       "inquiryLabel": "已选负载参数",
       "inquirySummary": "模型规模：{{size}}B · 上下文：{{context}} · 峰值并发：{{concurrency}} · 时长：{{term}}",
       "inquiryMailSubject": "Togence 负载询价（{{size}}B）",
       "copyInquiry": "复制需求",
       "copiedInquiry": "✓ 已复制需求",
       "copy": "复制",
-      "copied": "✓ 已复制"
+      "copied": "✓ 已复制",
+      "copyEmail": "复制邮箱",
+      "copiedEmail": "✓ 已复制邮箱"
     },
     "faq": {
       "title": "常见问题",
       "kicker": "采购与接入",
-      "subtitle": "企业采购与控制台接入常见问题。",
+      "subtitle": "采购与接入常见说明。",
       "inviteOnlyAnswer": "当前为邀请制，请通过微信或邮件预约开通；政企私有化年度授权及海外负载需求请直接邮件联系。当前以人民币结算。",
       "items": [
         {

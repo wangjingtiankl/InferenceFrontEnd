@@ -3,6 +3,7 @@ import { join, relative, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { PUBLIC_RATE_CARD } from './publicRateCard.generated'
 import {
+  PUBLIC_TABLE_ASSUMPTION,
   publicClassKey,
   publicPointIndex,
   publicPriceCents,
@@ -108,7 +109,7 @@ describe('负载 → 发布价', () => {
     for (const sizeB of PUBLIC_RATE_CARD.sizeLadder) {
       const row = publicSizeRowPrices(sizeB)
       expect(row.map((p) => p.cents)).toEqual(
-        publicTierPrices(workload(sizeB, 32768, 8)).map((p) => p.cents),
+        publicTierPrices(workload(sizeB, PUBLIC_TABLE_ASSUMPTION.contextTokens, PUBLIC_TABLE_ASSUMPTION.peakConcurrency)).map((p) => p.cents),
       )
       if (row.length > 0) expect(row.map((p) => p.tier)).toEqual(['day', 'week', 'month', 'quarter'])
       else expect(row).toEqual([])
@@ -141,8 +142,9 @@ describe('价目表的行 —— 相邻同价档合并成一个规格区间', ()
 
   it('没有发布价的常见规模逐行保留，不合并成一个看不出档位的「按需报价」', () => {
     const rows = publicSizeIntervals()
-    expect(rows.map((row) => row.maxSizeB)).toEqual([3, 7, 13, 30, 40, 60])
-    expect(rows.slice(1).every((row) => row.prices.length === 0)).toBe(true)
+    expect(rows.map((row) => row.maxSizeB)).toEqual([3, 13, 30, 40, 60])
+    expect(rows.slice(0, 3).every((row) => row.prices.length > 0)).toBe(true)
+    expect(rows.slice(3).every((row) => row.prices.length === 0)).toBe(true)
   })
 
   it('区间比阶梯短（阶梯上今天有同价档，合并才有意义）', () => {

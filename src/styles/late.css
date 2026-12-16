@@ -271,14 +271,14 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 
 
 .landing-hero-stagger { container-type: inline-size; --hero-cqi: 11.15cqi; }
-.landing-hero-title        { font-size: clamp(38px, var(--hero-cqi), 72px); }
-.landing-hero-title-lead   { font-size: clamp(46px, calc(var(--hero-cqi) * 1.27), 72px); }
+.landing-hero-title        { font-size: clamp(36px, var(--hero-cqi), 68px); }
+.landing-hero-title-lead   { font-size: inherit; }
 
 
 @media (min-width: 1024px) {
-  .landing-hero-stagger { --hero-cqi: 13.61cqi; --hero-cqi-en: 11.2cqi; }
-  :lang(en) .landing-hero-title { font-size: clamp(38px, var(--hero-cqi-en), 72px); }
-  :lang(en) .landing-hero-title-lead { font-size: clamp(46px, calc(var(--hero-cqi-en) * 1.105), 72px); }
+  .landing-hero-stagger { --hero-cqi: 12.2cqi; --hero-cqi-en: 10.6cqi; }
+  :lang(en) .landing-hero-title { font-size: clamp(36px, var(--hero-cqi-en), 64px); }
+  :lang(en) .landing-hero-title-lead { font-size: inherit; }
 }
 
 
@@ -363,9 +363,9 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 
 .cl-stop-sheen-0 { stop-color: #FFFFFF; stop-opacity: 0; }
 .cl-stop-sheen-1 { stop-color: #FFFFFF; stop-opacity: 0.7; }
-.cl-shadow-card { flood-color: #09090D; flood-opacity: 0.08; }
-.cl-shadow-hot { flood-color: #4F46E5; flood-opacity: 0.16; }
-.cl-shadow-pk { flood-color: #4F46E5; flood-opacity: 0.28; }
+.cl-shadow-card { flood-color: #09090D; flood-opacity: 0.04; }
+.cl-shadow-hot { flood-color: #4F46E5; flood-opacity: 0.08; }
+.cl-shadow-pk { flood-color: #4F46E5; flood-opacity: 0.14; }
 
 
 .cl-mask-bg { fill: #000000; }

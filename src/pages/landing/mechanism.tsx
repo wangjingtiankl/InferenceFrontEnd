@@ -1,13 +1,14 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Rocket, ScanSearch, Upload } from 'lucide-react'
+import { Rocket, ScanSearch, SlidersHorizontal, Upload } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { RevealGrid, SectionHeader } from './chrome'
 import { BENCHMARK_PROOFS, sectionIndex } from './content'
-import { blueprintLabel, sectionInner, sectionShell, segmentedBtn, segmentedBtnActive, segmentedTrack } from './shared'
+import { sectionInner, sectionShell, segmentedBtn, segmentedBtnActive, segmentedTrack } from './shared'
 
 const STEPS: ReadonlyArray<{ icon: LucideIcon; titleKey: string; descKey: string }> = [
   { icon: Upload, titleKey: 'stepImport.title', descKey: 'stepImport.desc' },
+  { icon: SlidersHorizontal, titleKey: 'stepTrainEval.title', descKey: 'stepTrainEval.desc' },
   { icon: ScanSearch, titleKey: 'stepSizing.title', descKey: 'stepSizing.desc' },
   { icon: Rocket, titleKey: 'stepDeploy.title', descKey: 'stepDeploy.desc' },
 ]
@@ -61,7 +62,7 @@ export function MechanismSection() {
           titleId="mechanism-title"
         />
 
-        <RevealGrid className="mt-12 grid gap-8 lg:grid-cols-3 lg:gap-10">
+        <RevealGrid className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
           {STEPS.map((s, i) => {
             const Icon = s.icon
             return (
@@ -101,7 +102,7 @@ export function MechanismSection() {
             <div
               role="tablist"
               aria-label={String(t('landing.mechanism.benchmark.tabLabel'))}
-              className={segmentedTrack}
+              className={`${segmentedTrack} flex-wrap`}
             >
               {BENCHMARK_PROOFS.map((row, idx) => {
                 const selected = idx === activeScenario
@@ -119,9 +120,12 @@ export function MechanismSection() {
                     tabIndex={selected ? 0 : -1}
                     onClick={() => setActiveScenario(idx)}
                     onKeyDown={(event) => onScenarioKeyDown(event, idx)}
-                    className={`${selected ? segmentedBtnActive : segmentedBtn} h-7 px-2.5 font-mono tabular-nums`}
+                    className={`${selected ? segmentedBtnActive : segmentedBtn} h-7 gap-1.5 px-2.5`}
                   >
-                    {String(idx + 1).padStart(2, '0')}
+                    <span className="font-mono text-[11px] tabular-nums opacity-75">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <span className="font-sans text-xs">{t(`landing.mechanism.benchmark.${row.tabKey}`)}</span>
                   </button>
                 )
               })}
@@ -136,64 +140,75 @@ export function MechanismSection() {
             className="motion-fade grid gap-6 px-5 py-6 sm:px-6 lg:grid-cols-12 lg:items-center lg:gap-10"
           >
             <div className="min-w-0 lg:col-span-5">
-              <p className={blueprintLabel}>{t('landing.mechanism.benchmark.colScenario')}</p>
-              <h4 className="mt-2 font-serif text-xl font-semibold leading-snug tracking-tight text-enterprise-text">
+              <h4 className="font-serif text-xl font-semibold leading-snug tracking-tight text-enterprise-text">
                 {t(`landing.mechanism.benchmark.${currentProof.scenarioKey}`)}
               </h4>
               <p className="mt-1.5 font-mono text-xs leading-5 text-enterprise-muted">
                 {t(`landing.mechanism.benchmark.${currentProof.modelKey}`)}
               </p>
               <p className="mt-4 font-sans text-xs leading-5 text-enterprise-subtle">
-                <span className="mr-1.5 font-medium text-enterprise-muted">
-                  {t('landing.mechanism.benchmark.colDeliverable')}:
-                </span>
                 {currentDeliverables.join(' · ')}
               </p>
             </div>
 
             <div className="min-w-0 space-y-4 border-t border-enterprise-border pt-5 lg:col-span-7 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className={blueprintLabel}>{t('landing.mechanism.benchmark.colMetric')}</p>
-                <div className="flex items-center gap-4 font-sans text-xs text-enterprise-subtle">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span aria-hidden="true" className="h-2 w-2 bg-enterprise-dim" />
-                    {t('landing.mechanism.benchmark.baseLabel')}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span aria-hidden="true" className="h-2 w-2 bg-enterprise-indigo" />
-                    {t('landing.mechanism.benchmark.tunedLabel')}
-                  </span>
-                </div>
+              <div className="flex items-center justify-end gap-4 font-sans text-xs text-enterprise-subtle">
+                <span className="inline-flex items-center gap-1.5">
+                  <span aria-hidden="true" className="h-2 w-2 bg-enterprise-dim" />
+                  {t('landing.mechanism.benchmark.baseLabel')}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span aria-hidden="true" className="h-2 w-2 bg-enterprise-indigo" />
+                  {t('landing.mechanism.benchmark.tunedLabel')}
+                </span>
               </div>
 
               {currentMetricParts.map((part, i) => {
                 const bar = currentBars[i]
                 const delta = bar ? (bar.tuned - bar.base).toFixed(1).replace(/\.0$/, '') : null
+                const metricName = part.replace(/\s*\d+(?:\.\d+)?%\s*→\s*\d+(?:\.\d+)?%\s*$/, '').trim()
                 return (
-                  <div key={part}>
+                  <div key={part} className="border border-enterprise-border bg-enterprise-bg p-3.5 sm:p-4">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <p className="font-mono text-xs font-medium tabular-nums text-enterprise-text sm:text-sm">
-                        {part}
+                      <p className="font-sans text-xs font-semibold text-enterprise-text sm:text-sm">
+                        {metricName || part}
                       </p>
-                      {delta ? (
-                        <span className="font-mono text-xs font-semibold tabular-nums text-enterprise-indigo">
-                          +{delta}%
-                        </span>
-                      ) : null}
+                      <div className="flex items-baseline gap-2.5">
+                        {bar ? (
+                          <span className="font-mono text-xs tabular-nums text-enterprise-muted">
+                            {bar.base}% → <span className="font-semibold text-enterprise-text">{bar.tuned}%</span>
+                          </span>
+                        ) : null}
+                        {delta ? (
+                          <span className="font-mono text-xs font-semibold tabular-nums text-enterprise-indigo">
+                            +{delta} pp
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
                     {bar ? (
-                      <div className="mt-2 space-y-1.5">
-                        <div className="h-1.5 w-full bg-enterprise-bg">
-                          <div
-                            className="h-full bg-enterprise-dim transition-all duration-base motion-reduce:transition-none"
-                            style={{ width: `${bar.base}%` }}
-                          />
+                      <div className="mt-3 space-y-2">
+                        <div className="flex items-center gap-3">
+                          <span className="w-12 shrink-0 font-mono text-[11px] tabular-nums text-enterprise-subtle">
+                            {bar.base}%
+                          </span>
+                          <div className="h-2 flex-1 bg-enterprise-surface">
+                            <div
+                              className="h-full bg-enterprise-dim transition-all duration-base motion-reduce:transition-none"
+                              style={{ width: `${bar.base}%` }}
+                            />
+                          </div>
                         </div>
-                        <div className="h-1.5 w-full bg-enterprise-bg">
-                          <div
-                            className="h-full bg-enterprise-indigo transition-all duration-base motion-reduce:transition-none"
-                            style={{ width: `${bar.tuned}%` }}
-                          />
+                        <div className="flex items-center gap-3">
+                          <span className="w-12 shrink-0 font-mono text-[11px] font-semibold tabular-nums text-enterprise-indigo">
+                            {bar.tuned}%
+                          </span>
+                          <div className="h-2 flex-1 bg-enterprise-surface">
+                            <div
+                              className="h-full bg-enterprise-indigo transition-all duration-base motion-reduce:transition-none"
+                              style={{ width: `${bar.tuned}%` }}
+                            />
+                          </div>
                         </div>
                       </div>
                     ) : null}
