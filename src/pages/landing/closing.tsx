@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { PublicLink } from '@/components/PublicLink'
 import { ContactOptions } from '@/components/ContactOptions'
 import { useHeadReveal } from './chrome'
-import { cardCls, primaryBtn, usePrimaryCta } from './shared'
+import { cardCls, primaryBtn, sectionInner, sectionShellPapered, usePrimaryCta } from './shared'
 
 export function ClosingSection({ onOpenContact }: { onOpenContact: () => void }) {
   const { t } = useTranslation()
@@ -11,14 +11,10 @@ export function ClosingSection({ onOpenContact }: { onOpenContact: () => void })
   const lines = t('landing.closing.lines', { returnObjects: true }) as unknown as string[]
 
   return (
-    <section
-      id="closing"
-      aria-label={String(t('landing.closing.aria'))}
-      className="dark relative isolate scroll-mt-20 border-b border-enterprise-border bg-enterprise-bg py-20 text-enterprise-text sm:py-28"
-    >
+    <section id="closing" aria-label={String(t('landing.closing.aria'))} className={sectionShellPapered}>
       <div className="landing-paper" aria-hidden="true" />
       <div className="landing-hero-aura" aria-hidden="true" />
-      <div className="grid gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:items-center lg:gap-10">
+      <div className={`${sectionInner} grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-12`}>
         <div className="min-w-0 lg:col-span-7">
           <ul ref={ref} className={`landing-head-reveal max-w-[680px] space-y-1.5 ${inView ? 'landing-head-in' : ''}`}>
             {lines.map((line, i) => {

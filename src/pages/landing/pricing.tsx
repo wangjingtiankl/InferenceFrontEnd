@@ -24,7 +24,11 @@ import {
   eyebrowLabel,
   onCalcEntryClick,
   primaryBtn,
+  sectionInner,
   sectionShellPapered,
+  segmentedBtn,
+  segmentedBtnActive,
+  segmentedTrack,
   tierSegment,
   tierSegmentActive,
   tierTrack,
@@ -276,8 +280,8 @@ function QuickQuote({
       </div>
 
       <div className="mt-5 border-t border-enterprise-border pt-4">
-        <div aria-live="polite" className="dark flex items-baseline justify-between gap-3 border border-enterprise-border bg-enterprise-bg px-4 py-3.5 text-enterprise-text">
-          <p className="font-sans text-xs text-enterprise-muted">{t('landing.pricing.quickQuote.result')}</p>
+        <div aria-live="polite" className="flex items-baseline justify-between gap-3 border border-enterprise-border bg-enterprise-bg px-4 py-3.5">
+          <p className="font-sans text-xs text-enterprise-subtle">{t('landing.pricing.quickQuote.result')}</p>
           <p
             key={`${modelSizeB}-${contextTokens}-${peakConcurrency}-${tier}`}
             className={`motion-fade font-mono font-semibold tabular-nums ${cents === undefined ? 'text-sm text-enterprise-text' : 'text-3xl text-enterprise-indigo'}`}
@@ -367,7 +371,7 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
   return (
     <section id="pricing" aria-labelledby="pricing-title" className={sectionShellPapered}>
       <div className="landing-paper" aria-hidden="true" />
-      <div className="px-4 sm:px-6">
+      <div className={sectionInner}>
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <SectionHeader
             eyebrow={String(t('landing.pricing.eyebrow'))}
@@ -377,12 +381,12 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
             titleId="pricing-title"
           />
 
-          <div className="inline-flex shrink-0 self-start rounded-full border border-enterprise-border bg-enterprise-surface p-1 lg:self-end">
+          <div className={`${segmentedTrack} shrink-0 self-start lg:self-end`}>
             <button
               type="button"
               aria-pressed={deliveryMode === 'cloud'}
               onClick={() => setDeliveryMode('cloud')}
-              className={deliveryMode === 'cloud' ? `${tierSegmentActive} px-4` : `${tierSegment} px-4`}
+              className={deliveryMode === 'cloud' ? segmentedBtnActive : segmentedBtn}
             >
               {t('landing.pricing.delivery.cloud.title')}
             </button>
@@ -390,7 +394,7 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
               type="button"
               aria-pressed={deliveryMode === 'private'}
               onClick={() => setDeliveryMode('private')}
-              className={deliveryMode === 'private' ? `${tierSegmentActive} px-4` : `${tierSegment} px-4`}
+              className={deliveryMode === 'private' ? segmentedBtnActive : segmentedBtn}
             >
               {t('landing.pricing.delivery.private.title')}
             </button>

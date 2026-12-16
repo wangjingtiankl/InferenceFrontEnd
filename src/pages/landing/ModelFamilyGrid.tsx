@@ -19,7 +19,7 @@ export function ModelFamilyGrid() {
   return (
     <div
       aria-label={String(t('landing.hero.supportedModelsLabel'))}
-      className="flex min-w-0 flex-1 flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 sm:px-6"
+      className="flex min-w-0 flex-1 flex-wrap items-center gap-x-5 gap-y-2 py-3.5 lg:pl-6"
     >
       <span aria-hidden="true" className={blueprintLabel}>MODELS</span>
       <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2">

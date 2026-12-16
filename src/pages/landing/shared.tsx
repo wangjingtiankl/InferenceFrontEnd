@@ -1,4 +1,3 @@
-
 import { useAuth } from '@/stores/auth'
 import { markAcquisitionEntry } from '@/lib/acquisition'
 import { AUTH_CLOSED, REGISTRATION_CLOSED } from '@/lib/constants'
@@ -6,9 +5,10 @@ import { reportFunnelStep, type FunnelStep } from '@/lib/report'
 import { SK } from '@/lib/storageKeys'
 import type { PublicTier, PublicWorkload } from '@/lib/publicRateCard'
 
-export const cardCls =
-  'min-w-0 rounded-none border border-enterprise-border bg-enterprise-surface transition-colors duration-fast hover:border-enterprise-border-strong hover:bg-enterprise-raised'
+export const sectionInner = 'mx-auto w-full max-w-[1120px] px-4 sm:px-6 lg:px-8'
 
+export const cardCls =
+  'min-w-0 rounded-none border border-enterprise-border bg-enterprise-surface transition-colors duration-fast hover:border-enterprise-border-strong'
 
 export function useSignupCta() {
   const { user } = useAuth()
@@ -30,18 +30,25 @@ export function usePrimaryCta() {
 }
 
 export const primaryBtn =
-  'landing-lift inline-flex h-11 min-h-[44px] sm:min-h-0 items-center justify-center rounded-full bg-enterprise-indigo px-6 text-sm font-medium text-white transition-colors duration-fast hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
+  'landing-lift inline-flex h-11 min-h-[44px] sm:min-h-0 items-center justify-center rounded-none bg-enterprise-indigo px-6 text-sm font-medium text-white transition-colors duration-fast hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
 export const secondaryBtn =
-  'inline-flex h-11 min-h-[44px] sm:min-h-0 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-5 text-sm font-medium text-enterprise-text backdrop-blur transition-colors duration-fast hover:border-enterprise-border-strong hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
+  'inline-flex h-11 min-h-[44px] sm:min-h-0 items-center justify-center rounded-none border border-enterprise-border-strong bg-enterprise-surface px-5 text-sm font-medium text-enterprise-text transition-colors duration-fast hover:border-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
+
+export const segmentedTrack =
+  'inline-flex rounded-none border border-enterprise-border bg-enterprise-bg p-0.5'
+export const segmentedBtn =
+  'inline-flex h-9 min-h-[44px] sm:min-h-0 items-center justify-center rounded-none px-3.5 font-sans text-xs font-medium tracking-wide text-enterprise-muted transition-colors duration-fast hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none'
+export const segmentedBtnActive =
+  'inline-flex h-9 min-h-[44px] sm:min-h-0 items-center justify-center rounded-none bg-enterprise-indigo px-3.5 font-sans text-xs font-medium tracking-wide text-enterprise-on-accent transition-colors duration-fast hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none'
 
 export const tierTrack =
-  'grid w-full grid-cols-4 gap-1 rounded-full border border-enterprise-border bg-enterprise-surface p-1'
+  'grid w-full grid-cols-4 gap-0.5 rounded-none border border-enterprise-border bg-enterprise-bg p-0.5'
 export const tierSegment =
-  'inline-flex h-9 min-h-[44px] items-center justify-center rounded-full px-2 font-sans text-xs tracking-wide text-enterprise-muted transition-colors duration-fast hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-surface motion-reduce:transition-none sm:min-h-0'
+  'inline-flex h-9 min-h-[44px] items-center justify-center rounded-none px-2 font-sans text-xs font-medium tracking-wide text-enterprise-muted transition-colors duration-fast hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-surface motion-reduce:transition-none sm:min-h-0'
 export const tierSegmentActive =
-  'inline-flex h-9 min-h-[44px] items-center justify-center rounded-full bg-enterprise-indigo px-2 font-sans text-xs tracking-wide text-enterprise-on-accent transition-colors duration-fast hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-surface motion-reduce:transition-none sm:min-h-0'
+  'inline-flex h-9 min-h-[44px] items-center justify-center rounded-none bg-enterprise-indigo px-2 font-sans text-xs font-medium tracking-wide text-enterprise-on-accent transition-colors duration-fast hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-surface motion-reduce:transition-none sm:min-h-0'
 
-export const statusDot = 'h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo landing-status-pulse'
+export const statusDot = 'h-1.5 w-1.5 shrink-0 bg-enterprise-indigo landing-status-pulse'
 export const navLinkDesktop =
   'hidden whitespace-nowrap border-b-2 border-transparent px-2 py-1 font-sans text-sm text-enterprise-muted transition-colors duration-fast hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none lg:inline-flex'
 export const navLinkDesktopActive =
@@ -49,7 +56,7 @@ export const navLinkDesktopActive =
 export const navLinkMobile =
   'px-4 py-2.5 font-sans text-sm text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset'
 export const navPill =
-  'inline-flex h-9 min-h-[44px] shrink-0 whitespace-nowrap sm:min-h-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 text-sm font-medium tracking-wide text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
+  'inline-flex h-9 min-h-[44px] shrink-0 whitespace-nowrap sm:min-h-0 items-center justify-center rounded-none bg-enterprise-indigo px-4 text-sm font-medium tracking-wide text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
 export const footerLink =
   'text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
 export const beianLink =

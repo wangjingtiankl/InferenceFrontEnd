@@ -28,6 +28,7 @@ import {
   primaryBtn,
   footerLink,
   beianLink,
+  sectionInner,
   statusDot,
 } from './landing/shared'
 import { HeroSection } from './landing/hero'
@@ -194,9 +195,9 @@ export function Landing() {
 
   return (
     <div className="landing-shell min-h-screen overflow-x-clip bg-enterprise-bg text-enterprise-text antialiased">
-      <div className="mx-auto max-w-[1200px] border-x border-enterprise-border bg-enterprise-bg">
-        {announcementVisible ? (
-          <div className="flex min-h-11 min-w-0 items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-raised px-4 py-2 font-mono text-xs leading-5 text-enterprise-muted sm:min-h-14">
+      {announcementVisible ? (
+        <div className="border-b border-enterprise-border bg-enterprise-raised font-mono text-xs leading-5 text-enterprise-muted">
+          <div className={`${sectionInner} flex min-h-11 min-w-0 items-center justify-between gap-3 py-2 sm:min-h-12`}>
             <div className="min-w-0 flex-1 truncate sm:whitespace-normal sm:line-clamp-2">
               {topAnnouncement ? (
                 <>
@@ -240,9 +241,11 @@ export function Landing() {
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
-        ) : null}
+        </div>
+      ) : null}
 
-        <header className="landing-nav flex h-16 min-w-0 items-center justify-between gap-4 border-b border-enterprise-border px-4 sm:px-6">
+      <header className="landing-nav border-b border-enterprise-border">
+        <div className={`${sectionInner} flex h-16 min-w-0 items-center justify-between gap-4`}>
           <div className="flex min-w-0 items-center gap-3">
             <PublicLink to="/" className="flex min-w-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
               <span className="flex min-w-0 items-center gap-2.5 text-xs tracking-wide text-enterprise-text">
@@ -290,124 +293,126 @@ export function Landing() {
               aria-expanded={mobileNavOpen}
               aria-controls="mobile-nav"
               onClick={() => setMobileNavOpen((v) => !v)}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-enterprise-border bg-enterprise-bg text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo lg:hidden"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-none border border-enterprise-border bg-enterprise-bg text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo lg:hidden"
             >
               {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
           </nav>
-          <ScrollProgress />
-        </header>
-        {mobileNavOpen ? (
-          <nav id="mobile-nav" aria-label={t('landing.nav.mobileNav')} className="border-b border-enterprise-border bg-enterprise-bg lg:hidden">
-            <div className="flex flex-col py-1">
-              {NAV_LINKS.map((l) => (
-                <a key={l.href} href={l.href} onClick={() => { setMobileNavOpen(false); onAnchorNavigate(l.href) }} className={navLinkMobile}>{l.label}</a>
-              ))}
-              <PublicLink to="/docs" onClick={() => setMobileNavOpen(false)} className={navLinkMobile}>{t('landing.nav.docs')}</PublicLink>
-              <button type="button" onClick={() => { setMobileNavOpen(false); openContact() }} className={`text-left ${navLinkMobile}`}>{t('landing.nav.contact')}</button>
-              {user || AUTH_CLOSED ? null : (
-                <PublicLink to="/login" onClick={() => setMobileNavOpen(false)} className={navLinkMobile}>{t('auth.login')}</PublicLink>
-              )}
-            </div>
-            <div className="flex items-center px-4 py-3 border-t border-enterprise-border">
+        </div>
+        <ScrollProgress />
+      </header>
+      {mobileNavOpen ? (
+        <nav id="mobile-nav" aria-label={t('landing.nav.mobileNav')} className="border-b border-enterprise-border bg-enterprise-bg lg:hidden">
+          <div className={`${sectionInner} flex flex-col py-1`}>
+            {NAV_LINKS.map((l) => (
+              <a key={l.href} href={l.href} onClick={() => { setMobileNavOpen(false); onAnchorNavigate(l.href) }} className={navLinkMobile}>{l.label}</a>
+            ))}
+            <PublicLink to="/docs" onClick={() => setMobileNavOpen(false)} className={navLinkMobile}>{t('landing.nav.docs')}</PublicLink>
+            <button type="button" onClick={() => { setMobileNavOpen(false); openContact() }} className={`text-left ${navLinkMobile}`}>{t('landing.nav.contact')}</button>
+            {user || AUTH_CLOSED ? null : (
+              <PublicLink to="/login" onClick={() => setMobileNavOpen(false)} className={navLinkMobile}>{t('auth.login')}</PublicLink>
+            )}
+          </div>
+          <div className="border-t border-enterprise-border">
+            <div className={`${sectionInner} flex items-center py-3`}>
               <LanguageSwitch />
               <ThemeToggle className="ml-2" />
             </div>
-          </nav>
-        ) : null}
-
-        <HeroSection onWatchDemo={() => setDemoOpen(true)} onOpenContact={() => openContact()} />
-        <MechanismSection onWatchDemo={() => setDemoOpen(true)} />
-        <DeferredSection id="sovereignty" minHeight={520} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
-          <Suspense fallback={SECTION_FALLBACK}>
-            <SovereigntySection />
-          </Suspense>
-        </DeferredSection>
-        <DeferredSection id="compare" minHeight={680} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
-          <Suspense fallback={SECTION_FALLBACK}>
-            <CompareSection />
-          </Suspense>
-        </DeferredSection>
-        <DeferredSection id="pricing" minHeight={980} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
-          <Suspense fallback={SECTION_FALLBACK}>
-            <PricingSection onOpenContact={openContact} />
-          </Suspense>
-        </DeferredSection>
-        <DeferredSection id="faq" minHeight={480} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
-          <Suspense fallback={SECTION_FALLBACK}>
-            <FaqSection />
-          </Suspense>
-        </DeferredSection>
-        <DeferredSection id="closing" minHeight={420} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
-          <Suspense fallback={SECTION_FALLBACK}>
-            <ClosingSection onOpenContact={() => openContact()} />
-          </Suspense>
-        </DeferredSection>
-
-        <footer className="border-t border-enterprise-border pb-16 lg:pb-0">
-          <div className="grid gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
-            <div className="min-w-0">
-              <span className="flex items-center gap-2.5 text-xs tracking-wide text-enterprise-text">
-                <Logo className="h-9 w-auto" />
-              </span>
-              <p className="mt-4 max-w-[32ch] font-sans text-sm leading-6 text-enterprise-muted">{t('landing.hero.subtitle')}</p>
-              <p className="mt-3 font-sans text-xs leading-5 text-enterprise-subtle">{t('landing.footer.entity')}</p>
-            </div>
-            {([
-              { titleKey: 'colProduct', items: [
-                { label: t('landing.nav.mechanism'), href: '#mechanism' },
-                { label: t('landing.nav.sovereignty'), href: '#sovereignty' },
-                { label: t('landing.nav.compare'), href: '#compare' },
-                { label: t('landing.nav.pricing'), href: '#pricing' },
-                { label: t('landing.nav.faq'), href: '#faq' },
-              ] },
-              { titleKey: 'colResources', items: [
-                { label: t('landing.nav.docs'), href: '/docs' },
-                { label: t('landing.nav.faq'), href: '#faq' },
-                { label: t('landing.footer.security'), href: '#sovereignty' },
-                { label: t('landing.hero.watchDemo'), action: 'demo' as const },
-                ...(AUTH_CLOSED || REGISTRATION_CLOSED || user ? [] : [{ label: t('landing.nav.register'), href: '/register' }]),
-              ] },
-              { titleKey: 'colCompany', items: [
-                { label: t('landing.nav.contact'), action: 'contact' as const },
-                { label: t('landing.footer.email'), href: `mailto:${String(t('landing.contact.email'))}`, external: true },
-              ] },
-              { titleKey: 'colLegal', items: [
-                { label: t('landing.footer.terms'), href: '/terms' },
-                { label: t('landing.footer.privacy'), href: '/privacy' },
-              ] },
-            ]).map((group) => (
-              <nav key={group.titleKey} aria-label={String(t(`landing.footer.${group.titleKey}`))}>
-                <h4 className="text-sm font-semibold text-enterprise-text">{t(`landing.footer.${group.titleKey}`)}</h4>
-                <ul className="mt-3 flex flex-col gap-2 font-sans text-sm">
-                  {group.items.map((item) => (
-                    <li key={item.label}>
-                      {'action' in item && item.action === 'demo' ? (
-                        <button type="button" onClick={() => setDemoOpen(true)} className={`text-left ${footerLink}`}>{item.label}</button>
-                      ) : 'action' in item && item.action === 'contact' ? (
-                        <button type="button" onClick={() => openContact()} className={`text-left ${footerLink}`}>{item.label}</button>
-                      ) : 'external' in item && item.external ? (
-                        <a href={item.href} target="_blank" rel="noreferrer" className={footerLink}>{item.label}</a>
-                      ) : (
-                        <PublicLink to={item.href!} onClick={() => onAnchorNavigate(item.href!)} className={footerLink}>{item.label}</PublicLink>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            ))}
           </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-enterprise-border px-4 py-4 font-sans text-sm text-enterprise-subtle sm:px-6">
+        </nav>
+      ) : null}
+
+      <HeroSection onWatchDemo={() => setDemoOpen(true)} onOpenContact={() => openContact()} />
+      <MechanismSection />
+      <DeferredSection id="sovereignty" minHeight={520} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
+        <Suspense fallback={SECTION_FALLBACK}>
+          <SovereigntySection />
+        </Suspense>
+      </DeferredSection>
+      <DeferredSection id="compare" minHeight={680} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
+        <Suspense fallback={SECTION_FALLBACK}>
+          <CompareSection />
+        </Suspense>
+      </DeferredSection>
+      <DeferredSection id="pricing" minHeight={980} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
+        <Suspense fallback={SECTION_FALLBACK}>
+          <PricingSection onOpenContact={openContact} />
+        </Suspense>
+      </DeferredSection>
+      <DeferredSection id="faq" minHeight={480} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
+        <Suspense fallback={SECTION_FALLBACK}>
+          <FaqSection />
+        </Suspense>
+      </DeferredSection>
+      <DeferredSection id="closing" minHeight={420} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
+        <Suspense fallback={SECTION_FALLBACK}>
+          <ClosingSection onOpenContact={() => openContact()} />
+        </Suspense>
+      </DeferredSection>
+
+      <footer className="pb-16 lg:pb-0">
+        <div className={`${sectionInner} grid gap-10 py-14 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr]`}>
+          <div className="min-w-0">
+            <span className="flex items-center gap-2.5 text-xs tracking-wide text-enterprise-text">
+              <Logo className="h-9 w-auto" />
+            </span>
+            <p className="mt-4 max-w-[32ch] font-sans text-sm leading-6 text-enterprise-muted">{t('landing.hero.subtitle')}</p>
+            <p className="mt-3 font-sans text-xs leading-5 text-enterprise-subtle">{t('landing.footer.entity')}</p>
+          </div>
+          {([
+            { titleKey: 'colProduct', items: [
+              { label: t('landing.nav.mechanism'), href: '#mechanism' },
+              { label: t('landing.nav.sovereignty'), href: '#sovereignty' },
+              { label: t('landing.nav.compare'), href: '#compare' },
+              { label: t('landing.nav.pricing'), href: '#pricing' },
+              { label: t('landing.nav.faq'), href: '#faq' },
+            ] },
+            { titleKey: 'colResources', items: [
+              { label: t('landing.nav.docs'), href: '/docs' },
+              { label: t('landing.nav.faq'), href: '#faq' },
+              { label: t('landing.footer.security'), href: '#sovereignty' },
+              { label: t('landing.hero.watchDemo'), action: 'demo' as const },
+              ...(AUTH_CLOSED || REGISTRATION_CLOSED || user ? [] : [{ label: t('landing.nav.register'), href: '/register' }]),
+            ] },
+            { titleKey: 'colCompany', items: [
+              { label: t('landing.nav.contact'), action: 'contact' as const },
+              { label: t('landing.footer.email'), href: `mailto:${String(t('landing.contact.email'))}`, external: true },
+            ] },
+            { titleKey: 'colLegal', items: [
+              { label: t('landing.footer.terms'), href: '/terms' },
+              { label: t('landing.footer.privacy'), href: '/privacy' },
+            ] },
+          ]).map((group) => (
+            <nav key={group.titleKey} aria-label={String(t(`landing.footer.${group.titleKey}`))}>
+              <h4 className="text-sm font-semibold text-enterprise-text">{t(`landing.footer.${group.titleKey}`)}</h4>
+              <ul className="mt-3 flex flex-col gap-2 font-sans text-sm">
+                {group.items.map((item) => (
+                  <li key={item.label}>
+                    {'action' in item && item.action === 'demo' ? (
+                      <button type="button" onClick={() => setDemoOpen(true)} className={`text-left ${footerLink}`}>{item.label}</button>
+                    ) : 'action' in item && item.action === 'contact' ? (
+                      <button type="button" onClick={() => openContact()} className={`text-left ${footerLink}`}>{item.label}</button>
+                    ) : 'external' in item && item.external ? (
+                      <a href={item.href} target="_blank" rel="noreferrer" className={footerLink}>{item.label}</a>
+                    ) : (
+                      <PublicLink to={item.href!} onClick={() => onAnchorNavigate(item.href!)} className={footerLink}>{item.label}</PublicLink>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
+        </div>
+        <div className="border-t border-enterprise-border">
+          <div className={`${sectionInner} flex flex-wrap items-center gap-x-4 gap-y-2 py-4 font-sans text-sm text-enterprise-subtle`}>
             <span>{t('landing.footer.copy')}</span>
             <div className="flex flex-wrap gap-x-4 gap-y-2 sm:ml-auto">
               <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer" className={beianLink}>{t('landing.footer.icp')}</a>
               <a href="http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=51015602002020" target="_blank" rel="noreferrer" className={beianLink}>{t('landing.footer.gongan')}</a>
             </div>
           </div>
-        </footer>
-      </div>
-      <div aria-hidden="true" className="pointer-events-none fixed bottom-2 left-2 z-30 hidden h-3.5 w-3.5 border-b border-l border-enterprise-border-strong lg:block print:hidden" />
-      <div aria-hidden="true" className="pointer-events-none fixed bottom-2 right-2 z-30 hidden h-3.5 w-3.5 border-b border-r border-enterprise-border-strong lg:block print:hidden" />
+        </div>
+      </footer>
       <SectionRail
         sections={railSections}
         navLabel={String(t('landing.nav.sectionRail'))}
@@ -433,7 +438,7 @@ export function Landing() {
             type="button"
             onClick={() => setDemoOpen(true)}
             aria-label={String(t('landing.hero.watchDemo'))}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface text-enterprise-text transition-colors duration-fast hover:border-enterprise-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-none border border-enterprise-border-strong bg-enterprise-surface text-enterprise-text transition-colors duration-fast hover:border-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
           >
             <Play className="h-4 w-4 fill-current" aria-hidden="true" />
           </button>
@@ -441,7 +446,7 @@ export function Landing() {
             type="button"
             onClick={() => openContact()}
             aria-label={String(t('landing.nav.contact'))}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface text-enterprise-text transition-colors duration-fast hover:border-enterprise-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-none border border-enterprise-border-strong bg-enterprise-surface text-enterprise-text transition-colors duration-fast hover:border-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
           >
             <MessageCircle className="h-4 w-4" aria-hidden="true" />
           </button>

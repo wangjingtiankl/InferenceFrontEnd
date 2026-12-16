@@ -5,7 +5,7 @@ import { COMPARE_ASSUMPTION_DEFAULTS, estimateMigration, monthlyComparison, type
 import { CompareBand, type BandRow } from './band'
 import { SectionHeader } from './chrome'
 import { sectionIndex } from './content'
-import { CALC_ENTRY_STATE, onCalcEntryClick, secondaryBtn, sectionShell } from './shared'
+import { CALC_ENTRY_STATE, onCalcEntryClick, secondaryBtn, sectionInner, sectionShell } from './shared'
 
 const HOOK_EXAMPLE: CalculatorInput = {
   stack: 'cloud-self',
@@ -61,7 +61,7 @@ export function CompareSection() {
 
   return (
     <section id="compare" aria-labelledby="compare-title" className={sectionShell}>
-      <div className="px-4 sm:px-6">
+      <div className={sectionInner}>
         <SectionHeader
           eyebrow={String(t('landing.compare.eyebrow'))}
           index={sectionIndex('compare')}

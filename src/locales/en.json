@@ -2046,18 +2046,6 @@
         "title": "Launch dedicated API",
         "desc": "Provision an OpenAI / Anthropic-compatible dedicated service; swap base_url to ship."
       },
-      "preview": {
-        "label": "Live console preview",
-        "tabLabel": "Console views",
-        "quoteTab": "Declare & quote",
-        "quotePath": "console.togence.com/deployments/new",
-        "quoteAlt": "Togence console: declare model size, context, and peak concurrency for an immediate orderable quote",
-        "quoteCaption": "Declare your workload for an immediate quote—no manual machine sizing or parameter guesswork.",
-        "evalTab": "Paired eval sign-off",
-        "evalPath": "console.togence.com/eval/runs",
-        "evalAlt": "Togence console: paired evaluation win-rate breakdown and per-case comparison report",
-        "evalCaption": "Run candidate and base versions on the same test set and export the per-case sign-off report."
-      },
       "benchmark": {
         "badge": "Reproducible benchmarks",
         "title": "Enterprise fine-tuning verification",

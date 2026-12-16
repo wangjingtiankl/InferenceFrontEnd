@@ -3,7 +3,7 @@ doc-type: guide
 status: living
 owner: src/pages/landing/
 last-verified: 2026-12-16
-verified-against: 98ac95ff560ae0ea3ee96374508d5da97200228b
+verified-against: ed2fde64a9b4467ffe6184c682d704b477e49125
 verified-worktree: true
 watch-paths:
   - src/pages/Landing.tsx
@@ -43,8 +43,8 @@ trigger: editing landing or calculator copy, structure, pricing, metadata, or pu
 | 区块 | 唯一主张 | 当前实现约束 |
 |---|---|---|
 | `hero` | 开源模型微调、评测与部署由平台完成 | `landing.meta.title` / `landing.meta.description` 与页面 head 逐字镜像；`landing.hero.eyebrow` 给出行业定位锚点，`landing.hero.subtitle` 说明流程；主 CTA 走 `usePrimaryCta` 并配企业私有化预约与演示入口；顶部无实时公告且非邀请制时不渲染静态占位条；右栏保留 `ClosedLoopFigure`（展示版本演进与计量隔离） |
-| `01 mechanism` | 贴一个链接能跑起来；支持 13 个家族，微调上限 16B | 三步无框流程（`landing.mechanism.stepImport.desc` 等） + 支持范围（`scaleLimits.*`） + 深色一体化实机预览与基准舞台（`mechanism.preview.*` 展示声明报价与同题评测真实控制台截图并直通演示视频，底部整合可复现公开基准 `mechanism.benchmark.*`）；不再叠加交付实录、用例目录或 curl 示例 |
-| `02 sovereignty` | 你带来的随时能带走；底座权重留在 ModelScope | 只承诺可取证范围；单轴呈现 `landing.sovereignty.boundary`、`landing.sovereignty.retrieval`、`landing.sovereignty.noStore`，下方以无框清单列出四类可导出项目验收交付物（`sovereignty.artifacts.*`） |
+| `01 mechanism` | 贴一个链接能跑起来；支持 13 个家族，微调上限 16B | 三步无框流程（`landing.mechanism.stepImport.desc` 等） + 支持范围（`scaleLimits.*`） + 单一锐角可复现公开基准对照（`mechanism.benchmark.*`，须注明基于公开基座与公开评测集可复现）；界面演示统一归演示视频，不再叠加交付实录、用例目录或 curl 示例 |
+| `02 sovereignty` | 你带来的随时能带走；底座权重留在 ModelScope | 只承诺可取证范围；左 5 右 7 非对称编辑布局呈现 `landing.sovereignty.boundary`、`landing.sovereignty.retrieval`、`landing.sovereignty.noStore`，下方以无框清单列出四类可导出项目验收交付物（`sovereignty.artifacts.*`） |
 | `03 compare` | 只为确定的业务负载买单，告别底层拼装；只与自建比 | 轴是 `landing.compare.rowOpsAllIn`；无框双列对照 `landing.compare.self.ops` / `landing.compare.ours.ops` 及三行范式差异；下方收敛为默认同负载三大核心指标（`landing.compare.calcHook.*`）并导向独立算账页 `/calculator`；不写竞品单价，不写“闲置免费” |
 | `04 pricing` | 先看价格，再决定 | 顶部提供「公有专享部署 / 企业私有化年度授权」双模式切换；公有专享模式下 `quickQuote` 与价目表合为单外框工作台并共享时长状态，下方以无框摘要呈现训练/评测按次规则；切换至私有化模式时呈现年度授权权益与预约入口（`landing.pricing.delivery.*`）；`landing.pricing.assumptionNote` / `landing.pricing.tableNote` 保留口径与假设负载 |
 | `05 faq` | 开通前必须回答的问题 | 只列 `landing.faq.items` 四项：模型、归属、价格、开通与海外联系（根据 `REGISTRATION_CLOSED` 切换开放注册或 `landing.faq.inviteOnlyAnswer`）；与静态 JSON-LD 逐字对应 |
