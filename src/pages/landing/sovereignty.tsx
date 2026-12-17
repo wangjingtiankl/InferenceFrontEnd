@@ -1,6 +1,6 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, Copy, Download, ShieldCheck } from 'lucide-react'
+import { Check, ChevronDown, Copy, Download, ShieldCheck, Lock } from 'lucide-react'
 import { copyText } from '@/lib/unwrap'
 import { SectionHeader } from './chrome'
 import { DELIVERABLE_ARTIFACTS, sectionIndex } from './content'
@@ -132,169 +132,176 @@ org_acme,reserved_deploy,dep_01JFCA10Q7,13B · 8K · 8x · month,4867.21`,
 
 export function SovereigntySection() {
   const { t } = useTranslation()
-  const [activeIndex, setActiveIndex] = useState(0)
-  const [copied, setCopied] = useState(false)
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
-  const activeItem = DELIVERABLE_ARTIFACTS[activeIndex] ?? DELIVERABLE_ARTIFACTS[0]!
-  const activeSample = ARTIFACT_SAMPLES[activeIndex] ?? ARTIFACT_SAMPLES[0]!
+  const [openIndex, setOpenIndex] = useState<number | null>(null)
+  const [copiedIndex, setCopiedIndex] = useState<number | null>(null)
 
-  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const last = DELIVERABLE_ARTIFACTS.length - 1
-    let next: number | null = null
-    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = index === last ? 0 : index + 1
-    else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') next = index === 0 ? last : index - 1
-    else if (event.key === 'Home') next = 0
-    else if (event.key === 'End') next = last
-    if (next === null) return
-    event.preventDefault()
-    setActiveIndex(next)
-    setCopied(false)
-    tabRefs.current[next]?.focus()
+  const toggleIndex = (idx: number) => {
+    setOpenIndex((prev) => (prev === idx ? null : idx))
+    setCopiedIndex(null)
   }
 
-  const onCopySample = async () => {
-    if (await copyText(activeSample.raw)) {
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1600)
+  const onCopySample = async (idx: number) => {
+    const sample = ARTIFACT_SAMPLES[idx]
+    if (!sample) return
+    if (await copyText(sample.raw)) {
+      setCopiedIndex(idx)
+      window.setTimeout(() => setCopiedIndex((prev) => (prev === idx ? null : prev)), 1600)
     }
   }
 
   return (
     <section id="sovereignty" aria-labelledby="sovereignty-title" className={landingSectionAlt}>
       <div className={landingFrame}>
-        <div className="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-12">
-          <div className="min-w-0 lg:col-span-5">
-            <SectionHeader
-              eyebrow={String(t('landing.sovereignty.eyebrow'))}
-              index={sectionIndex('sovereignty')}
-              title={String(t('landing.sovereignty.title'))}
-              align="left"
-              titleId="sovereignty-title"
-            />
-            <p className="mt-5 whitespace-pre-line border-l-2 border-enterprise-indigo pl-4 text-sm leading-7 text-enterprise-muted">
+        <SectionHeader
+          eyebrow={String(t('landing.sovereignty.eyebrow'))}
+          index={sectionIndex('sovereignty')}
+          title={String(t('landing.sovereignty.title'))}
+          subtitle={String(t('landing.sovereignty.subtitle'))}
+          align="left"
+          titleId="sovereignty-title"
+        />
+
+        <div className="mt-10 grid gap-6 md:grid-cols-3 lg:gap-8">
+          <div className="min-w-0 border-t-2 border-enterprise-indigo pt-4">
+            <div className="flex items-center gap-2">
+              <Lock className="h-4 w-4 shrink-0 text-enterprise-indigo" aria-hidden="true" />
+              <h3 className="font-sans text-sm font-semibold text-enterprise-text sm:text-base">
+                {t('landing.sovereignty.pillarBoundaryTitle')}
+              </h3>
+            </div>
+            <p className="mt-2 whitespace-pre-line text-sm leading-6 text-enterprise-muted">
               {t('landing.sovereignty.boundary')}
             </p>
           </div>
 
-          <div className="grid min-w-0 gap-6 sm:grid-cols-2 lg:col-span-7">
-            <div className="flex min-w-0 items-start gap-3 border-t border-enterprise-border pt-4">
-              <Download className="mt-1 h-4 w-4 shrink-0 text-enterprise-subtle" aria-hidden="true" />
-              <p className="text-sm leading-6 text-enterprise-text">{t('landing.sovereignty.retrieval')}</p>
+          <div className="min-w-0 border-t-2 border-enterprise-border pt-4">
+            <div className="flex items-center gap-2">
+              <Download className="h-4 w-4 shrink-0 text-enterprise-subtle" aria-hidden="true" />
+              <h3 className="font-sans text-sm font-semibold text-enterprise-text sm:text-base">
+                {t('landing.sovereignty.pillarOwnershipTitle')}
+              </h3>
             </div>
-            <div className="flex min-w-0 items-start gap-3 border-t border-enterprise-border pt-4">
-              <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-enterprise-subtle" aria-hidden="true" />
-              <p className="text-sm leading-6 text-enterprise-text">{t('landing.sovereignty.noStore')}</p>
+            <p className="mt-2 text-sm leading-6 text-enterprise-muted">
+              {t('landing.sovereignty.retrieval')}
+            </p>
+          </div>
+
+          <div className="min-w-0 border-t-2 border-enterprise-border pt-4">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-enterprise-subtle" aria-hidden="true" />
+              <h3 className="font-sans text-sm font-semibold text-enterprise-text sm:text-base">
+                {t('landing.sovereignty.pillarAuditTitle')}
+              </h3>
             </div>
+            <p className="mt-2 text-sm leading-6 text-enterprise-muted">
+              {t('landing.sovereignty.noStore')}
+            </p>
           </div>
         </div>
 
-        <div className="mt-10 grid gap-8 lg:grid-cols-12 lg:items-stretch lg:gap-10">
-          <div className="min-w-0 lg:col-span-5">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3">
-              <h3 className="font-sans text-sm font-semibold text-enterprise-text">
-                {t('landing.sovereignty.artifacts.title')}
-              </h3>
-              <p className="font-sans text-xs leading-5 text-enterprise-subtle">
-                {t('landing.sovereignty.artifacts.subtitle')}
-              </p>
-            </div>
-            <div
-              role="tablist"
-              aria-label={String(t('landing.sovereignty.artifacts.title'))}
-              className="divide-y divide-enterprise-border border-y border-enterprise-border"
-            >
-              {DELIVERABLE_ARTIFACTS.map((item, idx) => {
-                const selected = idx === activeIndex
-                return (
-                  <button
-                    key={item.fileKey}
-                    ref={(node) => {
-                      tabRefs.current[idx] = node
-                    }}
-                    type="button"
-                    role="tab"
-                    id={`artifact-tab-${idx}`}
-                    aria-selected={selected}
-                    aria-controls={`artifact-panel-${idx}`}
-                    tabIndex={selected ? 0 : -1}
-                    onClick={() => {
-                      setActiveIndex(idx)
-                      setCopied(false)
-                    }}
-                    onKeyDown={(event) => onTabKeyDown(event, idx)}
-                    className={`block w-full border-l-2 py-3 pl-3.5 pr-2 text-left transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${
-                      selected
-                        ? 'border-l-enterprise-indigo bg-enterprise-surface'
-                        : 'border-l-transparent hover:bg-enterprise-surface/60'
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className={`font-sans text-xs font-semibold ${selected ? 'text-enterprise-text' : 'text-enterprise-muted'}`}>
-                        {t(`landing.sovereignty.artifacts.${item.roleKey}`)}
-                      </span>
-                      <span className={`font-mono text-xs font-medium ${selected ? 'text-enterprise-indigo' : 'text-enterprise-subtle'}`}>
-                        {t(`landing.sovereignty.artifacts.${item.fileKey}`)}
-                      </span>
-                    </div>
-                    <p className="mt-1 font-sans text-sm leading-6 text-enterprise-muted">
-                      {t(`landing.sovereignty.artifacts.${item.descKey}`)}
-                    </p>
-                  </button>
-                )
-              })}
-            </div>
+        <div className="landing-panel mt-10 border border-enterprise-border bg-enterprise-surface">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-enterprise-border bg-enterprise-bg px-5 py-3.5">
+            <h3 className="font-sans text-sm font-semibold text-enterprise-text">
+              {t('landing.sovereignty.artifacts.title')}
+            </h3>
+            <p className="font-sans text-xs leading-5 text-enterprise-subtle">
+              {t('landing.sovereignty.artifacts.subtitle')}
+            </p>
           </div>
 
-          <div
-            key={activeIndex}
-            role="tabpanel"
-            id={`artifact-panel-${activeIndex}`}
-            aria-labelledby={`artifact-tab-${activeIndex}`}
-            aria-label={String(t('landing.sovereignty.artifacts.sampleLabel'))}
-            className="landing-terminal flex min-w-0 flex-col lg:col-span-7"
-          >
-            <div className="landing-terminal-head flex items-center justify-between gap-3 px-4 py-2.5">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <span className="h-2 w-2 shrink-0 bg-enterprise-indigo" aria-hidden="true" />
-                <span className="font-mono text-xs font-medium lt-key">
-                  {t(`landing.sovereignty.artifacts.${activeItem.roleKey}`)}
-                </span>
-                <span aria-hidden="true" className="lt-ln">/</span>
-                <span className="truncate font-mono text-xs lt-str">
-                  {t(`landing.sovereignty.artifacts.${activeItem.fileKey}`)}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={onCopySample}
-                className="landing-terminal-copy inline-flex h-7 shrink-0 items-center gap-1.5 px-2.5 font-mono text-xs transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-              >
-                {copied ? <Check className="h-3 w-3 lt-ok" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
-                {copied ? t('common.copied') : t('common.copy')}
-              </button>
-            </div>
-            <pre className="motion-fade scroll-hint-x flex-1 overflow-x-auto px-4 py-5 font-mono text-xs leading-7 sm:px-5">
-              <code>
-                {activeSample.lines.map((line, lineIdx) => (
-                  <span key={lineIdx} className="flex gap-4">
-                    <span className="lt-ln w-5 shrink-0 select-none text-right tabular-nums">
-                      {String(lineIdx + 1).padStart(2, '0')}
-                    </span>
-                    <span className="whitespace-pre">
-                      {line.map((span, spanIdx) => (
-                        <span key={spanIdx} className={span.kind ? `lt-${span.kind}` : undefined}>
-                          {span.text}
+          <div className="divide-y divide-enterprise-border">
+            {DELIVERABLE_ARTIFACTS.map((item, idx) => {
+              const isOpen = openIndex === idx
+              const sample = ARTIFACT_SAMPLES[idx] ?? ARTIFACT_SAMPLES[0]!
+              const isCopied = copiedIndex === idx
+              return (
+                <div key={item.fileKey} className="min-w-0">
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={`artifact-panel-${idx}`}
+                    onClick={() => toggleIndex(idx)}
+                    className={`flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-enterprise-indigo motion-reduce:transition-none ${
+                      isOpen ? 'bg-enterprise-raised/60' : 'hover:bg-enterprise-raised/40'
+                    }`}
+                  >
+                    <div className="grid min-w-0 flex-1 gap-x-4 gap-y-1 sm:grid-cols-[100px_minmax(0,1fr)] sm:items-baseline">
+                      <span className="font-sans text-sm font-semibold text-enterprise-text">
+                        {t(`landing.sovereignty.artifacts.${item.roleKey}`)}
+                      </span>
+                      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                        <span className="font-mono text-xs font-medium text-enterprise-indigo">
+                          {t(`landing.sovereignty.artifacts.${item.fileKey}`)}
                         </span>
-                      ))}
+                        <span className="font-sans text-sm text-enterprise-muted">
+                          {t(`landing.sovereignty.artifacts.${item.descKey}`)}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-xs text-enterprise-subtle">
+                      <span className="hidden sm:inline">
+                        {isOpen ? t('landing.sovereignty.artifacts.hideSample') : t('landing.sovereignty.artifacts.previewSample')}
+                      </span>
+                      <ChevronDown
+                        className={`h-4 w-4 transition-transform duration-fast motion-reduce:transition-none ${isOpen ? 'rotate-180 text-enterprise-indigo' : ''}`}
+                        aria-hidden="true"
+                      />
                     </span>
-                  </span>
-                ))}
-              </code>
-            </pre>
-            <div className="landing-terminal-foot flex flex-wrap items-center justify-between gap-2 px-4 py-2 font-mono text-[11px]">
-              <span>{activeSample.meta}</span>
-              <span className="lt-key">{activeSample.format}</span>
-            </div>
+                  </button>
+
+                  {isOpen ? (
+                    <div
+                      id={`artifact-panel-${idx}`}
+                      aria-label={String(t('landing.sovereignty.artifacts.sampleLabel'))}
+                      className="landing-terminal border-t border-enterprise-border"
+                    >
+                      <div className="landing-terminal-head flex items-center justify-between gap-3 px-5 py-2.5">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span className="h-2 w-2 shrink-0 bg-enterprise-indigo" aria-hidden="true" />
+                          <span className="font-mono text-xs font-medium lt-key">
+                            {t(`landing.sovereignty.artifacts.${item.roleKey}`)}
+                          </span>
+                          <span aria-hidden="true" className="lt-ln">/</span>
+                          <span className="truncate font-mono text-xs lt-str">
+                            {t(`landing.sovereignty.artifacts.${item.fileKey}`)}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => onCopySample(idx)}
+                          className="landing-terminal-copy inline-flex h-7 shrink-0 items-center gap-1.5 px-2.5 font-mono text-xs transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                        >
+                          {isCopied ? <Check className="h-3 w-3 lt-ok" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
+                          {isCopied ? t('common.copied') : t('common.copy')}
+                        </button>
+                      </div>
+                      <pre className="motion-fade scroll-hint-x overflow-x-auto px-5 py-4 font-mono text-xs leading-7">
+                        <code>
+                          {sample.lines.map((line, lineIdx) => (
+                            <span key={lineIdx} className="flex gap-4">
+                              <span className="lt-ln w-5 shrink-0 select-none text-right tabular-nums">
+                                {String(lineIdx + 1).padStart(2, '0')}
+                              </span>
+                              <span className="whitespace-pre">
+                                {line.map((span, spanIdx) => (
+                                  <span key={spanIdx} className={span.kind ? `lt-${span.kind}` : undefined}>
+                                    {span.text}
+                                  </span>
+                                ))}
+                              </span>
+                            </span>
+                          ))}
+                        </code>
+                      </pre>
+                      <div className="landing-terminal-foot flex flex-wrap items-center justify-between gap-2 px-5 py-2 font-mono text-[11px]">
+                        <span>{sample.meta}</span>
+                        <span className="lt-key">{sample.format}</span>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              )
+            })}
           </div>
         </div>
       </div>

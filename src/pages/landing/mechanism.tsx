@@ -88,7 +88,7 @@ export function MechanismSection() {
 
             <p className="mt-6 text-xs leading-5 text-enterprise-subtle">
               <span className="mr-2 font-medium text-enterprise-muted">{t('landing.mechanism.scaleLimits.title')}</span>
-              {t('landing.mechanism.scaleLimits.families')} {t('landing.mechanism.scaleLimits.fineTuneBase')}
+              {t('landing.mechanism.scaleLimits.fineTuneBase')}
             </p>
           </div>
 

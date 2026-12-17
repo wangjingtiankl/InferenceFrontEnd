@@ -104,9 +104,10 @@ function TierPriceList({
         })}
       </div>
 
-      <div className="mt-3.5 space-y-1 border-b border-enterprise-border pb-3 font-sans text-xs leading-5 text-enterprise-subtle sm:text-sm sm:leading-6">
-        <p>{t('landing.pricing.publishedAt', { date: PUBLIC_RATE_CARD_PUBLISHED_AT })}</p>
+      <div className="mt-3.5 border-b border-enterprise-border pb-3 font-sans text-xs leading-5 text-enterprise-subtle">
         <p>
+          {t('landing.pricing.publishedAt', { date: PUBLIC_RATE_CARD_PUBLISHED_AT })}
+          {' · '}
           {t('landing.pricing.assumptionNote', {
             context: `${PUBLIC_TABLE_ASSUMPTION.contextTokens / 1024}K`,
             concurrency: PUBLIC_TABLE_ASSUMPTION.peakConcurrency,
@@ -433,37 +434,19 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
 
             <PerUseSummary />
 
-            <div className="landing-panel mt-6 flex flex-col justify-between gap-4 border border-enterprise-border border-l-2 border-l-enterprise-indigo bg-enterprise-surface px-5 py-4 sm:flex-row sm:items-center">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-medium text-enterprise-indigo">
-                    {t('landing.pricing.delivery.private.badge')}
-                  </span>
-                  <span aria-hidden="true" className="text-enterprise-dim">·</span>
-                  <h3 className="font-sans text-sm font-semibold text-enterprise-text">
-                    {t('landing.pricing.delivery.private.title')}
-                  </h3>
-                </div>
-                <p className="mt-1 font-sans text-xs leading-5 text-enterprise-muted sm:text-sm">
-                  {t('landing.pricing.delivery.private.subtitle')}
-                </p>
-              </div>
-              <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setDeliveryMode('private')}
-                  className="inline-flex h-9 items-center justify-center border border-enterprise-border-strong bg-enterprise-bg px-3.5 font-sans text-xs font-medium text-enterprise-text transition-colors duration-fast hover:border-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-                >
-                  {t('landing.pricing.delivery.private.bannerCta')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenContact()}
-                  className="inline-flex h-9 items-center justify-center bg-enterprise-indigo px-4 font-sans text-xs font-medium text-white transition-colors duration-fast hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-                >
-                  {t('landing.pricing.delivery.private.cta')} <span aria-hidden="true" className="ml-1">→</span>
-                </button>
-              </div>
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-enterprise-border pt-4 font-sans text-xs leading-5 text-enterprise-muted">
+              <p>
+                <span className="font-medium text-enterprise-text">{t('landing.pricing.delivery.private.title')}</span>
+                {' · '}
+                {t('landing.pricing.delivery.private.subtitle')}
+              </p>
+              <button
+                type="button"
+                onClick={() => setDeliveryMode('private')}
+                className="shrink-0 font-medium text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 transition-colors duration-fast hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              >
+                {t('landing.pricing.delivery.private.bannerCta')} <span aria-hidden="true">→</span>
+              </button>
             </div>
           </>
         ) : (

@@ -1935,7 +1935,7 @@
       "subtitle": "Paste a ModelScope link to fine-tune, benchmark, and ship a dedicated API.",
       "subtitleNote": "Dedicated cloud or annual private licensing — your weights, zero request retention.",
       "primaryCta": "Open console",
-      "marqueeKicker": "Native support for 13 open-weight model families · OpenAI / Anthropic compatible",
+      "marqueeKicker": "13 open-weight families · OpenAI / Anthropic compatible",
       "supportedModelsLabel": "Native open-weight model families",
       "supportedModels": [
         "Qwen",
@@ -1963,21 +1963,21 @@
             "old": "68.0%",
             "tuned": "89.3%",
             "delta": "+21.3 pp",
-            "promise": "Org-owned weights · Zero retention · Paired diff table"
+            "promise": "Paired diff report"
           },
           {
             "scene": "Policy Q&A · GLM-4-9B",
             "old": "61.0%",
             "tuned": "88.5%",
             "delta": "+27.5 pp",
-            "promise": "13 open-weight families · Export raw weights anytime"
+            "promise": "Exportable raw weights"
           },
           {
             "scene": "Ticket JSON extraction · Qwen2.5-7B",
             "old": "64.5%",
             "tuned": "91.0%",
             "delta": "+26.5 pp",
-            "promise": "Dedicated cloud or private license · Corporate contracts"
+            "promise": "Dedicated cloud or private"
           }
         ]
       },
@@ -2046,12 +2046,18 @@
     "sovereignty": {
       "eyebrow": "Ownership & sign-off",
       "title": "What you bring stays yours.",
+      "subtitle": "Zero lock-in, zero prompt retention. Four exportable deliverables built for project sign-off and audit.",
+      "pillarBoundaryTitle": "Zero retention, never trained on",
+      "pillarOwnershipTitle": "Org-owned adapters & versions",
+      "pillarAuditTitle": "No base copies, full audit lineage",
       "retrieval": "LoRA adapters and versions belong to your org—export raw files anytime.",
       "noStore": "Base weights read upstream without copies; versions, evals, and bills stay auditable.",
       "boundary": "Prompts and responses are never stored, logged, or trained on.\nOnly metering and error codes are kept, with sha256 lineage per release.",
       "artifacts": {
         "title": "Four sign-off deliverables",
-        "subtitle": "Select any item to inspect a sample payload.",
+        "subtitle": "Click any item to preview a sample payload.",
+        "previewSample": "Preview",
+        "hideSample": "Hide",
         "sampleLabel": "Deliverable payload sample",
         "a1Role": "Sign-Off",
         "a1File": "eval-report.json / .csv",
@@ -2114,9 +2120,9 @@
         "b3Deliverable": "Eval report · LoRA weights · Dedicated API"
       },
       "scaleLimits": {
-        "title": "Supported models",
+        "title": "Fine-tuning scope",
         "families": "Supports 13 open-weight families including Qwen, DeepSeek, Llama, and GLM.",
-        "fineTuneBase": "Fine-tuning up to 16B."
+        "fineTuneBase": "Fine-tuning base limit: 16B."
       }
     },
     "compare": {
@@ -2126,7 +2132,7 @@
       "colSelf": "Self-hosted & raw compute",
       "colTogence": "Togence declarative delivery",
       "self": {
-        "ops": "You own sizing, scaling, and incidents; cold starts and storage cost extra.",
+        "ops": "Cold starts, storage, and infrastructure upkeep stay on your team.",
         "r1Key": "Unit of buy",
         "r1Val": "Raw machines; weeks of setup",
         "r2Key": "Operations",
@@ -2135,7 +2141,7 @@
         "r3Val": "Ad-hoc evals & hidden ops cost"
       },
       "ours": {
-        "ops": "Managed by workload: covers storage and the first wake-up; an idle day is a billed day.",
+        "ops": "One price covers storage and the first wake-up; an idle day is a billed day.",
         "r1Key": "Unit of buy",
         "r1Val": "Quoted by size, context, concurrency & term",
         "r2Key": "Operations",
@@ -2229,7 +2235,7 @@
           "eyebrow": "Training",
           "unit": "Per job",
           "unitNote": "Free estimate before run",
-          "desc": "Free estimate before launching a fine-tune.",
+          "desc": "Start fine-tuning on confirmation, billed per job from org balance.",
           "note": "Billed from organization balance."
         },
         "eval": {

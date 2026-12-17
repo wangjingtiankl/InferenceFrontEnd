@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ChevronDown } from 'lucide-react'
 import { PublicLink } from '@/components/PublicLink'
 import { formatCnyWhole } from '@/lib/format'
 import { COMPARE_ASSUMPTION_DEFAULTS, estimateMigration, monthlyComparison, type CalculatorInput } from '@/lib/tcoCalculator'
@@ -77,6 +78,7 @@ export function CompareSection() {
   const { t, i18n } = useTranslation()
   const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
   const [presetIndex, setPresetIndex] = useState(1)
+  const [showBreakdown, setShowBreakdown] = useState(false)
   const activePreset = COMPARE_PRESETS[presetIndex] ?? COMPARE_PRESETS[1]!
   const yuan = (cny: number) => formatCnyWhole(cny, { locale })
   const hook = monthlyComparison(activePreset.input, { opsFte: activePreset.opsFte })
@@ -183,22 +185,39 @@ export function CompareSection() {
               </PublicLink>
             </div>
 
-            <div className="mt-6 space-y-1.5 font-sans text-xs leading-5 text-enterprise-subtle">
-              <p>
-                {t('landing.compare.calcHook.example')}{' '}
-                <span className="font-mono tabular-nums text-enterprise-muted">{hookRow.cap}</span>
-                {' → '}
-                <span className="font-mono font-medium tabular-nums text-enterprise-text">{hookRow.price}</span>
-                {selfTotalCny != null ? (
-                  <span className="ml-2 font-mono tabular-nums">
-                    ({t('landing.compare.colSelf')}: {yuan(selfTotalCny)} / {t('calculator.tier.month')})
-                  </span>
-                ) : null}
-                {' · '}
-                {t('landing.compare.calcHook.scope')}
-              </p>
-              {selfTotalCny != null && hook.selfHost.machineMonthlyCny != null ? (
+            <div className="mt-6 space-y-2 font-sans text-xs leading-5 text-enterprise-subtle">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
                 <p>
+                  {t('landing.compare.calcHook.example')}{' '}
+                  <span className="font-mono tabular-nums text-enterprise-muted">{hookRow.cap}</span>
+                  {' → '}
+                  <span className="font-mono font-medium tabular-nums text-enterprise-text">{hookRow.price}</span>
+                  {selfTotalCny != null ? (
+                    <span className="ml-2 font-mono tabular-nums">
+                      ({t('landing.compare.colSelf')}: {yuan(selfTotalCny)} / {t('calculator.tier.month')})
+                    </span>
+                  ) : null}
+                  {' · '}
+                  {t('landing.compare.calcHook.scope')}
+                </p>
+                {selfTotalCny != null && hook.selfHost.machineMonthlyCny != null ? (
+                  <button
+                    type="button"
+                    aria-expanded={showBreakdown}
+                    aria-controls="compare-tco-breakdown"
+                    onClick={() => setShowBreakdown((v) => !v)}
+                    className="inline-flex shrink-0 items-center gap-1 font-sans text-xs font-medium text-enterprise-muted transition-colors duration-fast hover:text-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                  >
+                    <span>{t('landing.compare.calcHook.assumptionsTitle')}</span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform duration-fast motion-reduce:transition-none ${showBreakdown ? 'rotate-180' : ''}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                ) : null}
+              </div>
+              {showBreakdown && selfTotalCny != null && hook.selfHost.machineMonthlyCny != null ? (
+                <p id="compare-tco-breakdown" className="motion-fade border-l-2 border-enterprise-border pl-3 text-enterprise-muted">
                   {t('landing.compare.calcHook.breakdown', {
                     machine: yuan(hook.selfHost.machineMonthlyCny),
                     fte: activePreset.opsFte,

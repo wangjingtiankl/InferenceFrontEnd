@@ -1935,7 +1935,7 @@
       "subtitle": "贴一个 ModelScope 链接，完成私有微调、同题评测与专享上线。",
       "subtitleNote": "支持公有专享与企业年度私有化授权，权重归属你、请求不落盘。",
       "primaryCta": "立即开通控制台",
-      "marqueeKicker": "原生支持主流国产与国际开源模型（13 个家族）· OpenAI / Anthropic 双协议兼容",
+      "marqueeKicker": "13 个主流开源家族 · OpenAI / Anthropic 双协议兼容",
       "supportedModelsLabel": "原生支持主流国产与国际开源模型家族",
       "supportedModels": [
         "通义 Qwen",
@@ -1963,21 +1963,21 @@
             "old": "68.0%",
             "tuned": "89.3%",
             "delta": "+21.3 pp",
-            "promise": "权重归属本组织 · 请求不落盘 · 附验收对照表"
+            "promise": "附逐例验收对照表"
           },
           {
             "scene": "政务标准口径 · GLM-4-9B",
             "old": "61.0%",
             "tuned": "88.5%",
             "delta": "+27.5 pp",
-            "promise": "13 个开源家族任选 · 原始权重随时导出"
+            "promise": "原始权重随时导出"
           },
           {
             "scene": "工单结构化提取 · Qwen2.5-7B",
             "old": "64.5%",
             "tuned": "91.0%",
             "delta": "+26.5 pp",
-            "promise": "公有专享或内网私有化 · 支持对公合同"
+            "promise": "公有专享或私有化"
           }
         ]
       },
@@ -2046,12 +2046,18 @@
     "sovereignty": {
       "eyebrow": "资产归属与项目验收",
       "title": "你带来的，随时能带走。",
+      "subtitle": "不绑定生态、不留存对话。面向项目交付与审计，提供四类可直接导出的标准产物。",
+      "pillarBoundaryTitle": "请求不落盘、不回流训练",
+      "pillarOwnershipTitle": "微调资产归属本组织",
+      "pillarAuditTitle": "底座不留副本、全程可审计",
       "retrieval": "LoRA 适配器与已存版本归属当前组织，随时导出原文件。",
       "noStore": "底座仅按链接读取不留副本，版本、评测与账单天然可审计。",
       "boundary": "请求与回答不落盘、不写日志、不用于训练。\n仅保留计量与错误码用于审计，每次发布均以内容哈希溯源。",
       "artifacts": {
         "title": "四类验收交付物",
-        "subtitle": "点击查看交付样本，项目交接直接导出。",
+        "subtitle": "点击任意条目展开交付样本。",
+        "previewSample": "预览样本",
+        "hideSample": "收起",
         "sampleLabel": "交付物样本预览",
         "a1Role": "业务验收",
         "a1File": "eval-report.json / .csv",
@@ -2114,9 +2120,9 @@
         "b3Deliverable": "评测报告 · LoRA 权重 · 专享接口"
       },
       "scaleLimits": {
-        "title": "支持范围",
+        "title": "微调范围",
         "families": "支持 Qwen、DeepSeek、Llama、GLM 等 13 个开源家族。",
-        "fineTuneBase": "微调上限 16B。"
+        "fineTuneBase": "微调底座上限 16B。"
       }
     },
     "compare": {
@@ -2126,7 +2132,7 @@
       "colSelf": "自建与裸算力",
       "colTogence": "Togence 声明式交付",
       "self": {
-        "ops": "自扛选型、扩缩容与故障值守，冷启动与存储另计。",
+        "ops": "冷启动、存储与底层排障全由团队自扛。",
         "r1Key": "交付单位",
         "r1Val": "裸机拼装，上线耗时数周",
         "r2Key": "运维值守",
@@ -2135,7 +2141,7 @@
         "r3Val": "评测自写，隐性人力高"
       },
       "ours": {
-        "ops": "按负载全托管交付，一价含存储与第一次唤醒，闲置那天也在价里。",
+        "ops": "一价含存储与第一次唤醒，闲置那天也在价里。",
         "r1Key": "交付单位",
         "r1Val": "按规模、上下文、并发与时长交付",
         "r2Key": "运维值守",
@@ -2229,7 +2235,7 @@
           "eyebrow": "训练",
           "unit": "按作业",
           "unitNote": "提交前免费预估",
-          "desc": "提交前免费预估，确认后启动微调。",
+          "desc": "确认后启动微调，从组织余额按作业扣费。",
           "note": "从组织余额扣费，用完即停。"
         },
         "eval": {
