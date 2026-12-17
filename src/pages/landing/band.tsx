@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Check, X } from 'lucide-react'
+import { DeliveryTimelineChart } from './CompareCharts'
 
 type BandDetailRow = { labelKey: string; textKey: string }
 type BandCell = { kind: 'good' | 'bad'; labelKey: string; textKey: string; details?: ReadonlyArray<BandDetailRow> }
@@ -16,7 +17,7 @@ export function CompareBand({ rows, oursIndex }: { rows: ReadonlyArray<BandRow>;
             return (
               <div
                 key={cell.textKey}
-                className={`min-w-0 border-t-2 pt-6 ${
+                className={`min-w-0 border-t-2 pt-5 ${
                   isOurs ? 'border-enterprise-indigo' : 'border-enterprise-border'
                 }`}
               >
@@ -34,11 +35,11 @@ export function CompareBand({ rows, oursIndex }: { rows: ReadonlyArray<BandRow>;
                     {t(cell.labelKey)}
                   </p>
                 </div>
-                <p className={`mt-2.5 text-sm leading-7 ${isOurs ? 'text-enterprise-text' : 'text-enterprise-muted'}`}>
-                  {t(cell.textKey)}
-                </p>
+
+                <DeliveryTimelineChart kind={isOurs ? 'ours' : 'self'} />
+
                 {cell.details && cell.details.length > 0 ? (
-                  <dl className="mt-5 space-y-2.5 border-t border-enterprise-border pt-4">
+                  <dl className="mt-5 space-y-2 border-t border-enterprise-border pt-4">
                     {cell.details.map((detail) => (
                       <div key={detail.labelKey} className="grid grid-cols-[72px_minmax(0,1fr)] gap-3 text-xs leading-5 sm:text-sm sm:leading-6">
                         <dt className="font-mono text-xs leading-6 text-enterprise-subtle">{t(detail.labelKey)}</dt>

@@ -15,12 +15,24 @@ const STAGE_ITEMS: ReadonlyArray<{ key: ClosedLoopStageKey; num: string; labelKe
   { key: 'deploy', num: '03', labelKey: 'landing.hero.closedLoop.deploy' },
 ]
 
-export function ClosedLoopFigure() {
+export function ClosedLoopFigure({
+  externalStage = null,
+  onActiveStageChange,
+}: {
+  externalStage?: ClosedLoopStageKey | null
+  onActiveStageChange?: (stage: ClosedLoopStageKey) => void
+} = {}) {
   const { t, i18n } = useTranslation()
   const svgRef = useRef<SVGSVGElement | null>(null)
   const handleRef = useRef<ClosedLoopHandle | null>(null)
+  const onActiveStageChangeRef = useRef(onActiveStageChange)
   const [activeStage, setActiveStage] = useState<ClosedLoopStageKey>('train')
   const [pinnedStage, setPinnedStage] = useState<ClosedLoopStageKey | null>(null)
+  const displayedStage = externalStage ?? pinnedStage ?? activeStage
+
+  useEffect(() => {
+    onActiveStageChangeRef.current = onActiveStageChange
+  }, [onActiveStageChange])
 
   useEffect(() => {
     const svg = svgRef.current
@@ -73,7 +85,10 @@ export function ClosedLoopFigure() {
     const handle = mountClosedLoop(svg, {
       reducedMotion: prefersReducedMotion(),
       strings,
-      onStageChange: setActiveStage,
+      onStageChange: (stage) => {
+        setActiveStage(stage)
+        onActiveStageChangeRef.current?.(stage)
+      },
     })
     handleRef.current = handle
     return () => {
@@ -81,6 +96,15 @@ export function ClosedLoopFigure() {
       handle.destroy()
     }
   }, [i18n.language, t])
+
+  useEffect(() => {
+    const target = externalStage ?? pinnedStage
+    if (target) {
+      handleRef.current?.focusStage(target)
+      return
+    }
+    handleRef.current?.resume()
+  }, [externalStage, pinnedStage])
 
   const selectStage = (stage: ClosedLoopStageKey) => {
     if (pinnedStage === stage) {
@@ -116,7 +140,7 @@ export function ClosedLoopFigure() {
         </div>
         <div className="flex items-center gap-1" onMouseLeave={leaveStage}>
           {STAGE_ITEMS.map((item) => {
-            const isCurrent = activeStage === item.key
+            const isCurrent = displayedStage === item.key
             const isPinned = pinnedStage === item.key
             return (
               <button

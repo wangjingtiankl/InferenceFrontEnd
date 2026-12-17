@@ -1,7 +1,15 @@
 import { useTranslation } from 'react-i18next'
+import { Building2, FileCheck2, KeyRound, Layers } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { PrivateTopologyDiagram } from './PricingCharts'
 import { primaryBtn } from './shared'
 
-const DELIVERY_ROW_KEYS = ['r1', 'r2', 'r3', 'r4'] as const
+const DELIVERY_ROWS: ReadonlyArray<{ key: 'r1' | 'r2' | 'r3' | 'r4'; icon: LucideIcon }> = [
+  { key: 'r1', icon: Building2 },
+  { key: 'r2', icon: KeyRound },
+  { key: 'r3', icon: Layers },
+  { key: 'r4', icon: FileCheck2 },
+]
 
 export function PrivateDeliveryPanel({ onOpenContact }: { onOpenContact: () => void }) {
   const { t } = useTranslation()
@@ -28,18 +36,23 @@ export function PrivateDeliveryPanel({ onOpenContact }: { onOpenContact: () => v
           </div>
         </div>
 
-        <dl className="min-w-0 divide-y divide-enterprise-border border-y border-enterprise-border lg:col-span-7">
-          {DELIVERY_ROW_KEYS.map((rowKey) => (
-            <div key={rowKey} className="grid grid-cols-[84px_minmax(0,1fr)] gap-4 py-3.5 text-sm leading-6">
-              <dt className="font-mono text-xs leading-6 text-enterprise-subtle">
-                {t(`landing.pricing.delivery.private.${rowKey}Key`)}
-              </dt>
-              <dd className="text-enterprise-text">
-                {t(`landing.pricing.delivery.private.${rowKey}Val`)}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <div className="min-w-0 space-y-5 lg:col-span-7">
+          <PrivateTopologyDiagram />
+
+          <dl className="divide-y divide-enterprise-border border-y border-enterprise-border">
+            {DELIVERY_ROWS.map(({ key: rowKey, icon: Icon }) => (
+              <div key={rowKey} className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-4 py-3 text-sm leading-6">
+                <dt className="inline-flex items-center gap-1.5 font-mono text-xs leading-6 text-enterprise-subtle">
+                  <Icon className="h-3.5 w-3.5 shrink-0 text-enterprise-indigo" aria-hidden="true" />
+                  <span>{t(`landing.pricing.delivery.private.${rowKey}Key`)}</span>
+                </dt>
+                <dd className="text-enterprise-text">
+                  {t(`landing.pricing.delivery.private.${rowKey}Val`)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </div>
     </div>
   )

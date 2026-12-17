@@ -3,15 +3,23 @@ import { useTranslation } from 'react-i18next'
 import { Rocket, ScanSearch, SlidersHorizontal, Upload } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { ClosedLoopFigure } from '@/components/ClosedLoopFigure'
+import type { ClosedLoopStageKey } from '@/components/closedLoop/engine'
+import { BenchmarkChart } from './BenchmarkChart'
 import { RevealGrid, SectionHeader } from './chrome'
 import { BENCHMARK_PROOFS, sectionIndex } from './content'
 import { landingFrame, landingSection, segmentedBtn, segmentedBtnActive, segmentedTrack } from './shared'
 
-const STEPS: ReadonlyArray<{ icon: LucideIcon; titleKey: string; descKey: string }> = [
-  { icon: Upload, titleKey: 'stepImport.title', descKey: 'stepImport.desc' },
-  { icon: SlidersHorizontal, titleKey: 'stepTrainEval.title', descKey: 'stepTrainEval.desc' },
-  { icon: ScanSearch, titleKey: 'stepSizing.title', descKey: 'stepSizing.desc' },
-  { icon: Rocket, titleKey: 'stepDeploy.title', descKey: 'stepDeploy.desc' },
+const STEPS: ReadonlyArray<{
+  icon: LucideIcon
+  titleKey: string
+  descKey: string
+  stage: ClosedLoopStageKey
+  autoStage: ClosedLoopStageKey | null
+}> = [
+  { icon: Upload, titleKey: 'stepImport.title', descKey: 'stepImport.desc', stage: 'train', autoStage: 'train' },
+  { icon: SlidersHorizontal, titleKey: 'stepTrainEval.title', descKey: 'stepTrainEval.desc', stage: 'eval', autoStage: 'eval' },
+  { icon: ScanSearch, titleKey: 'stepSizing.title', descKey: 'stepSizing.desc', stage: 'deploy', autoStage: null },
+  { icon: Rocket, titleKey: 'stepDeploy.title', descKey: 'stepDeploy.desc', stage: 'deploy', autoStage: 'deploy' },
 ]
 
 const SCENARIO_BARS: ReadonlyArray<ReadonlyArray<{ base: number; tuned: number }>> = [
@@ -32,12 +40,24 @@ const SCENARIO_BARS: ReadonlyArray<ReadonlyArray<{ base: number; tuned: number }
 export function MechanismSection() {
   const { t } = useTranslation()
   const [activeScenario, setActiveScenario] = useState(0)
+  const [hoveredStep, setHoveredStep] = useState<number | null>(null)
+  const [loopStage, setLoopStage] = useState<ClosedLoopStageKey>('train')
   const scenarioTabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const currentProof = BENCHMARK_PROOFS[activeScenario] ?? BENCHMARK_PROOFS[0]!
   const currentMetricText = String(t(`landing.mechanism.benchmark.${currentProof.metricKey}`))
   const currentMetricParts = currentMetricText.split(' · ')
   const currentBars = SCENARIO_BARS[activeScenario] ?? SCENARIO_BARS[0]!
-  const currentDeliverables = String(t(`landing.mechanism.benchmark.${currentProof.deliverableKey}`)).split(' · ')
+  const externalStage = hoveredStep === null ? null : (STEPS[hoveredStep]?.stage ?? null)
+
+  const chartMetrics = currentMetricParts.map((part, i) => {
+    const bar = currentBars[i] ?? { base: 60, tuned: 90 }
+    const metricName = part.replace(/\s*\d+(?:\.\d+)?%\s*→\s*\d+(?:\.\d+)?%\s*$/, '').trim()
+    return {
+      name: metricName || part,
+      base: bar.base,
+      tuned: bar.tuned,
+    }
+  })
 
   const onScenarioKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const last = BENCHMARK_PROOFS.length - 1
@@ -65,22 +85,34 @@ export function MechanismSection() {
               titleId="mechanism-title"
             />
 
-            <RevealGrid className="mt-8 grid gap-x-6 gap-y-6 sm:grid-cols-2">
+            <RevealGrid className="mt-8 grid gap-x-5 gap-y-5 sm:grid-cols-2">
               {STEPS.map((s, i) => {
                 const Icon = s.icon
+                const isActive = hoveredStep === i || (hoveredStep === null && s.autoStage === loopStage)
                 return (
                   <div
                     key={s.titleKey}
-                    className="min-w-0 border-t border-enterprise-border pt-3.5"
+                    onMouseEnter={() => setHoveredStep(i)}
+                    onMouseLeave={() => setHoveredStep(null)}
+                    className={`min-w-0 border-t-2 pt-3.5 transition-colors duration-fast ${
+                      isActive
+                        ? 'border-enterprise-indigo'
+                        : 'border-enterprise-border hover:border-enterprise-border-strong'
+                    }`}
                   >
                     <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
-                      <Icon className="h-3.5 w-3.5 shrink-0 text-enterprise-subtle" aria-hidden="true" />
+                      <Icon
+                        className={`h-3.5 w-3.5 shrink-0 transition-colors duration-fast ${
+                          isActive ? 'text-enterprise-indigo' : 'text-enterprise-subtle'
+                        }`}
+                        aria-hidden="true"
+                      />
                       <span className="font-medium text-enterprise-indigo">{String(i + 1).padStart(2, '0')}</span>
                     </div>
-                    <h3 className="mt-2.5 font-serif text-base font-semibold leading-tight tracking-tight text-enterprise-text sm:text-lg">
+                    <h3 className="mt-2 font-serif text-base font-semibold leading-tight tracking-tight text-enterprise-text sm:text-lg">
                       {t(`landing.mechanism.${s.titleKey}`)}
                     </h3>
-                    <p className="mt-1.5 text-sm leading-6 text-enterprise-muted">{t(`landing.mechanism.${s.descKey}`)}</p>
+                    <p className="mt-1 text-sm leading-6 text-enterprise-muted">{t(`landing.mechanism.${s.descKey}`)}</p>
                   </div>
                 )
               })}
@@ -93,7 +125,7 @@ export function MechanismSection() {
           </div>
 
           <div className="min-w-0 lg:col-span-6">
-            <ClosedLoopFigure />
+            <ClosedLoopFigure externalStage={externalStage} onActiveStageChange={setLoopStage} />
           </div>
         </div>
 
@@ -142,87 +174,27 @@ export function MechanismSection() {
           </div>
 
           <div
-            key={activeScenario}
             role="tabpanel"
             id={`scenario-panel-${activeScenario}`}
             aria-labelledby={`scenario-tab-${activeScenario}`}
-            className="motion-fade grid gap-6 px-5 py-6 sm:px-6 lg:grid-cols-12 lg:items-center lg:gap-10"
+            className="grid gap-6 px-5 py-6 sm:px-6 lg:grid-cols-12 lg:items-center lg:gap-8"
           >
-            <div className="min-w-0 lg:col-span-5">
+            <div key={activeScenario} className="motion-fade min-w-0 lg:col-span-4">
               <h4 className="font-serif text-xl font-semibold leading-snug tracking-tight text-enterprise-text">
                 {t(`landing.mechanism.benchmark.${currentProof.scenarioKey}`)}
               </h4>
-              <p className="mt-1.5 font-mono text-xs leading-5 text-enterprise-muted">
+              <p className="mt-2 font-mono text-xs leading-5 text-enterprise-subtle">
                 {t(`landing.mechanism.benchmark.${currentProof.modelKey}`)}
-              </p>
-              <p className="mt-4 font-sans text-xs leading-5 text-enterprise-subtle">
-                {currentDeliverables.join(' · ')}
               </p>
             </div>
 
-            <div className="min-w-0 space-y-4 border-t border-enterprise-border pt-5 lg:col-span-7 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
-              <div className="flex items-center justify-end gap-4 font-sans text-xs text-enterprise-subtle">
-                <span className="inline-flex items-center gap-1.5">
-                  <span aria-hidden="true" className="h-2 w-2 bg-enterprise-dim" />
-                  {t('landing.mechanism.benchmark.baseLabel')}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span aria-hidden="true" className="h-2 w-2 bg-enterprise-indigo" />
-                  {t('landing.mechanism.benchmark.tunedLabel')}
-                </span>
-              </div>
-
-              {currentMetricParts.map((part, i) => {
-                const bar = currentBars[i]
-                const delta = bar ? (bar.tuned - bar.base).toFixed(1).replace(/\.0$/, '') : null
-                const metricName = part.replace(/\s*\d+(?:\.\d+)?%\s*→\s*\d+(?:\.\d+)?%\s*$/, '').trim()
-                return (
-                  <div key={part} className="border border-enterprise-border bg-enterprise-bg p-4">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <p className="font-sans text-xs font-semibold text-enterprise-text sm:text-sm">
-                        {metricName || part}
-                      </p>
-                      {delta ? (
-                        <span className="font-mono text-sm font-semibold tabular-nums text-enterprise-indigo">
-                          +{delta} pp
-                        </span>
-                      ) : null}
-                    </div>
-                    {bar ? (
-                      <div className="mt-3 space-y-2">
-                        <div className="flex items-center gap-3">
-                          <span className="w-16 shrink-0 font-sans text-xs text-enterprise-subtle">
-                            {t('landing.mechanism.benchmark.baseLabel')}
-                          </span>
-                          <div className="h-2 flex-1 bg-enterprise-surface">
-                            <div
-                              className="h-full bg-enterprise-dim transition-all duration-base motion-reduce:transition-none"
-                              style={{ width: `${bar.base}%` }}
-                            />
-                          </div>
-                          <span className="w-12 shrink-0 text-right font-mono text-xs tabular-nums text-enterprise-muted">
-                            {bar.base.toFixed(1)}%
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <span className="w-16 shrink-0 font-sans text-xs font-medium text-enterprise-text">
-                            {t('landing.mechanism.benchmark.tunedLabel')}
-                          </span>
-                          <div className="h-2 flex-1 bg-enterprise-surface">
-                            <div
-                              className="h-full bg-enterprise-indigo transition-all duration-base motion-reduce:transition-none"
-                              style={{ width: `${bar.tuned}%` }}
-                            />
-                          </div>
-                          <span className="w-12 shrink-0 text-right font-mono text-xs font-semibold tabular-nums text-enterprise-text">
-                            {bar.tuned.toFixed(1)}%
-                          </span>
-                        </div>
-                      </div>
-                    ) : null}
-                  </div>
-                )
-              })}
+            <div className="min-w-0 lg:col-span-8">
+              <BenchmarkChart
+                metrics={chartMetrics}
+                baseLabel={String(t('landing.mechanism.benchmark.baseLabel'))}
+                tunedLabel={String(t('landing.mechanism.benchmark.tunedLabel'))}
+                chartAria={String(t('landing.mechanism.benchmark.chartAria'))}
+              />
             </div>
           </div>
 

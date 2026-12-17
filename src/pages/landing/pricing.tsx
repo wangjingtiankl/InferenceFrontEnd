@@ -1,5 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Scale, SlidersHorizontal } from 'lucide-react'
 import { PublicLink } from '@/components/PublicLink'
 import { Label, Select } from '@/components/ui/input'
 import { formatCnyWhole } from '@/lib/format'
@@ -17,6 +18,7 @@ import {
   type PublicTierPrice,
 } from '@/lib/publicRateCard'
 import { SectionHeader } from './chrome'
+import { TierSavingsStrip } from './PricingCharts'
 import { PrivateDeliveryPanel } from './PrivateDeliveryPanel'
 import { sectionIndex, type ContactInquiry } from './content'
 import {
@@ -57,6 +59,10 @@ function TierPriceList({
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const intervals = publicSizeIntervals()
   const starting = publicTableStartingRow()
+  const maxTierPrice = Math.max(
+    1,
+    ...intervals.map((interval) => cellPrice(interval.prices, tier) ?? 0),
+  )
   const matchedMaxSizeB =
     highlightedSizeB === null
       ? null
@@ -145,7 +151,7 @@ function TierPriceList({
                 }`}
               >
                 <span
-                  className={`font-mono ${
+                  className={`w-14 shrink-0 font-mono ${
                     active
                       ? 'text-base font-semibold text-enterprise-indigo'
                       : isPriced
@@ -155,12 +161,24 @@ function TierPriceList({
                 >
                   {`≤${interval.maxSizeB}B`}
                 </span>
-                <span
-                  aria-hidden="true"
-                  className={`min-w-4 flex-1 border-b border-dotted ${
-                    active ? 'border-enterprise-indigo/50' : 'border-enterprise-border'
-                  }`}
-                />
+                {price === null ? (
+                  <span
+                    aria-hidden="true"
+                    className="min-w-4 flex-1 border-b border-dotted border-enterprise-border"
+                  />
+                ) : (
+                  <div
+                    aria-hidden="true"
+                    className="flex h-[3px] min-w-8 flex-1 items-center rounded-full bg-enterprise-border/60"
+                  >
+                    <div
+                      style={{ width: `${Math.max(14, Math.round((price / maxTierPrice) * 100))}%` }}
+                      className={`h-full rounded-full transition-[width] duration-base motion-reduce:transition-none ${
+                        active ? 'ldg-bar-indigo' : 'bg-enterprise-dim/80'
+                      }`}
+                    />
+                  </div>
+                )}
                 {price === null ? (
                   <PublicLink
                     to="/calculator"
@@ -200,13 +218,18 @@ function TierPriceList({
 
 function PerUseSummary() {
   const { t } = useTranslation()
+  const items = [
+    { key: 'training' as const, Icon: SlidersHorizontal },
+    { key: 'eval' as const, Icon: Scale },
+  ]
   return (
     <div className="mt-6 grid gap-6 border-t border-enterprise-border pt-6 md:grid-cols-2 lg:gap-12">
-      {(['training', 'eval'] as const).map((cardKey) => {
+      {items.map(({ key: cardKey, Icon }) => {
         const p = (suffix: string) => t(`landing.pricing.perUse.${cardKey}.${suffix}`)
         return (
           <div key={cardKey} className="min-w-0">
-            <div className="flex flex-wrap items-baseline gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Icon className="h-4 w-4 shrink-0 text-enterprise-indigo" aria-hidden="true" />
               <span className={eyebrowLabel}>{p('eyebrow')}</span>
               <span className="font-serif text-lg font-semibold text-enterprise-text">{p('unit')}</span>
               <span className="font-mono text-xs text-enterprise-indigo">{p('unitNote')}</span>
@@ -352,7 +375,8 @@ function QuickQuote({
 }
 
 export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: ContactInquiry) => void }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
   const [deliveryMode, setDeliveryMode] = useState<'cloud' | 'private'>('cloud')
   const [tier, setTier] = useState<PublicTier>(DEFAULT_TIER)
   const startingWorkload = publicTableStartingRow()?.workload
@@ -425,7 +449,12 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
                     onTierChange={setTier}
                     highlightedSizeB={matchesTableAssumption ? modelSizeB : null}
                   />
-                  <p className="mt-4 border-t border-enterprise-border pt-3 font-sans text-xs leading-5 text-enterprise-subtle sm:text-sm">
+                  <TierSavingsStrip
+                    tier={tier}
+                    workload={{ modelSizeB, contextTokens, peakConcurrency }}
+                    locale={locale}
+                  />
+                  <p className="mt-3 font-sans text-xs leading-5 text-enterprise-subtle">
                     {t('landing.pricing.tableNote')}
                   </p>
                 </div>
