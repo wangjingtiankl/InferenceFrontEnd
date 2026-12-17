@@ -26,7 +26,7 @@ import {
   type CalculatorEntryState,
   eyebrowLabel,
   landingFrame,
-  landingSectionPapered,
+  landingSectionAlt,
   onCalcEntryClick,
   primaryBtn,
   segmentedBtn,
@@ -169,11 +169,11 @@ function TierPriceList({
                 ) : (
                   <div
                     aria-hidden="true"
-                    className="flex h-[3px] min-w-8 flex-1 items-center rounded-full bg-enterprise-border/60"
+                    className="flex h-[3px] min-w-8 flex-1 items-center rounded-none bg-enterprise-border/60"
                   >
                     <div
                       style={{ width: `${Math.max(14, Math.round((price / maxTierPrice) * 100))}%` }}
-                      className={`h-full rounded-full transition-[width] duration-base motion-reduce:transition-none ${
+                      className={`h-full rounded-none transition-[width] duration-base motion-reduce:transition-none ${
                         active ? 'ldg-bar-indigo' : 'bg-enterprise-dim/80'
                       }`}
                     />
@@ -393,8 +393,7 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
     contextTokens === PUBLIC_TABLE_ASSUMPTION.contextTokens &&
     peakConcurrency === PUBLIC_TABLE_ASSUMPTION.peakConcurrency
   return (
-    <section id="pricing" aria-labelledby="pricing-title" className={landingSectionPapered}>
-      <div className="landing-paper" aria-hidden="true" />
+    <section id="pricing" aria-labelledby="pricing-title" className={landingSectionAlt}>
       <div className={landingFrame}>
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <SectionHeader

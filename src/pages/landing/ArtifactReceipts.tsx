@@ -243,16 +243,16 @@ function EvalReceipt() {
         ))}
       </div>
 
-      <div className="grid grid-cols-3 gap-2 border-t border-enterprise-border pt-3 font-mono text-[11px]">
-        <div className="border border-enterprise-border bg-enterprise-surface px-2.5 py-2">
+      <div className="grid grid-cols-3 gap-px border border-enterprise-border bg-enterprise-border font-mono text-[11px]">
+        <div className="bg-enterprise-surface px-3 py-2.5">
           <div className="text-enterprise-subtle">{t('landing.sovereignty.artifacts.receipt.evalCases')}</div>
           <div className="mt-0.5 font-semibold tabular-nums text-enterprise-text">300</div>
         </div>
-        <div className="border border-enterprise-border bg-enterprise-surface px-2.5 py-2">
+        <div className="bg-enterprise-surface px-3 py-2.5">
           <div className="text-enterprise-subtle">{t('landing.sovereignty.artifacts.receipt.evalDiff')}</div>
           <div className="mt-0.5 font-semibold text-enterprise-text">JSON / CSV</div>
         </div>
-        <div className="border border-enterprise-border bg-enterprise-surface px-2.5 py-2">
+        <div className="bg-enterprise-surface px-3 py-2.5">
           <div className="text-enterprise-subtle">{t('landing.sovereignty.artifacts.receipt.evalStatus')}</div>
           <div className="mt-0.5 font-semibold text-enterprise-success">
             {t('landing.sovereignty.artifacts.receipt.evalReady')}
@@ -284,26 +284,26 @@ function OwnershipReceipt() {
         </span>
       </div>
 
-      <dl className="grid grid-cols-2 gap-2 font-mono text-[11px]">
-        <div className="border border-enterprise-border bg-enterprise-surface px-2.5 py-2">
+      <dl className="grid grid-cols-2 gap-px border border-enterprise-border bg-enterprise-border font-mono text-[11px]">
+        <div className="bg-enterprise-surface px-3 py-2.5">
           <dt className="font-sans text-[10px] text-enterprise-subtle">
             {t('landing.sovereignty.artifacts.receipt.version')}
           </dt>
           <dd className="mt-0.5 truncate font-semibold text-enterprise-text">ver_01JFC98H4P</dd>
         </div>
-        <div className="border border-enterprise-border bg-enterprise-surface px-2.5 py-2">
+        <div className="bg-enterprise-surface px-3 py-2.5">
           <dt className="font-sans text-[10px] text-enterprise-subtle">
             {t('landing.sovereignty.artifacts.receipt.format')}
           </dt>
           <dd className="mt-0.5 truncate font-semibold text-enterprise-text">LoRA · safetensors</dd>
         </div>
-        <div className="border border-enterprise-border bg-enterprise-surface px-2.5 py-2">
+        <div className="bg-enterprise-surface px-3 py-2.5">
           <dt className="font-sans text-[10px] text-enterprise-subtle">
             {t('landing.sovereignty.artifacts.receipt.baseRepo')}
           </dt>
           <dd className="mt-0.5 truncate text-enterprise-text">Qwen/Qwen2.5-14B-Instruct</dd>
         </div>
-        <div className="border border-enterprise-border bg-enterprise-surface px-2.5 py-2">
+        <div className="bg-enterprise-surface px-3 py-2.5">
           <dt className="font-sans text-[10px] text-enterprise-subtle">
             {t('landing.sovereignty.artifacts.receipt.ownership')}
           </dt>
@@ -342,8 +342,8 @@ function ApiReceipt() {
         <span className="shrink-0 text-[11px] font-semibold text-enterprise-success">200 OK · SSE</span>
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-2">
-        <div className="border border-enterprise-border bg-enterprise-surface px-2.5 py-2">
+      <div className="grid gap-px border border-enterprise-border bg-enterprise-border sm:grid-cols-2">
+        <div className="bg-enterprise-surface px-3 py-2.5">
           <div className="font-sans text-[10px] text-enterprise-subtle">
             {t('landing.sovereignty.artifacts.receipt.integration')}
           </div>
@@ -351,7 +351,7 @@ function ApiReceipt() {
             {t('landing.sovereignty.artifacts.receipt.integrationVal')}
           </div>
         </div>
-        <div className="border border-enterprise-border bg-enterprise-surface px-2.5 py-2">
+        <div className="bg-enterprise-surface px-3 py-2.5">
           <div className="font-sans text-[10px] text-enterprise-subtle">
             {t('landing.sovereignty.artifacts.receipt.protocols')}
           </div>

@@ -69,7 +69,7 @@ export function DeliveryTimelineChart({ kind }: { kind: 'self' | 'ours' }) {
               <span className="shrink-0">{t('landing.compare.timeline.selfStart')}</span>
               <span className="h-px flex-1 border-t border-dashed border-enterprise-border-strong" />
               <span className="inline-flex shrink-0 items-center gap-1 text-enterprise-muted">
-                <span className="h-1.5 w-1.5 rounded-full bg-enterprise-danger/70" />
+                <span className="h-1.5 w-1.5 bg-enterprise-danger/70" />
                 {t('landing.compare.timeline.selfEnd')}
               </span>
             </div>
@@ -81,7 +81,7 @@ export function DeliveryTimelineChart({ kind }: { kind: 'self' | 'ours' }) {
                 <span className="truncate font-sans text-[11px] font-semibold text-enterprise-on-accent">
                   {t('landing.compare.timeline.oursStep')}
                 </span>
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-on-accent" />
+                <span className="h-1.5 w-1.5 shrink-0 bg-enterprise-on-accent" />
               </div>
               <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 border border-dashed border-enterprise-success/45 bg-enterprise-success/10 px-2 py-1.5">
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-enterprise-success" />

@@ -109,7 +109,7 @@ export function MechanismSection() {
                       />
                       <span className="font-medium text-enterprise-indigo">{String(i + 1).padStart(2, '0')}</span>
                     </div>
-                    <h3 className="mt-2 font-serif text-base font-semibold leading-tight tracking-tight text-enterprise-text sm:text-lg">
+                    <h3 className="mt-2 font-sans text-base font-semibold leading-snug tracking-tight text-enterprise-text">
                       {t(`landing.mechanism.${s.titleKey}`)}
                     </h3>
                     <p className="mt-1 text-sm leading-6 text-enterprise-muted">{t(`landing.mechanism.${s.descKey}`)}</p>

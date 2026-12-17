@@ -228,7 +228,7 @@ export function SovereigntySection() {
 
               <div className="relative z-10 mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-enterprise-border bg-enterprise-surface/80 px-4 py-2.5 font-mono text-[11px] text-enterprise-subtle sm:px-5">
                 <span className="inline-flex min-w-0 items-center gap-2">
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-success" aria-hidden="true" />
+                  <span className="h-1.5 w-1.5 shrink-0 bg-enterprise-success" aria-hidden="true" />
                   <span className="truncate">{t(`landing.sovereignty.artifacts.${activePayload.metaKey}`)}</span>
                 </span>
                 <span className="shrink-0 font-medium text-enterprise-indigo">{activePayload.format}</span>

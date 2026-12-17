@@ -32,7 +32,7 @@ export function usePrimaryCta() {
 }
 
 export const primaryBtn =
-  'landing-lift inline-flex h-11 min-h-[44px] sm:min-h-0 items-center justify-center rounded-none bg-enterprise-indigo px-6 text-sm font-medium text-white transition-colors duration-fast hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
+  'landing-lift inline-flex h-11 min-h-[44px] sm:min-h-0 items-center justify-center rounded-none bg-enterprise-inverse px-6 text-sm font-semibold text-enterprise-on-inverse transition-opacity duration-fast hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
 export const heroPrimaryBtn =
   'landing-lift inline-flex h-12 min-h-[44px] sm:min-h-0 items-center justify-center rounded-none bg-enterprise-inverse px-8 text-sm font-semibold text-enterprise-on-inverse transition-opacity duration-fast hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
 export const secondaryBtn =

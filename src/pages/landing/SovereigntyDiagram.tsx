@@ -136,13 +136,13 @@ function AdapterOwnershipVisual() {
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div className="flex items-center gap-1.5 border border-enterprise-border bg-enterprise-surface px-2 py-1.5">
+        <div className="flex items-center gap-1.5 bg-enterprise-surface px-2.5 py-1.5 ring-1 ring-inset ring-enterprise-border-subtle">
           <Server className="h-3.5 w-3.5 shrink-0 text-enterprise-muted" />
           <span className="truncate font-sans text-xs font-medium text-enterprise-text">
             {t('landing.sovereignty.diagram.yourServers')}
           </span>
         </div>
-        <div className="flex items-center gap-1.5 border border-enterprise-border bg-enterprise-surface px-2 py-1.5">
+        <div className="flex items-center gap-1.5 bg-enterprise-surface px-2.5 py-1.5 ring-1 ring-inset ring-enterprise-border-subtle">
           <Terminal className="h-3.5 w-3.5 shrink-0 text-enterprise-muted" />
           <span className="truncate font-mono text-[11px] font-medium text-enterprise-text">
             {t('landing.sovereignty.diagram.localRuntime')}
@@ -162,7 +162,7 @@ function UpstreamAuditVisual() {
   return (
     <div className="relative z-10 flex w-full flex-col gap-3" aria-hidden="true">
       <div className="flex items-center gap-2">
-        <div className="flex shrink-0 items-center gap-1.5 border border-enterprise-border bg-enterprise-surface px-2.5 py-1.5">
+        <div className="flex shrink-0 items-center gap-1.5 bg-enterprise-surface px-2.5 py-1.5 ring-1 ring-inset ring-enterprise-border-subtle">
           <Layers className="h-3.5 w-3.5 shrink-0 text-enterprise-subtle" />
           <span className="font-mono text-[11px] font-medium text-enterprise-text">
             {t('landing.sovereignty.diagram.upstreamSource')}
@@ -191,7 +191,7 @@ function UpstreamAuditVisual() {
         </div>
       </div>
 
-      <div className="border border-enterprise-border bg-enterprise-surface/90 px-2.5 py-2">
+      <div className="bg-enterprise-surface/95 px-2.5 py-2 ring-1 ring-inset ring-enterprise-border-subtle">
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 font-sans text-[11px] font-semibold text-enterprise-text">
             <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-enterprise-success" />
@@ -201,19 +201,19 @@ function UpstreamAuditVisual() {
         </div>
 
         <div className="mt-2 grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-1">
-          <div className="border border-enterprise-border bg-enterprise-bg px-1.5 py-1 text-center">
+          <div className="bg-enterprise-raised/70 px-1.5 py-1 text-center">
             <div className="truncate font-sans text-[11px] font-medium text-enterprise-text">
               {t('landing.sovereignty.diagram.chainVersion')}
             </div>
           </div>
           <span className="font-mono text-[11px] text-enterprise-indigo">→</span>
-          <div className="border border-enterprise-border bg-enterprise-bg px-1.5 py-1 text-center">
+          <div className="bg-enterprise-raised/70 px-1.5 py-1 text-center">
             <div className="truncate font-sans text-[11px] font-medium text-enterprise-text">
               {t('landing.sovereignty.diagram.chainEval')}
             </div>
           </div>
           <span className="font-mono text-[11px] text-enterprise-indigo">→</span>
-          <div className="border border-enterprise-border bg-enterprise-bg px-1.5 py-1 text-center">
+          <div className="bg-enterprise-raised/70 px-1.5 py-1 text-center">
             <div className="truncate font-sans text-[11px] font-medium text-enterprise-text">
               {t('landing.sovereignty.diagram.chainBill')}
             </div>
@@ -232,21 +232,18 @@ export function SovereigntyDiagram() {
       key: 'boundary',
       title: String(t('landing.sovereignty.pillarBoundaryTitle')),
       desc: String(t('landing.sovereignty.boundary')).replace(/\n/g, ' '),
-      glow: 'ldg-stage-glow-mint',
       visual: <ZeroRetentionVisual />,
     },
     {
       key: 'ownership',
       title: String(t('landing.sovereignty.pillarOwnershipTitle')),
       desc: String(t('landing.sovereignty.retrieval')),
-      glow: 'ldg-stage-glow-indigo',
       visual: <AdapterOwnershipVisual />,
     },
     {
       key: 'audit',
       title: String(t('landing.sovereignty.pillarAuditTitle')),
       desc: String(t('landing.sovereignty.noStore')),
-      glow: '',
       visual: <UpstreamAuditVisual />,
     },
   ]
@@ -259,11 +256,11 @@ export function SovereigntyDiagram() {
     >
       {cards.map((card) => (
         <div key={card.key} className="flex min-w-0 flex-col">
-          <div className={`ldg-stage ${card.glow} flex min-h-[172px] items-center justify-center border-b border-enterprise-border px-4 py-4`}>
+          <div className="ldg-stage flex min-h-[172px] items-center justify-center border-b border-enterprise-border px-4 py-4">
             {card.visual}
           </div>
           <div className="p-5">
-            <h3 className="font-sans text-sm font-semibold text-enterprise-text sm:text-base">
+            <h3 className="font-sans text-base font-semibold leading-snug text-enterprise-text">
               {card.title}
             </h3>
             <p className="mt-1.5 text-xs leading-5 text-enterprise-muted sm:text-sm sm:leading-6">

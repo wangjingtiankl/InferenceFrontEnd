@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { PublicLink } from '@/components/PublicLink'
 import { ContactOptions } from '@/components/ContactOptions'
 import { useHeadReveal } from './chrome'
-import { cardCls, heroPrimaryBtn, landingSectionPapered, sectionInner, usePrimaryCta } from './shared'
+import { cardCls, heroPrimaryBtn, landingFrame, landingSectionAlt, usePrimaryCta } from './shared'
 
 function splitTrailingPunctuation(text: string): { body: string; mark: string } {
   const match = text.match(/^(.*?)([。.])$/)
@@ -18,10 +18,10 @@ export function ClosingSection({ onOpenContact }: { onOpenContact: () => void })
   const lines = Array.isArray(rawLines) ? (rawLines as string[]) : []
 
   return (
-    <section id="closing" aria-label={String(t('landing.closing.aria'))} className={`landing-cinema overflow-hidden ${landingSectionPapered}`}>
+    <section id="closing" aria-label={String(t('landing.closing.aria'))} className={`relative isolate overflow-hidden ${landingSectionAlt}`}>
       <div className="landing-cinema-glow" aria-hidden="true" />
-      <div className="landing-cinema-rails" aria-hidden="true" />
-      <div className={`${sectionInner} relative z-10 grid gap-10 py-16 sm:py-24 lg:grid-cols-12 lg:items-center lg:gap-12`}>
+      <div className={`${landingFrame} z-10`}>
+        <div className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
         <div className="min-w-0 lg:col-span-7">
           <ul ref={ref} className={`landing-head-reveal max-w-[680px] space-y-2 ${inView ? 'landing-head-in' : ''}`}>
             {lines.map((line, i) => {
@@ -62,6 +62,7 @@ export function ClosingSection({ onOpenContact }: { onOpenContact: () => void })
           <div className="mt-4 border-t border-enterprise-border pt-4">
             <ContactOptions compact />
           </div>
+        </div>
         </div>
       </div>
     </section>

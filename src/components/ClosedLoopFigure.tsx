@@ -133,7 +133,7 @@ export function ClosedLoopFigure({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-bg px-3.5 py-2">
         <div className="flex min-w-0 items-center gap-2 font-mono text-xs text-enterprise-subtle">
           <span
-            className={`h-1.5 w-1.5 shrink-0 rounded-full ${pinnedStage ? 'bg-enterprise-subtle' : 'bg-enterprise-indigo landing-status-pulse'}`}
+            className={`h-1.5 w-1.5 shrink-0 ${pinnedStage ? 'bg-enterprise-subtle' : 'bg-enterprise-indigo landing-status-pulse'}`}
             aria-hidden="true"
           />
           <span className="truncate">{t('landing.hero.closedLoop.roundLabel')}</span>
@@ -162,10 +162,10 @@ export function ClosedLoopFigure({
           })}
         </div>
       </div>
-      <div className="flex items-center justify-center p-2 sm:p-2.5">
+      <div className="ldg-stage flex items-center justify-center p-2 sm:p-2.5">
       <svg
         ref={svgRef}
-        className="closed-loop"
+        className="closed-loop relative z-10"
         viewBox="0 10 520 462"
         preserveAspectRatio="xMidYMid meet"
         role="img"
@@ -193,13 +193,13 @@ export function ClosedLoopFigure({
           </filter>
 
           <clipPath id="closedLoopClipT">
-            <rect x="22" y="76" width="156" height="100" rx="2" />
+            <rect x="22" y="76" width="156" height="100" rx="0" />
           </clipPath>
           <clipPath id="closedLoopClipE">
-            <rect x="22" y="250" width="156" height="118" rx="2" />
+            <rect x="22" y="250" width="156" height="118" rx="0" />
           </clipPath>
           <clipPath id="closedLoopClipD">
-            <rect x="336" y="142" width="160" height="112" rx="2" />
+            <rect x="336" y="142" width="160" height="112" rx="0" />
           </clipPath>
           <clipPath id="closedLoopClipGate">
             <circle cx="0" cy="0" r="24" />
@@ -273,27 +273,27 @@ export function ClosedLoopFigure({
 
         <g id="closedLoopPacket">
           <g id="closedLoopPkShell">
-            <rect className="cl-pk-shell" x="-17" y="-11" width="34" height="22" rx="7.5" />
+            <rect className="cl-pk-shell" x="-17" y="-11" width="34" height="22" rx="1" />
             <g className="cl-pk-pay" data-kind="data">
-              <rect className="cl-pk-data" x="-9" y="-8.25" width="18" height="3.5" rx="1.75" />
-              <rect className="cl-pk-data" x="-9" y="-1.75" width="18" height="3.5" rx="1.75" />
-              <rect className="cl-pk-data" x="-9" y="4.75" width="18" height="3.5" rx="1.75" />
+              <rect className="cl-pk-data" x="-9" y="-8.25" width="18" height="3.5" rx="0" />
+              <rect className="cl-pk-data" x="-9" y="-1.75" width="18" height="3.5" rx="0" />
+              <rect className="cl-pk-data" x="-9" y="4.75" width="18" height="3.5" rx="0" />
             </g>
             <g className="cl-pk-pay" data-kind="two">
-              <rect className="cl-pk-two-old" x="-12" y="-5.5" width="11" height="11" rx="3" />
-              <rect className="cl-pk-two-new" x="1" y="-5.5" width="11" height="11" rx="3" />
+              <rect className="cl-pk-two-old" x="-12" y="-5.5" width="11" height="11" rx="0" />
+              <rect className="cl-pk-two-new" x="1" y="-5.5" width="11" height="11" rx="0" />
             </g>
             <g className="cl-pk-pay" data-kind="node">
-              <rect className="cl-pk-node" x="-9" y="-8" width="18" height="16" rx="5.5" />
-              <rect className="cl-pk-node-core" x="-4.5" y="-3.5" width="9" height="9" rx="3" />
+              <rect className="cl-pk-node" x="-9" y="-8" width="18" height="16" rx="1" />
+              <rect className="cl-pk-node-core" x="-4.5" y="-3.5" width="9" height="9" rx="0" />
             </g>
           </g>
         </g>
 
         <g id="closedLoopTrain">
-          <rect className="cl-node-glow" id="closedLoopTrainGlow" x="14" y="68" width="172" height="116" rx="4" />
+          <rect className="cl-node-glow" id="closedLoopTrainGlow" x="14" y="68" width="172" height="116" rx="0" />
           <g>
-            <rect className="cl-node-card" id="closedLoopTrainCard" x="22" y="76" width="156" height="100" rx="2" />
+            <rect className="cl-node-card" id="closedLoopTrainCard" x="22" y="76" width="156" height="100" rx="0" />
             <g clipPath="url(#closedLoopClipT)">
               <rect
                 className="cl-sheen"
@@ -322,9 +322,9 @@ export function ClosedLoopFigure({
         </g>
 
         <g id="closedLoopEval">
-          <rect className="cl-node-glow" id="closedLoopEvalGlow" x="14" y="242" width="172" height="134" rx="4" />
+          <rect className="cl-node-glow" id="closedLoopEvalGlow" x="14" y="242" width="172" height="134" rx="0" />
           <g>
-            <rect className="cl-node-card" id="closedLoopEvalCard" x="22" y="250" width="156" height="118" rx="2" />
+            <rect className="cl-node-card" id="closedLoopEvalCard" x="22" y="250" width="156" height="118" rx="0" />
             <g clipPath="url(#closedLoopClipE)">
               <rect
                 className="cl-sheen"
@@ -349,12 +349,12 @@ export function ClosedLoopFigure({
             <text className="cl-node-tag" id="closedLoopEvalTag2" x="80" y="294">
               v2
             </text>
-            <rect className="cl-node-sq" id="closedLoopEvalOld1" x="38" y="302" width="14" height="8" rx="2.5" />
-            <rect className="cl-node-sq" id="closedLoopEvalOld2" x="38" y="314" width="14" height="8" rx="2.5" />
-            <rect className="cl-node-sq" id="closedLoopEvalOld3" x="38" y="326" width="14" height="8" rx="2.5" />
-            <rect className="cl-node-sq" id="closedLoopEvalSq1" x="80" y="302" width="14" height="8" rx="2.5" />
-            <rect className="cl-node-sq" id="closedLoopEvalSq2" x="80" y="314" width="14" height="8" rx="2.5" />
-            <rect className="cl-node-sq" id="closedLoopEvalSq3" x="80" y="326" width="14" height="8" rx="2.5" />
+            <rect className="cl-node-sq" id="closedLoopEvalOld1" x="38" y="302" width="14" height="8" rx="0" />
+            <rect className="cl-node-sq" id="closedLoopEvalOld2" x="38" y="314" width="14" height="8" rx="0" />
+            <rect className="cl-node-sq" id="closedLoopEvalOld3" x="38" y="326" width="14" height="8" rx="0" />
+            <rect className="cl-node-sq" id="closedLoopEvalSq1" x="80" y="302" width="14" height="8" rx="0" />
+            <rect className="cl-node-sq" id="closedLoopEvalSq2" x="80" y="314" width="14" height="8" rx="0" />
+            <rect className="cl-node-sq" id="closedLoopEvalSq3" x="80" y="326" width="14" height="8" rx="0" />
             <g clipPath="url(#closedLoopClipWipeEval1)">
               <text className="cl-node-score" id="closedLoopEvalSc1" x="38" y="352">
                 72.4
@@ -374,9 +374,9 @@ export function ClosedLoopFigure({
         </g>
 
         <g id="closedLoopDeploy">
-          <rect className="cl-node-glow" id="closedLoopDeployGlow" x="328" y="134" width="176" height="128" rx="4" />
+          <rect className="cl-node-glow" id="closedLoopDeployGlow" x="328" y="134" width="176" height="128" rx="0" />
           <g>
-            <rect className="cl-node-card" id="closedLoopDeployCard" x="336" y="142" width="160" height="112" rx="2" />
+            <rect className="cl-node-card" id="closedLoopDeployCard" x="336" y="142" width="160" height="112" rx="0" />
             <g clipPath="url(#closedLoopClipD)">
               <rect
                 className="cl-sheen"
@@ -395,11 +395,11 @@ export function ClosedLoopFigure({
             <text className="cl-node-badge" x="486" y="162" textAnchor="end">
               {t('landing.hero.closedLoop.badgeHour')}
             </text>
-            <rect className="cl-deploy-plate" x="384" y="174" width="24" height="24" rx="7" />
+            <rect className="cl-deploy-plate" x="384" y="174" width="24" height="24" rx="1" />
             <g id="closedLoopDeployLive">
-              <rect className="cl-deploy-core" id="closedLoopDeployCore" x="391" y="181" width="10" height="10" rx="3" />
-              <rect className="cl-deploy-bar1" id="closedLoopDeployBar1" x="418" y="176" width="0" height="6" rx="3" />
-              <rect className="cl-deploy-bar2" id="closedLoopDeployBar2" x="418" y="190" width="0" height="6" rx="3" />
+              <rect className="cl-deploy-core" id="closedLoopDeployCore" x="391" y="181" width="10" height="10" rx="0" />
+              <rect className="cl-deploy-bar1" id="closedLoopDeployBar1" x="418" y="176" width="0" height="6" rx="0" />
+              <rect className="cl-deploy-bar2" id="closedLoopDeployBar2" x="418" y="190" width="0" height="6" rx="0" />
               <g clipPath="url(#closedLoopClipWipeDeploy)">
                 <text className="cl-node-score cl-deploy-ok" id="closedLoopDeployOk" x="384" y="216">
                   200 OK
@@ -438,15 +438,15 @@ export function ClosedLoopFigure({
           <g id="closedLoopGateRotor">
             <circle className="cl-gate-ring2" cx="0" cy="0" r="19" />
             <g clipPath="url(#closedLoopClipGate)">
-              <rect className="cl-gate-blade" id="closedLoopBladeT" x="-24" y="-24" width="48" height="24" rx="3" />
-              <rect className="cl-gate-blade" id="closedLoopBladeB" x="-24" y="0" width="48" height="24" rx="3" />
+              <rect className="cl-gate-blade" id="closedLoopBladeT" x="-24" y="-24" width="48" height="24" rx="0" />
+              <rect className="cl-gate-blade" id="closedLoopBladeB" x="-24" y="0" width="48" height="24" rx="0" />
             </g>
             <circle className="cl-gate-core" cx="0" cy="0" r="9" />
             <circle className="cl-gate-ring" cx="0" cy="0" r="25" />
           </g>
           <g id="closedLoopGateLabel" transform="translate(0,42)">
             <g id="closedLoopGateFlip">
-              <rect className="cl-gate-card" id="closedLoopGateCard" x="-40" y="0" width="80" height="26" rx="4" />
+              <rect className="cl-gate-card" id="closedLoopGateCard" x="-40" y="0" width="80" height="26" rx="0" />
               <g className="cl-gate-front" id="closedLoopGateFront">
                 <text className="cl-gate-text" x="0" y="17">
                   {t('landing.hero.closedLoop.gateFront')}

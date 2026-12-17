@@ -21,11 +21,11 @@ export function BenchmarkChart({
     <div role="img" aria-label={chartAria} className="space-y-5">
       <div className="flex items-center justify-end gap-5 font-sans text-xs text-enterprise-subtle">
         <span className="inline-flex items-center gap-2">
-          <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full border border-enterprise-muted bg-enterprise-bg" />
+          <span aria-hidden="true" className="inline-block h-2 w-2 rounded-none border border-enterprise-muted bg-enterprise-bg" />
           {baseLabel}
         </span>
         <span className="inline-flex items-center gap-2">
-          <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full bg-enterprise-indigo" />
+          <span aria-hidden="true" className="inline-block h-2 w-2 rounded-none bg-enterprise-indigo" />
           {tunedLabel}
         </span>
       </div>
@@ -89,23 +89,23 @@ export function BenchmarkChart({
 
                   <div
                     style={{ left: `${basePct}%`, width: `${liftPct}%` }}
-                    className="ldg-bar-indigo ldg-bar-sheen absolute h-1.5 rounded-full transition-[left,width] duration-base ease-out motion-reduce:transition-none"
+                    className="ldg-bar-indigo ldg-bar-sheen absolute h-1.5 rounded-none transition-[left,width] duration-base ease-out motion-reduce:transition-none"
                   />
 
                   <span
                     style={{ left: `${basePct}%` }}
-                    className="absolute h-2.5 w-2.5 -translate-x-1/2 rounded-full border-[1.5px] border-enterprise-muted bg-enterprise-bg transition-[left] duration-base ease-out motion-reduce:transition-none"
+                    className="absolute h-2.5 w-2.5 -translate-x-1/2 rounded-none border-[1.5px] border-enterprise-muted bg-enterprise-bg transition-[left] duration-base ease-out motion-reduce:transition-none"
                   />
 
                   <span
                     style={{ left: `${tunedPct}%` }}
-                    className="pointer-events-none absolute flex h-5 w-5 -translate-x-1/2 items-center justify-center transition-[left] duration-base ease-out motion-reduce:transition-none"
+                    className="pointer-events-none absolute flex h-4 w-4 -translate-x-1/2 items-center justify-center transition-[left] duration-base ease-out motion-reduce:transition-none"
                   >
-                    <span className="ldg-breathe h-full w-full rounded-full bg-enterprise-indigo/25" />
+                    <span className="ldg-breathe h-full w-full rounded-none bg-enterprise-indigo/25" />
                   </span>
                   <span
                     style={{ left: `${tunedPct}%` }}
-                    className="absolute h-2.5 w-2.5 -translate-x-1/2 rounded-full border-[1.5px] border-enterprise-text bg-enterprise-indigo transition-[left] duration-base ease-out motion-reduce:transition-none"
+                    className="absolute h-2.5 w-2.5 -translate-x-1/2 rounded-none border-[1.5px] border-enterprise-text bg-enterprise-indigo transition-[left] duration-base ease-out motion-reduce:transition-none"
                   />
                 </div>
               </div>

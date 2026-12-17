@@ -120,7 +120,7 @@ export function PrivateTopologyDiagram() {
     >
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-2 font-sans text-xs font-semibold text-enterprise-text">
-          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo ldg-breathe" />
+          <span aria-hidden="true" className="h-1.5 w-1.5 bg-enterprise-indigo ldg-breathe" />
           {t('landing.pricing.delivery.private.topology.perimeter')}
         </span>
         <span className="border border-enterprise-border-strong bg-enterprise-bg/80 px-2 py-0.5 font-mono text-[10.5px] text-enterprise-muted">
@@ -204,9 +204,9 @@ export function PrivateTopologyDiagram() {
             <circle cx={180} cy={48} r={34} fill="url(#pvCoreGlow)" />
 
             <g transform="translate(60, 48)">
-              <rect x={-16} y={-16} width={32} height={32} rx={6} fill="var(--ldg-surface-chip)" stroke="var(--ldg-stroke-mid)" strokeWidth={1.2} />
-              <rect x={-7} y={-6} width={14} height={3.5} rx={1} fill="var(--enterprise-subtle)" />
-              <rect x={-7} y={1.5} width={9} height={3.5} rx={1} fill="var(--ldg-indigo-b)" />
+              <rect x={-16} y={-16} width={32} height={32} rx={0} fill="var(--ldg-surface-chip)" stroke="var(--ldg-stroke-mid)" strokeWidth={1.2} />
+              <rect x={-7} y={-6} width={14} height={3.5} rx={0} fill="var(--enterprise-subtle)" />
+              <rect x={-7} y={1.5} width={9} height={3.5} rx={0} fill="var(--ldg-indigo-b)" />
             </g>
 
             <g transform="translate(180, 48)">
@@ -216,7 +216,7 @@ export function PrivateTopologyDiagram() {
             </g>
 
             <g transform="translate(300, 48)">
-              <rect x={-16} y={-16} width={32} height={32} rx={6} fill="var(--ldg-surface-chip)" stroke="var(--ldg-mint-b)" strokeOpacity={0.75} strokeWidth={1.2} />
+              <rect x={-16} y={-16} width={32} height={32} rx={0} fill="var(--ldg-surface-chip)" stroke="var(--ldg-mint-b)" strokeOpacity={0.75} strokeWidth={1.2} />
               <path d="M -5.5 0 L -1.5 4 L 6.5 -4.5" fill="none" stroke="var(--ldg-mint-b)" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
             </g>
           </svg>
