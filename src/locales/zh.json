@@ -1953,34 +1953,6 @@
       "watchDemo": "35s 演示",
       "enterpriseCta": "预约私有化交付",
       "enterpriseLine": "公有专享与年度私有化授权 · 适配器与版本可随时带走 · 对公合同与项目验收包",
-      "proofStrip": {
-        "badge": "同题验收实录",
-        "jumpLabel": "查看可复现微调基准",
-        "switchLabel": "切换验收实录",
-        "items": [
-          {
-            "scene": "合同风控审查 · Qwen2.5-14B",
-            "old": "68.0%",
-            "tuned": "89.3%",
-            "delta": "+21.3 pp",
-            "promise": "附逐例验收对照表"
-          },
-          {
-            "scene": "政务标准口径 · GLM-4-9B",
-            "old": "61.0%",
-            "tuned": "88.5%",
-            "delta": "+27.5 pp",
-            "promise": "原始权重随时导出"
-          },
-          {
-            "scene": "工单结构化提取 · Qwen2.5-7B",
-            "old": "64.5%",
-            "tuned": "91.0%",
-            "delta": "+26.5 pp",
-            "promise": "公有专享或私有化"
-          }
-        ]
-      },
       "figureLabel": "版本演进示意：微调生成新版本并与基座同题评测后上线；请求内容不落盘，仅记录计量指标。",
       "closedLoop": {
         "train": "训练",
@@ -2050,9 +2022,9 @@
       "pillarBoundaryTitle": "请求不落盘、不回流训练",
       "pillarOwnershipTitle": "微调资产归属本组织",
       "pillarAuditTitle": "底座不留副本、全程可审计",
-      "retrieval": "LoRA 适配器与版本归属本组织，原文件随时导出。",
-      "noStore": "底座仅按链接只读拉取，版本、评测与账单全程溯源。",
-      "boundary": "请求与回答不落盘、不写日志、不进训练。\n仅保留计量与错误码，发布以 sha256 溯源。",
+      "retrieval": "微调适配器与已存版本完整归属本组织，可随时下载迁移。",
+      "noStore": "底座按链接只读拉取、不留副本，每次发布与账单均可核验。",
+      "boundary": "推理内容仅在当次调用的内存中流转，不落盘、不写日志，发布以 sha256 溯源。",
       "diagram": {
         "aria": "数据边界与零落盘架构示意图：只读拉取底座，微调权重归属本组织可导出，推理请求过闸后不落盘仅留计量。",
         "promptReply": "请求 / 回答",
@@ -2214,17 +2186,15 @@
       "chart": {
         "aria": "自建与 Togence 月度总成本结构对比柱状图",
         "machine": "设备月成本",
-        "machineShort": "设备",
         "opsAll": "运维与排障",
         "allIn": "一价全含",
-        "monthlySave": "月省 {{amount}}",
         "saveGap": "↓ 省 {{amount}} / 月（-{{pct}}%）",
         "perMonth": "/ 月"
       },
       "self": {
         "ops": "冷启动、存储与底层排障全由团队自扛。",
         "r1Key": "交付单位",
-        "r1Val": "裸机拼装，上线数周",
+        "r1Val": "裸机拼装，自购自配",
         "r2Key": "运维值守",
         "r2Val": "自负扩缩、升级与排障",
         "r3Key": "验收账单",
@@ -2334,8 +2304,7 @@
           "r4Key": "商务合作",
           "r4Val": "对公合同、增值税发票、渠道转售",
           "footNote": "架构师 1 对 1 对接立项方案",
-          "cta": "预约私有化方案",
-          "bannerCta": "查看私有化方案"
+          "cta": "预约私有化方案"
         }
       },
       "perUse": {

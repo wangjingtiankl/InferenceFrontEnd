@@ -66,7 +66,7 @@ button:hover > .landing-chev { animation: chevron-slide 1.5s var(--motion-ease-i
   .landing-status-pulse, .landing-data-bar::after, .landing-chev, .landing-cursor { animation: none !important; }
   .landing-hero-stagger > * { opacity: 1 !important; animation: none !important; }
   .landing-hero-reveal-ruler { animation: none !important; }
-  .landing-cinema-arc-pulse, .landing-proof-dot { animation: none !important; }
+  .landing-cinema-arc-pulse { animation: none !important; }
   .landing-cinema-cursor { display: none !important; }
   .landing-marquee-track { animation: none !important; flex-wrap: wrap; justify-content: center; width: 100%; }
   .landing-marquee-group[aria-hidden="true"] { display: none !important; }
@@ -398,8 +398,8 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 .light .landing-cinema-grain { opacity: 0.025; }
 
 .landing-cinema-arc {
-  position: absolute; left: 50%; bottom: 56px; transform: translateX(-50%);
-  width: min(1480px, 130vw); height: 250px; pointer-events: none; z-index: 1;
+  position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+  width: min(1480px, 130vw); height: 220px; pointer-events: none; z-index: 1;
   overflow: visible;
 }
 .landing-arc-stop-0 { stop-color: #818cf8; stop-opacity: 0; }
@@ -510,26 +510,6 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 .landing-marquee-brand:hover .landing-marquee-logo {
   filter: none;
   opacity: 1;
-}
-
-.landing-cinema-proof {
-  background: color-mix(in oklab, var(--enterprise-surface) 84%, transparent);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-}
-.light .landing-cinema-proof {
-  background: color-mix(in oklab, var(--enterprise-surface) 90%, transparent);
-}
-.landing-cinema-proof::before {
-  content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 1px;
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent 5%, rgba(129, 140, 248, 0.72) 50%, transparent 95%);
-}
-.landing-proof-dot {
-  width: 6px; height: 6px; flex-shrink: 0;
-  background: var(--enterprise-indigo);
-  box-shadow: 0 0 10px var(--enterprise-indigo);
-  animation: status-pulse var(--motion-duration-ambient) var(--motion-ease-in-out) infinite;
 }
 
 .landing-hero-stagger { container-type: inline-size; --hero-cqi: 11.15cqi; }
@@ -794,7 +774,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 .dark .closed-loop .cl-deploy-bar1 { fill: #818CF8; }
 
 .landing-shell {
-  --ldg-grid-dot: rgba(255, 255, 255, 0.085);
+  --ldg-grid-dot: rgba(255, 255, 255, 0.055);
   --ldg-surface-deep: #0b0b11;
   --ldg-surface-chip: #14141e;
   --ldg-stroke-soft: rgba(255, 255, 255, 0.09);
@@ -821,7 +801,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   --enterprise-border: #e2e2e8;
   --enterprise-border-strong: #cacad4;
   --enterprise-border-subtle: #ededf2;
-  --ldg-grid-dot: rgba(15, 23, 42, 0.13);
+  --ldg-grid-dot: rgba(15, 23, 42, 0.085);
   --ldg-surface-deep: #f0f1f6;
   --ldg-surface-chip: #ffffff;
   --ldg-stroke-soft: rgba(15, 23, 42, 0.10);

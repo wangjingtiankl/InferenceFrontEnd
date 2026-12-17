@@ -12,8 +12,8 @@ import {
 import type { LucideIcon } from 'lucide-react'
 
 export const ARTIFACT_ICONS: ReadonlyArray<LucideIcon> = [
-  FileSpreadsheet,
   PackageCheck,
+  FileSpreadsheet,
   Terminal,
   ReceiptText,
 ]
@@ -29,6 +29,24 @@ export type ArtifactPayload = {
 }
 
 export const ARTIFACT_PAYLOADS: ReadonlyArray<ArtifactPayload> = [
+  {
+    format: 'MANIFEST',
+    metaKey: 'metaManifest',
+    raw: `version_id:   ver_01JFC98H4P
+base_repo:    Qwen/Qwen2.5-14B-Instruct
+adapter_file: adapter_model.safetensors
+format:       LoRA · safetensors
+sha256:       9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+ownership:    org_isolated · exportable anytime`,
+    lines: [
+      [{ text: 'version_id:   ', kind: 'key' }, { text: 'ver_01JFC98H4P', kind: 'str' }],
+      [{ text: 'base_repo:    ', kind: 'key' }, { text: 'Qwen/Qwen2.5-14B-Instruct', kind: 'str' }],
+      [{ text: 'adapter_file: ', kind: 'key' }, { text: 'adapter_model.safetensors', kind: 'ok' }],
+      [{ text: 'format:       ', kind: 'key' }, { text: 'LoRA · safetensors', kind: 'num' }],
+      [{ text: 'sha256:       ', kind: 'key' }, { text: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08', kind: 'dim' }],
+      [{ text: 'ownership:    ', kind: 'key' }, { text: 'org_isolated · exportable anytime', kind: 'ok' }],
+    ],
+  },
   {
     format: 'JSON',
     metaKey: 'metaEval',
@@ -85,24 +103,6 @@ export const ARTIFACT_PAYLOADS: ReadonlyArray<ArtifactPayload> = [
       ],
       [{ text: '  }', kind: 'dim' }],
       [{ text: '}', kind: 'dim' }],
-    ],
-  },
-  {
-    format: 'MANIFEST',
-    metaKey: 'metaManifest',
-    raw: `version_id:   ver_01JFC98H4P
-base_repo:    Qwen/Qwen2.5-14B-Instruct
-adapter_file: adapter_model.safetensors
-format:       LoRA · safetensors
-sha256:       9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
-ownership:    org_isolated · exportable anytime`,
-    lines: [
-      [{ text: 'version_id:   ', kind: 'key' }, { text: 'ver_01JFC98H4P', kind: 'str' }],
-      [{ text: 'base_repo:    ', kind: 'key' }, { text: 'Qwen/Qwen2.5-14B-Instruct', kind: 'str' }],
-      [{ text: 'adapter_file: ', kind: 'key' }, { text: 'adapter_model.safetensors', kind: 'ok' }],
-      [{ text: 'format:       ', kind: 'key' }, { text: 'LoRA · safetensors', kind: 'num' }],
-      [{ text: 'sha256:       ', kind: 'key' }, { text: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08', kind: 'dim' }],
-      [{ text: 'ownership:    ', kind: 'key' }, { text: 'org_isolated · exportable anytime', kind: 'ok' }],
     ],
   },
   {
@@ -451,9 +451,9 @@ function StatementReceipt() {
 export function ArtifactReceiptView({ index }: { index: number }) {
   switch (index) {
     case 0:
-      return <EvalReceipt />
-    case 1:
       return <OwnershipReceipt />
+    case 1:
+      return <EvalReceipt />
     case 2:
       return <ApiReceipt />
     default:

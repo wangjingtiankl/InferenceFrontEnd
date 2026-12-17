@@ -147,7 +147,7 @@ export function TcoBreakdownChart({
               <span className="text-xs font-normal text-enterprise-subtle">{t('landing.compare.chart.perMonth')}</span>
             </span>
           </div>
-          <div className="h-9 w-full bg-enterprise-bg/70 p-0.5 ring-1 ring-inset ring-enterprise-border">
+          <div className="h-6 w-full bg-enterprise-bg/70 p-0.5 ring-1 ring-inset ring-enterprise-border">
             <div
               style={{ width: `${selfBarPct.toFixed(2)}%` }}
               className="flex h-full gap-0.5 transition-[width] duration-base ease-out motion-reduce:transition-none"
@@ -155,32 +155,12 @@ export function TcoBreakdownChart({
               <div
                 style={{ width: `${machineShare.toFixed(2)}%` }}
                 title={`${String(t('landing.compare.chart.machine'))}: ${yuan(machineCny)}`}
-                className="ldg-bar-hw flex h-full shrink-0 items-center justify-center overflow-hidden px-1.5 transition-[width] duration-base ease-out motion-reduce:transition-none"
-              >
-                {machineShare >= 22 ? (
-                  <span className="truncate font-mono text-[11px] font-medium tabular-nums text-enterprise-text">
-                    {`${String(t('landing.compare.chart.machineShort'))} ${yuan(machineCny)}`}
-                  </span>
-                ) : machineShare >= 14 ? (
-                  <span className="truncate font-sans text-[11px] font-medium text-enterprise-text">
-                    {t('landing.compare.chart.machineShort')}
-                  </span>
-                ) : null}
-              </div>
+                className="ldg-bar-hw h-full shrink-0 transition-[width] duration-base ease-out motion-reduce:transition-none"
+              />
               <div
                 title={`${String(t('landing.compare.chart.opsAll'))}: ${yuan(opsTotalCny)} (${opsShare}%)`}
-                className="ldg-bar-hatch flex h-full min-w-0 flex-1 items-center justify-center overflow-hidden px-2"
-              >
-                {opsShare >= 30 ? (
-                  <span className="truncate bg-enterprise-bg/90 px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-enterprise-text">
-                    {`${String(t('landing.compare.chart.opsAll'))} ${yuan(opsTotalCny)} (${opsShare}%)`}
-                  </span>
-                ) : opsShare >= 16 ? (
-                  <span className="truncate bg-enterprise-bg/90 px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-enterprise-text">
-                    {`${opsShare}%`}
-                  </span>
-                ) : null}
-              </div>
+                className="ldg-bar-hatch h-full min-w-0 flex-1"
+              />
             </div>
           </div>
         </div>
@@ -193,7 +173,7 @@ export function TcoBreakdownChart({
             <div className="flex items-center gap-2.5">
               {savings > 0 ? (
                 <span className="border border-enterprise-success/35 bg-enterprise-success/10 px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-enterprise-success">
-                  {t('landing.compare.chart.monthlySave', { amount: yuan(savings) })}
+                  {t('landing.compare.chart.saveGap', { amount: yuan(savings), pct: savePct })}
                 </span>
               ) : null}
               <span className="font-mono text-sm font-semibold tabular-nums text-enterprise-indigo">
@@ -202,33 +182,19 @@ export function TcoBreakdownChart({
               </span>
             </div>
           </div>
-          <div className="h-9 w-full bg-enterprise-bg/70 p-0.5 ring-1 ring-inset ring-enterprise-border">
+          <div className="h-6 w-full bg-enterprise-bg/70 p-0.5 ring-1 ring-inset ring-enterprise-border">
             <div className="flex h-full w-full items-stretch gap-1">
               <div
                 style={{ width: `${togencePct.toFixed(2)}%` }}
-                className="ldg-bar-indigo ldg-bar-sheen relative flex h-full shrink-0 items-center justify-center overflow-hidden px-2 transition-[width] duration-base ease-out motion-reduce:transition-none"
-              >
-                {togencePct >= 18 ? (
-                  <span className="relative z-10 truncate font-sans text-[11px] font-semibold text-enterprise-on-accent">
-                    {t('landing.compare.chart.allIn')}
-                  </span>
-                ) : null}
-              </div>
+                title={`${String(t('landing.compare.chart.allIn'))}: ${yuan(togenceCny)}`}
+                className="ldg-bar-indigo ldg-bar-sheen relative h-full shrink-0 transition-[width] duration-base ease-out motion-reduce:transition-none"
+              />
               {savingsGapPct > 0 ? (
                 <div
                   style={{ width: `${savingsGapPct.toFixed(2)}%` }}
-                  className="flex h-full min-w-0 items-center justify-center overflow-hidden border border-dashed border-enterprise-success/45 bg-enterprise-success/10 px-2 transition-[width] duration-base ease-out motion-reduce:transition-none"
-                >
-                  {savingsGapPct >= 24 ? (
-                    <span className="truncate font-mono text-[11px] font-semibold tabular-nums text-enterprise-success">
-                      {t('landing.compare.chart.saveGap', { amount: yuan(savings), pct: savePct })}
-                    </span>
-                  ) : savingsGapPct >= 12 ? (
-                    <span className="truncate font-mono text-[11px] font-semibold tabular-nums text-enterprise-success">
-                      {`-${savePct}%`}
-                    </span>
-                  ) : null}
-                </div>
+                  aria-hidden="true"
+                  className="h-full min-w-0 border border-dashed border-enterprise-success/40 bg-enterprise-success/10 transition-[width] duration-base ease-out motion-reduce:transition-none"
+                />
               ) : null}
             </div>
           </div>

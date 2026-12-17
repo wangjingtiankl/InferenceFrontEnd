@@ -114,7 +114,7 @@ export function CompareSection() {
         </div>
 
         {hookRow ? (
-          <div className="landing-panel mt-10 border border-enterprise-border bg-enterprise-surface">
+          <div className="landing-panel mt-12 border border-enterprise-border bg-enterprise-surface">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-bg px-5 py-3 sm:px-6">
               <p className="font-sans text-sm font-semibold text-enterprise-text">
                 {t('landing.compare.calcHook.caption')}

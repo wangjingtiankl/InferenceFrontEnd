@@ -1,18 +1,9 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useRef, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Play } from 'lucide-react'
 import { PublicLink } from '@/components/PublicLink'
-import { prefersReducedMotion } from '@/lib/motion'
 import { ModelFamilyGrid } from './ModelFamilyGrid'
-import { heroPrimaryBtn, railInner, sectionInner, usePrimaryCta } from './shared'
-
-type ProofItem = {
-  scene: string
-  old: string
-  tuned: string
-  delta: string
-  promise: string
-}
+import { heroPrimaryBtn, sectionInner, usePrimaryCta } from './shared'
 
 function splitTrailingPunctuation(text: string): { body: string; mark: string } {
   const match = text.match(/^(.*?)([。.])$/)
@@ -24,20 +15,6 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
   const { t } = useTranslation()
   const cta = usePrimaryCta()
   const stageRef = useRef<HTMLElement | null>(null)
-  const rawProofs = t('landing.hero.proofStrip.items', { returnObjects: true })
-  const proofs: ProofItem[] = Array.isArray(rawProofs) ? (rawProofs as ProofItem[]) : []
-  const [proofIndex, setProofIndex] = useState(0)
-  const [proofPaused, setProofPaused] = useState(false)
-
-  useEffect(() => {
-    if (proofs.length <= 1 || proofPaused || prefersReducedMotion()) return
-    const timer = window.setInterval(() => {
-      setProofIndex((prev) => (prev + 1) % proofs.length)
-    }, 4500)
-    return () => window.clearInterval(timer)
-  }, [proofs.length, proofPaused])
-
-  const activeProof = proofs[proofIndex % Math.max(1, proofs.length)] ?? null
   const title1 = String(t('landing.hero.title1'))
   const title2Raw = String(t('landing.hero.title2'))
   const title2 = splitTrailingPunctuation(title2Raw)
@@ -55,7 +32,7 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
       id="hero"
       ref={stageRef}
       onPointerMove={onPointerMove}
-      className="landing-cinema relative isolate flex min-h-[calc(100svh-64px)] flex-col justify-between overflow-hidden border-b border-enterprise-border"
+      className="landing-cinema relative isolate flex min-h-[min(calc(100svh-64px),860px)] flex-col justify-center overflow-hidden border-b border-enterprise-border"
     >
       <div className="landing-cinema-dots" aria-hidden="true" />
       <div className="landing-cinema-glow" aria-hidden="true" />
@@ -83,7 +60,7 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
         <path className="landing-cinema-arc-sub" d="M 140 250 Q 740 124 1340 250" strokeWidth="1" strokeDasharray="2 8" />
       </svg>
 
-      <div className={`${sectionInner} relative z-10 flex flex-1 flex-col items-center justify-center py-12 text-center sm:py-14 lg:py-16`}>
+      <div className={`${sectionInner} relative z-10 flex flex-1 flex-col items-center justify-center py-16 text-center sm:py-20 lg:py-24`}>
         <div className="landing-hero-stagger flex w-full flex-col items-center">
           <p className="mb-7 inline-flex max-w-full items-center justify-center gap-3.5 text-xs tracking-wider text-enterprise-muted sm:text-sm">
             <span aria-hidden="true" className="landing-hero-hairline hidden sm:inline-block" />
@@ -146,58 +123,6 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
           <ModelFamilyGrid />
         </div>
       </div>
-
-      {activeProof ? (
-        <div className="landing-cinema-proof relative z-10 border-t border-enterprise-border">
-          <div className={`${railInner} grid items-center gap-3.5 py-4 lg:grid-cols-[auto_1fr_auto] lg:gap-8 lg:py-4.5`}>
-            <a
-              href="#mechanism-benchmarks"
-              aria-label={String(t('landing.hero.proofStrip.jumpLabel'))}
-              className="inline-flex items-center gap-2.5 text-xs font-medium tracking-wide text-enterprise-indigo transition-colors duration-fast hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-            >
-              <span aria-hidden="true" className="landing-proof-dot" />
-              <span>{t('landing.hero.proofStrip.badge')}</span>
-            </a>
-
-            <a
-              href="#mechanism-benchmarks"
-              key={proofIndex}
-              className="motion-fade flex flex-wrap items-baseline gap-x-5 gap-y-1.5 text-left transition-opacity duration-fast hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo lg:justify-center"
-            >
-              <span className="font-sans text-sm text-enterprise-muted">{activeProof.scene}</span>
-              <span className="inline-flex items-baseline gap-2.5 font-mono">
-                <span className="text-sm text-enterprise-subtle line-through tabular-nums">{activeProof.old}</span>
-                <span className="text-xl font-bold tracking-tight tabular-nums text-enterprise-text sm:text-2xl">{activeProof.tuned}</span>
-                <span className="text-xs font-semibold tabular-nums text-enterprise-success sm:text-sm">{activeProof.delta}</span>
-              </span>
-              <span className="font-sans text-xs text-enterprise-subtle lg:border-l lg:border-enterprise-border-strong lg:pl-5">
-                {activeProof.promise}
-              </span>
-            </a>
-
-            <div className="flex items-center gap-1.5" role="group" aria-label={String(t('landing.hero.proofStrip.switchLabel'))}>
-              {proofs.map((item, idx) => {
-                const active = idx === proofIndex
-                return (
-                  <button
-                    key={item.scene}
-                    type="button"
-                    aria-pressed={active}
-                    aria-label={item.scene}
-                    onClick={() => {
-                      setProofPaused(true)
-                      setProofIndex(idx)
-                    }}
-                    className={`h-1 rounded-none transition-all duration-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${
-                      active ? 'w-9 bg-enterprise-indigo' : 'w-5 bg-enterprise-border-strong hover:bg-enterprise-subtle'
-                    }`}
-                  />
-                )
-              })}
-            </div>
-          </div>
-        </div>
-      ) : null}
     </section>
   )
 }

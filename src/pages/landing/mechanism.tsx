@@ -129,7 +129,7 @@ export function MechanismSection() {
           </div>
         </div>
 
-        <div id="mechanism-benchmarks" className="landing-panel mt-12 scroll-mt-24 border border-enterprise-border bg-enterprise-surface">
+        <div id="mechanism-benchmarks" className="landing-panel mt-14 scroll-mt-24 border border-enterprise-border bg-enterprise-surface">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-bg px-5 py-3 sm:px-6">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="font-mono text-xs font-medium text-enterprise-indigo">

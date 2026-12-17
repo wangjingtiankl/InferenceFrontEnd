@@ -51,7 +51,7 @@ export function ModelFamilyGrid() {
   return (
     <div
       aria-label={String(t('landing.hero.supportedModelsLabel'))}
-      className="mt-9 flex w-full max-w-[980px] flex-col items-center gap-3 sm:mt-10"
+      className="mt-12 flex w-full max-w-[980px] flex-col items-center gap-3 sm:mt-14"
     >
       <p className="font-mono text-xs tracking-wide text-enterprise-subtle">
         {t('landing.hero.marqueeKicker')}

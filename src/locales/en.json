@@ -1953,34 +1953,6 @@
       "watchDemo": "35s demo",
       "enterpriseCta": "Private Deploy",
       "enterpriseLine": "Dedicated cloud & private license · Exportable adapters & versions · Enterprise contract & sign-off pack",
-      "proofStrip": {
-        "badge": "Verified Benchmarks",
-        "jumpLabel": "Jump to reproducible benchmarks",
-        "switchLabel": "Switch benchmark highlight",
-        "items": [
-          {
-            "scene": "Contract risk review · Qwen2.5-14B",
-            "old": "68.0%",
-            "tuned": "89.3%",
-            "delta": "+21.3 pp",
-            "promise": "Paired diff report"
-          },
-          {
-            "scene": "Policy Q&A · GLM-4-9B",
-            "old": "61.0%",
-            "tuned": "88.5%",
-            "delta": "+27.5 pp",
-            "promise": "Exportable raw weights"
-          },
-          {
-            "scene": "Ticket JSON extraction · Qwen2.5-7B",
-            "old": "64.5%",
-            "tuned": "91.0%",
-            "delta": "+26.5 pp",
-            "promise": "Dedicated cloud or private"
-          }
-        ]
-      },
       "figureLabel": "Workflow illustration: fine-tuning produces a new version, compares against the base on the same evaluation set, and deploys while keeping only metering metrics.",
       "closedLoop": {
         "train": "Train",
@@ -2050,9 +2022,9 @@
       "pillarBoundaryTitle": "Zero retention, never trained on",
       "pillarOwnershipTitle": "Org-owned adapters & versions",
       "pillarAuditTitle": "No base copies, full audit lineage",
-      "retrieval": "LoRA adapters and versions belong to your org—export raw files anytime.",
-      "noStore": "Base weights read upstream without copies; versions, evals, and bills stay auditable.",
-      "boundary": "Prompts and responses are never stored, logged, or trained on.\nOnly metering and error codes are kept, with sha256 lineage per release.",
+      "retrieval": "LoRA adapters and saved versions belong to your org and export anytime.",
+      "noStore": "Base weights pull read-only without copies; every release and statement stays auditable.",
+      "boundary": "Inference payloads stay in request memory—never stored or logged—with sha256 release lineage.",
       "diagram": {
         "aria": "Data boundary and zero-retention architecture: read-only upstream base, org-isolated exportable adapters, and zero-retention inference gate keeping metering only.",
         "promptReply": "Prompt / Reply",
@@ -2214,17 +2186,15 @@
       "chart": {
         "aria": "Monthly TCO stacked bar comparison between self-hosting and Togence",
         "machine": "Hardware",
-        "machineShort": "HW",
         "opsAll": "Ops & upkeep",
         "allIn": "All-in",
-        "monthlySave": "Save {{amount}}/mo",
         "saveGap": "↓ Save {{amount}}/mo (-{{pct}}%)",
         "perMonth": "/ mo"
       },
       "self": {
         "ops": "Cold starts, storage, and infrastructure upkeep stay on your team.",
         "r1Key": "Unit of buy",
-        "r1Val": "Raw machines; weeks of setup",
+        "r1Val": "Raw machines, DIY assembly",
         "r2Key": "Operations",
         "r2Val": "Manual scaling, upgrades & on-call",
         "r3Key": "Auditability",
@@ -2334,8 +2304,7 @@
           "r4Key": "Commercial",
           "r4Val": "Corporate contracts, VAT invoices & partner resale",
           "footNote": "1-on-1 architecture & proposal support",
-          "cta": "Book Private Briefing",
-          "bannerCta": "View private license"
+          "cta": "Book Private Briefing"
         }
       },
       "perUse": {

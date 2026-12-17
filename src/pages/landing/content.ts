@@ -20,8 +20,8 @@ export const BENCHMARK_PROOFS: ReadonlyArray<{
 ]
 
 export const DELIVERABLE_ARTIFACTS: ReadonlyArray<{ roleKey: string; fileKey: string; descKey: string }> = [
-  { roleKey: 'a1Role', fileKey: 'a1File', descKey: 'a1Desc' },
   { roleKey: 'a2Role', fileKey: 'a2File', descKey: 'a2Desc' },
+  { roleKey: 'a1Role', fileKey: 'a1File', descKey: 'a1Desc' },
   { roleKey: 'a3Role', fileKey: 'a3File', descKey: 'a3Desc' },
   { roleKey: 'a4Role', fileKey: 'a4File', descKey: 'a4Desc' },
 ]

@@ -63,7 +63,7 @@ export function SovereigntySection() {
 
         <SovereigntyDiagram />
 
-        <div className="landing-panel mt-8 border border-enterprise-border bg-enterprise-surface">
+        <div className="landing-panel mt-12 border border-enterprise-border bg-enterprise-surface">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-enterprise-border bg-enterprise-bg px-5 py-3.5">
             <h3 className="font-sans text-sm font-semibold text-enterprise-text">
               {t('landing.sovereignty.artifacts.title')}

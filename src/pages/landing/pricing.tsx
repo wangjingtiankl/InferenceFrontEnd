@@ -426,22 +426,8 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
 
         {deliveryMode === 'cloud' ? (
           <>
-            <div className="landing-panel mt-8 border border-enterprise-border bg-enterprise-surface">
+            <div className="landing-panel mt-10 border border-enterprise-border bg-enterprise-surface">
               <div className="grid divide-y divide-enterprise-border lg:grid-cols-12 lg:divide-x lg:divide-y-0">
-                <div className="min-w-0 lg:col-span-5">
-                  <QuickQuote
-                    tier={tier}
-                    onTierChange={setTier}
-                    modelSizeB={modelSizeB}
-                    onModelSizeChange={setModelSizeB}
-                    contextTokens={contextTokens}
-                    onContextChange={setContextTokens}
-                    peakConcurrency={peakConcurrency}
-                    onConcurrencyChange={setPeakConcurrency}
-                    onOpenContact={onOpenContact}
-                  />
-                </div>
-
                 <div className="flex min-w-0 flex-col p-5 sm:p-6 lg:col-span-7">
                   <TierPriceList
                     tier={tier}
@@ -457,25 +443,24 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
                     {t('landing.pricing.tableNote')}
                   </p>
                 </div>
+
+                <div className="min-w-0 bg-enterprise-bg/40 lg:col-span-5">
+                  <QuickQuote
+                    tier={tier}
+                    onTierChange={setTier}
+                    modelSizeB={modelSizeB}
+                    onModelSizeChange={setModelSizeB}
+                    contextTokens={contextTokens}
+                    onContextChange={setContextTokens}
+                    peakConcurrency={peakConcurrency}
+                    onConcurrencyChange={setPeakConcurrency}
+                    onOpenContact={onOpenContact}
+                  />
+                </div>
               </div>
             </div>
 
             <PerUseSummary />
-
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-enterprise-border pt-4 font-sans text-xs leading-5 text-enterprise-muted">
-              <p>
-                <span className="font-medium text-enterprise-text">{t('landing.pricing.delivery.private.title')}</span>
-                {' · '}
-                {t('landing.pricing.delivery.private.subtitle')}
-              </p>
-              <button
-                type="button"
-                onClick={() => setDeliveryMode('private')}
-                className="shrink-0 font-medium text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 transition-colors duration-fast hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-              >
-                {t('landing.pricing.delivery.private.bannerCta')} <span aria-hidden="true">→</span>
-              </button>
-            </div>
           </>
         ) : (
           <PrivateDeliveryPanel onOpenContact={() => onOpenContact()} />

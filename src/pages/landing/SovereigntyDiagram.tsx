@@ -252,14 +252,14 @@ export function SovereigntyDiagram() {
     <div
       role="region"
       aria-label={String(t('landing.sovereignty.diagram.aria'))}
-      className="landing-panel mt-8 grid divide-y divide-enterprise-border border border-enterprise-border bg-enterprise-surface lg:grid-cols-3 lg:divide-x lg:divide-y-0"
+      className="landing-panel mt-10 grid divide-y divide-enterprise-border border border-enterprise-border bg-enterprise-surface lg:grid-cols-3 lg:divide-x lg:divide-y-0"
     >
       {cards.map((card) => (
         <div key={card.key} className="flex min-w-0 flex-col">
-          <div className="ldg-stage flex min-h-[172px] items-center justify-center border-b border-enterprise-border px-4 py-4">
+          <div className="ldg-stage flex min-h-[184px] items-center justify-center border-b border-enterprise-border px-5 py-5">
             {card.visual}
           </div>
-          <div className="p-5">
+          <div className="p-5 sm:p-6">
             <h3 className="font-sans text-base font-semibold leading-snug text-enterprise-text">
               {card.title}
             </h3>

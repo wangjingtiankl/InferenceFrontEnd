@@ -7,7 +7,7 @@ import type { PublicTier, PublicWorkload } from '@/lib/publicRateCard'
 
 export const sectionInner = 'mx-auto w-full max-w-[1160px] px-4 sm:px-6 lg:px-10'
 export const railInner = 'mx-auto w-full max-w-[1160px] px-4 sm:px-6 lg:border-x lg:border-enterprise-border lg:px-10'
-export const landingFrame = 'landing-frame relative mx-auto w-full max-w-[1160px] px-4 py-14 sm:px-6 sm:py-20 lg:border-x lg:border-enterprise-border lg:px-10'
+export const landingFrame = 'landing-frame relative mx-auto w-full max-w-[1160px] px-4 py-16 sm:px-6 sm:py-24 lg:border-x lg:border-enterprise-border lg:px-10'
 
 export const cardCls =
   'landing-panel min-w-0 rounded-none border border-enterprise-border bg-enterprise-surface transition-colors duration-fast hover:border-enterprise-border-strong'
