@@ -7,9 +7,11 @@ import type { ContactInquiry } from '@/pages/landing/content'
 
 export function ContactOptions({
   compact = false,
+  sharp = false,
   inquiry = null,
 }: {
   compact?: boolean
+  sharp?: boolean
   inquiry?: ContactInquiry | null
 }) {
   const { t } = useTranslation()
@@ -93,6 +95,7 @@ export function ContactOptions({
             </div>
             <IconButton
               type="button"
+              sharp={sharp}
               onClick={copyWechat}
               aria-label={String(t('landing.contact.copy'))}
               className="text-enterprise-muted hover:text-enterprise-text focus-visible:ring-enterprise-indigo"
@@ -113,6 +116,7 @@ export function ContactOptions({
             </div>
             <IconButton
               type="button"
+              sharp={sharp}
               onClick={copyEmail}
               aria-label={String(t('landing.contact.copyEmail'))}
               className="text-enterprise-muted hover:text-enterprise-text focus-visible:ring-enterprise-indigo"

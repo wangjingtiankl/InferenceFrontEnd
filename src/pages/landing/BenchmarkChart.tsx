@@ -49,7 +49,7 @@ export function BenchmarkChart({
                     <span className="mx-1.5 text-enterprise-dim">→</span>
                     <span className="text-sm font-semibold text-enterprise-text">{`${metric.tuned.toFixed(1)}%`}</span>
                   </span>
-                  <span className="text-sm font-semibold text-enterprise-indigo">
+                  <span className="text-sm font-semibold text-enterprise-success">
                     {`+${delta} pp`}
                   </span>
                 </div>

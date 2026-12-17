@@ -44,6 +44,10 @@ export const segmentedBtn =
   'inline-flex h-9 min-h-[44px] sm:min-h-0 items-center justify-center rounded-none border-b-2 border-b-transparent px-3.5 font-sans text-xs font-medium tracking-wide text-enterprise-muted transition-colors duration-fast hover:bg-enterprise-raised/60 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none'
 export const segmentedBtnActive =
   'inline-flex h-9 min-h-[44px] sm:min-h-0 items-center justify-center rounded-none border-b-2 border-b-enterprise-indigo bg-enterprise-raised px-3.5 font-sans text-xs font-semibold tracking-wide text-enterprise-text transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none'
+export const segmentedBtnSm =
+  'inline-flex h-7 min-h-[36px] sm:min-h-0 items-center justify-center rounded-none border-b-2 border-b-transparent px-2.5 font-sans text-xs font-medium tracking-wide text-enterprise-muted transition-colors duration-fast hover:bg-enterprise-raised/60 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none'
+export const segmentedBtnSmActive =
+  'inline-flex h-7 min-h-[36px] sm:min-h-0 items-center justify-center rounded-none border-b-2 border-b-enterprise-indigo bg-enterprise-raised px-2.5 font-sans text-xs font-semibold tracking-wide text-enterprise-text transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none'
 
 export const tierTrack =
   'grid w-full grid-cols-4 gap-0.5 rounded-none border border-enterprise-border bg-enterprise-bg p-0.5'

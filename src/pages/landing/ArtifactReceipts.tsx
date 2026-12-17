@@ -192,13 +192,13 @@ function EvalReceipt() {
       label: String(t('landing.sovereignty.artifacts.receipt.clauseRecall')),
       base: 68.0,
       tuned: 89.3,
-      delta: '+21.3%',
+      delta: '+21.3 pp',
     },
     {
       label: String(t('landing.sovereignty.artifacts.receipt.citationMatch')),
       base: 58.0,
       tuned: 93.0,
-      delta: '+35.0%',
+      delta: '+35.0 pp',
     },
   ]
 

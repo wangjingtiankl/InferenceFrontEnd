@@ -14,7 +14,7 @@ const DELIVERY_ROWS: ReadonlyArray<{ key: 'r1' | 'r2' | 'r3' | 'r4'; icon: Lucid
 export function PrivateDeliveryPanel({ onOpenContact }: { onOpenContact: () => void }) {
   const { t } = useTranslation()
   return (
-    <div id="delivery-matrix" className="landing-panel mt-8 border border-enterprise-border border-t-2 border-t-enterprise-indigo bg-enterprise-surface p-6 sm:p-8">
+    <div id="delivery-matrix" className="landing-panel mt-8 border border-enterprise-border bg-enterprise-surface p-6 sm:p-8">
       <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
         <div className="min-w-0 lg:col-span-5">
           <p className="font-mono text-xs font-medium tracking-wide text-enterprise-indigo">

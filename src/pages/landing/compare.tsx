@@ -8,7 +8,7 @@ import { CompareBand, type BandRow } from './band'
 import { TcoBreakdownChart } from './CompareCharts'
 import { SectionHeader } from './chrome'
 import { sectionIndex } from './content'
-import { CALC_ENTRY_STATE, landingFrame, landingSection, onCalcEntryClick, secondaryBtn, segmentedBtn, segmentedBtnActive, segmentedTrack } from './shared'
+import { CALC_ENTRY_STATE, landingFrame, landingSection, onCalcEntryClick, secondaryBtn, segmentedBtnSm, segmentedBtnSmActive, segmentedTrack } from './shared'
 
 const COMPARE_PRESETS: ReadonlyArray<{
   labelKey: 'presetSmall' | 'presetMedium' | 'presetLarge'
@@ -114,9 +114,9 @@ export function CompareSection() {
         </div>
 
         {hookRow ? (
-          <div className="mt-10 border-t border-enterprise-border pt-8">
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-              <p className="font-sans text-xs font-medium text-enterprise-subtle">
+          <div className="landing-panel mt-10 border border-enterprise-border bg-enterprise-surface">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-bg px-5 py-3 sm:px-6">
+              <p className="font-sans text-sm font-semibold text-enterprise-text">
                 {t('landing.compare.calcHook.caption')}
               </p>
               <div
@@ -132,7 +132,7 @@ export function CompareSection() {
                       type="button"
                       aria-pressed={selected}
                       onClick={() => setPresetIndex(idx)}
-                      className={`${selected ? segmentedBtnActive : segmentedBtn} h-8 px-3`}
+                      className={selected ? segmentedBtnSmActive : segmentedBtnSm}
                     >
                       {t(`landing.compare.calcHook.${preset.labelKey}`)}
                     </button>
@@ -141,67 +141,69 @@ export function CompareSection() {
               </div>
             </div>
 
-            {selfTotalCny != null && togenceCny != null ? (
-              <div className="mb-5">
-                <TcoBreakdownChart
-                  machineCny={machineCny}
-                  opsTotalCny={opsTotalCny}
-                  selfTotalCny={selfTotalCny}
-                  togenceCny={togenceCny}
-                  locale={locale}
-                />
-              </div>
-            ) : null}
+            <div className="px-5 py-6 sm:px-6">
+              {selfTotalCny != null && togenceCny != null ? (
+                <div className="mb-6">
+                  <TcoBreakdownChart
+                    machineCny={machineCny}
+                    opsTotalCny={opsTotalCny}
+                    selfTotalCny={selfTotalCny}
+                    togenceCny={togenceCny}
+                    locale={locale}
+                  />
+                </div>
+              ) : null}
 
-            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex flex-wrap items-baseline gap-x-8 gap-y-3">
-                <div className="flex items-baseline gap-2">
-                  <span
-                    key={`ratio-${presetIndex}`}
-                    className="motion-fade font-mono text-2xl font-semibold tabular-nums text-enterprise-indigo sm:text-3xl"
-                  >
-                    {hook.ratio != null ? `${hook.ratio.toFixed(1)}×` : '—'}
-                  </span>
-                  <span className="text-xs text-enterprise-muted sm:text-sm">
-                    {t('landing.compare.calcHook.ratioShort')}
-                  </span>
+              <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex flex-wrap items-baseline gap-x-8 gap-y-3">
+                  <div className="flex items-baseline gap-2">
+                    <span
+                      key={`ratio-${presetIndex}`}
+                      className="motion-fade font-mono text-2xl font-semibold tabular-nums text-enterprise-indigo sm:text-3xl"
+                    >
+                      {hook.ratio != null ? `${hook.ratio.toFixed(1)}×` : '—'}
+                    </span>
+                    <span className="text-xs text-enterprise-muted sm:text-sm">
+                      {t('landing.compare.calcHook.ratioShort')}
+                    </span>
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span
+                      key={`ops-${presetIndex}`}
+                      className="motion-fade font-mono text-2xl font-semibold tabular-nums text-enterprise-text sm:text-3xl"
+                    >
+                      {opsSharePct != null ? `${opsSharePct}%` : '—'}
+                    </span>
+                    <span className="text-xs text-enterprise-muted sm:text-sm">
+                      {t('landing.compare.calcHook.opsShort')}
+                    </span>
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span
+                      key={`mig-${presetIndex}`}
+                      className="motion-fade font-mono text-2xl font-semibold tabular-nums text-enterprise-text sm:text-3xl"
+                    >
+                      {`${days(migration.minDays)}–${days(migration.maxDays)}`}
+                      <span className="ml-0.5 text-xs font-normal text-enterprise-muted">{t('calculator.manDay')}</span>
+                    </span>
+                    <span className="text-xs text-enterprise-muted sm:text-sm">
+                      {t('landing.compare.calcHook.migShort')}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex items-baseline gap-2">
-                  <span
-                    key={`ops-${presetIndex}`}
-                    className="motion-fade font-mono text-2xl font-semibold tabular-nums text-enterprise-text sm:text-3xl"
-                  >
-                    {opsSharePct != null ? `${opsSharePct}%` : '—'}
-                  </span>
-                  <span className="text-xs text-enterprise-muted sm:text-sm">
-                    {t('landing.compare.calcHook.opsShort')}
-                  </span>
-                </div>
-                <div className="flex items-baseline gap-2">
-                  <span
-                    key={`mig-${presetIndex}`}
-                    className="motion-fade font-mono text-2xl font-semibold tabular-nums text-enterprise-text sm:text-3xl"
-                  >
-                    {`${days(migration.minDays)}–${days(migration.maxDays)}`}
-                    <span className="ml-0.5 text-xs font-normal text-enterprise-muted">{t('calculator.manDay')}</span>
-                  </span>
-                  <span className="text-xs text-enterprise-muted sm:text-sm">
-                    {t('landing.compare.calcHook.migShort')}
-                  </span>
-                </div>
-              </div>
 
-              <PublicLink
-                to="/calculator"
-                state={CALC_ENTRY_STATE}
-                onClick={onCalcEntryClick('calculator_click_pricing')}
-                className={`${secondaryBtn} group shrink-0`}
-              >
-                {t('landing.compare.calcHook.cta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-              </PublicLink>
+                <PublicLink
+                  to="/calculator"
+                  state={CALC_ENTRY_STATE}
+                  onClick={onCalcEntryClick('calculator_click_pricing')}
+                  className={`${secondaryBtn} group shrink-0`}
+                >
+                  {t('landing.compare.calcHook.cta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+                </PublicLink>
+              </div>
             </div>
 
-            <div className="mt-4 space-y-2 font-sans text-xs leading-5 text-enterprise-subtle">
+            <div className="space-y-2 border-t border-enterprise-border bg-enterprise-bg px-5 py-2.5 font-sans text-xs leading-5 text-enterprise-subtle sm:px-6">
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
                 <p className="font-mono tabular-nums text-enterprise-subtle">
                   {hookRow.cap}

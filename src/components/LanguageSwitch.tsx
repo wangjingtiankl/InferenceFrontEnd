@@ -7,11 +7,12 @@ import { cn } from '@/lib/utils'
 import { isEnPublicPath, isPublicPath, toEnPath, toZhPath } from '@/lib/publicLocale'
 import type { Locale } from '@/i18n/config'
 
-export function LanguageSwitch({ className, compact }: { className?: string; compact?: boolean }) {
+export function LanguageSwitch({ className, compact, sharp }: { className?: string; compact?: boolean; sharp?: boolean }) {
   const { t, i18n } = useTranslation()
   const { locale, setLocale } = useLocale()
   const { pathname } = useLocation()
   const navigate = useNavigate()
+  const radius = sharp ? 'rounded-none' : 'rounded-full'
 
   const activeLocale: Locale = i18n.language === 'en' ? 'en' : 'zh'
   useEffect(() => {
@@ -41,7 +42,7 @@ export function LanguageSwitch({ className, compact }: { className?: string; com
         aria-label={t('common.language', { defaultValue: 'Language' })}
         title={t('common.language', { defaultValue: 'Language' })}
         className={cn(
-          'inline-flex h-9 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg',
+          `inline-flex h-9 items-center gap-1.5 ${radius} border border-enterprise-border bg-enterprise-surface px-2.5 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg`,
           className,
         )}
       >
@@ -61,7 +62,7 @@ export function LanguageSwitch({ className, compact }: { className?: string; com
     <div
       role="radiogroup"
       aria-label={t('common.language', { defaultValue: 'Language' })}
-      className={cn('inline-flex rounded-full border border-enterprise-border bg-enterprise-surface p-0.5', className)}
+      className={cn(`inline-flex ${radius} border border-enterprise-border bg-enterprise-surface p-0.5`, className)}
       onKeyDown={onKeyDown}
     >
       <button
@@ -72,7 +73,7 @@ export function LanguageSwitch({ className, compact }: { className?: string; com
         tabIndex={activeLocale === 'zh' ? 0 : -1}
         onClick={() => switchTo('zh')}
         className={cn(
-          'inline-flex h-9 items-center rounded-full px-2 text-xs font-medium tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:px-3',
+          `inline-flex h-9 items-center ${radius} px-2 text-xs font-medium tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:px-3`,
           activeLocale === 'zh' ? 'bg-enterprise-bg text-enterprise-text shadow-sm' : 'text-enterprise-muted hover:text-enterprise-text',
         )}
       >
@@ -86,7 +87,7 @@ export function LanguageSwitch({ className, compact }: { className?: string; com
         tabIndex={activeLocale === 'en' ? 0 : -1}
         onClick={() => switchTo('en')}
         className={cn(
-          'inline-flex h-9 items-center rounded-full px-2 text-xs font-medium tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:px-3',
+          `inline-flex h-9 items-center ${radius} px-2 text-xs font-medium tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:px-3`,
           activeLocale === 'en' ? 'bg-enterprise-bg text-enterprise-text shadow-sm' : 'text-enterprise-muted hover:text-enterprise-text',
         )}
       >

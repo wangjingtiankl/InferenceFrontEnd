@@ -56,11 +56,11 @@ export function ClosingSection({ onOpenContact }: { onOpenContact: () => void })
             )}
           </div>
         </div>
-        <div className={`${cardCls} border-t-2 border-t-enterprise-indigo p-5 sm:p-6 lg:col-span-5`}>
+        <div className={`${cardCls} p-5 sm:p-6 lg:col-span-5`}>
           <p className="font-sans text-sm font-semibold text-enterprise-text">{t('landing.closing.contactTitle')}</p>
           <p className="mt-1 text-sm leading-6 text-enterprise-muted">{t('landing.closing.contactHint')}</p>
           <div className="mt-4 border-t border-enterprise-border pt-4">
-            <ContactOptions compact />
+            <ContactOptions compact sharp />
           </div>
         </div>
         </div>

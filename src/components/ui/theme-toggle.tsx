@@ -4,9 +4,10 @@ import { useTheme, type Theme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import { useTranslation } from 'react-i18next'
 
-export function ThemeToggle({ className, compact }: { className?: string; compact?: boolean }) {
+export function ThemeToggle({ className, compact, sharp }: { className?: string; compact?: boolean; sharp?: boolean }) {
   const { t } = useTranslation()
   const { theme, setTheme } = useTheme()
+  const radius = sharp ? 'rounded-none' : 'rounded-full'
   const OPTIONS = useMemo<{ value: Theme; label: string }[]>(
     () => [
       { value: 'light', label: t('common.theme.light', { defaultValue: 'Light' }) },
@@ -27,7 +28,7 @@ export function ThemeToggle({ className, compact }: { className?: string; compac
         aria-label={`${t('common.theme.label', { defaultValue: 'Theme' })}: ${current.label}`}
         title={current.label}
         className={cn(
-          'inline-flex h-9 w-9 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg',
+          `inline-flex h-9 w-9 items-center justify-center ${radius} border border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg`,
           className,
         )}
       >
@@ -47,7 +48,7 @@ export function ThemeToggle({ className, compact }: { className?: string; compac
       role="group"
       aria-label={t('common.theme.label', { defaultValue: 'Theme' })}
       className={cn(
-        'inline-flex items-center rounded-full border border-enterprise-border bg-enterprise-surface p-0.5 shadow-none',
+        `inline-flex items-center ${radius} border border-enterprise-border bg-enterprise-surface p-0.5 shadow-none`,
         className,
       )}
     >
@@ -63,7 +64,7 @@ export function ThemeToggle({ className, compact }: { className?: string; compac
             title={o.label}
             onClick={() => setTheme(o.value)}
             className={cn(
-              'inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-xs font-medium tracking-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg',
+              `inline-flex h-7 items-center gap-1 ${radius} px-2.5 text-xs font-medium tracking-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg`,
               active
                 ? `bg-enterprise-bg text-enterprise-text shadow-sm ${isAuto ? 'ring-1 ring-enterprise-indigo' : ''}`
                 : 'text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text',

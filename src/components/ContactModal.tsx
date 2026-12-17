@@ -35,6 +35,7 @@ export function ContactModal({
         <IconButton
           ref={closeRef}
           type="button"
+          sharp
           onClick={onClose}
           aria-label={t('common.close')}
           className="text-enterprise-muted hover:text-enterprise-text focus-visible:ring-enterprise-indigo"
@@ -43,7 +44,7 @@ export function ContactModal({
         </IconButton>
       </div>
       <div className="p-6">
-        <ContactOptions inquiry={inquiry} />
+        <ContactOptions sharp inquiry={inquiry} />
         <p className="mt-5 border-t border-enterprise-border pt-4 text-sm leading-6 text-enterprise-muted">{t('landing.contact.guidance')}</p>
       </div>
     </Modal>

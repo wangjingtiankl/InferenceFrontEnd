@@ -4,7 +4,7 @@ import { Play } from 'lucide-react'
 import { PublicLink } from '@/components/PublicLink'
 import { prefersReducedMotion } from '@/lib/motion'
 import { ModelFamilyGrid } from './ModelFamilyGrid'
-import { heroPrimaryBtn, sectionInner, usePrimaryCta } from './shared'
+import { heroPrimaryBtn, railInner, sectionInner, usePrimaryCta } from './shared'
 
 type ProofItem = {
   scene: string
@@ -149,7 +149,7 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
 
       {activeProof ? (
         <div className="landing-cinema-proof relative z-10 border-t border-enterprise-border">
-          <div className={`${sectionInner} grid items-center gap-3.5 py-4 lg:grid-cols-[auto_1fr_auto] lg:gap-8 lg:py-4.5`}>
+          <div className={`${railInner} grid items-center gap-3.5 py-4 lg:grid-cols-[auto_1fr_auto] lg:gap-8 lg:py-4.5`}>
             <a
               href="#mechanism-benchmarks"
               aria-label={String(t('landing.hero.proofStrip.jumpLabel'))}

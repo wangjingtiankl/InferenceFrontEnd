@@ -276,8 +276,8 @@ export function Landing() {
               <button type="button" onClick={() => openContact()} className={navLinkDesktop}>{t('landing.nav.contact')}</button>
             </div>
             <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-enterprise-border lg:inline-block" />
-            <LanguageSwitch compact className="hidden sm:inline-flex" />
-            <ThemeToggle compact className="hidden sm:inline-flex" />
+            <LanguageSwitch compact sharp className="hidden sm:inline-flex" />
+            <ThemeToggle compact sharp className="hidden sm:inline-flex" />
             {user ? (
               <Link to="/dashboard" className={`${navPill} ml-1`}>{t('landing.nav.console')}</Link>
             ) : AUTH_CLOSED ? null : (
@@ -317,8 +317,8 @@ export function Landing() {
           </div>
           <div className="border-t border-enterprise-border">
             <div className={`${sectionInner} flex items-center py-3`}>
-              <LanguageSwitch />
-              <ThemeToggle className="ml-2" />
+              <LanguageSwitch sharp />
+              <ThemeToggle sharp className="ml-2" />
             </div>
           </div>
         </nav>

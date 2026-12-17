@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { prefersReducedMotion } from '@/lib/motion'
+import { segmentedBtnSm, segmentedBtnSmActive, segmentedTrack } from '@/pages/landing/shared'
 import {
   mountClosedLoop,
   type ClosedLoopHandle,
@@ -138,7 +139,7 @@ export function ClosedLoopFigure({
           />
           <span className="truncate">{t('landing.hero.closedLoop.roundLabel')}</span>
         </div>
-        <div className="flex items-center gap-1" onMouseLeave={leaveStage}>
+        <div className={segmentedTrack} onMouseLeave={leaveStage}>
           {STAGE_ITEMS.map((item) => {
             const isCurrent = displayedStage === item.key
             const isPinned = pinnedStage === item.key
@@ -149,14 +150,10 @@ export function ClosedLoopFigure({
                 aria-pressed={isPinned}
                 onClick={() => selectStage(item.key)}
                 onMouseEnter={() => hoverStage(item.key)}
-                className={`inline-flex min-h-[36px] items-center gap-1 border px-2.5 py-1 font-mono text-xs transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:min-h-0 sm:px-2 sm:py-0.5 ${
-                  isCurrent
-                    ? 'border-enterprise-indigo/60 bg-enterprise-indigo/15 text-enterprise-indigo'
-                    : 'border-transparent text-enterprise-subtle hover:border-enterprise-border hover:text-enterprise-text'
-                }`}
+                className={`${isCurrent ? segmentedBtnSmActive : segmentedBtnSm} gap-1.5`}
               >
-                <span aria-hidden="true" className="opacity-70">{item.num}</span>
-                <span className="font-sans">{t(item.labelKey)}</span>
+                <span aria-hidden="true" className="font-mono text-[11px] tabular-nums opacity-75">{item.num}</span>
+                <span>{t(item.labelKey)}</span>
               </button>
             )
           })}

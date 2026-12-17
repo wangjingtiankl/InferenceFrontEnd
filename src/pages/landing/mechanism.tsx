@@ -7,7 +7,7 @@ import type { ClosedLoopStageKey } from '@/components/closedLoop/engine'
 import { BenchmarkChart } from './BenchmarkChart'
 import { RevealGrid, SectionHeader } from './chrome'
 import { BENCHMARK_PROOFS, sectionIndex } from './content'
-import { landingFrame, landingSection, segmentedBtn, segmentedBtnActive, segmentedTrack } from './shared'
+import { landingFrame, landingSection, segmentedBtnSm, segmentedBtnSmActive, segmentedTrack } from './shared'
 
 const STEPS: ReadonlyArray<{
   icon: LucideIcon
@@ -161,7 +161,7 @@ export function MechanismSection() {
                     tabIndex={selected ? 0 : -1}
                     onClick={() => setActiveScenario(idx)}
                     onKeyDown={(event) => onScenarioKeyDown(event, idx)}
-                    className={`${selected ? segmentedBtnActive : segmentedBtn} h-7 gap-1.5 px-2.5`}
+                    className={`${selected ? segmentedBtnSmActive : segmentedBtnSm} gap-1.5`}
                   >
                     <span className="font-mono text-[11px] tabular-nums opacity-75">
                       {String(idx + 1).padStart(2, '0')}

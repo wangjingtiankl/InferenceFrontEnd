@@ -267,7 +267,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   background: #0f0f16;
 }
 .light .landing-section-alt {
-  background: #f4f4f8;
+  background: #f1f1f6;
 }
 
 .landing-panel {
@@ -518,7 +518,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   backdrop-filter: blur(14px);
 }
 .light .landing-cinema-proof {
-  background: color-mix(in oklab, #f4f4f8 90%, transparent);
+  background: color-mix(in oklab, var(--enterprise-surface) 90%, transparent);
 }
 .landing-cinema-proof::before {
   content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 1px;
@@ -527,8 +527,8 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 }
 .landing-proof-dot {
   width: 6px; height: 6px; flex-shrink: 0;
-  background: var(--enterprise-success);
-  box-shadow: 0 0 10px var(--enterprise-success);
+  background: var(--enterprise-indigo);
+  box-shadow: 0 0 10px var(--enterprise-indigo);
   animation: status-pulse var(--motion-duration-ambient) var(--motion-ease-in-out) infinite;
 }
 
@@ -815,9 +815,9 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 }
 
 .light .landing-shell {
-  --enterprise-bg: #ffffff;
+  --enterprise-bg: #f8f8fb;
   --enterprise-surface: #ffffff;
-  --enterprise-surface-raised: #f3f3f7;
+  --enterprise-surface-raised: #ededf4;
   --enterprise-border: #e2e2e8;
   --enterprise-border-strong: #cacad4;
   --enterprise-border-subtle: #ededf2;

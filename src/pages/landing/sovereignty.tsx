@@ -11,7 +11,7 @@ import {
 import { SectionHeader } from './chrome'
 import { DELIVERABLE_ARTIFACTS, sectionIndex } from './content'
 import { SovereigntyDiagram } from './SovereigntyDiagram'
-import { landingFrame, landingSectionAlt, segmentedBtn, segmentedBtnActive, segmentedTrack } from './shared'
+import { landingFrame, landingSectionAlt, segmentedBtnSm, segmentedBtnSmActive, segmentedTrack } from './shared'
 
 export function SovereigntySection() {
   const { t } = useTranslation()
@@ -179,7 +179,7 @@ export function SovereigntySection() {
                       type="button"
                       aria-pressed={viewMode === 'receipt'}
                       onClick={() => setViewMode('receipt')}
-                      className={`${viewMode === 'receipt' ? segmentedBtnActive : segmentedBtn} h-7 gap-1 px-2.5`}
+                      className={`${viewMode === 'receipt' ? segmentedBtnSmActive : segmentedBtnSm} gap-1`}
                     >
                       <Eye className="h-3 w-3" aria-hidden="true" />
                       <span>{t('landing.sovereignty.artifacts.viewReceipt')}</span>
@@ -188,7 +188,7 @@ export function SovereigntySection() {
                       type="button"
                       aria-pressed={viewMode === 'raw'}
                       onClick={() => setViewMode('raw')}
-                      className={`${viewMode === 'raw' ? segmentedBtnActive : segmentedBtn} h-7 gap-1 px-2.5`}
+                      className={`${viewMode === 'raw' ? segmentedBtnSmActive : segmentedBtnSm} gap-1`}
                     >
                       <Code2 className="h-3 w-3" aria-hidden="true" />
                       <span>{t('landing.sovereignty.artifacts.viewRaw')}</span>
