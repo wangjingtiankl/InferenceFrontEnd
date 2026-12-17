@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { Rocket, ScanSearch, SlidersHorizontal, Upload } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { ClosedLoopFigure } from '@/components/ClosedLoopFigure'
-import type { ClosedLoopStageKey } from '@/components/closedLoop/engine'
 import { BenchmarkChart } from './BenchmarkChart'
 import { RevealGrid, SectionHeader } from './chrome'
 import { BENCHMARK_PROOFS, sectionIndex } from './content'
@@ -13,12 +12,11 @@ const STEPS: ReadonlyArray<{
   icon: LucideIcon
   titleKey: string
   descKey: string
-  autoStage: ClosedLoopStageKey | null
 }> = [
-  { icon: Upload, titleKey: 'stepImport.title', descKey: 'stepImport.desc', autoStage: 'train' },
-  { icon: SlidersHorizontal, titleKey: 'stepTrainEval.title', descKey: 'stepTrainEval.desc', autoStage: 'eval' },
-  { icon: ScanSearch, titleKey: 'stepSizing.title', descKey: 'stepSizing.desc', autoStage: null },
-  { icon: Rocket, titleKey: 'stepDeploy.title', descKey: 'stepDeploy.desc', autoStage: 'deploy' },
+  { icon: Upload, titleKey: 'stepImport.title', descKey: 'stepImport.desc' },
+  { icon: SlidersHorizontal, titleKey: 'stepTrainEval.title', descKey: 'stepTrainEval.desc' },
+  { icon: ScanSearch, titleKey: 'stepSizing.title', descKey: 'stepSizing.desc' },
+  { icon: Rocket, titleKey: 'stepDeploy.title', descKey: 'stepDeploy.desc' },
 ]
 
 const SCENARIO_BARS: ReadonlyArray<ReadonlyArray<{ base: number; tuned: number }>> = [
@@ -39,7 +37,6 @@ const SCENARIO_BARS: ReadonlyArray<ReadonlyArray<{ base: number; tuned: number }
 export function MechanismSection() {
   const { t } = useTranslation()
   const [activeScenario, setActiveScenario] = useState(0)
-  const [loopStage, setLoopStage] = useState<ClosedLoopStageKey>('train')
   const scenarioTabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const currentProof = BENCHMARK_PROOFS[activeScenario] ?? BENCHMARK_PROOFS[0]!
   const currentMetricText = String(t(`landing.mechanism.benchmark.${currentProof.metricKey}`))
@@ -85,19 +82,14 @@ export function MechanismSection() {
             <RevealGrid className="mt-8 grid gap-x-5 gap-y-5 sm:grid-cols-2">
               {STEPS.map((s, i) => {
                 const Icon = s.icon
-                const isActive = s.autoStage === loopStage
                 return (
                   <div
                     key={s.titleKey}
-                    className={`min-w-0 border-t-2 pt-3.5 transition-colors duration-fast ${
-                      isActive ? 'border-enterprise-indigo' : 'border-enterprise-border'
-                    }`}
+                    className="min-w-0 border-t-2 border-enterprise-border pt-3.5 transition-colors duration-fast hover:border-enterprise-indigo"
                   >
                     <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
                       <Icon
-                        className={`h-3.5 w-3.5 shrink-0 transition-colors duration-fast ${
-                          isActive ? 'text-enterprise-indigo' : 'text-enterprise-subtle'
-                        }`}
+                        className="h-3.5 w-3.5 shrink-0 text-enterprise-indigo"
                         aria-hidden="true"
                       />
                       <span className="font-medium text-enterprise-indigo">{String(i + 1).padStart(2, '0')}</span>
@@ -111,14 +103,14 @@ export function MechanismSection() {
               })}
             </RevealGrid>
 
-            <p className="mt-6 text-xs leading-5 text-enterprise-subtle">
-              <span className="mr-2 font-medium text-enterprise-muted">{t('landing.mechanism.scaleLimits.title')}</span>
-              {t('landing.mechanism.scaleLimits.fineTuneBase')}
-            </p>
+            <div className="mt-6 border-l-2 border-enterprise-indigo bg-enterprise-surface/70 px-3.5 py-2.5 text-xs leading-5 text-enterprise-muted">
+              <span className="mr-2 font-mono font-semibold text-enterprise-indigo">{t('landing.mechanism.scaleLimits.title')}</span>
+              <span>{t('landing.mechanism.scaleLimits.fineTuneBase')}</span>
+            </div>
           </div>
 
           <div className="min-w-0 lg:col-span-6">
-            <ClosedLoopFigure onActiveStageChange={setLoopStage} />
+            <ClosedLoopFigure />
           </div>
         </div>
 

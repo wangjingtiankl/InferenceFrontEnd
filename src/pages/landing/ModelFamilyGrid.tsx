@@ -10,7 +10,6 @@ const FAMILY_LOGOS: ReadonlyArray<string> = [
   '/media/logos/internlm-color.svg',
   '/media/logos/yi-color.svg',
   '/media/logos/baichuan-color.svg',
-  '/media/logos/modelscope-color.svg',
   '/media/logos/meta-color.svg',
 ]
 

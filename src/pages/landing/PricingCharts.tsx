@@ -1,4 +1,6 @@
+import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Cpu, FileCheck2, Globe, Terminal } from 'lucide-react'
 import { formatCnyWhole } from '@/lib/format'
 import {
   PUBLIC_TIER_ORDER,
@@ -107,127 +109,149 @@ export function PrivateTopologyDiagram() {
   const { t } = useTranslation()
 
   const nodes = [
-    { key: 'console', label: String(t('landing.pricing.delivery.private.topology.console')) },
-    { key: 'loop', label: String(t('landing.pricing.delivery.private.topology.loop')) },
-    { key: 'kit', label: String(t('landing.pricing.delivery.private.topology.kit')) },
-  ]
+    {
+      key: 'console',
+      icon: Terminal,
+      label: String(t('landing.pricing.delivery.private.topology.console')),
+      meta: String(t('landing.pricing.delivery.private.topology.consoleMeta')),
+      accent: false,
+    },
+    {
+      key: 'loop',
+      icon: Cpu,
+      label: String(t('landing.pricing.delivery.private.topology.loop')),
+      meta: String(t('landing.pricing.delivery.private.topology.loopMeta')),
+      accent: true,
+    },
+    {
+      key: 'kit',
+      icon: FileCheck2,
+      label: String(t('landing.pricing.delivery.private.topology.kit')),
+      meta: String(t('landing.pricing.delivery.private.topology.kitMeta')),
+      accent: false,
+    },
+  ] as const
 
   return (
     <div
       role="img"
       aria-label={String(t('landing.pricing.delivery.private.topology.aria'))}
-      className="ldg-stage ldg-stage-glow-indigo border border-enterprise-border p-4 sm:p-5"
+      className="ldg-stage border border-enterprise-border p-4 sm:p-5"
     >
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-2 font-sans text-xs font-semibold text-enterprise-text">
-          <span aria-hidden="true" className="h-1.5 w-1.5 bg-enterprise-indigo ldg-breathe" />
-          {t('landing.pricing.delivery.private.topology.perimeter')}
-        </span>
-        <span className="border border-enterprise-border-strong bg-enterprise-bg/80 px-2 py-0.5 font-mono text-[10.5px] text-enterprise-muted">
-          {t('landing.pricing.delivery.private.topology.offline')}
-        </span>
-      </div>
+      <div className="relative z-10 flex flex-col" aria-hidden="true">
+        <div className="flex flex-wrap items-center justify-between gap-2 border border-dashed border-enterprise-danger/35 bg-enterprise-danger/10 px-3 py-2">
+          <span className="inline-flex items-center gap-1.5 font-sans text-xs font-medium text-enterprise-muted line-through decoration-enterprise-danger/70">
+            <Globe className="h-3.5 w-3.5 shrink-0 text-enterprise-danger/80" />
+            <span>{t('landing.pricing.delivery.private.topology.externalNet')}</span>
+          </span>
+          <span className="font-mono text-[10px] font-semibold text-enterprise-danger">
+            {t('landing.pricing.delivery.private.topology.blocked')}
+          </span>
+        </div>
 
-      <div className="relative z-10 mt-3 grid grid-cols-[56px_minmax(0,1fr)] items-center gap-2 sm:grid-cols-[72px_minmax(0,1fr)]">
-        <svg viewBox="0 0 72 96" className="block h-24 w-full" aria-hidden="true">
-          <defs>
-            <linearGradient id="pvShield" gradientUnits="userSpaceOnUse" x1={58} y1={8} x2={58} y2={88}>
-              <stop offset="0%" stopColor="var(--ldg-indigo-b)" stopOpacity="0" />
-              <stop offset="50%" stopColor="var(--ldg-indigo-b)" stopOpacity="0.95" />
-              <stop offset="100%" stopColor="var(--ldg-indigo-b)" stopOpacity="0" />
-            </linearGradient>
-            <filter id="pvBlur" x="-60%" y="-20%" width="220%" height="140%">
-              <feGaussianBlur stdDeviation="3" />
-            </filter>
-          </defs>
-
-          <line x1={4} y1={48} x2={44} y2={48} stroke="var(--ldg-stroke-mid)" strokeWidth={1.3} strokeDasharray="3 4" />
-          <path d="M 35 42 L 42 48 L 35 54" fill="none" stroke="var(--ldg-stroke-mid)" strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round" />
-
-          <path d="M 60 8 Q 44 48 60 88" fill="none" stroke="url(#pvShield)" strokeWidth={6} opacity={0.28} filter="url(#pvBlur)" />
-          <path d="M 60 8 Q 44 48 60 88" fill="none" stroke="url(#pvShield)" strokeWidth={2} />
-          <path d="M 68 16 Q 55 48 68 80" fill="none" stroke="var(--ldg-stroke-soft)" strokeWidth={1} strokeDasharray="2 5" />
-          <g transform="translate(52, 48)">
-            <circle cx={0} cy={0} r={6} fill="none" stroke="var(--ldg-indigo-b)" strokeWidth={1.2} className="ldg-shield-ripple" />
-            <circle cx={0} cy={0} r={2.4} fill="var(--ldg-indigo-c)" />
-          </g>
-        </svg>
-
-        <div className="min-w-0">
-          <svg viewBox="0 0 360 96" className="block h-24 w-full" aria-hidden="true">
-            <defs>
-              <radialGradient id="pvCoreGlow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="var(--ldg-indigo-b)" stopOpacity="0.32" />
-                <stop offset="100%" stopColor="var(--ldg-indigo-b)" stopOpacity="0" />
-              </radialGradient>
-            </defs>
-
-            <path
-              d="M 60 48 C 96 18 144 18 180 48 C 216 78 264 78 300 48"
-              fill="none"
-              stroke="var(--ldg-stroke-soft)"
-              strokeWidth={3}
-              strokeLinecap="round"
+        <div className="flex h-6 items-center justify-center">
+          <svg viewBox="0 0 28 24" className="h-6 w-7" fill="none">
+            <line
+              x1={14}
+              y1={0}
+              x2={14}
+              y2={24}
+              stroke="var(--enterprise-danger)"
+              strokeOpacity={0.5}
+              strokeWidth={1.3}
+              strokeDasharray="2.5 2.5"
             />
-            <path
-              d="M 60 48 C 96 18 144 18 180 48 C 216 78 264 78 300 48"
-              fill="none"
-              stroke="var(--ldg-indigo-b)"
-              strokeWidth={1.5}
-              strokeLinecap="round"
-            />
-            <path
-              d="M 60 48 C 96 18 144 18 180 48 C 216 78 264 78 300 48"
-              pathLength={100}
-              fill="none"
-              stroke="var(--ldg-indigo-c)"
-              strokeWidth={2.4}
-              className="ldg-comet"
-            />
-
-            <path
-              d="M 300 48 C 264 18 216 18 180 48 C 144 78 96 78 60 48"
-              fill="none"
-              stroke="var(--ldg-stroke-soft)"
+            <circle
+              cx={14}
+              cy={12}
+              r={7}
+              fill="var(--ldg-surface-deep)"
+              stroke="var(--enterprise-danger)"
+              strokeOpacity={0.8}
               strokeWidth={1.2}
-              strokeDasharray="3 5"
             />
             <path
-              d="M 300 48 C 264 18 216 18 180 48 C 144 78 96 78 60 48"
-              pathLength={100}
-              fill="none"
-              stroke="var(--ldg-mint-b)"
-              strokeWidth={1.8}
-              className="ldg-comet-slow ldg-comet-delay"
+              d="M 11.4 9.4 L 16.6 14.6 M 16.6 9.4 L 11.4 14.6"
+              stroke="var(--enterprise-danger)"
+              strokeWidth={1.4}
+              strokeLinecap="round"
             />
-
-            <circle cx={180} cy={48} r={34} fill="url(#pvCoreGlow)" />
-
-            <g transform="translate(60, 48)">
-              <rect x={-16} y={-16} width={32} height={32} rx={0} fill="var(--ldg-surface-chip)" stroke="var(--ldg-stroke-mid)" strokeWidth={1.2} />
-              <rect x={-7} y={-6} width={14} height={3.5} rx={0} fill="var(--enterprise-subtle)" />
-              <rect x={-7} y={1.5} width={9} height={3.5} rx={0} fill="var(--ldg-indigo-b)" />
-            </g>
-
-            <g transform="translate(180, 48)">
-              <circle cx={0} cy={0} r={22} fill="var(--ldg-surface-chip)" stroke="var(--ldg-indigo-b)" strokeWidth={1.5} />
-              <circle cx={0} cy={0} r={13} fill="none" stroke="var(--ldg-stroke-soft)" strokeWidth={1} strokeDasharray="3 3" />
-              <circle cx={0} cy={0} r={4.5} fill="var(--ldg-indigo-c)" className="ldg-breathe" />
-            </g>
-
-            <g transform="translate(300, 48)">
-              <rect x={-16} y={-16} width={32} height={32} rx={0} fill="var(--ldg-surface-chip)" stroke="var(--ldg-mint-b)" strokeOpacity={0.75} strokeWidth={1.2} />
-              <path d="M -5.5 0 L -1.5 4 L 6.5 -4.5" fill="none" stroke="var(--ldg-mint-b)" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
-            </g>
           </svg>
+        </div>
 
-          <div className="mt-1 grid grid-cols-3 gap-2 border-t border-enterprise-border/70 pt-2.5 text-center">
-            {nodes.map((node, idx) => (
-              <div key={node.key} className="min-w-0">
-                <span className="font-mono text-[10px] text-enterprise-subtle">{`0${idx + 1}`}</span>
-                <p className="truncate font-sans text-xs font-medium text-enterprise-text">{node.label}</p>
-              </div>
-            ))}
+        <div className="border border-enterprise-indigo/45 bg-enterprise-surface/95 p-3.5 sm:p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border pb-2.5">
+            <span className="inline-flex items-center gap-2 font-sans text-xs font-semibold text-enterprise-text">
+              <span className="h-1.5 w-1.5 shrink-0 bg-enterprise-indigo ldg-breathe" />
+              {t('landing.pricing.delivery.private.topology.perimeter')}
+            </span>
+            <span className="border border-enterprise-success/35 bg-enterprise-success/10 px-2 py-0.5 font-mono text-[10px] font-medium text-enterprise-success">
+              {t('landing.pricing.delivery.private.topology.offline')}
+            </span>
+          </div>
+
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_22px_minmax(0,1fr)_22px_minmax(0,1fr)] sm:items-stretch sm:gap-1.5">
+            {nodes.map((node, idx) => {
+              const Icon = node.icon
+              return (
+                <Fragment key={node.key}>
+                  <div
+                    className={`flex min-w-0 flex-col justify-between gap-2.5 border px-3 py-2.5 ${
+                      node.accent
+                        ? 'border-enterprise-indigo/45 bg-enterprise-indigo/10'
+                        : 'border-enterprise-border bg-enterprise-bg/75'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <Icon
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          node.accent ? 'text-enterprise-indigo' : 'text-enterprise-muted'
+                        }`}
+                      />
+                      <span
+                        className={`font-mono text-[10px] tabular-nums ${
+                          node.accent ? 'font-semibold text-enterprise-indigo' : 'text-enterprise-subtle'
+                        }`}
+                      >
+                        {`0${idx + 1}`}
+                      </span>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate font-sans text-xs font-semibold leading-snug text-enterprise-text">
+                        {node.label}
+                      </p>
+                      <p className="mt-0.5 truncate font-mono text-[10px] text-enterprise-subtle">
+                        {node.meta}
+                      </p>
+                    </div>
+                  </div>
+                  {idx < nodes.length - 1 ? (
+                    <div className="hidden items-center justify-center sm:flex">
+                      <svg viewBox="0 0 22 12" className="h-3 w-[22px]" fill="none">
+                        <line x1={1} y1={6} x2={18} y2={6} stroke="var(--ldg-stroke-mid)" strokeWidth={1.3} />
+                        <line
+                          x1={1}
+                          y1={6}
+                          x2={18}
+                          y2={6}
+                          pathLength={100}
+                          stroke="var(--ldg-indigo-b)"
+                          strokeWidth={1.8}
+                          className="ldg-comet-slow"
+                        />
+                        <path
+                          d="M 14.5 2.8 L 19 6 L 14.5 9.2"
+                          stroke="var(--ldg-indigo-b)"
+                          strokeWidth={1.4}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </div>
+                  ) : null}
+                </Fragment>
+              )
+            })}
           </div>
         </div>
       </div>

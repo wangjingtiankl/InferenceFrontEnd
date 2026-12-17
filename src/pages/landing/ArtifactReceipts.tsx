@@ -28,29 +28,36 @@ export type ArtifactPayload = {
   lines: ReadonlyArray<ReadonlyArray<RawSpan>>
 }
 
-export const ARTIFACT_PAYLOADS: ReadonlyArray<ArtifactPayload> = [
-  {
-    format: 'MANIFEST',
-    metaKey: 'metaManifest',
-    raw: `version_id:   ver_01JFC98H4P
+export function getArtifactPayloads(locale: 'zh' | 'en'): ReadonlyArray<ArtifactPayload> {
+  const isZh = locale === 'zh'
+  const apiPrompt = isZh ? '审查第4条违约责任' : 'Review clause 4 liability terms'
+  const apiReply = isZh
+    ? '第4条存在单方免责风险，建议补充上限约定。'
+    : 'Clause 4 contains unilateral indemnity risk; add a liability cap.'
+
+  return [
+    {
+      format: 'MANIFEST',
+      metaKey: 'metaManifest',
+      raw: `version_id:   ver_01JFC98H4P
 base_repo:    Qwen/Qwen2.5-14B-Instruct
 adapter_file: adapter_model.safetensors
 format:       LoRA · safetensors
 sha256:       9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
 ownership:    org_isolated · exportable anytime`,
-    lines: [
-      [{ text: 'version_id:   ', kind: 'key' }, { text: 'ver_01JFC98H4P', kind: 'str' }],
-      [{ text: 'base_repo:    ', kind: 'key' }, { text: 'Qwen/Qwen2.5-14B-Instruct', kind: 'str' }],
-      [{ text: 'adapter_file: ', kind: 'key' }, { text: 'adapter_model.safetensors', kind: 'ok' }],
-      [{ text: 'format:       ', kind: 'key' }, { text: 'LoRA · safetensors', kind: 'num' }],
-      [{ text: 'sha256:       ', kind: 'key' }, { text: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08', kind: 'dim' }],
-      [{ text: 'ownership:    ', kind: 'key' }, { text: 'org_isolated · exportable anytime', kind: 'ok' }],
-    ],
-  },
-  {
-    format: 'JSON',
-    metaKey: 'metaEval',
-    raw: `{
+      lines: [
+        [{ text: 'version_id:   ', kind: 'key' }, { text: 'ver_01JFC98H4P', kind: 'str' }],
+        [{ text: 'base_repo:    ', kind: 'key' }, { text: 'Qwen/Qwen2.5-14B-Instruct', kind: 'str' }],
+        [{ text: 'adapter_file: ', kind: 'key' }, { text: 'adapter_model.safetensors', kind: 'ok' }],
+        [{ text: 'format:       ', kind: 'key' }, { text: 'LoRA · safetensors', kind: 'num' }],
+        [{ text: 'sha256:       ', kind: 'key' }, { text: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08', kind: 'dim' }],
+        [{ text: 'ownership:    ', kind: 'key' }, { text: 'org_isolated · exportable anytime', kind: 'ok' }],
+      ],
+    },
+    {
+      format: 'JSON',
+      metaKey: 'metaEval',
+      raw: `{
   "eval_id": "eval_01JFC9M2K8",
   "dataset": "contract-risk-300.jsonl",
   "base_model": "Qwen/Qwen2.5-14B-Instruct",
@@ -60,88 +67,91 @@ ownership:    org_isolated · exportable anytime`,
     "citation_match": { "base": 0.580, "tuned": 0.930, "delta": "+0.350" }
   }
 }`,
-    lines: [
-      [{ text: '{', kind: 'dim' }],
-      [{ text: '  ' }, { text: '"eval_id"', kind: 'key' }, { text: ': ', kind: 'dim' }, { text: '"eval_01JFC9M2K8"', kind: 'str' }, { text: ',', kind: 'dim' }],
-      [{ text: '  ' }, { text: '"dataset"', kind: 'key' }, { text: ': ', kind: 'dim' }, { text: '"contract-risk-300.jsonl"', kind: 'str' }, { text: ',', kind: 'dim' }],
-      [{ text: '  ' }, { text: '"base_model"', kind: 'key' }, { text: ': ', kind: 'dim' }, { text: '"Qwen/Qwen2.5-14B-Instruct"', kind: 'str' }, { text: ',', kind: 'dim' }],
-      [{ text: '  ' }, { text: '"candidate_version"', kind: 'key' }, { text: ': ', kind: 'dim' }, { text: '"ver_01JFC98H4P"', kind: 'str' }, { text: ',', kind: 'dim' }],
-      [{ text: '  ' }, { text: '"summary"', kind: 'key' }, { text: ': {', kind: 'dim' }],
-      [
-        { text: '    ' },
-        { text: '"clause_recall"', kind: 'key' },
-        { text: ': { ', kind: 'dim' },
-        { text: '"base"', kind: 'key' },
-        { text: ': ', kind: 'dim' },
-        { text: '0.680', kind: 'num' },
-        { text: ', ', kind: 'dim' },
-        { text: '"tuned"', kind: 'key' },
-        { text: ': ', kind: 'dim' },
-        { text: '0.893', kind: 'num' },
-        { text: ', ', kind: 'dim' },
-        { text: '"delta"', kind: 'key' },
-        { text: ': ', kind: 'dim' },
-        { text: '"+0.213"', kind: 'ok' },
-        { text: ' },', kind: 'dim' },
+      lines: [
+        [{ text: '{', kind: 'dim' }],
+        [{ text: '  ' }, { text: '"eval_id"', kind: 'key' }, { text: ': ', kind: 'dim' }, { text: '"eval_01JFC9M2K8"', kind: 'str' }, { text: ',', kind: 'dim' }],
+        [{ text: '  ' }, { text: '"dataset"', kind: 'key' }, { text: ': ', kind: 'dim' }, { text: '"contract-risk-300.jsonl"', kind: 'str' }, { text: ',', kind: 'dim' }],
+        [{ text: '  ' }, { text: '"base_model"', kind: 'key' }, { text: ': ', kind: 'dim' }, { text: '"Qwen/Qwen2.5-14B-Instruct"', kind: 'str' }, { text: ',', kind: 'dim' }],
+        [{ text: '  ' }, { text: '"candidate_version"', kind: 'key' }, { text: ': ', kind: 'dim' }, { text: '"ver_01JFC98H4P"', kind: 'str' }, { text: ',', kind: 'dim' }],
+        [{ text: '  ' }, { text: '"summary"', kind: 'key' }, { text: ': {', kind: 'dim' }],
+        [
+          { text: '    ' },
+          { text: '"clause_recall"', kind: 'key' },
+          { text: ': { ', kind: 'dim' },
+          { text: '"base"', kind: 'key' },
+          { text: ': ', kind: 'dim' },
+          { text: '0.680', kind: 'num' },
+          { text: ', ', kind: 'dim' },
+          { text: '"tuned"', kind: 'key' },
+          { text: ': ', kind: 'dim' },
+          { text: '0.893', kind: 'num' },
+          { text: ', ', kind: 'dim' },
+          { text: '"delta"', kind: 'key' },
+          { text: ': ', kind: 'dim' },
+          { text: '"+0.213"', kind: 'ok' },
+          { text: ' },', kind: 'dim' },
+        ],
+        [
+          { text: '    ' },
+          { text: '"citation_match"', kind: 'key' },
+          { text: ': { ', kind: 'dim' },
+          { text: '"base"', kind: 'key' },
+          { text: ': ', kind: 'dim' },
+          { text: '0.580', kind: 'num' },
+          { text: ', ', kind: 'dim' },
+          { text: '"tuned"', kind: 'key' },
+          { text: ': ', kind: 'dim' },
+          { text: '0.930', kind: 'num' },
+          { text: ', ', kind: 'dim' },
+          { text: '"delta"', kind: 'key' },
+          { text: ': ', kind: 'dim' },
+          { text: '"+0.350"', kind: 'ok' },
+          { text: ' }', kind: 'dim' },
+        ],
+        [{ text: '  }', kind: 'dim' }],
+        [{ text: '}', kind: 'dim' }],
       ],
-      [
-        { text: '    ' },
-        { text: '"citation_match"', kind: 'key' },
-        { text: ': { ', kind: 'dim' },
-        { text: '"base"', kind: 'key' },
-        { text: ': ', kind: 'dim' },
-        { text: '0.580', kind: 'num' },
-        { text: ', ', kind: 'dim' },
-        { text: '"tuned"', kind: 'key' },
-        { text: ': ', kind: 'dim' },
-        { text: '0.930', kind: 'num' },
-        { text: ', ', kind: 'dim' },
-        { text: '"delta"', kind: 'key' },
-        { text: ': ', kind: 'dim' },
-        { text: '"+0.350"', kind: 'ok' },
-        { text: ' }', kind: 'dim' },
-      ],
-      [{ text: '  }', kind: 'dim' }],
-      [{ text: '}', kind: 'dim' }],
-    ],
-  },
-  {
-    format: 'HTTP SSE',
-    metaKey: 'metaApi',
-    raw: `curl https://togence.com/api/v1/chat/completions \\
+    },
+    {
+      format: 'HTTP SSE',
+      metaKey: 'metaApi',
+      raw: `curl https://togence.com/api/v1/chat/completions \\
   -H "Authorization: Bearer $TOGENCE_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"model":"contract-risk-v2","stream":true,"messages":[{"role":"user","content":"审查第4条违约责任"}]}'
+  -d '{"model":"contract-risk-v2","stream":true,"messages":[{"role":"user","content":"${apiPrompt}"}]}'
 
 HTTP/1.1 200 OK  content-type: text/event-stream
-data: {"choices":[{"delta":{"content":"第4条存在单方免责风险，建议补充上限约定。"}}]}
+data: {"choices":[{"delta":{"content":"${apiReply}"}}]}
 data: [DONE]`,
-    lines: [
-      [{ text: '$ ', kind: 'dim' }, { text: 'curl', kind: 'cmd' }, { text: ' https://togence.com/api/v1/chat/completions \\', kind: 'str' }],
-      [{ text: '  -H ', kind: 'key' }, { text: '"Authorization: Bearer $TOGENCE_API_KEY" \\', kind: 'str' }],
-      [{ text: '  -H ', kind: 'key' }, { text: '"Content-Type: application/json" \\', kind: 'str' }],
-      [{ text: '  -d ', kind: 'key' }, { text: '\'{"model":"contract-risk-v2","stream":true,"messages":[{"role":"user","content":"审查第4条违约责任"}]}\'', kind: 'dim' }],
-      [{ text: ' ' }],
-      [{ text: 'HTTP/1.1 200 OK', kind: 'ok' }, { text: '  content-type: text/event-stream', kind: 'dim' }],
-      [{ text: 'data: ', kind: 'cmd' }, { text: '{"choices":[{"delta":{"content":"第4条存在单方免责风险，建议补充上限约定。"}}]}', kind: 'str' }],
-      [{ text: 'data: ', kind: 'cmd' }, { text: '[DONE]', kind: 'ok' }],
-    ],
-  },
-  {
-    format: 'CSV',
-    metaKey: 'metaLedger',
-    raw: `org_id,item_type,reference_id,workload,amount_cny
+      lines: [
+        [{ text: '$ ', kind: 'dim' }, { text: 'curl', kind: 'cmd' }, { text: ' https://togence.com/api/v1/chat/completions \\', kind: 'str' }],
+        [{ text: '  -H ', kind: 'key' }, { text: '"Authorization: Bearer $TOGENCE_API_KEY" \\', kind: 'str' }],
+        [{ text: '  -H ', kind: 'key' }, { text: '"Content-Type: application/json" \\', kind: 'str' }],
+        [{ text: '  -d ', kind: 'key' }, { text: `'{"model":"contract-risk-v2","stream":true,"messages":[{"role":"user","content":"${apiPrompt}"}]}'`, kind: 'dim' }],
+        [{ text: ' ' }],
+        [{ text: 'HTTP/1.1 200 OK', kind: 'ok' }, { text: '  content-type: text/event-stream', kind: 'dim' }],
+        [{ text: 'data: ', kind: 'cmd' }, { text: `{"choices":[{"delta":{"content":"${apiReply}"}}]}`, kind: 'str' }],
+        [{ text: 'data: ', kind: 'cmd' }, { text: '[DONE]', kind: 'ok' }],
+      ],
+    },
+    {
+      format: 'CSV',
+      metaKey: 'metaLedger',
+      raw: `org_id,item_type,reference_id,workload,amount_cny
 org_acme,fine_tune_job,job_01JFC8W1R2,14B · lora,186.00
 org_acme,paired_eval,eval_01JFC9M2K8,300_items,12.00
-org_acme,reserved_deploy,dep_01JFCA10Q7,13B · 8K · 8x · month,4867.21`,
-    lines: [
-      [{ text: 'org_id,item_type,reference_id,workload,amount_cny', kind: 'key' }],
-      [{ text: 'org_acme,', kind: 'dim' }, { text: 'fine_tune_job', kind: 'str' }, { text: ',job_01JFC8W1R2,14B · lora,', kind: 'dim' }, { text: '186.00', kind: 'ok' }],
-      [{ text: 'org_acme,', kind: 'dim' }, { text: 'paired_eval', kind: 'str' }, { text: ',eval_01JFC9M2K8,300_items,', kind: 'dim' }, { text: '12.00', kind: 'ok' }],
-      [{ text: 'org_acme,', kind: 'dim' }, { text: 'reserved_deploy', kind: 'str' }, { text: ',dep_01JFCA10Q7,13B · 8K · 8x · month,', kind: 'dim' }, { text: '4867.21', kind: 'ok' }],
-    ],
-  },
-]
+org_acme,reserved_deploy,dep_01JFCA10Q7,14B · 8K · 8x · month,9734.41`,
+      lines: [
+        [{ text: 'org_id,item_type,reference_id,workload,amount_cny', kind: 'key' }],
+        [{ text: 'org_acme,', kind: 'dim' }, { text: 'fine_tune_job', kind: 'str' }, { text: ',job_01JFC8W1R2,14B · lora,', kind: 'dim' }, { text: '186.00', kind: 'ok' }],
+        [{ text: 'org_acme,', kind: 'dim' }, { text: 'paired_eval', kind: 'str' }, { text: ',eval_01JFC9M2K8,300_items,', kind: 'dim' }, { text: '12.00', kind: 'ok' }],
+        [{ text: 'org_acme,', kind: 'dim' }, { text: 'reserved_deploy', kind: 'str' }, { text: ',dep_01JFCA10Q7,14B · 8K · 8x · month,', kind: 'dim' }, { text: '9734.41', kind: 'ok' }],
+      ],
+    },
+  ]
+}
+
+export const ARTIFACT_PAYLOADS: ReadonlyArray<ArtifactPayload> = getArtifactPayloads('zh')
 
 function spanClass(kind?: TokenKind): string {
   switch (kind) {
@@ -398,7 +408,7 @@ function StatementReceipt() {
       item: String(t('landing.sovereignty.artifacts.receipt.itemDeploy')),
       ref: 'dep_01JFCA10Q7',
       spec: String(t('landing.sovereignty.artifacts.receipt.specDeploy')),
-      amount: '¥4,867.21',
+      amount: '¥9,734.41',
     },
   ]
 
@@ -439,7 +449,7 @@ function StatementReceipt() {
               {t('landing.sovereignty.artifacts.receipt.ledgerTotal')}
             </td>
             <td className="px-2.5 py-1.5 text-right font-semibold tabular-nums text-enterprise-indigo">
-              ¥5,065.21
+              ¥9,932.41
             </td>
           </tr>
         </tfoot>

@@ -1924,18 +1924,18 @@
       "sectionRail": "分节导航"
     },
     "meta": {
-      "title": "中国领先的开源大模型生产基础设施",
-      "description": "中国领先的开源大模型生产基础设施。导入 ModelScope 模型，私有数据微调并同题评测，按负载发布为 OpenAI / Anthropic 兼容接口，支持公有专享与企业私有化年度授权。"
+      "title": "开源大模型企业级微调与专享推理平台",
+      "description": "开源大模型企业级微调与专享推理平台。导入 ModelScope 模型，私有数据微调并同题评测，按负载发布为 OpenAI / Anthropic 兼容接口，支持公有专享与企业私有化年度授权。"
     },
     "hero": {
       "eyebrowTag": "TOGENCE",
-      "eyebrow": "中国领先的开源大模型生产基础设施",
+      "eyebrow": "开源大模型企业级微调、评测与专享推理平台",
       "title1": "模型你选，",
       "title2": "剩下的交给我们。",
       "subtitle": "贴一个 ModelScope 链接，完成私有微调、同题评测与专享上线。",
       "subtitleNote": "支持公有专享与企业年度私有化授权，权重归属你、请求不落盘。",
       "primaryCta": "立即开通控制台",
-      "marqueeKicker": "13 个主流开源家族 · OpenAI / Anthropic 双协议兼容",
+      "marqueeKicker": "覆盖 13 个主流开源模型家族 · 原生兼容 ModelScope 与 OpenAI / Anthropic 协议",
       "supportedModelsLabel": "原生支持主流国产与国际开源模型家族",
       "supportedModels": [
         "通义 Qwen",
@@ -1947,7 +1947,6 @@
         "书生·浦语",
         "零一万物 Yi",
         "百川",
-        "魔搭 ModelScope",
         "Llama"
       ],
       "watchDemo": "35s 演示",
@@ -2088,7 +2087,7 @@
           "itemEval": "同题评测",
           "itemDeploy": "专享部署",
           "specEval": "300 例",
-          "specDeploy": "13B · 8K · 8x · 月",
+          "specDeploy": "14B · 8K · 8x · 月",
           "ledgerTotal": "组织对账合计（org_acme · CNY）"
         },
         "a1Role": "业务验收",
@@ -2153,9 +2152,9 @@
         "b3Deliverable": "评测报告 · LoRA 权重 · 专享接口"
       },
       "scaleLimits": {
-        "title": "微调范围",
+        "title": "专精定位",
         "families": "支持 Qwen、DeepSeek、Llama、GLM 等 13 个开源家族。",
-        "fineTuneBase": "微调底座上限 16B。"
+        "fineTuneBase": "专注 ≤16B 垂直领域模型微调与专享交付：小参数跑出业务达标效果，部署成本清晰可控。"
       }
     },
     "compare": {
@@ -2229,7 +2228,17 @@
         "machineCostLabel": "设备月成本（元）",
         "opsFteLabel": "运维投入（FTE）",
         "assumptionsNote": "默认 {{fte}} FTE、设备月成本 {{machine}}，修改后实时更新。",
-        "breakdown": "自建按默认假设构成：设备 {{machine}} + 运维人力与维护（{{fte}} 人月 + 例行与故障）{{ops}} + 启动损耗 {{startup}} = {{total}} / 月。"
+        "breakdown": "自建按当前预设构成：设备 {{machine}} + 研发兼运维与值守人力（{{fte}} 人月，含升级与故障处理）{{ops}} + 启动损耗 {{startup}} = {{total}} / 月。"
+      },
+      "vsPublicApi": {
+        "kicker": "为什么不用公有 Token API？",
+        "title": "通用 API 适合探索，专享微调适合生产交付",
+        "p1Title": "口径可控，不随上游漂移",
+        "p1Desc": "私有数据微调 ≤16B 专属模型，同题评测锁定验收基线，避免公有模型静默升级导致业务口径失真。",
+        "p2Title": "请求零落盘，满足合规边界",
+        "p2Desc": "业务正文仅在当次调用内存中处理、不写日志不入训练，规避公有 API 的数据外传与审计顾虑。",
+        "p3Title": "专享并发，高峰不排队限流",
+        "p3Desc": "独享已声明的并发容量，避免公有 API 在业务高峰期频繁 429 限流或首字延迟抖动。"
       }
     },
     "pricing": {
@@ -2289,11 +2298,16 @@
           "subtitle": "面向政企、金融与交付伙伴，按环境年度授权并含持续维护。",
           "topology": {
             "aria": "企业内网隔离部署拓扑图",
+            "externalNet": "外部公网",
+            "blocked": "隔离阻断",
             "perimeter": "客户内网隔离环境",
             "offline": "无公网依赖",
             "console": "完整控制台",
+            "consoleMeta": "组织 · 权限",
             "loop": "训 · 推 · 评闭环",
-            "kit": "验收交付包"
+            "loopMeta": "内网独立运行",
+            "kit": "验收交付包",
+            "kitMeta": "sha256 · 账单"
           },
           "r1Key": "适用对象",
           "r1Val": "国企、金融、政务及系统集成伙伴",

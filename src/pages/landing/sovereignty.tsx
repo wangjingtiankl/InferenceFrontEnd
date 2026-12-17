@@ -4,8 +4,8 @@ import { Check, Code2, Copy, Eye, FileSpreadsheet } from 'lucide-react'
 import { copyText } from '@/lib/unwrap'
 import {
   ARTIFACT_ICONS,
-  ARTIFACT_PAYLOADS,
   ArtifactReceiptView,
+  getArtifactPayloads,
   LightCodeBlock,
 } from './ArtifactReceipts'
 import { SectionHeader } from './chrome'
@@ -14,14 +14,16 @@ import { SovereigntyDiagram } from './SovereigntyDiagram'
 import { landingFrame, landingSectionAlt, segmentedBtnSm, segmentedBtnSmActive, segmentedTrack } from './shared'
 
 export function SovereigntySection() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
+  const payloads = getArtifactPayloads(locale)
   const [activeIndex, setActiveIndex] = useState(0)
   const [viewMode, setViewMode] = useState<'receipt' | 'raw'>('receipt')
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null)
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
 
   const activeItem = DELIVERABLE_ARTIFACTS[activeIndex] ?? DELIVERABLE_ARTIFACTS[0]!
-  const activePayload = ARTIFACT_PAYLOADS[activeIndex] ?? ARTIFACT_PAYLOADS[0]!
+  const activePayload = payloads[activeIndex] ?? payloads[0]!
   const isCopied = copiedIndex === activeIndex
 
   const selectIndex = (idx: number) => {
@@ -81,7 +83,7 @@ export function SovereigntySection() {
             >
               {DELIVERABLE_ARTIFACTS.map((item, idx) => {
                 const isActive = activeIndex === idx
-                const payload = ARTIFACT_PAYLOADS[idx] ?? ARTIFACT_PAYLOADS[0]!
+                const payload = payloads[idx] ?? payloads[0]!
                 const ArtifactIcon = ARTIFACT_ICONS[idx] ?? FileSpreadsheet
                 return (
                   <button

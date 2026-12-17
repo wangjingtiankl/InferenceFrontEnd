@@ -1924,18 +1924,18 @@
       "sectionRail": "Section navigation"
     },
     "meta": {
-      "title": "China's Leading Open-Weight LLM Production Infrastructure",
-      "description": "China's leading production infrastructure for open-weight LLMs. Import from ModelScope, fine-tune, benchmark, and deploy OpenAI / Anthropic-compatible APIs on dedicated cloud or annual private license."
+      "title": "Enterprise Open-Weight LLM Fine-Tuning & Dedicated Serving",
+      "description": "Enterprise fine-tuning, evaluation, and dedicated serving for open-weight LLMs. Import from ModelScope, fine-tune, benchmark, and deploy OpenAI / Anthropic-compatible APIs on dedicated cloud or annual private license."
     },
     "hero": {
       "eyebrowTag": "TOGENCE",
-      "eyebrow": "China's leading open-weight LLM production infrastructure",
+      "eyebrow": "Enterprise open-weight LLM fine-tuning, eval & dedicated serving",
       "title1": "You pick the model,",
       "title2": "we take it from there.",
       "subtitle": "Paste a ModelScope link to fine-tune, benchmark, and ship a dedicated API.",
       "subtitleNote": "Dedicated cloud or annual private licensing — your weights, zero request retention.",
       "primaryCta": "Open console",
-      "marqueeKicker": "13 open-weight families · OpenAI / Anthropic compatible",
+      "marqueeKicker": "13 open-weight model families · ModelScope, OpenAI & Anthropic compatible",
       "supportedModelsLabel": "Native open-weight model families",
       "supportedModels": [
         "Qwen",
@@ -1947,7 +1947,6 @@
         "InternLM",
         "Yi",
         "Baichuan",
-        "ModelScope",
         "Llama"
       ],
       "watchDemo": "35s demo",
@@ -2088,7 +2087,7 @@
           "itemEval": "Paired eval",
           "itemDeploy": "Reserved deploy",
           "specEval": "300 items",
-          "specDeploy": "13B · 8K · 8x · mo",
+          "specDeploy": "14B · 8K · 8x · mo",
           "ledgerTotal": "Org ledger total (org_acme · CNY)"
         },
         "a1Role": "Sign-Off",
@@ -2153,9 +2152,9 @@
         "b3Deliverable": "Eval report · LoRA weights · Dedicated API"
       },
       "scaleLimits": {
-        "title": "Fine-tuning scope",
+        "title": "Vertical focus",
         "families": "Supports 13 open-weight families including Qwen, DeepSeek, Llama, and GLM.",
-        "fineTuneBase": "Fine-tuning base limit: 16B."
+        "fineTuneBase": "Built for ≤16B vertical fine-tuning & dedicated serving: domain accuracy at predictable cost."
       }
     },
     "compare": {
@@ -2229,7 +2228,17 @@
         "machineCostLabel": "Monthly equipment cost (CNY)",
         "opsFteLabel": "Ops effort (FTE)",
         "assumptionsNote": "Defaults: {{fte}} FTE and {{machine}}/month. Updates live.",
-        "breakdown": "Self-host breakdown under default assumptions: hardware {{machine}} + ops & incident upkeep ({{fte}} engineer + maintenance) {{ops}} + startup overhead {{startup}} = {{total}} / month."
+        "breakdown": "Self-host breakdown under this preset: hardware {{machine}} + ops & on-call effort ({{fte}} FTE, incl. upgrades & incidents) {{ops}} + startup overhead {{startup}} = {{total}} / month."
+      },
+      "vsPublicApi": {
+        "kicker": "Why not shared token APIs?",
+        "title": "Shared APIs fit prototypes; dedicated fine-tuned models fit delivery",
+        "p1Title": "Locked domain accuracy",
+        "p1Desc": "Fine-tune ≤16B models on private data with paired eval sign-off—no silent upstream model drift.",
+        "p2Title": "Zero request retention",
+        "p2Desc": "Prompts stay in request memory only—never logged or trained on, clearing enterprise compliance reviews.",
+        "p3Title": "Dedicated concurrency",
+        "p3Desc": "Reserved capacity at your declared concurrency without shared-API 429 throttling during peak hours."
       }
     },
     "pricing": {
@@ -2289,11 +2298,16 @@
           "subtitle": "For enterprise, finance & SI partners—licensed per environment-year with maintenance.",
           "topology": {
             "aria": "Isolated private-network deployment topology",
+            "externalNet": "Public Internet",
+            "blocked": "Blocked",
             "perimeter": "Customer Isolated Network",
             "offline": "Air-gapped · No egress",
             "console": "Full Console",
+            "consoleMeta": "Orgs · RBAC",
             "loop": "Train · Eval · Serve",
-            "kit": "Sign-Off Kit"
+            "loopMeta": "On-prem runtime",
+            "kit": "Sign-Off Kit",
+            "kitMeta": "sha256 · Ledger"
           },
           "r1Key": "Best for",
           "r1Val": "Enterprise, finance, public sector & SI partners",

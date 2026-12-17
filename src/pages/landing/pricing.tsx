@@ -244,12 +244,6 @@ function PerUseSummary() {
   )
 }
 
-function hasPricedContext(contextTokens: number): boolean {
-  return PUBLIC_SIZE_LADDER.some(
-    (modelSizeB) => publicPriceCents({ modelSizeB, contextTokens, peakConcurrency: 1 }, 'day') !== undefined,
-  )
-}
-
 function QuickQuote({
   tier,
   onTierChange,
@@ -275,10 +269,18 @@ function QuickQuote({
   const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
   const cta = usePrimaryCta()
   const cents = publicPriceCents({ modelSizeB, contextTokens, peakConcurrency }, tier)
-  const pricedContexts = PUBLIC_CONTEXT_LADDER.filter((context) => hasPricedContext(context))
-  const customContexts = PUBLIC_CONTEXT_LADDER.filter((context) => !hasPricedContext(context))
-  const standardConcurrencies = PUBLIC_CONCURRENCY_LADDER.filter((c) => c <= PUBLIC_TABLE_ASSUMPTION.peakConcurrency)
-  const highConcurrencies = PUBLIC_CONCURRENCY_LADDER.filter((c) => c > PUBLIC_TABLE_ASSUMPTION.peakConcurrency)
+  const pricedContexts = PUBLIC_CONTEXT_LADDER.filter(
+    (context) => publicPriceCents({ modelSizeB, contextTokens: context, peakConcurrency }, tier) !== undefined,
+  )
+  const customContexts = PUBLIC_CONTEXT_LADDER.filter(
+    (context) => publicPriceCents({ modelSizeB, contextTokens: context, peakConcurrency }, tier) === undefined,
+  )
+  const standardConcurrencies = PUBLIC_CONCURRENCY_LADDER.filter(
+    (concurrency) => publicPriceCents({ modelSizeB, contextTokens, peakConcurrency: concurrency }, tier) !== undefined,
+  )
+  const highConcurrencies = PUBLIC_CONCURRENCY_LADDER.filter(
+    (concurrency) => publicPriceCents({ modelSizeB, contextTokens, peakConcurrency: concurrency }, tier) === undefined,
+  )
   const calcState: CalculatorEntryState = {
     ...CALC_ENTRY_STATE,
     workload: { modelSizeB, contextTokens, peakConcurrency },
@@ -304,9 +306,11 @@ function QuickQuote({
           <div>
             <Label htmlFor="quick-context">{t('landing.pricing.quickQuote.context')}</Label>
             <Select id="quick-context" value={contextTokens} onChange={(event) => onContextChange(Number(event.target.value))} className="mt-1 rounded-none">
-              <optgroup label={String(t('landing.pricing.quickQuote.groupPriced'))}>
-                {pricedContexts.map((context) => <option key={context} value={context}>{`${context / 1024}K`}</option>)}
-              </optgroup>
+              {pricedContexts.length > 0 ? (
+                <optgroup label={String(t('landing.pricing.quickQuote.groupPriced'))}>
+                  {pricedContexts.map((context) => <option key={context} value={context}>{`${context / 1024}K`}</option>)}
+                </optgroup>
+              ) : null}
               {customContexts.length > 0 ? (
                 <optgroup label={String(t('landing.pricing.quickQuote.groupOnDemand'))}>
                   {customContexts.map((context) => <option key={context} value={context}>{`${context / 1024}K`}</option>)}
@@ -317,9 +321,11 @@ function QuickQuote({
           <div>
             <Label htmlFor="quick-concurrency">{t('landing.pricing.quickQuote.concurrency')}</Label>
             <Select id="quick-concurrency" value={peakConcurrency} onChange={(event) => onConcurrencyChange(Number(event.target.value))} className="mt-1 rounded-none">
-              <optgroup label={String(t('landing.pricing.quickQuote.groupPriced'))}>
-                {standardConcurrencies.map((concurrency) => <option key={concurrency} value={concurrency}>{concurrency}</option>)}
-              </optgroup>
+              {standardConcurrencies.length > 0 ? (
+                <optgroup label={String(t('landing.pricing.quickQuote.groupPriced'))}>
+                  {standardConcurrencies.map((concurrency) => <option key={concurrency} value={concurrency}>{concurrency}</option>)}
+                </optgroup>
+              ) : null}
               {highConcurrencies.length > 0 ? (
                 <optgroup label={String(t('landing.pricing.quickQuote.groupOnDemand'))}>
                   {highConcurrencies.map((concurrency) => <option key={concurrency} value={concurrency}>{concurrency}</option>)}

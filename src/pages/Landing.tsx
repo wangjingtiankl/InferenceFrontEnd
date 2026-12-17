@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigationType } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -42,7 +42,6 @@ const CompareSection = lazy(() => import('./landing/compare').then((m) => ({ def
 const PricingSection = lazy(() => import('./landing/pricing').then((m) => ({ default: m.PricingSection })))
 const FaqSection = lazy(() => import('./landing/faq').then((m) => ({ default: m.FaqSection })))
 const ClosingSection = lazy(() => import('./landing/closing').then((m) => ({ default: m.ClosingSection })))
-const SECTION_FALLBACK = <div aria-hidden="true" className="min-h-[640px]" />
 
 const HASH_TARGETS = new Set(['mechanism', 'sovereignty', 'compare', 'pricing', 'faq', 'closing'])
 
@@ -81,6 +80,19 @@ export function Landing() {
     if (!el) return
     el.scrollIntoView({ behavior: 'auto' })
   }, [])
+
+  const onSectionMounted = useCallback((sectionId: string) => {
+    if (!pendingHashRef.current) return
+    requestAnimationFrame(() => {
+      alignHashTarget()
+      if (pendingHashRef.current === sectionId) {
+        window.setTimeout(() => {
+          alignHashTarget(sectionId)
+          if (pendingHashRef.current === sectionId) pendingHashRef.current = null
+        }, 120)
+      }
+    })
+  }, [alignHashTarget])
 
   const onAnchorNavigate = useCallback((href: string) => {
     const id = href.replace(/^#/, '')
@@ -130,7 +142,7 @@ export function Landing() {
     const timer = window.setTimeout(() => {
       alignHashTarget()
       pendingHashRef.current = null
-    }, 350)
+    }, 1200)
     return () => window.clearTimeout(timer)
   }, [forceSections, alignHashTarget])
 
@@ -276,7 +288,6 @@ export function Landing() {
               <button type="button" onClick={() => openContact()} className={navLinkDesktop}>{t('landing.nav.contact')}</button>
             </div>
             <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-enterprise-border lg:inline-block" />
-            <LanguageSwitch compact sharp className="hidden sm:inline-flex" />
             <ThemeToggle compact sharp className="hidden sm:inline-flex" />
             {user ? (
               <Link to="/dashboard" className={`${navPill} ml-1`}>{t('landing.nav.console')}</Link>
@@ -326,30 +337,20 @@ export function Landing() {
 
       <HeroSection onWatchDemo={() => setDemoOpen(true)} onOpenContact={() => openContact()} />
       <MechanismSection />
-      <DeferredSection id="sovereignty" minHeight={520} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
-        <Suspense fallback={SECTION_FALLBACK}>
-          <SovereigntySection />
-        </Suspense>
+      <DeferredSection id="sovereignty" minHeight={520} forceVisible={forceSections} onRendered={() => onSectionMounted('sovereignty')}>
+        <SovereigntySection />
       </DeferredSection>
-      <DeferredSection id="compare" minHeight={680} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
-        <Suspense fallback={SECTION_FALLBACK}>
-          <CompareSection />
-        </Suspense>
+      <DeferredSection id="compare" minHeight={680} forceVisible={forceSections} onRendered={() => onSectionMounted('compare')}>
+        <CompareSection />
       </DeferredSection>
-      <DeferredSection id="pricing" minHeight={980} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
-        <Suspense fallback={SECTION_FALLBACK}>
-          <PricingSection onOpenContact={openContact} />
-        </Suspense>
+      <DeferredSection id="pricing" minHeight={980} forceVisible={forceSections} onRendered={() => onSectionMounted('pricing')}>
+        <PricingSection onOpenContact={openContact} />
       </DeferredSection>
-      <DeferredSection id="faq" minHeight={480} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
-        <Suspense fallback={SECTION_FALLBACK}>
-          <FaqSection />
-        </Suspense>
+      <DeferredSection id="faq" minHeight={480} forceVisible={forceSections} onRendered={() => onSectionMounted('faq')}>
+        <FaqSection />
       </DeferredSection>
-      <DeferredSection id="closing" minHeight={420} forceVisible={forceSections} onRendered={() => alignHashTarget()}>
-        <Suspense fallback={SECTION_FALLBACK}>
-          <ClosingSection onOpenContact={() => openContact()} />
-        </Suspense>
+      <DeferredSection id="closing" minHeight={420} forceVisible={forceSections} onRendered={() => onSectionMounted('closing')}>
+        <ClosingSection onOpenContact={() => openContact()} />
       </DeferredSection>
 
       <footer className="pb-16 lg:pb-0">
@@ -407,6 +408,7 @@ export function Landing() {
         <div className="border-t border-enterprise-border">
           <div className={`${railInner} flex flex-wrap items-center gap-x-4 gap-y-2 py-4 font-sans text-sm text-enterprise-subtle`}>
             <span>{t('landing.footer.copy')}</span>
+            <LanguageSwitch compact sharp />
             <div className="flex flex-wrap gap-x-4 gap-y-2 sm:ml-auto">
               <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer" className={beianLink}>{t('landing.footer.icp')}</a>
               <a href="http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=51015602002020" target="_blank" rel="noreferrer" className={beianLink}>{t('landing.footer.gongan')}</a>

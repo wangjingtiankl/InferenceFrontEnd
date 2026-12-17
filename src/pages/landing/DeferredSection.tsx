@@ -1,4 +1,15 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+
+function MountNotifier({ onMount }: { onMount?: () => void }) {
+  const cbRef = useRef(onMount)
+  useEffect(() => {
+    cbRef.current = onMount
+  }, [onMount])
+  useEffect(() => {
+    cbRef.current?.()
+  }, [])
+  return null
+}
 
 export function DeferredSection({
   id,
@@ -18,10 +29,6 @@ export function DeferredSection({
   const isVisible = forceVisible || visible
 
   useEffect(() => {
-    if (isVisible) onRendered?.()
-  }, [isVisible, onRendered])
-
-  useEffect(() => {
     if (isVisible) return
     const node = ref.current
     if (!node || typeof IntersectionObserver === 'undefined') return
@@ -37,7 +44,14 @@ export function DeferredSection({
     return () => observer.disconnect()
   }, [isVisible])
 
-  if (isVisible) return <>{children}</>
+  if (isVisible) {
+    return (
+      <Suspense fallback={<div id={id} aria-hidden="true" className={id ? 'scroll-mt-20' : undefined} style={{ minHeight }} />}>
+        {children}
+        <MountNotifier onMount={onRendered} />
+      </Suspense>
+    )
+  }
 
   return <div id={id} ref={ref} className={id ? 'scroll-mt-20' : undefined} style={{ minHeight }} />
 }

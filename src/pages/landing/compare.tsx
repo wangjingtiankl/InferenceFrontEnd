@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Gauge, Lock, ShieldCheck } from 'lucide-react'
 import { PublicLink } from '@/components/PublicLink'
 import { formatCnyWhole } from '@/lib/format'
 import { COMPARE_ASSUMPTION_DEFAULTS, estimateMigration, monthlyComparison, type CalculatorInput } from '@/lib/tcoCalculator'
@@ -23,14 +23,14 @@ const COMPARE_PRESETS: ReadonlyArray<{
       selfHost: { machineMonthlyCny: 2_200 },
       tier: 'month',
     },
-    opsFte: 0.2,
+    opsFte: 0.15,
   },
   {
     labelKey: 'presetMedium',
     input: {
       stack: 'cloud-self',
       workload: { modelSizeB: 13, contextTokens: 8192, peakConcurrency: 8 },
-      selfHost: { machineMonthlyCny: COMPARE_ASSUMPTION_DEFAULTS.machineMonthlyCny },
+      selfHost: { machineMonthlyCny: 3_500 },
       tier: 'month',
     },
     opsFte: COMPARE_ASSUMPTION_DEFAULTS.opsFte,
@@ -40,12 +40,18 @@ const COMPARE_PRESETS: ReadonlyArray<{
     input: {
       stack: 'own-server',
       workload: { modelSizeB: 30, contextTokens: 8192, peakConcurrency: 8 },
-      selfHost: { machineMonthlyCny: 6_500 },
+      selfHost: { machineMonthlyCny: 7_000 },
       tier: 'month',
     },
     opsFte: 0.4,
   },
 ]
+
+const PUBLIC_API_REASONS = [
+  { key: 'p1', icon: ShieldCheck },
+  { key: 'p2', icon: Lock },
+  { key: 'p3', icon: Gauge },
+] as const
 
 const ROWS: ReadonlyArray<BandRow> = [
   {
@@ -82,7 +88,11 @@ export function CompareSection() {
   const [showBreakdown, setShowBreakdown] = useState(false)
   const activePreset = COMPARE_PRESETS[presetIndex] ?? COMPARE_PRESETS[1]!
   const yuan = (cny: number) => formatCnyWhole(cny, { locale })
-  const hook = monthlyComparison(activePreset.input, { opsFte: activePreset.opsFte })
+  const hook = monthlyComparison(activePreset.input, {
+    opsFte: activePreset.opsFte,
+    driverMaintenanceManDays: 0,
+    incidentManDays: 0,
+  })
   const opsSharePct = hook.selfHost?.opsSharePct ?? null
   const migration = estimateMigration(activePreset.input.stack)
   const days = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1))
@@ -238,6 +248,32 @@ export function CompareSection() {
             </div>
           </div>
         ) : null}
+
+        <div className="mt-10 border border-enterprise-border bg-enterprise-surface">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-enterprise-border bg-enterprise-bg px-5 py-3 sm:px-6">
+            <span className="font-mono text-xs font-medium text-enterprise-indigo">
+              {t('landing.compare.vsPublicApi.kicker')}
+            </span>
+            <p className="font-sans text-sm font-semibold text-enterprise-text">
+              {t('landing.compare.vsPublicApi.title')}
+            </p>
+          </div>
+          <div className="grid divide-y divide-enterprise-border md:grid-cols-3 md:divide-x md:divide-y-0">
+            {PUBLIC_API_REASONS.map(({ key, icon: Icon }) => (
+              <div key={key} className="p-5 sm:p-6">
+                <div className="flex items-center gap-2">
+                  <Icon className="h-4 w-4 shrink-0 text-enterprise-indigo" aria-hidden="true" />
+                  <h3 className="font-sans text-sm font-semibold text-enterprise-text">
+                    {t(`landing.compare.vsPublicApi.${key}Title`)}
+                  </h3>
+                </div>
+                <p className="mt-2 text-xs leading-6 text-enterprise-muted sm:text-sm">
+                  {t(`landing.compare.vsPublicApi.${key}Desc`)}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   )
