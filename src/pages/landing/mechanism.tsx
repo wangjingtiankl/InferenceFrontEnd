@@ -13,13 +13,12 @@ const STEPS: ReadonlyArray<{
   icon: LucideIcon
   titleKey: string
   descKey: string
-  stage: ClosedLoopStageKey
   autoStage: ClosedLoopStageKey | null
 }> = [
-  { icon: Upload, titleKey: 'stepImport.title', descKey: 'stepImport.desc', stage: 'train', autoStage: 'train' },
-  { icon: SlidersHorizontal, titleKey: 'stepTrainEval.title', descKey: 'stepTrainEval.desc', stage: 'eval', autoStage: 'eval' },
-  { icon: ScanSearch, titleKey: 'stepSizing.title', descKey: 'stepSizing.desc', stage: 'deploy', autoStage: null },
-  { icon: Rocket, titleKey: 'stepDeploy.title', descKey: 'stepDeploy.desc', stage: 'deploy', autoStage: 'deploy' },
+  { icon: Upload, titleKey: 'stepImport.title', descKey: 'stepImport.desc', autoStage: 'train' },
+  { icon: SlidersHorizontal, titleKey: 'stepTrainEval.title', descKey: 'stepTrainEval.desc', autoStage: 'eval' },
+  { icon: ScanSearch, titleKey: 'stepSizing.title', descKey: 'stepSizing.desc', autoStage: null },
+  { icon: Rocket, titleKey: 'stepDeploy.title', descKey: 'stepDeploy.desc', autoStage: 'deploy' },
 ]
 
 const SCENARIO_BARS: ReadonlyArray<ReadonlyArray<{ base: number; tuned: number }>> = [
@@ -40,14 +39,12 @@ const SCENARIO_BARS: ReadonlyArray<ReadonlyArray<{ base: number; tuned: number }
 export function MechanismSection() {
   const { t } = useTranslation()
   const [activeScenario, setActiveScenario] = useState(0)
-  const [hoveredStep, setHoveredStep] = useState<number | null>(null)
   const [loopStage, setLoopStage] = useState<ClosedLoopStageKey>('train')
   const scenarioTabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const currentProof = BENCHMARK_PROOFS[activeScenario] ?? BENCHMARK_PROOFS[0]!
   const currentMetricText = String(t(`landing.mechanism.benchmark.${currentProof.metricKey}`))
   const currentMetricParts = currentMetricText.split(' · ')
   const currentBars = SCENARIO_BARS[activeScenario] ?? SCENARIO_BARS[0]!
-  const externalStage = hoveredStep === null ? null : (STEPS[hoveredStep]?.stage ?? null)
 
   const chartMetrics = currentMetricParts.map((part, i) => {
     const bar = currentBars[i] ?? { base: 60, tuned: 90 }
@@ -88,16 +85,12 @@ export function MechanismSection() {
             <RevealGrid className="mt-8 grid gap-x-5 gap-y-5 sm:grid-cols-2">
               {STEPS.map((s, i) => {
                 const Icon = s.icon
-                const isActive = hoveredStep === i || (hoveredStep === null && s.autoStage === loopStage)
+                const isActive = s.autoStage === loopStage
                 return (
                   <div
                     key={s.titleKey}
-                    onMouseEnter={() => setHoveredStep(i)}
-                    onMouseLeave={() => setHoveredStep(null)}
                     className={`min-w-0 border-t-2 pt-3.5 transition-colors duration-fast ${
-                      isActive
-                        ? 'border-enterprise-indigo'
-                        : 'border-enterprise-border hover:border-enterprise-border-strong'
+                      isActive ? 'border-enterprise-indigo' : 'border-enterprise-border'
                     }`}
                   >
                     <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
@@ -125,7 +118,7 @@ export function MechanismSection() {
           </div>
 
           <div className="min-w-0 lg:col-span-6">
-            <ClosedLoopFigure externalStage={externalStage} onActiveStageChange={setLoopStage} />
+            <ClosedLoopFigure onActiveStageChange={setLoopStage} />
           </div>
         </div>
 

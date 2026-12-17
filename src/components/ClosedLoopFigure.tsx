@@ -1,35 +1,21 @@
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { prefersReducedMotion } from '@/lib/motion'
-import { segmentedBtnSm, segmentedBtnSmActive, segmentedTrack } from '@/pages/landing/shared'
 import {
   mountClosedLoop,
-  type ClosedLoopHandle,
   type ClosedLoopStageKey,
   type ClosedLoopStrings,
 } from './closedLoop/engine'
 
-const STAGE_ITEMS: ReadonlyArray<{ key: ClosedLoopStageKey; num: string; labelKey: string }> = [
-  { key: 'train', num: '01', labelKey: 'landing.hero.closedLoop.train' },
-  { key: 'eval', num: '02', labelKey: 'landing.hero.closedLoop.eval' },
-  { key: 'deploy', num: '03', labelKey: 'landing.hero.closedLoop.deploy' },
-]
-
 export function ClosedLoopFigure({
-  externalStage = null,
   onActiveStageChange,
 }: {
-  externalStage?: ClosedLoopStageKey | null
   onActiveStageChange?: (stage: ClosedLoopStageKey) => void
 } = {}) {
   const { t, i18n } = useTranslation()
   const svgRef = useRef<SVGSVGElement | null>(null)
-  const handleRef = useRef<ClosedLoopHandle | null>(null)
   const onActiveStageChangeRef = useRef(onActiveStageChange)
-  const [activeStage, setActiveStage] = useState<ClosedLoopStageKey>('train')
-  const [pinnedStage, setPinnedStage] = useState<ClosedLoopStageKey | null>(null)
-  const displayedStage = externalStage ?? pinnedStage ?? activeStage
 
   useEffect(() => {
     onActiveStageChangeRef.current = onActiveStageChange
@@ -87,77 +73,22 @@ export function ClosedLoopFigure({
       reducedMotion: prefersReducedMotion(),
       strings,
       onStageChange: (stage) => {
-        setActiveStage(stage)
         onActiveStageChangeRef.current?.(stage)
       },
     })
-    handleRef.current = handle
     return () => {
-      handleRef.current = null
       handle.destroy()
     }
   }, [i18n.language, t])
 
-  useEffect(() => {
-    const target = externalStage ?? pinnedStage
-    if (target) {
-      handleRef.current?.focusStage(target)
-      return
-    }
-    handleRef.current?.resume()
-  }, [externalStage, pinnedStage])
-
-  const selectStage = (stage: ClosedLoopStageKey) => {
-    if (pinnedStage === stage) {
-      setPinnedStage(null)
-      handleRef.current?.resume()
-      return
-    }
-    setPinnedStage(stage)
-    setActiveStage(stage)
-    handleRef.current?.focusStage(stage)
-  }
-
-  const hoverStage = (stage: ClosedLoopStageKey) => {
-    if (pinnedStage !== null) return
-    setActiveStage(stage)
-    handleRef.current?.focusStage(stage)
-  }
-
-  const leaveStage = () => {
-    if (pinnedStage !== null) return
-    handleRef.current?.resume()
-  }
-
   return (
     <div className="closed-loop-figure landing-panel relative mx-auto w-full max-w-[560px] border border-enterprise-border bg-enterprise-surface lg:max-w-none">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-bg px-3.5 py-2">
-        <div className="flex min-w-0 items-center gap-2 font-mono text-xs text-enterprise-subtle">
-          <span
-            className={`h-1.5 w-1.5 shrink-0 ${pinnedStage ? 'bg-enterprise-subtle' : 'bg-enterprise-indigo landing-status-pulse'}`}
-            aria-hidden="true"
-          />
-          <span className="truncate">{t('landing.hero.closedLoop.roundLabel')}</span>
-        </div>
-        <div className={segmentedTrack} onMouseLeave={leaveStage}>
-          {STAGE_ITEMS.map((item) => {
-            const isCurrent = displayedStage === item.key
-            const isPinned = pinnedStage === item.key
-            return (
-              <button
-                key={item.key}
-                type="button"
-                aria-pressed={isPinned}
-                onClick={() => selectStage(item.key)}
-                onMouseEnter={() => hoverStage(item.key)}
-                className={`${isCurrent ? segmentedBtnSmActive : segmentedBtnSm} gap-1.5`}
-              >
-                <span aria-hidden="true" className="font-mono text-[11px] tabular-nums opacity-75">{item.num}</span>
-                <span>{t(item.labelKey)}</span>
-              </button>
-            )
-          })}
-        </div>
+      <div className="flex items-center gap-2 border-b border-enterprise-border bg-enterprise-bg px-3.5 py-2 font-mono text-xs text-enterprise-subtle">
+        <span
+          className="h-1.5 w-1.5 shrink-0 bg-enterprise-indigo landing-status-pulse"
+          aria-hidden="true"
+        />
+        <span className="truncate">{t('landing.hero.closedLoop.roundLabel')}</span>
       </div>
       <div className="ldg-stage flex items-center justify-center p-2 sm:p-2.5">
       <svg
