@@ -1,5 +1,6 @@
 
 import { clamp, lerp, phaseT, ramp, smooth, wrap, winBox, type Sample } from './geometry'
+import { GATE_U } from './timeline'
 import { at, cssVar, mixVar, sty, txt, type ClosedLoopScene, type Wipe, type WipeKey } from './dom'
 
 
@@ -102,42 +103,32 @@ export function renderPackage(scene: ClosedLoopScene, depT: number, g: number): 
   const p = geo.sample(g)
   at(els.packet, 'transform', `translate(${p.x.toFixed(2)},${p.y.toFixed(2)})`)
 
-  const comp =
-    ramp(depT, ev.gateT + 0.004, ev.gateT + 0.014, 0, 1) *
-    (1 - ramp(depT, ev.trainStartT - 0.01, ev.trainStartT + 0.002, 0, 1))
-  at(els.pkShell, 'transform', `scale(${lerp(1, 0.35, comp).toFixed(4)})`)
-  setPay(scene, 'mint', comp)
+  const blocked =
+    ramp(depT, ev.gateT - 0.004, ev.gateT + 0.014, 0, 1) *
+    (1 - ramp(depT, ev.trainStartT - 0.016, ev.trainStartT - 0.002, 0, 1))
+  sty(els.packet, 'opacity', (1 - blocked).toFixed(3))
+  at(els.pkShell, 'transform', `scale(${lerp(1, 0.5, blocked).toFixed(4)})`)
 
   const pData =
-    ramp(depT, ev.trainStartT, ev.trainStartT + 0.06, 0, 1) *
+    ramp(depT, ev.trainStartT - 0.012, ev.trainStartT + 0.04, 0, 1) *
     (1 - ramp(depT, ev.evalStartT - 0.032, ev.evalStartT - 0.012, 0, 1))
   const pTwo =
     ramp(depT, ev.evalStartT - 0.014, ev.evalStartT + 0.016, 0, 1) *
     (1 - ramp(depT, 1 - 0.032, 1 - 0.012, 0, 1))
   const pNode =
     ramp(depT, -0.014, 0.016, 0, 1) * (1 - ramp(depT, ev.gateT + 0.002, ev.gateT + 0.014, 0, 1))
-  const pMintFade = 1 - comp
-  setPay(scene, 'data', pData * pMintFade)
-  setPay(scene, 'two', pTwo * pMintFade)
-  setPay(scene, 'node', pNode * pMintFade)
+  const vis = 1 - blocked
+  setPay(scene, 'data', pData * vis)
+  setPay(scene, 'two', pTwo * vis)
+  setPay(scene, 'node', pNode * vis)
 
-  for (let i = 0; i < 3; i++) {
-    const el = els.tiles[i]
-    if (el) sty(el, 'opacity', '0')
-  }
-
-  wipe(scene, wipeOf(scene, 'arr1'), 0)
-  wipe(scene, wipeOf(scene, 'arr2'), 0)
-  wipe(scene, wipeOf(scene, 'arr3'), 0)
-  sty(els.trainArrival, 'opacity', '0')
-  cssVar(els.arrivalRing, '--ringOp', '0')
   return p
 }
 
 export function renderChips(scene: ClosedLoopScene, depT: number, p: Sample): number {
   const { tl, els } = scene
   const ev = tl
-  const aT = winBox(depT, ev.rowOpenT - 0.006, ev.trainEndT + 0.02, 0.012)
+  const aT = winBox(depT, ev.trainStartT - 0.01, ev.trainEndT + 0.02, 0.012)
   const aE =
     ramp(depT, ev.evalStartT, ev.evalStartT + 0.02, 0, 1) *
     (1 - ramp(depT, ev.evalEndT, ev.evalEndT + 0.02, 0, 1))
@@ -158,21 +149,17 @@ export function renderChips(scene: ClosedLoopScene, depT: number, p: Sample): nu
     cssVar(card, '--cFilter', a > 0.05 ? 'url(#closedLoopFCardHot)' : 'url(#closedLoopFCard)')
   }
 
-  const arrived = depT >= ev.gateT && depT < ev.trainStartT
   for (const sg of els.slotGroups) {
     const winEl = sg.querySelector('.cl-slot-win')
     const edgeEl = sg.querySelector('.cl-slot-edge')
-    const isF = sg.getAttribute('data-slot') === 'F'
     const on = sg.getAttribute('data-slot') === p.k
-    at(sg, 'opacity', on || (isF && arrived) ? '1' : '0')
-    cssVar(winEl as SVGElement | null, '--slotFill', arrived && isF ? 'var(--cl-slot-arr)' : 'var(--cl-slot-fill)')
-    cssVar(edgeEl as SVGElement | null, '--slotEdge', arrived && isF ? 'var(--cl-slot-edge-arr)' : 'var(--cl-slot-edge)')
+    at(sg, 'opacity', on ? '1' : '0')
+    cssVar(winEl as SVGElement | null, '--slotFill', 'var(--cl-slot-fill)')
+    cssVar(edgeEl as SVGElement | null, '--slotEdge', 'var(--cl-slot-edge)')
   }
 
   const uT = phaseT(depT, ev.trainStartT, ev.trainEndT)
   let lit = 0
-  const rowSinceC = wrap(depT - ev.rowOpenT, 1)
-  const claim = ev.landOff.map((off) => ramp(rowSinceC, off, off + 0.01, 0, 1))
   for (let ic = 0; ic < 12; ic++) {
     const tick = scene.tickRects[ic]
     if (!tick) continue
@@ -186,16 +173,11 @@ export function renderChips(scene: ClosedLoopScene, depT: number, p: Sample): nu
     cssVar(tick, '--sqFill', mixVar('var(--cl-core)', 'var(--cl-glow)', frac))
     at(tick, 'opacity', '1')
   }
-  for (let icc = 0; icc < 3; icc++) {
-    const c = scene.claimRects[icc]
-    if (!c) continue
-    cssVar(c, '--sqFill', mixVar('var(--cl-claim-start)', 'var(--cl-tick-claim)', claim[icc] ?? 0))
-    at(c, 'opacity', (claim[icc] ?? 0).toFixed(3))
-  }
-  const claimAll = Math.max(claim[0] ?? 0, claim[1] ?? 0, claim[2] ?? 0)
-  let tickFade = 1 - clamp((rowSinceC - ev.arrFadeA) / (ev.arrFadeB - ev.arrFadeA), 0, 1)
-  if (claimAll < 1) tickFade = Math.max(tickFade, 0.35)
-  at(els.trainTicks, 'opacity', tickFade.toFixed(3))
+  const rowSinceT = wrap(depT - ev.trainStartT, 1)
+  const evalStartRel = wrap(ev.evalStartT - ev.trainStartT, 1)
+  const evalEndRel = wrap(ev.evalEndT - ev.trainStartT, 1)
+  const tickFade = 1 - clamp((rowSinceT - evalStartRel) / (evalEndRel - evalStartRel), 0, 1)
+  at(els.trainTicks, 'opacity', Math.max(0.28, tickFade).toFixed(3))
   const done = clamp(lit, 0, 12)
 
   const eRel =
@@ -272,19 +254,26 @@ export function renderGate(scene: ClosedLoopScene, depT: number): void {
 
 export function renderTrail(scene: ClosedLoopScene, gn: number, depT: number, g: number): void {
   const { els } = scene
-  trail(scene, els.trailA, gn, 'A', g)
-  trail(scene, els.trailC, gn, 'C', g)
-  trail(scene, els.trailE, gn, 'E', g)
+  trail(scene, els.trailA, gn, 'A', g, 1)
+  trail(scene, els.trailC, gn, 'C', g, 1)
+  trail(scene, els.trailE, gn, 'E', g, GATE_U)
   ring(scene, els.ringT, depT, scene.tl.trainStartT, 'F')
   ring(scene, els.ringE, depT, scene.tl.evalStartT, 'B')
   ring(scene, els.ringD, depT, 0, 'D')
   ring(scene, els.ringG, depT, scene.tl.gateT, scene.gatePos.x, scene.gatePos.y)
 }
 
-function trail(scene: ClosedLoopScene, el: SVGPathElement, gn: number, k: 'A' | 'C' | 'E', g: number): void {
+function trail(
+  scene: ClosedLoopScene,
+  el: SVGPathElement,
+  gn: number,
+  k: 'A' | 'C' | 'E',
+  g: number,
+  maxFrac: number,
+): void {
   const { geo } = scene
   const c = geo.cum[k]
-  const L = geo.len[k]
+  const L = geo.len[k] * maxFrac
   const g0 = c / geo.total
   const g1 = (c + L) / geo.total
   if (gn < g0 || gn > g1 + 0.02) {
@@ -438,7 +427,6 @@ export function renderReadout(
 
 export function layoutNumbers(scene: ClosedLoopScene): void {
   const rows: { ids: SVGTextElement[]; x0: number; x1: number; gap: number }[] = [
-    { ids: [scene.els.trainArr1, scene.els.trainArr2, scene.els.trainArr3], x0: 38, x1: 133, gap: 6 },
     { ids: [scene.els.live1, scene.els.live2, scene.els.live3], x0: 384, x1: 490, gap: 7 },
   ]
   for (const row of rows) {

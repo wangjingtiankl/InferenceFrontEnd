@@ -247,7 +247,7 @@ export function Landing() {
       ) : null}
 
       <header className="landing-nav border-b border-enterprise-border">
-        <div className={`${railInner} flex h-16 min-w-0 items-center justify-between gap-4`}>
+        <div className={`${sectionInner} flex h-16 min-w-0 items-center justify-between gap-4`}>
           <div className="flex min-w-0 items-center gap-3">
             <PublicLink to="/" className="flex min-w-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
               <span className="flex min-w-0 items-center gap-2.5 text-xs tracking-wide text-enterprise-text">

@@ -25,7 +25,7 @@ export function usePrimaryCta() {
   return {
     user,
     to: user ? '/deployments?new=1' : '/register',
-    labelKey: user ? 'landing.nav.deploy' : 'landing.nav.register',
+    labelKey: user ? 'landing.nav.deploy' : 'landing.hero.primaryCta',
     onClick: onSignupCta,
     closed: !user && (AUTH_CLOSED || REGISTRATION_CLOSED),
   }
@@ -33,6 +33,8 @@ export function usePrimaryCta() {
 
 export const primaryBtn =
   'landing-lift inline-flex h-11 min-h-[44px] sm:min-h-0 items-center justify-center rounded-none bg-enterprise-indigo px-6 text-sm font-medium text-white transition-colors duration-fast hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
+export const heroPrimaryBtn =
+  'landing-lift inline-flex h-12 min-h-[44px] sm:min-h-0 items-center justify-center rounded-none bg-enterprise-inverse px-8 text-sm font-semibold text-enterprise-on-inverse transition-opacity duration-fast hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
 export const secondaryBtn =
   'inline-flex h-11 min-h-[44px] sm:min-h-0 items-center justify-center rounded-none border border-enterprise-border-strong bg-enterprise-surface px-5 text-sm font-medium text-enterprise-text transition-colors duration-fast hover:border-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
 
@@ -58,7 +60,7 @@ export const navLinkDesktopActive =
 export const navLinkMobile =
   'px-4 py-2.5 font-sans text-sm text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset'
 export const navPill =
-  'inline-flex h-9 min-h-[44px] shrink-0 whitespace-nowrap sm:min-h-0 items-center justify-center rounded-none bg-enterprise-indigo px-4 text-sm font-medium tracking-wide text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
+  'inline-flex h-9 min-h-[44px] shrink-0 whitespace-nowrap sm:min-h-0 items-center justify-center rounded-none bg-enterprise-inverse px-4 text-sm font-semibold tracking-wide text-enterprise-on-inverse transition-opacity duration-fast hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
 export const footerLink =
   'text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
 export const beianLink =

@@ -1924,26 +1924,63 @@
       "sectionRail": "Section navigation"
     },
     "meta": {
-      "title": "Declarative Open-Weight LLM Production Infrastructure",
-      "description": "Declarative production infrastructure for open-weight LLMs. Import from ModelScope, fine-tune, benchmark, and deploy OpenAI / Anthropic-compatible APIs on dedicated cloud or annual private license."
+      "title": "China's Leading Open-Weight LLM Production Infrastructure",
+      "description": "China's leading production infrastructure for open-weight LLMs. Import from ModelScope, fine-tune, benchmark, and deploy OpenAI / Anthropic-compatible APIs on dedicated cloud or annual private license."
     },
     "hero": {
       "eyebrowTag": "TOGENCE",
-      "eyebrow": "Declarative open-weight LLM infrastructure",
+      "eyebrow": "China's leading open-weight LLM production infrastructure",
       "title1": "You pick the model,",
       "title2": "we take it from there.",
-      "subtitle": "Paste a ModelScope link to import, fine-tune, benchmark, and ship a dedicated API.",
+      "subtitle": "Paste a ModelScope link to fine-tune, benchmark, and ship a dedicated API.",
+      "subtitleNote": "Dedicated cloud or annual private licensing — your weights, zero request retention.",
+      "primaryCta": "Open console",
+      "marqueeKicker": "Native support for 13 open-weight model families · OpenAI / Anthropic compatible",
       "supportedModelsLabel": "Native open-weight model families",
       "supportedModels": [
         "Qwen",
         "DeepSeek",
-        "Llama",
         "GLM",
-        "13 families"
+        "Kimi",
+        "Hunyuan",
+        "MiniMax",
+        "InternLM",
+        "Yi",
+        "Baichuan",
+        "ModelScope",
+        "Llama"
       ],
-      "watchDemo": "Watch demo (35s)",
+      "watchDemo": "35s demo",
       "enterpriseCta": "Private Deploy",
-      "enterpriseLine": "Dedicated cloud & annual private licensing · OpenAI / Anthropic APIs · Turnkey sign-off deliverables",
+      "enterpriseLine": "Dedicated cloud & private license · Exportable adapters & versions · Enterprise contract & sign-off pack",
+      "proofStrip": {
+        "badge": "Verified Benchmarks",
+        "jumpLabel": "Jump to reproducible benchmarks",
+        "switchLabel": "Switch benchmark highlight",
+        "items": [
+          {
+            "scene": "Contract risk review · Qwen2.5-14B",
+            "old": "68.0%",
+            "tuned": "89.3%",
+            "delta": "+21.3 pp",
+            "promise": "Org-owned weights · Zero retention · Paired diff table"
+          },
+          {
+            "scene": "Policy Q&A · GLM-4-9B",
+            "old": "61.0%",
+            "tuned": "88.5%",
+            "delta": "+27.5 pp",
+            "promise": "13 open-weight families · Export raw weights anytime"
+          },
+          {
+            "scene": "Ticket JSON extraction · Qwen2.5-7B",
+            "old": "64.5%",
+            "tuned": "91.0%",
+            "delta": "+26.5 pp",
+            "promise": "Dedicated cloud or private license · Corporate contracts"
+          }
+        ]
+      },
       "figureLabel": "Workflow illustration: fine-tuning produces a new version, compares against the base on the same evaluation set, and deploys while keeping only metering metrics.",
       "closedLoop": {
         "train": "Train",
@@ -1952,7 +1989,6 @@
         "badgeJob": "per job",
         "badgeRun": "per run",
         "badgeHour": "per term",
-        "lastRound": "Last round",
         "onlineOnly": "Metering only",
         "roundLabel": "Production loop",
         "gateFront": "Zero retention",

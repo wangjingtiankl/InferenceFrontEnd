@@ -1,58 +1,66 @@
 import { useTranslation } from 'react-i18next'
-import { blueprintLabel } from './shared'
 
-const FAMILY_META: ReadonlyArray<{
-  vendor: string
-  logoSrc: string
-}> = [
-  { vendor: 'Alibaba Cloud', logoSrc: '/media/logos/qwen-color.svg' },
-  { vendor: 'DeepSeek AI', logoSrc: '/media/logos/deepseek-color.svg' },
-  { vendor: 'Meta AI', logoSrc: '/media/logos/meta-color.svg' },
-  { vendor: 'Zhipu AI', logoSrc: '/media/logos/zhipu-color.svg' },
+const FAMILY_LOGOS: ReadonlyArray<string> = [
+  '/media/logos/qwen-color.svg',
+  '/media/logos/deepseek-color.svg',
+  '/media/logos/zhipu-color.svg',
+  '/media/logos/kimi-color.svg',
+  '/media/logos/hunyuan-color.svg',
+  '/media/logos/minimax-color.svg',
+  '/media/logos/internlm-color.svg',
+  '/media/logos/yi-color.svg',
+  '/media/logos/baichuan-color.svg',
+  '/media/logos/modelscope-color.svg',
+  '/media/logos/meta-color.svg',
 ]
+
+function MarqueeGroup({ models, hidden }: { models: ReadonlyArray<string>; hidden?: boolean }) {
+  return (
+    <div className="landing-marquee-group" aria-hidden={hidden || undefined}>
+      {models.map((model, idx) => {
+        const logoSrc = FAMILY_LOGOS[idx]
+        return (
+          <span key={`${model}-${idx}`} className="landing-marquee-brand">
+            {logoSrc ? (
+              <img
+                src={logoSrc}
+                alt=""
+                aria-hidden="true"
+                width={17}
+                height={17}
+                loading="eager"
+                decoding="async"
+                className="landing-marquee-logo"
+              />
+            ) : null}
+            <span>{model}</span>
+          </span>
+        )
+      })}
+    </div>
+  )
+}
 
 export function ModelFamilyGrid() {
   const { t } = useTranslation()
-  const supportedModels = t('landing.hero.supportedModels', { returnObjects: true }) as unknown as string[]
+  const rawModels = t('landing.hero.supportedModels', { returnObjects: true })
+  const supportedModels = Array.isArray(rawModels) ? (rawModels as string[]) : []
+
+  if (supportedModels.length === 0) return null
 
   return (
     <div
       aria-label={String(t('landing.hero.supportedModelsLabel'))}
-      className="flex min-w-0 flex-1 flex-wrap items-center gap-x-5 gap-y-2 py-3.5 lg:pl-6"
+      className="mt-9 flex w-full max-w-[980px] flex-col items-center gap-3 sm:mt-10"
     >
-      <span aria-hidden="true" className={blueprintLabel}>MODELS</span>
-      <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2">
-        {supportedModels.map((model, idx) => {
-          const isTail = idx === supportedModels.length - 1
-          const meta = !isTail ? FAMILY_META[idx] : undefined
-          return (
-            <span key={model} className="inline-flex items-center gap-1.5">
-              {meta ? (
-                <img
-                  src={meta.logoSrc}
-                  alt=""
-                  aria-hidden="true"
-                  width={16}
-                  height={16}
-                  loading="eager"
-                  decoding="async"
-                  className="h-4 w-4 shrink-0 object-contain opacity-80 saturate-75 transition-all duration-fast hover:opacity-100 hover:saturate-100"
-                />
-              ) : (
-                <span aria-hidden="true" className="h-3 w-px bg-enterprise-border-strong" />
-              )}
-              <span
-                className={`font-sans text-xs sm:text-sm ${
-                  isTail
-                    ? 'text-enterprise-muted'
-                    : 'font-medium text-enterprise-text'
-                }`}
-              >
-                {model}
-              </span>
-            </span>
-          )
-        })}
+      <p className="font-mono text-xs tracking-wide text-enterprise-subtle">
+        {t('landing.hero.marqueeKicker')}
+      </p>
+      <div className="landing-marquee-viewport">
+        <div className="landing-marquee-track">
+          <MarqueeGroup models={supportedModels} />
+          <MarqueeGroup models={supportedModels} hidden />
+        </div>
       </div>
     </div>
   )

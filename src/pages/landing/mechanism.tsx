@@ -2,6 +2,7 @@ import { useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Rocket, ScanSearch, SlidersHorizontal, Upload } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { ClosedLoopFigure } from '@/components/ClosedLoopFigure'
 import { RevealGrid, SectionHeader } from './chrome'
 import { BENCHMARK_PROOFS, sectionIndex } from './content'
 import { landingFrame, landingSection, segmentedBtn, segmentedBtnActive, segmentedTrack } from './shared'
@@ -54,41 +55,49 @@ export function MechanismSection() {
   return (
     <section id="mechanism" aria-labelledby="mechanism-title" className={landingSection}>
       <div className={landingFrame}>
-        <SectionHeader
-          eyebrow={String(t('landing.mechanism.eyebrow'))}
-          index={sectionIndex('mechanism')}
-          title={String(t('landing.mechanism.title'))}
-          subtitle={String(t('landing.mechanism.subtitle'))}
-          titleId="mechanism-title"
-        />
+        <div className="grid items-start gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
+          <div className="min-w-0 lg:col-span-6">
+            <SectionHeader
+              eyebrow={String(t('landing.mechanism.eyebrow'))}
+              index={sectionIndex('mechanism')}
+              title={String(t('landing.mechanism.title'))}
+              subtitle={String(t('landing.mechanism.subtitle'))}
+              titleId="mechanism-title"
+            />
 
-        <RevealGrid className="mt-10 grid gap-7 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
-          {STEPS.map((s, i) => {
-            const Icon = s.icon
-            return (
-              <div
-                key={s.titleKey}
-                className="min-w-0 border-t border-enterprise-border pt-4"
-              >
-                <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
-                  <Icon className="h-3.5 w-3.5 shrink-0 text-enterprise-subtle" aria-hidden="true" />
-                  <span className="font-medium text-enterprise-indigo">{String(i + 1).padStart(2, '0')}</span>
-                </div>
-                <h3 className="mt-3 font-serif text-lg font-semibold leading-tight tracking-tight text-enterprise-text sm:text-xl">
-                  {t(`landing.mechanism.${s.titleKey}`)}
-                </h3>
-                <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t(`landing.mechanism.${s.descKey}`)}</p>
-              </div>
-            )
-          })}
-        </RevealGrid>
+            <RevealGrid className="mt-8 grid gap-x-6 gap-y-6 sm:grid-cols-2">
+              {STEPS.map((s, i) => {
+                const Icon = s.icon
+                return (
+                  <div
+                    key={s.titleKey}
+                    className="min-w-0 border-t border-enterprise-border pt-3.5"
+                  >
+                    <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
+                      <Icon className="h-3.5 w-3.5 shrink-0 text-enterprise-subtle" aria-hidden="true" />
+                      <span className="font-medium text-enterprise-indigo">{String(i + 1).padStart(2, '0')}</span>
+                    </div>
+                    <h3 className="mt-2.5 font-serif text-base font-semibold leading-tight tracking-tight text-enterprise-text sm:text-lg">
+                      {t(`landing.mechanism.${s.titleKey}`)}
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-6 text-enterprise-muted">{t(`landing.mechanism.${s.descKey}`)}</p>
+                  </div>
+                )
+              })}
+            </RevealGrid>
 
-        <p className="mt-5 text-xs leading-5 text-enterprise-subtle">
-          <span className="mr-2 font-medium text-enterprise-muted">{t('landing.mechanism.scaleLimits.title')}</span>
-          {t('landing.mechanism.scaleLimits.families')} {t('landing.mechanism.scaleLimits.fineTuneBase')}
-        </p>
+            <p className="mt-6 text-xs leading-5 text-enterprise-subtle">
+              <span className="mr-2 font-medium text-enterprise-muted">{t('landing.mechanism.scaleLimits.title')}</span>
+              {t('landing.mechanism.scaleLimits.families')} {t('landing.mechanism.scaleLimits.fineTuneBase')}
+            </p>
+          </div>
 
-        <div className="landing-panel mt-10 border border-enterprise-border bg-enterprise-surface">
+          <div className="min-w-0 lg:col-span-6">
+            <ClosedLoopFigure />
+          </div>
+        </div>
+
+        <div id="mechanism-benchmarks" className="landing-panel mt-12 scroll-mt-24 border border-enterprise-border bg-enterprise-surface">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-bg px-5 py-3 sm:px-6">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="font-mono text-xs font-medium text-enterprise-indigo">
