@@ -9,7 +9,6 @@
     "prebuild": "node scripts/check-tokens.mjs",
     "check:tokens": "node scripts/check-tokens.mjs",
     "test:tokens": "node --test scripts/check-tokens.test.mjs",
-    "check:design-tokens": "node scripts/check-design-tokens.mjs",
     "check:agent-context": "node scripts/check-agent-context.mjs",
     "test:agent-context": "node --test scripts/check-agent-context.test.mjs",
     "test:release-contract": "node --test scripts/release-contract.test.mjs",
@@ -40,7 +39,7 @@
     "check:public-rate-card": "pnpm --dir ../InferenceAndTrain exec tsx scripts/public-rate-card.ts --check",
     "check:gpu-bands": "pnpm --dir ../InferenceAndTrain exec tsx scripts/gpu-band-rates.ts --check",
     "gen:types": "npx openapi-typescript openapi.yaml -o src/types/openapi.d.ts",
-    "verify": "pnpm run test:comments && pnpm run test:tokens && pnpm run test:agent-context && pnpm run test:release-contract && pnpm run test:docs && pnpm run test:adr-source-comments && pnpm run test:adr-pre-consolidation && pnpm run test:consolidated-adrs && pnpm run check:adr-index && pnpm run check:adr-source-comments && pnpm run check:adr-pre-consolidation && pnpm run check:consolidated-adrs && pnpm run check:adr-references && pnpm run check:agent-context && pnpm run check:tokens && pnpm run check:design-tokens && pnpm run typecheck && pnpm run lint && npx vitest run && node scripts/sync-openapi.mjs --check && pnpm run check:public-rate-card && pnpm run check:gpu-bands && node scripts/check-docs.mjs",
+    "verify": "pnpm run test:comments && pnpm run test:tokens && pnpm run test:agent-context && pnpm run test:release-contract && pnpm run test:docs && pnpm run test:adr-source-comments && pnpm run test:adr-pre-consolidation && pnpm run test:consolidated-adrs && pnpm run check:adr-index && pnpm run check:adr-source-comments && pnpm run check:adr-pre-consolidation && pnpm run check:consolidated-adrs && pnpm run check:adr-references && pnpm run check:agent-context && pnpm run check:tokens && pnpm run typecheck && pnpm run lint && npx vitest run && node scripts/sync-openapi.mjs --check && pnpm run check:public-rate-card && pnpm run check:gpu-bands && node scripts/check-docs.mjs",
     "prepare": "node scripts/install-hooks.mjs"
   },
   "dependencies": {

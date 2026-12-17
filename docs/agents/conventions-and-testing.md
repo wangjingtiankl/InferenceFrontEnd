@@ -2,8 +2,8 @@
 doc-type: guide
 status: living
 owner: scripts/
-last-verified: 2026-12-14
-verified-against: 2b5ac245b40c2610f0a3317eeedec83c056580ee
+last-verified: 2026-12-17
+verified-against: b5f0f16f29ff124376fba2543148261d3a21fa2f
 verified-worktree: true
 watch-paths:
   - package.json
@@ -20,7 +20,7 @@ trigger: changing tooling, CI, test harnesses, file-size exceptions, or reposito
 
 ## Mechanical owners
 
-- Tokens: `pnpm check:tokens` + `pnpm check:design-tokens`; source is `src/index.css` / `tailwind.config.js`.
+- Tokens: `pnpm check:tokens`; source is `src/index.css` / `tailwind.config.js` (landing overrides live in `src/styles/late.css`).
 - Routing/proxy parity: `src/lib/nav.ts`, `src/App.tsx`, `nav.test.ts`, `edge-contract.test.ts`.
 - Transport/wire/org/query-key/storage boundaries: transport, wire-contract, and resource-boundary tests.
 - Locale parity, static/count/dead keys, operator isolation: `src/i18n/*.test.ts`.
@@ -33,7 +33,7 @@ trigger: changing tooling, CI, test harnesses, file-size exceptions, or reposito
 - List pages: `BlueprintShell` + `PageHeader` + collapsible create panel; async trio is skeleton → `ListError` with retry → empty/filtered state.
 - No-org branch: `useOrgGuard` + `openOrgPicker`; never hand-roll.
 - Detail pages: breadcrumb back-link, `DetailList`, `CopyableId`; destructive/billing/permission actions use `ConfirmDialog`.
-- User-facing copy (voice, length budgets, Do/Don't): [copy-standard.md](../copy-standard.md).
+- Public landing and `/calculator` business/compliance red lines: [public-rules.md](../public-rules.md).
 - Actions use `Button`; state controls keep native buttons with ARIA pressed/tab/radio/switch semantics.
 
 ## React decisions
