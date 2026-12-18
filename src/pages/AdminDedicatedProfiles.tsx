@@ -20,10 +20,11 @@ import {
   deleteDedicatedProfile,
   fetchDedicatedProfiles,
   patchDedicatedProfile,
+  replaceDedicatedProfile,
 } from '@/lib/resources/dedicatedProfiles'
 import { useLocale } from '@/stores/locale'
 import type { DedicatedProfile, DedicatedProfileInput } from '@/types/api'
-import { EMPTY_PROFILE_FORM, ProfileForm, profileFormFromRow } from './admin-dedicated/ProfileForm'
+import { EMPTY_PROFILE_FORM, ProfileForm, isLlmDedicatedEngine, profileFormFromRow } from './admin-dedicated/ProfileForm'
 
 export function AdminDedicatedProfiles() {
   const { t } = useTranslation()
@@ -60,7 +61,8 @@ export function AdminDedicatedProfiles() {
   })
 
   const patchM = useMutation({
-    mutationFn: ({ id, input }: { id: string; input: DedicatedProfileInput }) => patchDedicatedProfile(id, input),
+    mutationFn: ({ id, input, replace }: { id: string; input: DedicatedProfileInput; replace: boolean }) =>
+      replace ? replaceDedicatedProfile(id, input) : patchDedicatedProfile(id, input),
     onSuccess: () => {
       setEditingId(null)
       invalidate()
@@ -167,7 +169,13 @@ export function AdminDedicatedProfiles() {
                       submitLabel={t('adminDedicatedProfiles.actions.save')}
                       submitting={patchM.isPending}
                       error={patchM.error}
-                      onSubmit={(input) => patchM.mutate({ id: row.id, input })}
+                      onSubmit={(input) =>
+                        patchM.mutate({
+                          id: row.id,
+                          input,
+                          replace: isLlmDedicatedEngine(row.engine) && !isLlmDedicatedEngine(input.engine),
+                        })
+                      }
                       onCancel={() => setEditingId(null)}
                     />
                   ) : (

@@ -4,7 +4,8 @@ import { isOperator } from '../../operators'
 import type { Db, DedicatedProfileRow, ModelRow, ModelVersionRow, UserRow } from '../../rows'
 import { bodyObject } from '../util'
 
-const VALID_ENGINES = new Set(['vllm', 'llama_cpp'])
+const VALID_ENGINES = new Set(['vllm', 'llama_cpp', 'diffusers', 'speech'])
+const LLM_ONLY_FIELDS = ['quantization', 'kvDtype', 'maxModelLen', 'maxNumSeqs', 'maxNumBatchedTokens', 'compileCacheDir'] as const
 const VALID_KV_DTYPES = new Set(['auto', 'fp8'])
 
 export function normalizeModelKey(value: string): string {
@@ -80,8 +81,23 @@ function parseInput(ctx: Ctx, b: Record<string, unknown>, id: string): Dedicated
   }
   const engine = typeof b.engine === 'string' ? b.engine : ''
   if (!VALID_ENGINES.has(engine)) {
-    fail(ctx, 400, 'core.INVALID_ARGUMENT', `engine must be vllm|llama_cpp, got ${engine}`, { params: ['engine'] })
+    fail(ctx, 400, 'core.INVALID_ARGUMENT', `engine must be vllm|llama_cpp|diffusers|speech, got ${engine}`, { params: ['engine'] })
     return null
+  }
+  if (engine === 'diffusers' || engine === 'speech') {
+    for (const field of LLM_ONLY_FIELDS) {
+      const raw = b[field]
+      const present =
+        field === 'quantization' || field === 'compileCacheDir'
+          ? optionalTrimmedString(raw) !== undefined
+          : raw !== undefined
+      if (present) {
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', `${field} is an LLM tuning field and cannot be set on a ${engine} dedicated profile`, {
+          params: [field],
+        })
+        return null
+      }
+    }
   }
   const revision = b.revision === undefined ? null : normalizeWildcard(b.revision)
   const gpuType = b.gpuType === undefined ? null : normalizeWildcard(b.gpuType)

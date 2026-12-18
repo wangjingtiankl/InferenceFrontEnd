@@ -88,7 +88,7 @@ export type DedicatedProfileRow = {
   modelKey: string
   revision: string | null
   gpuType: string | null
-  engine: 'vllm' | 'llama_cpp'
+  engine: 'vllm' | 'llama_cpp' | 'diffusers' | 'speech'
   quantization?: string
   kvDtype?: 'auto' | 'fp8'
   maxModelLen?: number

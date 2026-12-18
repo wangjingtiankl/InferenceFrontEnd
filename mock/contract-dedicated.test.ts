@@ -75,6 +75,98 @@ describe('/admin/dedicated-model-profiles (operator CRUD)', () => {
     expect(missing.res.statusCode).toBe(404)
     expect(errorCode(missing.res)).toBe('gpu-sizing.DEDICATED_PROFILE_NOT_FOUND')
   })
+
+  it('accepts diffusers and speech profiles and rejects LLM tuning fields on them', async () => {
+    const diffusers = await callAsync(db, 'POST', '/admin/dedicated-model-profiles', {
+      cookie: opCookie,
+      body: {
+        modelKey: 'stabilityai/stable-diffusion-3.5-large',
+        engine: 'diffusers',
+        requireShelf: true,
+        dedicatedTier: 'dedicated-pro',
+        verifiedTtftMs: 400,
+      },
+    })
+    expect(diffusers.res.statusCode).toBe(201)
+    const diffusersProfile = dig<Record<string, unknown>>(diffusers.res.json(), 'profile')
+    expect(diffusersProfile.engine).toBe('diffusers')
+    expect(diffusersProfile).not.toHaveProperty('kvDtype')
+    expect(diffusersProfile).not.toHaveProperty('maxModelLen')
+
+    const speech = await callAsync(db, 'POST', '/admin/dedicated-model-profiles', {
+      cookie: opCookie,
+      body: { modelKey: 'funasr/paraformer-zh', engine: 'speech', requireShelf: false },
+    })
+    expect(speech.res.statusCode).toBe(201)
+    expect(dig<{ engine: string }>(speech.res.json(), 'profile').engine).toBe('speech')
+
+    const badDiffusers = await callAsync(db, 'POST', '/admin/dedicated-model-profiles', {
+      cookie: opCookie,
+      body: { modelKey: 'black-forest-labs/flux.1-dev', engine: 'diffusers', kvDtype: 'fp8' },
+    })
+    expect(badDiffusers.res.statusCode).toBe(400)
+    expect(errorCode(badDiffusers.res)).toBe('core.INVALID_ARGUMENT')
+
+    const badSpeech = await callAsync(db, 'POST', '/admin/dedicated-model-profiles', {
+      cookie: opCookie,
+      body: { modelKey: 'openai/whisper-large-v3', engine: 'speech', maxModelLen: 8192 },
+    })
+    expect(badSpeech.res.statusCode).toBe(400)
+    expect(errorCode(badSpeech.res)).toBe('core.INVALID_ARGUMENT')
+
+    const patched = await callAsync(db, 'PATCH', `/admin/dedicated-model-profiles/${String(diffusersProfile.id)}`, {
+      cookie: opCookie,
+      body: { verifiedTtftMs: 401 },
+    })
+    expect(patched.res.statusCode).toBe(200)
+    expect(dig<{ verifiedTtftMs: number }>(patched.res.json(), 'profile').verifiedTtftMs).toBe(401)
+
+    const badPatch = await callAsync(db, 'PATCH', `/admin/dedicated-model-profiles/${String(diffusersProfile.id)}`, {
+      cookie: opCookie,
+      body: { engine: 'speech', maxNumSeqs: 4 },
+    })
+    expect(badPatch.res.statusCode).toBe(400)
+  })
+
+  it('PUT replaces a vllm profile with a diffusers one, clearing LLM tuning fields that PATCH merge would retain', async () => {
+    const created = await callAsync(db, 'POST', '/admin/dedicated-model-profiles', {
+      cookie: opCookie,
+      body: {
+        modelKey: 'qwen/qwen3.8-0.6b-instruct',
+        revision: 'main',
+        gpuType: 'H20-96G',
+        engine: 'vllm',
+        quantization: 'fp8',
+        kvDtype: 'fp8',
+        maxModelLen: 32768,
+      },
+    })
+    expect(created.res.statusCode).toBe(201)
+    const profile = dig<{ id: string }>(created.res.json(), 'profile')
+
+    const patchSwitch = await callAsync(db, 'PATCH', `/admin/dedicated-model-profiles/${profile.id}`, {
+      cookie: opCookie,
+      body: { engine: 'diffusers' },
+    })
+    expect(patchSwitch.res.statusCode).toBe(400)
+
+    const put = await callAsync(db, 'PUT', `/admin/dedicated-model-profiles/${profile.id}`, {
+      cookie: opCookie,
+      body: {
+        modelKey: 'qwen/qwen3.8-0.6b-instruct',
+        revision: 'main',
+        gpuType: 'H20-96G',
+        engine: 'diffusers',
+        requireShelf: true,
+      },
+    })
+    expect(put.res.statusCode).toBe(200)
+    const replaced = dig<Record<string, unknown>>(put.res.json(), 'profile')
+    expect(replaced.engine).toBe('diffusers')
+    expect(replaced).not.toHaveProperty('quantization')
+    expect(replaced).not.toHaveProperty('kvDtype')
+    expect(replaced).not.toHaveProperty('maxModelLen')
+  })
 })
 
 describe('dedicated summary & requireShelf integration', () => {

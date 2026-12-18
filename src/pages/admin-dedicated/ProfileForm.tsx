@@ -12,7 +12,7 @@ export type ProfileFormState = {
   modelKey: string
   revision: string
   gpuType: string
-  engine: 'vllm' | 'llama_cpp'
+  engine: DedicatedProfile['engine']
   quantization: string
   kvDtype: '' | 'auto' | 'fp8'
   maxModelLen: string
@@ -27,6 +27,10 @@ export type ProfileFormState = {
   verifiedConcurrency: string
   dedicatedTier: string
   notes: string
+}
+
+export function isLlmDedicatedEngine(engine: DedicatedProfile['engine']): boolean {
+  return engine === 'vllm' || engine === 'llama_cpp'
 }
 
 export const EMPTY_PROFILE_FORM: ProfileFormState = {
@@ -108,9 +112,10 @@ export function validateProfileForm(
   const modelKey = f.modelKey.trim()
   if (!modelKey) return { ok: false, error: t('adminDedicatedProfiles.validation.modelKeyRequired') }
 
-  const maxModelLen = parsePositiveInt(f.maxModelLen)
-  const maxNumSeqs = parsePositiveInt(f.maxNumSeqs)
-  const maxNumBatchedTokens = parsePositiveInt(f.maxNumBatchedTokens)
+  const llmEngine = isLlmDedicatedEngine(f.engine)
+  const maxModelLen = llmEngine ? parsePositiveInt(f.maxModelLen) : undefined
+  const maxNumSeqs = llmEngine ? parsePositiveInt(f.maxNumSeqs) : undefined
+  const maxNumBatchedTokens = llmEngine ? parsePositiveInt(f.maxNumBatchedTokens) : undefined
   const verifiedContextTokens = parsePositiveInt(f.verifiedContextTokens)
   const verifiedConcurrency = parsePositiveInt(f.verifiedConcurrency)
   if (
@@ -146,12 +151,12 @@ export function validateProfileForm(
     engine: f.engine,
     extra,
     requireShelf: f.requireShelf,
-    ...(f.quantization.trim() ? { quantization: f.quantization.trim() } : {}),
-    ...(f.kvDtype ? { kvDtype: f.kvDtype } : {}),
-    ...(maxModelLen !== undefined ? { maxModelLen } : {}),
-    ...(maxNumSeqs !== undefined ? { maxNumSeqs } : {}),
-    ...(maxNumBatchedTokens !== undefined ? { maxNumBatchedTokens } : {}),
-    ...(f.compileCacheDir.trim() ? { compileCacheDir: f.compileCacheDir.trim() } : {}),
+    ...(llmEngine && f.quantization.trim() ? { quantization: f.quantization.trim() } : {}),
+    ...(llmEngine && f.kvDtype ? { kvDtype: f.kvDtype } : {}),
+    ...(llmEngine && maxModelLen !== undefined ? { maxModelLen } : {}),
+    ...(llmEngine && maxNumSeqs !== undefined ? { maxNumSeqs } : {}),
+    ...(llmEngine && maxNumBatchedTokens !== undefined ? { maxNumBatchedTokens } : {}),
+    ...(llmEngine && f.compileCacheDir.trim() ? { compileCacheDir: f.compileCacheDir.trim() } : {}),
     ...(verifiedSingleStreamTps !== undefined ? { verifiedSingleStreamTps } : {}),
     ...(verifiedTtftMs !== undefined ? { verifiedTtftMs } : {}),
     ...(verifiedContextTokens !== undefined ? { verifiedContextTokens } : {}),
@@ -225,6 +230,7 @@ export function ProfileForm({
       }).message
     : null
   const displayErr = validationErr ?? serverErr
+  const llmEngine = isLlmDedicatedEngine(f.engine)
 
   return (
     <form
@@ -256,39 +262,47 @@ export function ProfileForm({
           <Input value={f.gpuType} onChange={(e) => set('gpuType', e.target.value)} placeholder="*" className="font-mono text-xs" />
         </Field>
         <Field label={t('adminDedicatedProfiles.form.engine')} required>
-          <Select value={f.engine} onChange={(e) => set('engine', e.target.value as 'vllm' | 'llama_cpp')}>
+          <Select value={f.engine} onChange={(e) => set('engine', e.target.value as ProfileFormState['engine'])}>
             <option value="vllm">vllm</option>
             <option value="llama_cpp">llama_cpp</option>
+            <option value="diffusers">diffusers</option>
+            <option value="speech">speech</option>
           </Select>
         </Field>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label={t('adminDedicatedProfiles.form.quantization')}>
-          <Input value={f.quantization} onChange={(e) => set('quantization', e.target.value)} placeholder="bf16 / fp8 / awq" className="font-mono text-xs" />
-        </Field>
-        <Field label={t('adminDedicatedProfiles.form.kvDtype')}>
-          <Select value={f.kvDtype} onChange={(e) => set('kvDtype', e.target.value as ProfileFormState['kvDtype'])}>
-            <option value="">{t('adminDedicatedProfiles.form.unsetOption')}</option>
-            <option value="auto">auto</option>
-            <option value="fp8">fp8</option>
-          </Select>
-        </Field>
-        <Field label={t('adminDedicatedProfiles.form.maxModelLen')}>
-          <Input type="number" min={1} value={f.maxModelLen} onChange={(e) => set('maxModelLen', e.target.value)} placeholder="32768" className="font-mono text-xs" />
-        </Field>
-        <Field label={t('adminDedicatedProfiles.form.maxNumSeqs')}>
-          <Input type="number" min={1} value={f.maxNumSeqs} onChange={(e) => set('maxNumSeqs', e.target.value)} placeholder="32" className="font-mono text-xs" />
-        </Field>
-      </div>
+      {llmEngine ? (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Field label={t('adminDedicatedProfiles.form.quantization')}>
+            <Input value={f.quantization} onChange={(e) => set('quantization', e.target.value)} placeholder="bf16 / fp8 / awq" className="font-mono text-xs" />
+          </Field>
+          <Field label={t('adminDedicatedProfiles.form.kvDtype')}>
+            <Select value={f.kvDtype} onChange={(e) => set('kvDtype', e.target.value as ProfileFormState['kvDtype'])}>
+              <option value="">{t('adminDedicatedProfiles.form.unsetOption')}</option>
+              <option value="auto">auto</option>
+              <option value="fp8">fp8</option>
+            </Select>
+          </Field>
+          <Field label={t('adminDedicatedProfiles.form.maxModelLen')}>
+            <Input type="number" min={1} value={f.maxModelLen} onChange={(e) => set('maxModelLen', e.target.value)} placeholder="32768" className="font-mono text-xs" />
+          </Field>
+          <Field label={t('adminDedicatedProfiles.form.maxNumSeqs')}>
+            <Input type="number" min={1} value={f.maxNumSeqs} onChange={(e) => set('maxNumSeqs', e.target.value)} placeholder="32" className="font-mono text-xs" />
+          </Field>
+        </div>
+      ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label={t('adminDedicatedProfiles.form.maxNumBatchedTokens')}>
-          <Input type="number" min={1} value={f.maxNumBatchedTokens} onChange={(e) => set('maxNumBatchedTokens', e.target.value)} placeholder="8192" className="font-mono text-xs" />
-        </Field>
-        <Field label={t('adminDedicatedProfiles.form.compileCacheDir')}>
-          <Input value={f.compileCacheDir} onChange={(e) => set('compileCacheDir', e.target.value)} placeholder="/opt/cache/vllm" className="font-mono text-xs" />
-        </Field>
+        {llmEngine ? (
+          <>
+            <Field label={t('adminDedicatedProfiles.form.maxNumBatchedTokens')}>
+              <Input type="number" min={1} value={f.maxNumBatchedTokens} onChange={(e) => set('maxNumBatchedTokens', e.target.value)} placeholder="8192" className="font-mono text-xs" />
+            </Field>
+            <Field label={t('adminDedicatedProfiles.form.compileCacheDir')}>
+              <Input value={f.compileCacheDir} onChange={(e) => set('compileCacheDir', e.target.value)} placeholder="/opt/cache/vllm" className="font-mono text-xs" />
+            </Field>
+          </>
+        ) : null}
         <Field label={t('adminDedicatedProfiles.form.dedicatedTier')}>
           <Input value={f.dedicatedTier} onChange={(e) => set('dedicatedTier', e.target.value)} placeholder="dedicated-pro" className="font-mono text-xs" />
         </Field>

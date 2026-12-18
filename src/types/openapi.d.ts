@@ -8174,7 +8174,7 @@ export interface components {
              */
             gpuType: string | null;
             /** @enum {string} */
-            engine: "vllm" | "llama_cpp";
+            engine: "vllm" | "llama_cpp" | "diffusers" | "speech";
             quantization?: string;
             /** @enum {string} */
             kvDtype?: "auto" | "fp8";
@@ -8205,7 +8205,7 @@ export interface components {
             revision?: string | null;
             gpuType?: string | null;
             /** @enum {string} */
-            engine?: "vllm" | "llama_cpp";
+            engine?: "vllm" | "llama_cpp" | "diffusers" | "speech";
             quantization?: string;
             /** @enum {string} */
             kvDtype?: "auto" | "fp8";
@@ -8235,7 +8235,7 @@ export interface components {
             revision: string | null;
             gpuType: string | null;
             /** @enum {string} */
-            engine: "vllm" | "llama_cpp";
+            engine: "vllm" | "llama_cpp" | "diffusers" | "speech";
             quantization?: string;
             /** @enum {string} */
             kvDtype?: "auto" | "fp8";

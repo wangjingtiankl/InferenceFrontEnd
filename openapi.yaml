@@ -289,7 +289,7 @@ components:
         modelKey: { type: string, description: "Normalized repository/source identifier; URLs are stripped of scheme/host and models/ prefix." }
         revision: { type: string, nullable: true, default: null }
         gpuType: { type: string, nullable: true, default: null, description: "null or '*' = wildcard fallback across GPU types." }
-        engine: { type: string, enum: [vllm, llama_cpp] }
+        engine: { type: string, enum: [vllm, llama_cpp, diffusers, speech] }
         quantization: { type: string }
         kvDtype: { type: string, enum: [auto, fp8] }
         maxModelLen: { type: integer, minimum: 1 }
@@ -312,7 +312,7 @@ components:
         modelKey: { type: string }
         revision: { type: string, nullable: true }
         gpuType: { type: string, nullable: true }
-        engine: { type: string, enum: [vllm, llama_cpp] }
+        engine: { type: string, enum: [vllm, llama_cpp, diffusers, speech] }
         quantization: { type: string }
         kvDtype: { type: string, enum: [auto, fp8] }
         maxModelLen: { type: integer, minimum: 1 }
@@ -345,7 +345,7 @@ components:
         modelKey: { type: string }
         revision: { type: string, nullable: true }
         gpuType: { type: string, nullable: true }
-        engine: { type: string, enum: [vllm, llama_cpp] }
+        engine: { type: string, enum: [vllm, llama_cpp, diffusers, speech] }
         quantization: { type: string }
         kvDtype: { type: string, enum: [auto, fp8] }
         requireShelf: { type: boolean }

@@ -12,6 +12,7 @@ import {
   deleteDedicatedProfile,
   fetchDedicatedProfiles,
   patchDedicatedProfile,
+  replaceDedicatedProfile,
 } from '@/lib/resources/dedicatedProfiles'
 import type * as dedicatedModule from '@/lib/resources/dedicatedProfiles'
 import type * as reactI18next from 'react-i18next'
@@ -31,6 +32,7 @@ vi.mock('@/lib/resources/dedicatedProfiles', async (importOriginal) => {
     fetchDedicatedProfiles: vi.fn(),
     createDedicatedProfile: vi.fn(),
     patchDedicatedProfile: vi.fn(),
+    replaceDedicatedProfile: vi.fn(),
     deleteDedicatedProfile: vi.fn(),
   }
 })
@@ -45,6 +47,38 @@ const PROFILE = {
   requireShelf: true,
   dedicatedTier: 'dedicated-pro',
   verifiedSingleStreamTps: 128,
+}
+
+const PROFILE_LLM = {
+  ...PROFILE,
+  quantization: 'fp8',
+  kvDtype: 'fp8' as const,
+  maxModelLen: 32768,
+  maxNumSeqs: 32,
+  maxNumBatchedTokens: 8192,
+  compileCacheDir: '/opt/cache/vllm',
+}
+
+const DIFFUSERS_PROFILE = {
+  id: 'dp_diffusers',
+  modelKey: 'stabilityai/stable-diffusion-3.5-large',
+  revision: null,
+  gpuType: null,
+  engine: 'diffusers' as const,
+  extra: {},
+  requireShelf: true,
+  dedicatedTier: 'dedicated-pro',
+  verifiedTtftMs: 400,
+}
+
+const SPEECH_PROFILE = {
+  id: 'dp_speech',
+  modelKey: 'funasr/paraformer-zh',
+  revision: null,
+  gpuType: null,
+  engine: 'speech' as const,
+  extra: {},
+  requireShelf: false,
 }
 
 const mounted: Array<() => void> = []
@@ -71,6 +105,19 @@ async function mountPage() {
     }),
   )
   return container
+}
+
+function setSelect(el: HTMLSelectElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set
+  setter?.call(el, value)
+  el.dispatchEvent(new Event('input', { bubbles: true }))
+  el.dispatchEvent(new Event('change', { bubbles: true }))
+}
+
+function engineSelect(container: HTMLElement): HTMLSelectElement {
+  const select = Array.from(container.querySelectorAll('select')).find((s) => s.querySelector('option[value="diffusers"]'))
+  if (!select) throw new Error('engine select not found')
+  return select as HTMLSelectElement
 }
 
 function setInput(el: HTMLInputElement | HTMLTextAreaElement, value: string) {
@@ -156,5 +203,46 @@ describe('AdminDedicatedProfiles', () => {
     await act(async () => confirmBtn?.click())
     await flush()
     expect(deleteDedicatedProfile).toHaveBeenCalledWith('dp_1')
+  })
+
+  it('lists diffusers and speech profiles cleanly without LLM metrics', async () => {
+    vi.mocked(fetchDedicatedProfiles).mockResolvedValue([DIFFUSERS_PROFILE, SPEECH_PROFILE])
+    const container = await mountPage()
+    const text = container.textContent ?? ''
+    expect(text).toContain('stabilityai/stable-diffusion-3.5-large')
+    expect(text).toContain('diffusers')
+    expect(text).toContain('funasr/paraformer-zh')
+    expect(text).toContain('speech')
+    expect(text).not.toContain('tok/s')
+    expect(text).not.toContain('undefined')
+    expect(text).not.toContain('maxLen:')
+    expect(text).not.toContain('kv:')
+  })
+
+  it('replaces (PUT) instead of patching when switching a vllm profile to diffusers, stripping LLM fields', async () => {
+    vi.mocked(fetchDedicatedProfiles).mockResolvedValue([PROFILE_LLM])
+    vi.mocked(replaceDedicatedProfile).mockResolvedValue(PROFILE_LLM)
+    const container = await mountPage()
+
+    const editBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('adminDedicatedProfiles.actions.edit'),
+    )
+    await act(async () => editBtn?.click())
+    await act(async () => setSelect(engineSelect(container), 'diffusers'))
+    const saveBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('adminDedicatedProfiles.actions.save'),
+    )
+    await act(async () => saveBtn?.click())
+    await flush()
+    await flushTask()
+
+    expect(patchDedicatedProfile).not.toHaveBeenCalled()
+    expect(replaceDedicatedProfile).toHaveBeenCalledTimes(1)
+    const [id, input] = vi.mocked(replaceDedicatedProfile).mock.calls[0]!
+    expect(id).toBe('dp_1')
+    expect(input.engine).toBe('diffusers')
+    for (const key of ['quantization', 'kvDtype', 'maxModelLen', 'maxNumSeqs', 'maxNumBatchedTokens', 'compileCacheDir'] as const) {
+      expect(input).not.toHaveProperty(key)
+    }
   })
 })
