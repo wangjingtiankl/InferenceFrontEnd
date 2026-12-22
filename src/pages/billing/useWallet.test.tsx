@@ -176,6 +176,49 @@ describe('wallet — ?topup deep link', () => {
     }
   })
 
+  it('re-enables the top-up buttons once the crediting window expires', async () => {
+    vi.useFakeTimers()
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    rendered = { unmount: () => act(() => root.unmount()) }
+    try {
+      act(() => {
+        root.render(
+          <QueryClientProvider client={makeQueryClient()}>
+            <MemoryRouter initialEntries={['/billing?topup=success']}>
+              <WalletCard />
+            </MemoryRouter>
+          </QueryClientProvider>,
+        )
+      })
+      await flush()
+      await act(async () => {
+        await delay(0)
+      })
+      await flush()
+      const preset = () =>
+        [...container.querySelectorAll('button')].find((b) => (b.textContent ?? '').includes('topupTier(amount=50)'))
+
+      act(() => {
+        vi.advanceTimersByTime(1)
+      })
+      await flush()
+      expect(preset()?.disabled).toBe(true)
+      expect(container.textContent).toContain('billing.wallet.crediting')
+
+      act(() => {
+        vi.advanceTimersByTime(3 * 60_000 + 1)
+      })
+      await flush()
+
+      expect(container.textContent).toContain('billing.wallet.crediting')
+      expect(preset()?.disabled).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('hands the pre-filled amount to the real checkout on a click', async () => {
     const { result } = setup('/billing?topup=19.00')
     await settle()

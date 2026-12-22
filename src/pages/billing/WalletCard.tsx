@@ -21,7 +21,7 @@ export function WalletCard() {
   if (!activeOrgId) return null
 
   const low = balanceCents != null && balanceCents < LOW_BALANCE_CENTS
-  const crediting = topupFlow === 'success'
+  const crediting = topupFlow === 'success' && !pollExpired
 
   return (
     <BlueprintGrid>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
@@ -50,6 +50,16 @@ export function Models() {
   const [hubResult, setHubResult] = useState<HubImportResult | null>(null)
   const [hubErr, setHubErr] = useState<string | null>(null)
   const [variantChoices, setVariantChoices] = useState<HubVariantSummary[] | null>(null)
+  const hubSourceRef = useRef('')
+  const hubFlightSourceRef = useRef('')
+  const onHubSourceChange = (value: string) => {
+    setHubSource(value)
+    hubSourceRef.current = value
+    setVariantChoices(null)
+    setHubIncludePaths('')
+    setHubErr(null)
+  }
+  const hubFlightStale = () => hubFlightSourceRef.current !== hubSourceRef.current
   const [formOpen, setFormOpen] = useState(() => !!searchParams.get('new'))
   const [search, setSearch] = useState('')
   const [stateFilter, setStateFilter] = useState<'all' | 'active' | 'other'>('all')
@@ -74,10 +84,13 @@ export function Models() {
       if (trimmedTag) payload.tag = trimmedTag
       const includePaths = includePathsOverride ?? hubIncludePaths.split('\n').map((p) => p.trim()).filter(Boolean)
       if (includePaths.length) payload.includePaths = includePaths
+      hubFlightSourceRef.current = payload.source
       return importFromHub(orgId, payload)
     },
     {
       onSuccess: (data) => {
+        void qc.invalidateQueries({ queryKey: modelsKeys.all(activeOrgId) })
+        if (hubFlightStale()) return
         setHubResult(data)
         setHubSource('')
         setHubName('')
@@ -85,10 +98,11 @@ export function Models() {
         setHubIncludePaths('')
         setHubErr(null)
         setVariantChoices(null)
-        void qc.invalidateQueries({ queryKey: modelsKeys.all(activeOrgId) })
+        hubSourceRef.current = ''
         toast({ variant: 'success', title: t('models.hubImport.successTitle'), description: data.model.name })
       },
       onError: (e: unknown) => {
+        if (hubFlightStale()) return
         const choices = hubVariantChoices(e)
         if (choices) {
           setVariantChoices(choices)
@@ -266,7 +280,7 @@ export function Models() {
                   <button
                     key={repo}
                     type="button"
-                    onClick={() => setHubSource(repo)}
+                    onClick={() => onHubSourceChange(repo)}
                     className="inline-flex h-7 items-center rounded-full border border-enterprise-border bg-enterprise-bg px-2.5 font-mono text-xs text-enterprise-muted transition-colors hover:border-enterprise-indigo hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                   >
                     {repo}
@@ -287,7 +301,7 @@ export function Models() {
                   <Input
                     id="hub-source"
                     value={hubSource}
-                    onChange={(e) => setHubSource(e.target.value)}
+                    onChange={(e) => onHubSourceChange(e.target.value)}
                     placeholder={t('models.hubImport.sourcePlaceholder')}
                     required
                     className="rounded-none"
