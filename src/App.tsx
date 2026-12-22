@@ -44,6 +44,9 @@ const OrgMembers = lazy(() => import('@/pages/OrgMembers').then((m) => ({ defaul
 const AdminAnnouncements = lazy(
   () => import('@/pages/AdminAnnouncements').then((m) => ({ default: m.AdminAnnouncements })),
 )
+const AdminDedicatedProfiles = lazy(
+  () => import('@/pages/AdminDedicatedProfiles').then((m) => ({ default: m.AdminDedicatedProfiles })),
+)
 const Projects = lazy(() => import('@/pages/Projects').then((m) => ({ default: m.Projects })))
 const ProjectDetail = lazy(() => import('@/pages/ProjectDetail').then((m) => ({ default: m.ProjectDetail })))
 const NotFound = lazy(() => import('@/pages/NotFound').then((m) => ({ default: m.NotFound })))
@@ -172,6 +175,7 @@ export function App() {
             <Route path="models/:modelId" element={withSuspense(<ModelDetail />)} />
             <Route path="projects/:projectId" element={withSuspense(<ProjectDetail />)} />
             <Route path="admin/announcements" element={withSuspense(<AdminAnnouncements />)} />
+            <Route path="admin/dedicated-profiles" element={withSuspense(<AdminDedicatedProfiles />)} />
             <Route path="*" element={withSuspense(<NotFound />)} />
           </Route>
         </Routes>

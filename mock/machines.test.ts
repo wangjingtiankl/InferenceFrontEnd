@@ -12,7 +12,7 @@ describe('deployment state machine (§6.1)', () => {
       cookie,
       body: { modelId: 'mdl_qwentest000000000000000', versionId: 'ver_qwenv10000000000000000', name: 'wizard-dep', gpuType: 'A100-80G', gpuCount: 1, orgId: ORG },
     })
-    expect(res.statusCode).toBe(200)
+    expect(res.statusCode).toBe(201)
     const id = (res.json() as { data: { deployment: { id: string; state: string } } }).data.deployment.id
     expect((res.json() as { data: { deployment: { state: string } } }).data.deployment.state).toBe('creating')
 

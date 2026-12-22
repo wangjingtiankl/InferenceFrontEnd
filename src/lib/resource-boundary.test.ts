@@ -34,6 +34,7 @@ const API_FETCH_OWNERS = new Set([
   'lib/resources/billing.ts',
   'lib/resources/contracts.ts',
   'lib/resources/datasets.ts',
+  'lib/resources/dedicatedProfiles.ts',
   'lib/resources/deployments.ts',
   'lib/resources/evals.ts',
   'lib/resources/hubImport.ts',

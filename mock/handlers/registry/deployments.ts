@@ -131,6 +131,12 @@ export const registryDeploymentRoutes: Route[] = [
         fail(ctx, 400, 'gpu-sizing.GPU_TYPE_UNKNOWN', `Unknown gpuType ${gpuType}`)
         return
       }
+      const runtimeConfig = (plan.runtimeConfig as Record<string, unknown> | undefined) ?? { runtime: 'vllm', gpuMemoryUtilization: 0.9 }
+      const extra = runtimeConfig.extra && typeof runtimeConfig.extra === 'object' ? (runtimeConfig.extra as Record<string, unknown>) : undefined
+      if (extra?.requireShelf === true && (!version.manifestUri || /noshelf/i.test(model.name))) {
+        fail(ctx, 409, 'deployment-lifecycle.PROVISIONING_FAILED', 'Shelf-required deployment has no identifiable model artifacts')
+        return
+      }
       const gpuCount = Math.max(1, Number(plan.gpuCount ?? 1) || 1)
       let projectId: string | null = null
       if (b.projectId !== undefined) {
@@ -151,7 +157,7 @@ export const registryDeploymentRoutes: Route[] = [
         projectId,
         tensorParallelSize: Number(plan.tensorParallelSize ?? 1) || 1,
         pipelineParallelSize: Number(plan.pipelineParallelSize ?? 1) || 1,
-        runtimeConfig: (plan.runtimeConfig as Record<string, unknown> | undefined) ?? { runtime: 'vllm', gpuMemoryUtilization: 0.9 },
+        runtimeConfig,
         idleTimeoutSeconds: Number(b.idleTimeoutSeconds ?? 300) || 300,
         endpointUrl: null,
         billingMode: 'metered',
@@ -167,7 +173,7 @@ export const registryDeploymentRoutes: Route[] = [
       }
 
       ctx.db.deployments.push(deployment)
-      ok(ctx, 200, { deployment: toWireDeployment(deployment) })
+      ok(ctx, 201, { deployment: toWireDeployment(deployment) })
     },
   },
   ...registryReservedOptionsRoutes,

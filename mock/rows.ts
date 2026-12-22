@@ -77,11 +77,37 @@ export type ModelVersionRow = {
   sourceJobId?: string | null
   source?: 'upload' | 'hub'
   hubRef?: string | null
+  msRepo?: string | null
+  msRevision?: string | null
   createdAt: string
   updatedAt: string
 }
 
 export type GpuTypeRow = { id: string; vramMb: number; pricePerSecondCny: number }
+
+export type DedicatedProfileRow = {
+  id: string
+  modelKey: string
+  revision: string | null
+  gpuType: string | null
+  engine: 'vllm' | 'llama_cpp' | 'diffusers' | 'speech'
+  quantization?: string
+  kvDtype?: 'auto' | 'fp8'
+  maxModelLen?: number
+  maxNumSeqs?: number
+  maxNumBatchedTokens?: number
+  cpuOffloadGb?: number
+  cpuOffloadParams?: string[]
+  compileCacheDir?: string
+  extra: Record<string, unknown>
+  requireShelf: boolean
+  verifiedSingleStreamTps?: number
+  verifiedTtftMs?: number
+  verifiedContextTokens?: number
+  verifiedConcurrency?: number
+  dedicatedTier?: string
+  notes?: string
+}
 
 type DeploymentEventRow = {
   kind: string
@@ -507,6 +533,7 @@ export type Db = {
   models: ModelRow[]
   versions: ModelVersionRow[]
   gpuTypes: GpuTypeRow[]
+  dedicatedProfiles: DedicatedProfileRow[]
   deployments: DeploymentRow[]
   deploymentFailureFacts: DeploymentFailureFactRow[]
   reservedQuotes: ReservedQuoteRow[]

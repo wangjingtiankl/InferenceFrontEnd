@@ -101,6 +101,14 @@ export type EvalUsage = components['schemas']['EvalUsage']
 
 export type DeploymentPlan = components['schemas']['DeploymentPlan']
 
+export type GpuCatalog = components['schemas']['GpuCatalog']
+
+export type DedicatedProfilePublicSummary = components['schemas']['DedicatedProfilePublicSummary']
+export type DedicatedProfileInput = components['schemas']['DedicatedProfileInput']
+export type DedicatedProfilePatch = components['schemas']['DedicatedProfilePatch']
+export type DedicatedProfile = components['schemas']['DedicatedProfile']
+export type DedicatedProfilePlanSummary = components['schemas']['DedicatedProfilePlanSummary']
+
 export type Dataset = components['schemas']['Dataset']
 
 export type TrainingJob = components['schemas']['TrainingJob']

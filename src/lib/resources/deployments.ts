@@ -1,5 +1,5 @@
 import { apiFetch } from '@/lib/api'
-import type { Deployment, DeploymentFailure, DeploymentTimeline } from '@/types/api'
+import type { Deployment, DeploymentFailure, DeploymentPlan, DeploymentTimeline } from '@/types/api'
 
 export type DeploymentListPage = { deployments: Deployment[]; total: number }
 
@@ -30,6 +30,25 @@ export function fetchDeployments(
   params?: { state?: string; limit?: number | string },
 ): Promise<DeploymentListPage> {
   return apiFetch<DeploymentListPage>('/deployments', { orgId, params: { state: params?.state, limit: params?.limit } })
+}
+
+export async function createMeteredDeployment(
+  orgId: string,
+  payload: {
+    modelId: string
+    versionId: string
+    name: string
+    plan: DeploymentPlan
+    idleTimeoutSeconds?: number
+  },
+): Promise<Deployment> {
+  return (
+    await apiFetch<DeploymentDetailWire>('/deployments', {
+      method: 'POST',
+      orgId,
+      body: JSON.stringify(payload),
+    })
+  ).deployment
 }
 
 export async function fetchMeteredEligibility(orgId: string): Promise<boolean> {

@@ -4,7 +4,7 @@ export type ErrorKind = 'quota' | 'cold-start' | 'rate-limit' | 'auth' | 'forbid
 
 export type ErrorAction = 'focus-model-field' | 'focus-api-key' | 'select-org'
 
-export type ErrorScope = 'auth' | 'members' | 'models' | 'contracts' | 'invoices' | 'deployments' | 'projects' | 'training' | 'observability'
+export type ErrorScope = 'auth' | 'members' | 'models' | 'contracts' | 'invoices' | 'deployments' | 'projects' | 'training' | 'observability' | 'dedicatedProfiles'
 
 export type FieldHint = 'email' | 'password' | 'phone'
 
@@ -74,7 +74,8 @@ const KIND_RULES: readonly KindRule[] = [
   { codes: ['AUTH_MISSING'], kind: 'auth', action: 'focus-api-key' },
   { codes: ['org.missing'], kind: 'validation', action: 'select-org' },
   { codes: ['INVALID_CREDENTIALS', 'UNAUTHORIZED', 'UNAUTHENTICATED'], kind: 'auth' },
-  { codes: ['USER_NOT_FOUND', 'ORDER_NOT_FOUND', 'TRADE_NOT_FOUND', 'OBLIGATION_NOT_FOUND', 'RESERVATION_NOT_FOUND', 'DEPLOYMENT_NOT_FOUND', 'JOB_NOT_FOUND', 'PROJECT_NOT_FOUND', 'MODEL_NOT_FOUND', 'VERSION_NOT_FOUND'], kind: 'not-found' },
+  { codes: ['OPERATOR_ONLY', 'NOT_OPERATOR'], kind: 'forbidden' },
+  { codes: ['USER_NOT_FOUND', 'ORDER_NOT_FOUND', 'TRADE_NOT_FOUND', 'OBLIGATION_NOT_FOUND', 'RESERVATION_NOT_FOUND', 'DEPLOYMENT_NOT_FOUND', 'JOB_NOT_FOUND', 'PROJECT_NOT_FOUND', 'MODEL_NOT_FOUND', 'VERSION_NOT_FOUND', 'DEDICATED_PROFILE_NOT_FOUND'], kind: 'not-found' },
   {
     codes: [
       'INVALID_OTP',
@@ -89,6 +90,10 @@ const KIND_RULES: readonly KindRule[] = [
       'INVALID_BASE_VERSION',
       'ALREADY_EXISTS',
       'CONFLICT',
+      'DEDICATED_PROFILE_CONFLICT',
+      'INSUFFICIENT_CAPACITY',
+      'INSUFFICIENT_VRAM',
+      'GPU_TYPE_UNAVAILABLE',
       'ALREADY_MEMBER',
       'LAST_OWNER',
       'ORDER_INVALID_STATE',
@@ -148,10 +153,11 @@ const SCOPE_NS: Record<ErrorScope, readonly string[]> = {
   models: ['model-registry'],
   contracts: ['contract-settlement', 'contractSettlement'],
   invoices: ['invoicing'],
-  deployments: ['deployment-lifecycle', 'contract-settlement', 'serving-dispatch', 'gpu-sourcing', 'billing'],
+  deployments: ['deployment-lifecycle', 'contract-settlement', 'serving-dispatch', 'gpu-sourcing', 'gpu-sizing', 'admin-guard', 'billing'],
   projects: ['projects'],
   training: ['training-lifecycle'],
   observability: ['observability'],
+  dedicatedProfiles: ['gpu-sizing', 'admin-guard', 'core'],
 }
 
 function rateLimitedCopy(f: RawFields): Copy {
@@ -238,15 +244,28 @@ const SCOPE_RULES: Record<ErrorScope, readonly MessageRule[]> = {
   ],
   deployments: [
     { codes: ['DEPLOYMENT_NOT_FOUND'], copy: { key: 'deploymentDetail.notFound404' } },
-    { codes: ['OPERATOR_ONLY'], copy: { key: 'deployments.error.operatorOnly' } },
+    { codes: ['OPERATOR_ONLY', 'NOT_OPERATOR'], copy: { key: 'deployments.error.operatorOnly' } },
+    { codes: ['INSUFFICIENT_CAPACITY'], copy: { key: 'deployments.error.insufficientCapacity' } },
+    { codes: ['INSUFFICIENT_VRAM'], copy: { key: 'deployments.error.insufficientMemory' } },
+    { codes: ['GPU_TYPE_UNAVAILABLE'], copy: { key: 'deployments.error.gpuTypeUnavailable' } },
     { codes: ['UPSTREAM_MODEL_UNREACHABLE'], copy: { key: 'deployments.error.upstreamUnreachable' } },
     { codes: ['RESERVED_NO_MEASUREMENT'], copy: { key: 'deployments.error.noMeasurement' } },
     { codes: ['RESERVED_MODEL_OUT_OF_SCOPE'], copy: { key: 'deployments.error.modelOutOfScope' } },
     { codes: ['BALANCE_NOT_FOUND'], copy: { key: 'deployments.error.balanceNotFound' } },
     { codes: ['BALANCE_INSUFFICIENT'], copy: { key: 'deployments.error.balanceInsufficient' } },
     { codes: ['DEPLOYMENT_FAILED'], copy: { key: 'deploymentDetail.timeline.deploymentFailed' } },
-    { codes: ['PROVISIONING_FAILED'], copy: { key: 'deploymentDetail.timeline.provisioningFailed' } },
-    { codes: ['RUNTIME_LOAD_FAILED', 'LOAD_FAILED'], copy: { key: 'deploymentDetail.timeline.runtimeLoadFailed' } },
+    {
+      codes: ['PROVISIONING_FAILED'],
+      copy: (f) => ({
+        key: /shelf/i.test(f.message) ? 'deployments.error.shelfRequiredFailed' : 'deploymentDetail.timeline.provisioningFailed',
+      }),
+    },
+    {
+      codes: ['RUNTIME_LOAD_FAILED', 'LOAD_FAILED'],
+      copy: (f) => ({
+        key: /shelf/i.test(f.message) ? 'deployments.error.shelfBlobSeedMissing' : 'deploymentDetail.timeline.runtimeLoadFailed',
+      }),
+    },
     { codes: ['NO_CAPACITY'], copy: { key: 'deployments.error.noCapacity' } },
     { codes: ['PROVIDER_UNAVAILABLE'], copy: { key: 'deployments.error.providerUnavailable' } },
     { codes: ['INSUFFICIENT_BALANCE'], copy: { key: 'deployments.error.balanceInsufficient' } },
@@ -265,6 +284,12 @@ const SCOPE_RULES: Record<ErrorScope, readonly MessageRule[]> = {
   observability: [
     { codes: ['DEPLOYMENT_NOT_FOUND'], copy: { key: 'deploymentDetail.notFound404' } },
     { codes: ['JOB_NOT_FOUND'], copy: { key: 'trainingDetail.notFoundTitle' } },
+  ],
+  dedicatedProfiles: [
+    { codes: ['DEDICATED_PROFILE_CONFLICT'], copy: { key: 'adminDedicatedProfiles.errors.conflict' } },
+    { codes: ['DEDICATED_PROFILE_NOT_FOUND'], copy: { key: 'adminDedicatedProfiles.errors.notFound' } },
+    { codes: ['NOT_OPERATOR'], copy: { key: 'adminDedicatedProfiles.errors.notOperator' } },
+    { codes: ['INVALID_ARGUMENT'], copy: { key: 'adminDedicatedProfiles.errors.invalidInput' } },
   ],
 }
 
@@ -335,8 +360,14 @@ function storedErrorScope(code: string): ErrorScope | undefined {
   const dot = code.indexOf('.')
   if (dot < 0) return undefined
   const head = code.slice(0, dot).toUpperCase()
-  return (Object.keys(SCOPE_NS) as ErrorScope[]).find((scope) =>
+  const candidates = (Object.keys(SCOPE_NS) as ErrorScope[]).filter((scope) =>
     SCOPE_NS[scope].some((namespace) => namespace.toUpperCase() === head),
+  )
+  if (candidates.length === 0) return undefined
+  return (
+    candidates.find((scope) =>
+      SCOPE_RULES[scope].some((rule) => rule.codes?.some((leaf) => leafMatches(code, leaf))),
+    ) ?? candidates[0]
   )
 }
 

@@ -444,4 +444,33 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     expect(step.container.textContent ?? '').toContain('32 tok/s · 4096 ctx · 4×')
     step.unmount()
   })
+
+  it('renders the dedicated badge and verified SLA metrics without leaking machine facts', async () => {
+    vi.mocked(quoteReservedEndpoint).mockResolvedValue({
+      ...QUOTE,
+      dedicated: {
+        badge: 'dedicated',
+        dedicatedTier: 'dedicated-pro',
+        verifiedSingleStreamTps: 128,
+        verifiedTtftMs: 185,
+        verifiedContextTokens: 32768,
+        verifiedConcurrency: 16,
+        notes: 'Verified low-latency SLA',
+      },
+    } as never)
+    const hook = await setupWizard()
+
+    const step = mountStep(hook.result.current)
+    const text = step.container.textContent ?? ''
+    expect(text).toContain('dedicated.badge')
+    expect(text).toContain('dedicated-pro')
+    expect(text).toContain('128 tok/s')
+    expect(text).toContain('185 ms')
+    expect(text).toContain('32,768 tokens')
+    expect(text).toContain('16×')
+    expect(text).not.toContain('Verified low-latency SLA')
+    expect(text).not.toContain('H20-96G')
+    expect(text).not.toContain('A100-80G')
+    step.unmount()
+  })
 })

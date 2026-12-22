@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { ListError } from '@/components/ui/list-row'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
+import { DedicatedPublicSummaryCard } from '@/components/DedicatedBadgeCard'
 import { formatDeclaredSpec } from '@/lib/declaredSpec'
 import {
   menuConcurrency,
@@ -56,6 +57,7 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
         : []
   const rtfSpeeds = reservedMenu && reservedArm === 'speech' ? menuSpeechSpeeds(reservedMenu) : []
   const startupWait = reservedSellable ? resolveReservedStartupWait(reservedSellable.startupEstimate) : null
+  const dedicatedSummary = reservedSellable?.dedicated ?? reservedMenu?.dedicated
 
   const concurrencyField = (
     <div className="space-y-1.5">
@@ -91,6 +93,8 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
       {reservedMenuLoading ? (
         <p className="text-xs text-enterprise-muted">{t('deployments.reserved.menuLoading')}</p>
       ) : null}
+
+      <DedicatedPublicSummaryCard dedicated={dedicatedSummary} />
 
       {reservedArm === 'llm' ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

@@ -268,6 +268,101 @@ components:
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
 
+    DedicatedProfilePublicSummary:
+      type: object
+      required: [badge]
+      description: "Read-only tenant-safe dedicated badge and verified SLA metadata. Never carries pricing, provider identity, or internal launch paths."
+      properties:
+        badge: { type: string, enum: [dedicated] }
+        dedicatedTier: { type: string }
+        verifiedSingleStreamTps: { type: number, minimum: 0 }
+        verifiedTtftMs: { type: number, minimum: 0 }
+        verifiedContextTokens: { type: integer, minimum: 1 }
+        verifiedConcurrency: { type: integer, minimum: 1 }
+        notes: { type: string }
+
+    DedicatedProfileInput:
+      type: object
+      required: [modelKey, engine]
+      description: "Curated optimization profile for one checkpoint identity (normalized repository/source), optional revision and optional gpuType (null = wildcard/default)."
+      properties:
+        modelKey: { type: string, description: "Normalized repository/source identifier; URLs are stripped of scheme/host and models/ prefix." }
+        revision: { type: string, nullable: true, default: null }
+        gpuType: { type: string, nullable: true, default: null, description: "null or '*' = wildcard fallback across GPU types." }
+        engine: { type: string, enum: [vllm, llama_cpp, diffusers, speech] }
+        quantization: { type: string }
+        kvDtype: { type: string, enum: [auto, fp8] }
+        maxModelLen: { type: integer, minimum: 1 }
+        maxNumSeqs: { type: integer, minimum: 1 }
+        maxNumBatchedTokens: { type: integer, minimum: 1 }
+        cpuOffloadGb: { type: number, exclusiveMinimum: 0, description: "vLLM-only: GiB of weights offloaded to host RAM per GPU (--cpu-offload-gb). Requires verified measurement before any sellable use." }
+        cpuOffloadParams: { type: array, items: { type: string }, minItems: 1, description: "vLLM-only: dot-segment parameter selection for offload (--cpu-offload-params), e.g. [experts]. Requires cpuOffloadGb." }
+        compileCacheDir: { type: string, description: "Optional compile cache root; vllm containers receive TRITON_CACHE_DIR, TORCHINDUCTOR_CACHE_DIR and VLLM_CACHE_ROOT." }
+        extra: { type: object, additionalProperties: true, default: {}, description: "Launch extras such as reasoningParser, toolCallParser, enforceEager, llamaCppArgs." }
+        requireShelf: { type: boolean, default: true }
+        verifiedSingleStreamTps: { type: number, minimum: 0 }
+        verifiedTtftMs: { type: number, minimum: 0 }
+        verifiedContextTokens: { type: integer, minimum: 1 }
+        verifiedConcurrency: { type: integer, minimum: 1 }
+        dedicatedTier: { type: string }
+        notes: { type: string }
+
+    DedicatedProfilePatch:
+      type: object
+      description: "Partial update of a dedicated profile; absent fields remain unchanged."
+      properties:
+        modelKey: { type: string }
+        revision: { type: string, nullable: true }
+        gpuType: { type: string, nullable: true }
+        engine: { type: string, enum: [vllm, llama_cpp, diffusers, speech] }
+        quantization: { type: string }
+        kvDtype: { type: string, enum: [auto, fp8] }
+        maxModelLen: { type: integer, minimum: 1 }
+        maxNumSeqs: { type: integer, minimum: 1 }
+        maxNumBatchedTokens: { type: integer, minimum: 1 }
+        cpuOffloadGb: { type: number, exclusiveMinimum: 0 }
+        cpuOffloadParams: { type: array, items: { type: string }, minItems: 1 }
+        compileCacheDir: { type: string }
+        extra: { type: object, additionalProperties: true }
+        requireShelf: { type: boolean }
+        verifiedSingleStreamTps: { type: number, minimum: 0 }
+        verifiedTtftMs: { type: number, minimum: 0 }
+        verifiedContextTokens: { type: integer, minimum: 1 }
+        verifiedConcurrency: { type: integer, minimum: 1 }
+        dedicatedTier: { type: string }
+        notes: { type: string }
+
+    DedicatedProfile:
+      allOf:
+        - $ref: "#/components/schemas/DedicatedProfileInput"
+        - type: object
+          required: [id]
+          properties:
+            id: { type: string }
+
+    DedicatedProfilePlanSummary:
+      type: object
+      required: [badge, id, modelKey, revision, gpuType, engine, requireShelf]
+      properties:
+        badge: { type: string, enum: [dedicated] }
+        id: { type: string }
+        modelKey: { type: string }
+        revision: { type: string, nullable: true }
+        gpuType: { type: string, nullable: true }
+        engine: { type: string, enum: [vllm, llama_cpp, diffusers, speech] }
+        quantization: { type: string }
+        kvDtype: { type: string, enum: [auto, fp8] }
+        cpuOffloadGb: { type: number, exclusiveMinimum: 0 }
+        cpuOffloadParams: { type: array, items: { type: string }, minItems: 1 }
+        requireShelf: { type: boolean }
+        compileCacheDir: { type: string }
+        verifiedSingleStreamTps: { type: number }
+        verifiedTtftMs: { type: number }
+        verifiedContextTokens: { type: integer }
+        verifiedConcurrency: { type: integer }
+        dedicatedTier: { type: string }
+        notes: { type: string }
+
     DeploymentPlan:
       type: object
       properties:
@@ -276,12 +371,23 @@ components:
         tensorParallelSize: { type: integer }
         pipelineParallelSize: { type: integer }
         vramBreakdown: { type: object }
-        runtimeConfig: { type: object }
+        runtimeConfig:
+          type: object
+          properties:
+            extra:
+              type: object
+              additionalProperties: true
+              properties:
+                requireShelf:
+                  type: boolean
+                  description: "Operator-only deployment option. Require provider shelf attestation for every model artifact and an available node blob seed before loading. NodeAgent may still fall back to network during ensure (ADR-0108)."
         warnings: { type: array, items: { type: string } }
         # costPreview = the plan-unit preview only (preview ≡ bill on the
         # occupancy-hour unit). No GPU-second/per-M-token rates, no pricing
         # object — upstream cost/markup are internal-only (issue 11).
         costPreview: { type: object, required: [hourlyCostCny], properties: { hourlyCostCny: { type: number } } }
+        dedicatedProfile: { $ref: "#/components/schemas/DedicatedProfilePlanSummary" }
+        dedicated: { $ref: "#/components/schemas/DedicatedProfilePublicSummary" }
 
     # ── ADR-0041 Track B: reserved endpoints (the Track A catalog retired 2026-10-10, ADR-0046) ──
 
@@ -454,6 +560,7 @@ components:
           enum: [hot, cold]
           description: "ADR-0082 decision 7 — the class the FIRST load will have: 'hot' only when every weight sha the version's pinned hub commit names is an attested replica on EVERY provider that could seat this arrangement (any cold seat could take the first load); 'cold' otherwise, including every unknown. A delivery property, not a machine fact. This is the conservative ALL-seat verdict before a seat is chosen, not a prediction of the seat that will win: the deployment row's `startupClass` is the owning provider's verdict, so `cold` here → `hot` on the row is expected and must be labelled as the seat being chosen."
         startupEstimate: { $ref: "#/components/schemas/ReservedStartupEstimate" }
+        dedicated: { $ref: "#/components/schemas/DedicatedProfilePublicSummary" }
 
     ReservedQuoteRefusal:
       type: object
@@ -519,6 +626,7 @@ components:
           enum: [hot, cold]
           description: "ADR-0082 decision 7 — the class the FIRST load will have; a delivery property, not a machine fact. The quote's all-seat verdict may read `cold` while the purchased row reads `hot` — the seat was chosen; label the two accordingly."
         startupEstimate: { $ref: "#/components/schemas/ReservedStartupEstimate" }
+        dedicated: { $ref: "#/components/schemas/DedicatedProfilePublicSummary" }
 
     ReservedSpeechQuoteAlternative:
       type: object
@@ -611,6 +719,7 @@ components:
           type: array
           description: "The counterfactuals that would sell — present only when the menu is empty."
           items: { $ref: "#/components/schemas/ReservedQuoteAlternative" }
+        dedicated: { $ref: "#/components/schemas/DedicatedProfilePublicSummary" }
         speeds:
           type: array
           description: "Reachable speed rungs, ascending. A token rung carries the contexts it reaches; a speech rung (ADR-0084) carries no `contexts` — its absence is the wire's arm discriminant."
@@ -668,6 +777,7 @@ components:
         tokenPriceCnyPerMTokens: { type: number, minimum: 0 }
         status: { type: string, enum: [ready, queuing, needs_attention, undeployable] }
         warnings: { type: array, items: { type: string } }
+        dedicated: { $ref: "#/components/schemas/DedicatedProfilePublicSummary" }
 
     GpuType:
       type: object
@@ -1324,6 +1434,26 @@ components:
         stagedBytes: { type: integer }
         hubBytes: { type: integer }
         durationMs: { type: integer }
+        selectedVariant: { $ref: "#/components/schemas/HubVariantSummary" }
+        availableVariants:
+          type: array
+          items: { $ref: "#/components/schemas/HubVariantSummary" }
+
+    HubVariantSummary:
+      type: object
+      required: [id, kind, label, fileCount, totalBytes, includePaths]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [safetensors, gguf, pytorch, diffusers, modelscope_pipeline, speech] }
+        label: { type: string }
+        quantization: { type: string }
+        mmprojPath: { type: string }
+        fileCount: { type: integer }
+        totalBytes: { type: integer }
+        includePaths:
+          type: array
+          description: "Exact repo-relative paths of the variant's files; passing these back as includePaths reproduces the identical set (ADR-0111)."
+          items: { type: string }
 
     # ── Framework billing (@saaskit/module-billing) — summarized ──
     # The subscription / plan-price / invoice row shapes were retired with the
@@ -1795,12 +1925,12 @@ paths:
                 includePaths:
                   type: array
                   maxItems: 1000
-                  description: "Repository-relative files or directories to import. A directory includes all descendants; a file path selects exactly that file. Omit to import the whole repository. Selection happens before manifest validation; originalPath keeps the full repository path."
+                  description: "Repository-relative files or directories to import. A directory includes all descendants; a file path selects exactly that file. Omit to run the ADR-0111 auto-resolver (one complete variant: diffusers/speech/safetensors/gguf/pytorch/modelscope_pipeline, safetensors before gguf, format-pure). Selection happens before manifest validation; originalPath keeps the full repository path."
                   items: { type: string, minLength: 1, maxLength: 4096 }
       responses:
         "200": { content: { application/json: { schema: { $ref: "#/components/schemas/HubImportResult" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
-        "422": { description: "Repo unusable (too many files, no weight files, or includePaths matched no files)", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "hub-import.HUB_TOO_MANY_FILES", message: "Too many files in the repo" } } } } } }
+        "422": { description: "Repo unusable (too many files, no weight files, includePaths matched no files, two or more independent model subdirectories — details.choices lists the variants — or a raw non-diffusers checkpoint layout, which carries details.suggestions naming the official '-Diffusers' variant)", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { error: { code: "hub-import.HUB_TOO_MANY_FILES", message: "Too many files in the repo" } } } } } }
 
   # ── Sizing ──
   /api/sizing/plan:
@@ -1823,6 +1953,8 @@ paths:
               type: object
               required: [detection, gpuCatalog]
               properties:
+                versionId: { type: string, description: "Optional model version id used to resolve a dedicated model profile." }
+                providerId: { type: string, description: "Operator-only (ADR-0119): when set, the body gpuCatalog is replaced server-side with the pinned provider's offerings; an unknown/empty pinned provider fails 422 gpu-sizing.INVALID_OVERRIDE" }
                 detection: { $ref: "#/components/schemas/DetectionResult" }
                 gpuCatalog: { $ref: "#/components/schemas/GpuCatalog" }
                 overrides:
@@ -1836,6 +1968,9 @@ paths:
                     maxModelLen: { type: integer }
                     maxNumBatchedTokens: { type: integer }
                     maxNumSeqs: { type: integer }
+                    quantization: { type: string }
+                    kvDtype: { type: string, enum: [auto, fp8] }
+                    extra: { type: object, additionalProperties: true }
                 slo: { $ref: "#/components/schemas/SloInput" }
       responses: { "200": { content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean, enum: [true] }, data: { type: object, required: [plan], properties: { plan: { $ref: "#/components/schemas/DeploymentPlan" } } } } } } } }, "400": { $ref: "#/components/responses/BadRequest" }, "403": { description: "admin-guard.NOT_OPERATOR — operator-only route (ticket #47 §五)" } }
   /api/sizing/validate-override:
@@ -1849,7 +1984,7 @@ paths:
       tags: [Sizing]
       summary: Free serverless estimate from catalog cache (no live refresh; never 4xx for domain errors — mapped into estimate.status)
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [detection], properties: { detection: { $ref: "#/components/schemas/DetectionResult" }, slo: { $ref: "#/components/schemas/SloInput" } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [detection], properties: { detection: { $ref: "#/components/schemas/DetectionResult" }, slo: { $ref: "#/components/schemas/SloInput" }, versionId: { type: string, description: "Optional model version id used to resolve a dedicated model profile." } } } } } }
       responses:
         "200":
           description: Serverless estimate (status ready|queuing|needs_attention|undeployable)
@@ -1858,7 +1993,10 @@ paths:
     post:
       tags: [Sizing]
       # ADR-0036: one rate per capability band in card-hours (24G ¥2.6 | 32G ¥4.55
-      # | 48G ¥5.5 | 80G ¥18 | 80G-H ¥33 | 96G ¥18; 32G added 2026-12-03, ADR-0097) — no platform fee and no per-plan pricing basis.
+      # | 48G ¥5.5 | 80G ¥18 | 80G-H ¥33 | 96G-P ¥12.32 | 96G ¥18 | 84G ¥9.52
+      # | 24G-A ¥2.94 | 32G-V ¥2.32 | 12G ¥1.96 | 12G-L ¥1.12 | 11G ¥0.77; 32G added
+      # 2026-12-03, ADR-0097; 96G-P added 2026-12-16; the last six added 2026-12-15,
+      # ADR-0120) — no platform fee and no per-plan pricing basis.
       # This estimate is the metered charge only.
       # ADR-0041 (2026-10-10): that rate is the INTERNAL cost ledger — the route
       # returns monthly totals + billed hours and never the rate itself. This
@@ -1915,7 +2053,7 @@ paths:
                       gpuUsageCnyPerMonth: { type: number, description: "Billed card-hours × the deployment band's internal card-hour rate (ADR-0041 cost ledger; CNY/month)" }
                       monthlyTotalCny: { type: number, description: "Equals gpuUsageCnyPerMonth — nothing is added: no platform fee and no subscription charge (ADR-0036)" }
                       billedGpuHoursPerMonth: { type: number, description: "Billed card-hours/month (1 card-hour = 1 GPU-hour): the runtime `ready` → release window, idle inside that window included" }
-                      deployment: { type: object, properties: { gpuType: { type: string, description: "Catalog GPU type the estimate sized; resolves to one published capability band (24G | 32G | 48G | 80G | 80G-H | 96G, ADR-0036; 32G added by ADR-0097)" }, gpuCount: { type: integer } } }
+                      deployment: { type: object, properties: { gpuType: { type: string, description: "Catalog GPU type the estimate sized; resolves to one published capability band (24G | 32G | 48G | 80G | 80G-H | 96G-P | 96G | 84G | 24G-A | 32G-V | 12G | 12G-L | 11G, ADR-0036; 32G added by ADR-0097; 96G-P added 2026-12-16; the last six added by ADR-0120)" }, gpuCount: { type: integer } } }
                       breakdown: { type: object, properties: { billedGpuSecondsPerMonth: { type: number, description: "Chargeable seconds per month — the runtime `ready` → release window" }, coldStartGpuSecondsPerMonth: { type: number, description: "Bring-up seconds per month: measured and reported, never charged (ADR-0036 decision 3)" } } }
                       assumptions: { type: array, items: { type: string } }
                       warnings: { type: array, items: { type: string } }
@@ -1956,14 +2094,14 @@ paths:
       summary: "Create deployment (creates → bringUp provisioning→loading→ready) — OPERATOR-ONLY (ADR-0041): lands billingMode=metered; tenants buy POST /deployments/reserved"
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
       # orgId can be in query OR body; body plan is canonical
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [modelId, versionId, name, plan], properties: { modelId: { type: string }, versionId: { type: string }, name: { type: string, maxLength: 200 }, plan: { $ref: "#/components/schemas/DeploymentPlan" }, idleTimeoutSeconds: { type: integer, default: 300 } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [modelId, versionId, name, plan], properties: { modelId: { type: string }, versionId: { type: string }, name: { type: string, maxLength: 200 }, plan: { $ref: "#/components/schemas/DeploymentPlan" }, idleTimeoutSeconds: { type: integer, default: 300 }, providerId: { type: string, description: "Operator-only (ADR-0119): pins scheduling (sizing/acquire/pool/reacquire) to this one provider; server-stamped under runtimeConfig.extra.operatorProviderPin from the roster check — client-supplied extra.providerId/operatorProviderPin are always stripped" } } } } } }
       responses: { "201": { content: { application/json: { schema: { type: object, properties: { deployment: { $ref: "#/components/schemas/Deployment" } } } } } }, "400": { $ref: "#/components/responses/BadRequest" }, "403": { description: "deployment-lifecycle.OPERATOR_ONLY — metered create is roster-gated (operator session required)" }, "409": { $ref: "#/components/responses/Conflict" } }
   /api/deployments/serverless:
     post:
       tags: [Deployments]
       summary: 'Paid serverless deploy — live capacity check + max-3 next-best failover; response is the four-field user view (never gpuType); deploymentId "pending" when no row was created. OPERATOR-ONLY (ADR-0041): lands billingMode=metered'
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [modelId, versionId], properties: { modelId: { type: string }, versionId: { type: string }, name: { type: string, maxLength: 200 }, slo: { $ref: "#/components/schemas/SloInput" } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [modelId, versionId], properties: { modelId: { type: string }, versionId: { type: string }, name: { type: string, maxLength: 200 }, slo: { $ref: "#/components/schemas/SloInput" }, overrides: { type: object, properties: { quantization: { type: string }, kvDtype: { type: string, enum: [auto, fp8] }, maxModelLen: { type: integer, minimum: 1 }, maxNumSeqs: { type: integer, minimum: 1 }, maxNumBatchedTokens: { type: integer, minimum: 1 } } } } } } } }
       responses:
         "200":
           description: Deploy outcome (estimate fields + deploymentId; status ready|queuing|needs_attention|undeployable)
@@ -2007,7 +2145,6 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/ReservedQuoteResponse" } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "422": { description: "deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE — the model is above the platform's serving scope (ADR-0102: dedicated endpoints are sold for models up to 60B parameters). A product boundary, not a verdict about the declaration", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
   /api/deployments/reserved/options:
     get:
@@ -2041,7 +2178,6 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "422": { description: "deployment-lifecycle.RESERVED_MODEL_OUT_OF_SCOPE — the model is above the platform's serving scope (ADR-0102: dedicated endpoints are sold for models up to 60B parameters). A product boundary, not an empty menu", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
   /api/deployments/reserved:
     post:
@@ -3087,6 +3223,74 @@ paths:
       responses:
         "200": { content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/PublicAnnouncement" } } } } } } }
         "429": { $ref: "#/components/responses/RateLimited" }
+
+  /api/admin/dedicated-model-profiles:
+    get:
+      tags: [Sizing]
+      summary: "Operator: list curated dedicated model profiles"
+      responses:
+        "200": { content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean, enum: [true] }, data: { type: object, required: [profiles], properties: { profiles: { type: array, items: { $ref: "#/components/schemas/DedicatedProfile" } } } } } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Sizing]
+      summary: "Operator: create a curated dedicated model profile"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DedicatedProfileInput" }
+      responses:
+        "201": { content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean, enum: [true] }, data: { type: object, required: [profile], properties: { profile: { $ref: "#/components/schemas/DedicatedProfile" } } } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "gpu-sizing.DEDICATED_PROFILE_CONFLICT — another profile already owns (modelKey, revision?, gpuType?)" }
+
+  /api/admin/dedicated-model-profiles/{profileId}:
+    get:
+      tags: [Sizing]
+      summary: "Operator: read one dedicated model profile"
+      parameters: [{ name: profileId, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean, enum: [true] }, data: { type: object, required: [profile], properties: { profile: { $ref: "#/components/schemas/DedicatedProfile" } } } } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "gpu-sizing.DEDICATED_PROFILE_NOT_FOUND" }
+    put:
+      tags: [Sizing]
+      summary: "Operator: save/replace a dedicated model profile at profileId"
+      parameters: [{ name: profileId, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DedicatedProfileInput" }
+      responses:
+        "200": { content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean, enum: [true] }, data: { type: object, required: [profile], properties: { profile: { $ref: "#/components/schemas/DedicatedProfile" } } } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "gpu-sizing.DEDICATED_PROFILE_CONFLICT" }
+    patch:
+      tags: [Sizing]
+      summary: "Operator: partially update a dedicated model profile"
+      parameters: [{ name: profileId, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DedicatedProfilePatch" }
+      responses:
+        "200": { content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean, enum: [true] }, data: { type: object, required: [profile], properties: { profile: { $ref: "#/components/schemas/DedicatedProfile" } } } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "gpu-sizing.DEDICATED_PROFILE_NOT_FOUND" }
+        "409": { description: "gpu-sizing.DEDICATED_PROFILE_CONFLICT" }
+    delete:
+      tags: [Sizing]
+      summary: "Operator: delete a dedicated model profile"
+      parameters: [{ name: profileId, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean, enum: [true] }, data: { type: object, required: [deleted], properties: { deleted: { type: boolean } } } } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "gpu-sizing.DEDICATED_PROFILE_NOT_FOUND" }
 
   /api/admin/announcements:
     get:

@@ -637,7 +637,12 @@
       "providerUnavailable": "The model service is unavailable, so the deployment could not finish — try again shortly or contact support.",
       "needQuote": "Quote first, then buy",
       "reservedQuoteFailed": "Quote failed",
-      "reservedOptionsFailed": "Failed to read the sellable specs"
+      "reservedOptionsFailed": "Failed to read the sellable specs",
+      "insufficientCapacity": "Fleet capacity cannot fit this checkpoint with the current placement.",
+      "insufficientMemory": "The selected GPU allocation is too small for this checkpoint.",
+      "gpuTypeUnavailable": "The requested GPU model is unavailable or disabled.",
+      "shelfRequiredFailed": "Shelf-required scheduling refused bring-up: no attested Shelf artifacts or local blob seed were found.",
+      "shelfBlobSeedMissing": "Shelf-required load failed: no available local node blob seed."
     },
     "fields": {},
     "placeholders": {
@@ -2872,6 +2877,134 @@
           ]
         }
       ]
+    }
+  },
+  "dedicated": {
+    "badge": "Dedicated",
+    "verifiedSubtitle": "Verified dedicated profile & SLA summary",
+    "metrics": {
+      "tps": "Verified single-stream",
+      "ttft": "Verified TTFT",
+      "context": "Verified context",
+      "concurrency": "Verified concurrency"
+    }
+  },
+  "adminDedicatedProfiles": {
+    "title": "Dedicated Model Profiles",
+    "description": "Operator-curated optimization profiles keyed by modelKey / revision / GPU model, controlling Shelf binding and launch parameters.",
+    "count_one": "{{count}} profile",
+    "count_other": "{{count}} profiles",
+    "backToDeployments": "Back to deployments",
+    "searchPlaceholder": "Search modelKey, GPU model, tier, or engine…",
+    "listLabel": "Dedicated model profile list",
+    "loadFailed": "Failed to load dedicated model profiles",
+    "deleteTitle": "Delete dedicated profile",
+    "deleteDesc": "Delete \"{{modelKey}}\"? New quotes and sizing plans will stop matching this profile (frozen quotes remain unchanged).",
+    "badges": {
+      "shelfRequired": "Shelf Required",
+      "shelfOptional": "Shelf Optional"
+    },
+    "actions": {
+      "new": "New profile",
+      "create": "Create profile",
+      "save": "Save changes",
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "form": {
+      "modelKey": "modelKey",
+      "modelKeyHint": "Normalized repository/source key (scheme, host, and models/ prefix are stripped automatically)",
+      "revision": "Revision",
+      "acceleratorTarget": "GPU model",
+      "wildcardHint": "Leave blank or * for wildcard matching",
+      "engine": "Engine",
+      "quantization": "Quantization",
+      "kvDtype": "KV Cache Dtype",
+      "unsetOption": "Default (unset)",
+      "maxModelLen": "Max model length",
+      "maxNumSeqs": "Max num seqs",
+      "maxNumBatchedTokens": "Max batched tokens",
+      "compileCacheDir": "Compile cache dir",
+      "cpuOffloadGb": "CPU offload (GiB)",
+      "cpuOffloadParams": "CPU offload params",
+      "cpuOffloadParamsHint": "Comma-separated dot-segment params, e.g. experts (requires CPU offload GiB above)",
+      "dedicatedTier": "Dedicated tier",
+      "requireShelf": "Shelf policy",
+      "requireShelfLabel": "Require Shelf pre-staged node scheduling (requireShelf)",
+      "requireShelfHint": "When enabled, scheduling requires Shelf-attested DC capacity and a local node blob seed",
+      "verifiedSingleStreamTps": "Verified single-stream (tok/s)",
+      "verifiedTtftMs": "Verified TTFT (ms)",
+      "verifiedContextTokens": "Verified context (tokens)",
+      "verifiedConcurrency": "Verified concurrency",
+      "extra": "Launch extra (JSON)",
+      "extraHint": "JSON object for extra launch hints such as reasoningParser, toolCallParser, enforceEager",
+      "notes": "Notes",
+      "saveFailed": "Failed to save profile"
+    },
+    "validation": {
+      "modelKeyRequired": "modelKey is required",
+      "positiveInteger": "Token length, concurrency, and sequence limits must be positive integers",
+      "positiveNumber": "Verified single-stream tok/s must be greater than 0",
+      "nonNegativeNumber": "Verified TTFT must be non-negative",
+      "extraJson": "Launch extra must be a valid JSON object",
+      "cpuOffloadGb": "CPU offload GiB must be greater than 0",
+      "cpuOffloadParams": "CPU offload params must be comma-separated dot-segment identifiers",
+      "cpuOffloadParamsRequiresGb": "CPU offload params require a CPU offload GiB value"
+    },
+    "toast": {
+      "saved": "Dedicated profile saved",
+      "deleted": "Dedicated profile deleted",
+      "actionFailed": "Action failed, please retry"
+    },
+    "errors": {
+      "conflict": "A dedicated profile already exists for this (modelKey, revision, accelerator) tuple.",
+      "notFound": "Dedicated model profile not found.",
+      "notOperator": "This account is not on the operator roster and cannot manage dedicated profiles.",
+      "invalidInput": "Invalid profile fields — please review your inputs."
+    }
+  },
+  "adminMetered": {
+    "operatorBadge": "Operator",
+    "title": "Operator Sizing & Metered Deploy",
+    "desc": "Operator-only: inspect dedicated profile matching, configure requireShelf scheduling, and launch metered deployments.",
+    "manageProfiles": "Manage dedicated profiles →",
+    "expand": "Open operator deploy",
+    "collapse": "Collapse",
+    "fields": {
+      "model": "Model",
+      "version": "Available version",
+      "gpuOverride": "GPU model (optional override)",
+      "name": "Deployment name"
+    },
+    "placeholders": {
+      "model": "Select a model",
+      "version": "Select a version",
+      "autoGpu": "Auto-select"
+    },
+    "actions": {
+      "computePlan": "Compute Sizing Plan",
+      "deployMetered": "Create Metered Deployment"
+    },
+    "plan": {
+      "title": "Sizing Plan",
+      "acceleratorTarget": "GPU model",
+      "acceleratorCount": "GPU count",
+      "parallelism": "Parallelism",
+      "shelfState": "Shelf policy"
+    },
+    "requireShelf": {
+      "label": "Require Shelf pre-staged node scheduling (requireShelf)",
+      "hint": "Sets plan.runtimeConfig.extra.requireShelf, requiring Shelf artifact attestation and an available node blob seed."
+    },
+    "toast": {
+      "createdTitle": "Metered deployment created",
+      "createdDesc": "Deployment {{name}} is starting"
+    },
+    "errors": {
+      "needDetection": "Selected version has no detection result",
+      "needPlan": "Compute a sizing plan first",
+      "planFailed": "Failed to compute sizing plan",
+      "deployFailed": "Failed to create metered deployment"
     }
   }
 }
