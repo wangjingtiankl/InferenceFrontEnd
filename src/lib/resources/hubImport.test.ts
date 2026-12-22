@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { importFromHub } from '@/lib/resources/hubImport'
+import { importFromHub, hubVariantChoices } from '@/lib/resources/hubImport'
 import type { HubImportResult } from '@/types/api'
 import { mockFetchJson } from '@/test/fetch-stub'
 
@@ -47,6 +47,28 @@ describe('resources/hubImport — wire paths + resource-owned peel', () => {
     expect(res.stagedFiles).toBe(3)
     expect(res.hubFiles).toBe(7)
     expect(res.durationMs).toBe(1200)
+  })
+
+  it('importFromHub passes includePaths through when given, and omits them when empty', async () => {
+    const f = mockFetchJson(importPayload)
+    globalThis.fetch = f as unknown as typeof fetch
+    await importFromHub('org1', { source: 'Qwen/Qwen3.8-0.6B-Instruct', includePaths: ['safetensors/model.safetensors', 'safetensors/config.json'] })
+    expect(JSON.parse(String((f.mock.calls[0]![1] as RequestInit).body))).toEqual({
+      source: 'Qwen/Qwen3.8-0.6B-Instruct',
+      includePaths: ['safetensors/model.safetensors', 'safetensors/config.json'],
+    })
+    const f2 = mockFetchJson(importPayload)
+    globalThis.fetch = f2 as unknown as typeof fetch
+    await importFromHub('org1', { source: 'Qwen/Qwen3.8-0.6B-Instruct', includePaths: [] })
+    expect(JSON.parse(String((f2.mock.calls[0]![1] as RequestInit).body))).toEqual({ source: 'Qwen/Qwen3.8-0.6B-Instruct' })
+  })
+
+  it('hubVariantChoices digs details.choices and drops malformed entries', () => {
+    const valid = { id: 'gguf-q4', kind: 'gguf', label: 'GGUF Q4_K_M', fileCount: 1, totalBytes: 10, includePaths: ['gguf/model.gguf'] }
+    expect(hubVariantChoices({ details: { choices: [valid, { id: 1 }, null] } })).toEqual([valid])
+    expect(hubVariantChoices(new Error('boom'))).toBeNull()
+    expect(hubVariantChoices({ details: { choices: [] } })).toBeNull()
+    expect(hubVariantChoices({ details: { choices: [{ id: 'x', kind: 'gguf', label: 'X', includePaths: [] }] } })).toBeNull()
   })
 
   it('importFromHub omits optional name when unset', async () => {

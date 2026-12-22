@@ -185,8 +185,8 @@
     "closedBody": "We're performing maintenance — new registrations and sign-ins are paused. Signed-in users are unaffected and can keep using the console as usual. Check the site announcement for when access reopens.",
     "closedBackHome": "Back to home",
     "registrationClosedTitle": "Registration is temporarily closed",
-    "registrationClosedBody": "New account registration is paused for now. Existing accounts can sign in directly; check the site announcement for when it reopens.",
-    "registrationClosedHint": "Registration is temporarily closed — existing accounts can sign in.",
+    "registrationClosedBody": "Self-serve registration is currently closed; access is invite-only. Existing accounts can sign in directly — new accounts can request access via WeChat or email.",
+    "registrationClosedHint": "Registration is temporarily closed — access is invite-only; existing accounts can sign in.",
     "errors": {
       "rateLimitedRetry_one": "Too many attempts. Try again in {{count}} second.",
       "rateLimitedRetry_other": "Too many attempts. Try again in {{count}} seconds.",
@@ -209,7 +209,7 @@
       "accountLockedRetry_one": "Sign-in is locked after too many failed attempts. Try again in {{count}} second.",
       "accountLockedRetry_other": "Sign-in is locked after too many failed attempts. Try again in {{count}} seconds.",
       "accountLocked": "Sign-in is locked after too many failed attempts. Please wait and try again.",
-      "registrationClosed": "Registration is temporarily closed — existing accounts can sign in."
+      "registrationClosed": "Registration is temporarily closed — access is invite-only; existing accounts can sign in."
     }
   },
   "acquisition": {
@@ -340,6 +340,13 @@
       "namePlaceholder": "Defaults to the hub repo name",
       "tagLabel": "Version tag",
       "tagPlaceholder": "v1.0",
+      "includePathsLabel": "Specific files/directories",
+      "includePathsPlaceholder": "One repo-relative path per line — leave empty to auto-detect one complete variant",
+      "includePathsHint": "Optional: select one variant",
+      "selectedVariant": "Selected variant: {{label}}",
+      "variantChoicesTitle": "Pick a variant to retry",
+      "variantChoicesHint": "This repo has multiple independent variants — pick one to import exactly its file set.",
+      "variantFiles": "files",
       "optionalHint": "Optional",
       "collapse": "Collapse",
       "submit": "Import",
@@ -1532,7 +1539,7 @@
       "description": "Prepaid balance: inference, training, eval and storage consumption draw down from it. Consumption stops at zero balance — top up to resume.",
       "balanceLabel": "Available balance",
       "grantLabel": "Grant credit",
-      "grantNote": "Platform-granted, not top-up money: drawn before your balance and it lapses if unused.",
+      "grantNote": "Platform-granted, not top-up money: drawn before your balance on metered usage; prepaid packages charge your top-up balance only. It lapses if unused.",
       "lowBalance": "Low balance — top up soon",
       "runwayHours": "≈ {{hours}}h of runway at the current burn rate",
       "runwayDays": "≈ {{days}}d of runway at the current burn rate",
@@ -1545,7 +1552,7 @@
       "topupSuccess": "Top-up credited",
       "topupCanceled": "Top-up canceled",
       "topupFailed": "Failed to start top-up",
-      "crediting": "Payment received — crediting balance (~1 min)…",
+      "crediting": "Payment received — crediting your balance…",
       "creditingHint": "If it does not arrive, refresh or contact support",
       "refresh": "Refresh",
       "topupPrefillNote": "Prefilled from your low-balance reminder: {{amount}} short of the next billing cycle. Nothing is charged until you pay.",
@@ -1561,7 +1568,7 @@
       "rewardIssued": "Referral reward landed: ¥{{amount}} in grant credit.",
       "rewardVoided": "Referral reward voided — the triggering top-up was refunded.",
       "boundNote": "Invite linked — once your first top-up sits seven days without a refund, both sides get ¥{{amount}}.",
-      "firstTopupNote": "Your first top-up is matched 1:1 (up to ¥50, valid 90 days). Grant credit is never refundable or invoiced, and is spent before your balance."
+      "firstTopupNote": "Your first top-up is matched 1:1 (up to ¥50, valid 90 days). Grant credit is never refundable or invoiced; it is spent before your balance on metered usage and cannot pay for prepaid packages."
     }
   },
   "invoices": {
@@ -1939,7 +1946,7 @@
       "title2": "we take it from there.",
       "subtitle": "Fine-tuning, evaluation and deployment for open-source models. Import from ModelScope, train and evaluate a new version, then call it through OpenAI / Anthropic-compatible APIs.",
       "supportedModelsLabel": "Supported model families",
-      "supportedModels": ["Qwen", "DeepSeek", "Llama", "GLM", "13 families"],
+      "supportedModels": ["Qwen", "DeepSeek", "Llama", "GLM", "and more"],
       "watchDemo": "Watch demo",
       "priceFrom": "Workload up to {{size}}B: from {{day}}/day · from {{month}}/month",
       "figureLabel": "Closed-loop animation: one version package travels through training, evaluation and deployment. Three online metrics fly back through the gate into the training slot and become the next round's input.",
@@ -2044,7 +2051,7 @@
       },
       "scaleLimits": {
         "title": "The families we recognize, the bases you can fine-tune with LoRA / QLoRA",
-        "families": "Supports 13 mainstream model families including Qwen, DeepSeek, Llama and GLM — unrecognized architectures report the exact reason on import.",
+        "families": "Supports mainstream model families including Qwen, DeepSeek, Llama and GLM — unrecognized architectures report the exact reason on import.",
         "fineTuneBase": "Fine-tuning bases up to 16B."
       },
       "evalGate": {
@@ -2249,7 +2256,7 @@
       "items": [
         {
           "q": "Which models are supported?",
-          "a": "Qwen, DeepSeek, Llama, GLM and 12 other mainstream families are supported. Fine-tuning bases are limited to 16B. Unrecognized architectures report the reason during import."
+          "a": "Supports mainstream model families including Qwen, DeepSeek, Llama and GLM. Fine-tuning bases are limited to 16B. Unrecognized architectures report the reason during import."
         },
         {
           "q": "Who owns the model and data?",

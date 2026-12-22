@@ -185,8 +185,8 @@
     "closedBody": "平台维护中，注册与登录暂停开放。已登录用户不受影响，控制台仍可正常使用；恢复时间请留意官网公告。",
     "closedBackHome": "返回首页",
     "registrationClosedTitle": "注册暂未开放",
-    "registrationClosedBody": "当前暂未开放新账户注册。已有账户可直接登录；恢复时间请留意官网公告。",
-    "registrationClosedHint": "注册暂未开放，已有账户可直接登录。",
+    "registrationClosedBody": "当前暂未开放自助注册，实行邀请制开通。已有账户可直接登录；新账户请通过微信或邮箱预约开通。",
+    "registrationClosedHint": "注册暂未开放，实行邀请制开通；已有账户可直接登录。",
     "errors": {
       "rateLimitedRetry_one": "尝试过于频繁，请在 {{count}} 秒后重试。",
       "rateLimitedRetry_other": "尝试过于频繁，请在 {{count}} 秒后重试。",
@@ -209,7 +209,7 @@
       "accountLockedRetry_one": "登录失败次数过多，请在 {{count}} 秒后重试。",
       "accountLockedRetry_other": "登录失败次数过多，请在 {{count}} 秒后重试。",
       "accountLocked": "登录失败次数过多，账号已临时锁定，请稍后重试。",
-      "registrationClosed": "注册暂未开放，已有账户可直接登录。"
+      "registrationClosed": "注册暂未开放，实行邀请制开通；已有账户可直接登录。"
     }
   },
   "acquisition": {
@@ -340,6 +340,13 @@
       "namePlaceholder": "默认使用 hub 仓库名",
       "tagLabel": "版本标签",
       "tagPlaceholder": "v1.0",
+      "includePathsLabel": "指定文件/目录",
+      "includePathsPlaceholder": "每行一个仓库相对路径，留空则自动识别一个完整变体",
+      "includePathsHint": "可选：选择一个变体",
+      "selectedVariant": "已选变体：{{label}}",
+      "variantChoicesTitle": "选择一个变体后重试",
+      "variantChoicesHint": "这个仓库有多个独立变体，选择其中一个将按其文件集导入。",
+      "variantFiles": "个文件",
       "optionalHint": "可选",
       "collapse": "收起",
       "submit": "导入",
@@ -1532,7 +1539,7 @@
       "description": "预付余额：推理/训练/评测/存储消费从这里扣。余额耗尽即停止新消费，充值即可恢复。",
       "balanceLabel": "可用余额",
       "grantLabel": "赠送额度",
-      "grantNote": "平台赠送，不是充值余额：消费时先于充值余额抵扣，有效期内未用完即失效。",
+      "grantNote": "平台赠送，不是充值余额：按量消费时先于充值余额抵扣；预付包期仅扣充值余额。有效期内未用完即失效。",
       "lowBalance": "余额不足 — 建议充值",
       "runwayHours": "按当前消耗速率约可再用 {{hours}} 小时",
       "runwayDays": "按当前消耗速率约可再用 {{days}} 天",
@@ -1545,7 +1552,7 @@
       "topupSuccess": "充值已到账",
       "topupCanceled": "充值已取消",
       "topupFailed": "充值发起失败",
-      "crediting": "支付完成，余额入账中（约 1 分钟）…",
+      "crediting": "支付完成，余额入账中…",
       "creditingHint": "长时间未到账请刷新或联系支持",
       "refresh": "刷新",
       "topupPrefillNote": "已按余额提醒的差额预填 {{amount}}。确认支付前不会扣款。",
@@ -1561,7 +1568,7 @@
       "rewardIssued": "邀请奖励已到账：¥{{amount}} 赠送额度。",
       "rewardVoided": "邀请奖励已作废 — 触发充值已退款。",
       "boundNote": "已绑定邀请 — 首次充值到账并满 7 天无退款后，双方各得 ¥{{amount}}。",
-      "firstTopupNote": "首次充值等额赠送（上限 ¥50，90 天有效）；赠送额度不可退款、不可开票，先于充值余额抵扣。"
+      "firstTopupNote": "首次充值等额赠送（上限 ¥50，90 天有效）；赠送额度不可退款、不可开票，按量消费时先于充值余额抵扣，不可用于预付包期。"
     }
   },
   "invoices": {
@@ -1939,7 +1946,7 @@
       "title2": "剩下的我们跑。",
       "subtitle": "开源模型微调、评测与部署平台。贴一个 ModelScope 链接，训练新版本、评测效果，再用 OpenAI / Anthropic 兼容接口直接调用。",
       "supportedModelsLabel": "支持模型家族",
-      "supportedModels": ["Qwen", "DeepSeek", "Llama", "GLM", "等 13 个家族"],
+      "supportedModels": ["Qwen", "DeepSeek", "Llama", "GLM", "等主流家族"],
       "watchDemo": "观看演示",
       "priceFrom": "≤{{size}}B 负载：包天 {{day}} 起 · 包月 {{month}} 起",
       "figureLabel": "闭环动画：一个版本包沿训练、评测、部署走一圈，线上只留三个数（token、耗时、错误）；这三个数再从闸门里飞回训练口，成为下一轮的训练输入。",
@@ -2044,7 +2051,7 @@
       },
       "scaleLimits": {
         "title": "认得出的家族，LoRA / QLoRA 训得动的底座",
-        "families": "原生支持 Qwen、DeepSeek、Llama、GLM 等 13 个主流模型家族；暂未识别的架构会在导入时直接提示原因。",
+        "families": "原生支持 Qwen、DeepSeek、Llama、GLM 等主流模型家族；暂未识别的架构会在导入时直接提示原因。",
         "fineTuneBase": "微调底座 ≤16B。"
       },
       "evalGate": {
@@ -2249,7 +2256,7 @@
       "items": [
         {
           "q": "支持哪些模型？",
-          "a": "原生支持 Qwen、DeepSeek、Llama、GLM 等 13 个主流模型家族；微调底座上限为 16B。未识别的架构会在导入时提示原因。"
+          "a": "原生支持 Qwen、DeepSeek、Llama、GLM 等主流模型家族；微调底座上限为 16B。未识别的架构会在导入时提示原因。"
         },
         {
           "q": "模型和数据归谁？",
