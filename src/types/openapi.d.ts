@@ -2419,7 +2419,7 @@ export interface paths {
                                 /** @description Billed card-hours/month (1 card-hour = 1 GPU-hour): the runtime `ready` → release window, idle inside that window included */
                                 billedGpuHoursPerMonth?: number;
                                 deployment?: {
-                                    /** @description Catalog GPU type the estimate sized; resolves to one published capability band (24G | 32G | 48G | 80G | 80G-H | 96G-P | 96G | 84G | 24G-A | 32G-V | 12G | 12G-L | 11G, ADR-0036; 32G added by ADR-0097; 96G-P added 2026-12-16; the last six added by ADR-0120) */
+                                    /** @description Catalog GPU type the estimate sized; resolves to one published capability band (24G | 32G | 48G | 80G | 80G-H | 96G-P | 96G, ADR-0036; 32G added by ADR-0097; 96G-P added 2026-12-16) */
                                     gpuType?: string;
                                     gpuCount?: number;
                                 };
@@ -6083,6 +6083,75 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description billing.TOPUP_UNAVAILABLE — no Alipay provider wired */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/billing/webhook/alipay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Alipay async notify (server-to-server; no tenant auth, no orgId) — the provider verifies the RSA2 form signature; a verified notify for a still-pending trade triggers an immediate alipay.trade.query re-check of THAT trade only, but crediting happens only inside that query path (settled total_amount must equal the checkout-recorded amount; credit idempotent per topup:<outTradeNo>), so notify and the 60s sweep racing credit exactly once. Unverified notifies get 400 fail and never reach the query path */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/x-www-form-urlencoded": {
+                        out_trade_no: string;
+                        trade_no?: string;
+                        /** @enum {string} */
+                        trade_status: "TRADE_SUCCESS" | "TRADE_FINISHED" | "WAIT_BUYER_PAY" | "TRADE_CLOSED";
+                        /** @description CNY yuan decimal string */
+                        total_amount: string;
+                        buyer_id?: string;
+                        sign: string;
+                        /** @enum {string} */
+                        sign_type: "RSA2";
+                    };
+                };
+            };
+            responses: {
+                /** @description Signature verified — literal success body ack (settlement itself is decided by the query, not by this notify) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": "success";
+                    };
+                };
+                /** @description Signature verification failed — literal fail body; no query, no credit */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": "fail";
                     };
                 };
                 /** @description billing.TOPUP_UNAVAILABLE — no Alipay provider wired */

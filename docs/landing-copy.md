@@ -2,8 +2,8 @@
 doc-type: guide
 status: living
 owner: src/pages/landing/
-last-verified: 2026-12-06
-verified-against: e66b052a7337d4e2cd5629fe0b8e0604536221ec
+last-verified: 2026-12-22
+verified-against: 22b7166470330bacd804bfac17bb841f40996d8e
 verified-worktree: true
 watch-paths:
   - src/pages/Landing.tsx
@@ -34,7 +34,7 @@ trigger: editing landing or calculator copy, structure, pricing, metadata, or pu
 5. **口径句不可压缩**：计费、赠额、法务措辞按原文保留；压缩会改变承诺。
 6. **单一目标**：主 CTA 只指向注册或联系；注册关闭时撤掉注册入口，换成联系入口。联系卡只保留微信、邮箱与复制动作，不再堆第二个 CTA。
 7. **按物件分权动词**：底座权重写“导入 / 粘贴 ModelScope 链接”；“上传”只用于 LoRA 适配器和数据集。
-8. **家族数只认 OpenAPI**：当前是 13 个具名家族 + `other`，不写旧数字。
+8. **家族数不写固定数量**：公开面只列可核的示例家族，不写未经证实的总数或旧数字。
 9. **写给买方，不写给运维**：推销措辞换白话；术语只在它是可运行物件或可核字段时保留。
 10. **能两字就不写三字**：删修饰，不删限定词；价格、边界、条件一个字都不能少。
 

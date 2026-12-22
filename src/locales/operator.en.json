@@ -6,6 +6,7 @@
     "24G": "≥24 GB VRAM · entry class",
     "32G": "≥32 GB VRAM · RTX-50 class",
     "48G": "≥48 GB VRAM · professional class",
+    "96G-P": "≥96 GB VRAM · professional class (PCIe)",
     "80G": "≥80 GB VRAM · datacenter class",
     "96G": "≥96 GB VRAM · datacenter class",
     "80G-H": "≥80 GB HBM · top-tier datacenter"

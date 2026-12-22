@@ -371,6 +371,27 @@ describe('hub import (ADR-0554)', () => {
     expect((bad.res.json() as { error: { code: string } }).error.code).toBe('hub-import.HUB_INVALID_SOURCE')
   }, 10_000)
 
+  it('a multi-variant repo without includePaths is 422 with choices; retrying with one choice includePaths succeeds and echoes selectedVariant', async () => {
+    const ambiguous = await callAsync(db, 'POST', `/hub-import/models?orgId=${ORG}`, {
+      cookie,
+      body: { source: 'mock/Multi-Variant-Repo' },
+    })
+    expect(ambiguous.res.statusCode).toBe(422)
+    const errBody = ambiguous.res.json() as { error: { code: string; details: { choices: Array<{ id: string; kind: string; label: string; includePaths: string[] }> } } }
+    expect(errBody.error.code).toBe('hub-import.HUB_INCOMPLETE_REPO')
+    expect(errBody.error.details.choices.map((c) => c.kind)).toEqual(['safetensors', 'gguf'])
+    expect(errBody.error.details.choices[0]!.includePaths).toEqual(['safetensors/model.safetensors', 'safetensors/config.json'])
+
+    const retry = await callAsync(db, 'POST', `/hub-import/models?orgId=${ORG}`, {
+      cookie,
+      body: { source: 'mock/Multi-Variant-Repo', includePaths: errBody.error.details.choices[1]!.includePaths },
+    })
+    expect(retry.res.statusCode).toBe(200)
+    const data = peelEnvelope<{ selectedVariant?: { kind: string; includePaths: string[] } }>(retry.res.json())
+    expect(data.selectedVariant?.kind).toBe('gguf')
+    expect(data.selectedVariant?.includePaths).toEqual(['gguf/model-q4_k_m.gguf'])
+  }, 10_000)
+
   it('a hub base trains with no staging step (gh #198 — the node pulls weights from the live upstream)', async () => {
     const t = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, {
       cookie,

@@ -1,7 +1,7 @@
 
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { useAuth } from '@/stores/auth'
-import { mockFetchJson } from '@/test/fetch-stub'
+import { mockFetchError, mockFetchJson } from '@/test/fetch-stub'
 
 describe('useAuth.refresh', () => {
   const origFetch = globalThis.fetch
@@ -22,6 +22,29 @@ describe('useAuth.refresh', () => {
     await p
     expect(useAuth.getState().loading).toBe(false)
     expect(useAuth.getState().user).toEqual(user)
+  })
+
+  it('transient network failure: keeps the already-loaded user', async () => {
+    const user = { id: 'u1', email: 'a@b.c' }
+    useAuth.setState({ user, loading: false })
+    globalThis.fetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch')) as unknown as typeof fetch
+
+    await useAuth.getState().refresh()
+    expect(useAuth.getState().loading).toBe(false)
+    expect(useAuth.getState().user).toEqual(user)
+  })
+
+  it('401: clears the user', async () => {
+    const user = { id: 'u1', email: 'a@b.c' }
+    useAuth.setState({ user, loading: false })
+    globalThis.fetch = mockFetchError(
+      { success: false, error: { code: 'auth.UNAUTHENTICATED', message: 'Unauthenticated' } },
+      401,
+    ) as unknown as typeof fetch
+
+    await useAuth.getState().refresh()
+    expect(useAuth.getState().loading).toBe(false)
+    expect(useAuth.getState().user).toBeNull()
   })
 
   it('first load: sets loading while no user is known', async () => {

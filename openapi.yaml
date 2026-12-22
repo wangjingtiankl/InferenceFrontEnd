@@ -1993,10 +1993,7 @@ paths:
     post:
       tags: [Sizing]
       # ADR-0036: one rate per capability band in card-hours (24G ¥2.6 | 32G ¥4.55
-      # | 48G ¥5.5 | 80G ¥18 | 80G-H ¥33 | 96G-P ¥12.32 | 96G ¥18 | 84G ¥9.52
-      # | 24G-A ¥2.94 | 32G-V ¥2.32 | 12G ¥1.96 | 12G-L ¥1.12 | 11G ¥0.77; 32G added
-      # 2026-12-03, ADR-0097; 96G-P added 2026-12-16; the last six added 2026-12-15,
-      # ADR-0120) — no platform fee and no per-plan pricing basis.
+      # | 48G ¥5.5 | 80G ¥18 | 80G-H ¥33 | 96G-P ¥12.32 | 96G ¥18; 32G added 2026-12-03, ADR-0097; 96G-P added 2026-12-16) — no platform fee and no per-plan pricing basis.
       # This estimate is the metered charge only.
       # ADR-0041 (2026-10-10): that rate is the INTERNAL cost ledger — the route
       # returns monthly totals + billed hours and never the rate itself. This
@@ -2053,7 +2050,7 @@ paths:
                       gpuUsageCnyPerMonth: { type: number, description: "Billed card-hours × the deployment band's internal card-hour rate (ADR-0041 cost ledger; CNY/month)" }
                       monthlyTotalCny: { type: number, description: "Equals gpuUsageCnyPerMonth — nothing is added: no platform fee and no subscription charge (ADR-0036)" }
                       billedGpuHoursPerMonth: { type: number, description: "Billed card-hours/month (1 card-hour = 1 GPU-hour): the runtime `ready` → release window, idle inside that window included" }
-                      deployment: { type: object, properties: { gpuType: { type: string, description: "Catalog GPU type the estimate sized; resolves to one published capability band (24G | 32G | 48G | 80G | 80G-H | 96G-P | 96G | 84G | 24G-A | 32G-V | 12G | 12G-L | 11G, ADR-0036; 32G added by ADR-0097; 96G-P added 2026-12-16; the last six added by ADR-0120)" }, gpuCount: { type: integer } } }
+                      deployment: { type: object, properties: { gpuType: { type: string, description: "Catalog GPU type the estimate sized; resolves to one published capability band (24G | 32G | 48G | 80G | 80G-H | 96G-P | 96G, ADR-0036; 32G added by ADR-0097; 96G-P added 2026-12-16)" }, gpuCount: { type: integer } } }
                       breakdown: { type: object, properties: { billedGpuSecondsPerMonth: { type: number, description: "Chargeable seconds per month — the runtime `ready` → release window" }, coldStartGpuSecondsPerMonth: { type: number, description: "Bring-up seconds per month: measured and reported, never charged (ADR-0036 decision 3)" } } }
                       assumptions: { type: array, items: { type: string } }
                       warnings: { type: array, items: { type: string } }
@@ -2865,9 +2862,11 @@ paths:
   # Framework @saaskit/module-billing HTTP surface is ENTIRELY UNMOUNTED —
   # SaasKit 2.2.0 `paymentsEnabled: false` (ADR-0036 decision 5: no
   # subscription and no plan-level pricing basis; the reconcile sweep is
-  # authoritative, so the webhook callback route is dead too). Checkout /
+  # authoritative, so the framework webhook callback route is dead too). Checkout /
   # checkout-sessions / subscription / cancel / plans / invoices /
-  # /billing/webhook/{provider} all answer 404.
+  # /billing/webhook/{provider} all answer 404. The product-owned notify
+  # receiver POST /api/billing/webhook/alipay (below) is a different surface:
+  # provider-verified ack only, settlement stays in the signed-query sweep.
   /api/billing/topup:
     post:
       tags: [Billing]
@@ -2879,6 +2878,15 @@ paths:
       responses:
         "201": { content: { application/json: { schema: { type: object, required: [checkout], properties: { checkout: { $ref: "#/components/schemas/CheckoutSession" } } } } } }
         "400": { description: "Zod validation — amountCents out of bounds or non-integer", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "503": { description: "billing.TOPUP_UNAVAILABLE — no Alipay provider wired", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/billing/webhook/alipay:
+    post:
+      tags: [Billing]
+      summary: "Alipay async notify (server-to-server; no tenant auth, no orgId) — the provider verifies the RSA2 form signature; a verified notify for a still-pending trade triggers an immediate alipay.trade.query re-check of THAT trade only, but crediting happens only inside that query path (settled total_amount must equal the checkout-recorded amount; credit idempotent per topup:<outTradeNo>), so notify and the 60s sweep racing credit exactly once. Unverified notifies get 400 fail and never reach the query path"
+      requestBody: { required: true, content: { application/x-www-form-urlencoded: { schema: { type: object, required: [out_trade_no, trade_status, total_amount, sign, sign_type], properties: { out_trade_no: { type: string }, trade_no: { type: string }, trade_status: { type: string, enum: [TRADE_SUCCESS, TRADE_FINISHED, WAIT_BUYER_PAY, TRADE_CLOSED] }, total_amount: { type: string, description: "CNY yuan decimal string" }, buyer_id: { type: string }, sign: { type: string }, sign_type: { type: string, enum: [RSA2] } } } } } }
+      responses:
+        "200": { description: "Signature verified — literal success body ack (settlement itself is decided by the query, not by this notify)", content: { text/plain: { schema: { type: string, enum: [success] } } } }
+        "400": { description: "Signature verification failed — literal fail body; no query, no credit", content: { text/plain: { schema: { type: string, enum: [fail] } } } }
         "503": { description: "billing.TOPUP_UNAVAILABLE — no Alipay provider wired", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/billing/order-checkout:
     post:

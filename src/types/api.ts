@@ -168,6 +168,8 @@ export type EvalRun = {
   updatedAt: string
 }
 
+export type HubVariantSummary = components['schemas']['HubVariantSummary']
+
 export type HubImportResult = Omit<Required<components['schemas']['HubImportResult']>, 'version' | 'detection'> & {
   version: ModelVersion
   detection: DetectionResult

@@ -30,8 +30,12 @@ export const useAuth = create<AuthState>((set, get) => ({
       if (user == null) teardownSession()
       set({ user, loading: false })
     } catch (e) {
-      if (e instanceof Error && e.message.includes('401')) teardownSession()
-      set({ user: null, loading: false })
+      if ((e as { status?: number }).status === 401 || (e instanceof Error && e.message.includes('401'))) {
+        teardownSession()
+        set({ user: null, loading: false })
+      } else {
+        set({ loading: false })
+      }
     }
   },
 

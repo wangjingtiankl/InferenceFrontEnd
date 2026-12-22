@@ -159,6 +159,23 @@ describe('wallet — ?topup deep link', () => {
     expect(junk.result.current.customCents).toBeNull()
   })
 
+  it('flips pollExpired when the crediting window ends, without new data', async () => {
+    vi.useFakeTimers()
+    try {
+      const { result } = setup('/billing?topup=success')
+      await flush()
+      expect(result.current.pollExpired).toBe(false)
+
+      act(() => {
+        vi.advanceTimersByTime(3 * 60_000 + 1)
+      })
+      await flush()
+      expect(result.current.pollExpired).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('hands the pre-filled amount to the real checkout on a click', async () => {
     const { result } = setup('/billing?topup=19.00')
     await settle()

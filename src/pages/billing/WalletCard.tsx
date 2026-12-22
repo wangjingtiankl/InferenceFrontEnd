@@ -20,7 +20,8 @@ export function WalletCard() {
 
   if (!activeOrgId) return null
 
-  const low = balanceCents != null && balanceCents + grantCents < LOW_BALANCE_CENTS
+  const low = balanceCents != null && balanceCents < LOW_BALANCE_CENTS
+  const crediting = topupFlow === 'success'
 
   return (
     <BlueprintGrid>
@@ -104,7 +105,7 @@ export function WalletCard() {
                   variant="outline"
                   size="sm"
                   loading={topup.isPending && topup.variables === yuan * 100}
-                  disabled={topup.isPending}
+                  disabled={topup.isPending || crediting}
                   onClick={() => topup.mutate(yuan * 100)}
                 >
                   {t('billing.wallet.topupTier', { amount: yuan })}
@@ -125,7 +126,7 @@ export function WalletCard() {
                 <Button
                   size="sm"
                   loading={topup.isPending && topup.variables === customCents}
-                  disabled={topup.isPending || customCents == null}
+                  disabled={topup.isPending || customCents == null || crediting}
                   onClick={() => {
                     if (customCents != null) topup.mutate(customCents)
                   }}
