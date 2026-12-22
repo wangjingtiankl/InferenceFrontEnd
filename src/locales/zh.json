@@ -2926,6 +2926,9 @@
       "maxNumSeqs": "最大并发序列数",
       "maxNumBatchedTokens": "最大批处理 Token 数",
       "compileCacheDir": "编译缓存目录",
+      "cpuOffloadGb": "CPU 卸载量 (GiB)",
+      "cpuOffloadParams": "CPU 卸载参数",
+      "cpuOffloadParamsHint": "逗号分隔的点分段参数，如 experts（需同时填写上方 CPU 卸载量）",
       "dedicatedTier": "专属层级标签",
       "requireShelf": "Shelf 调度策略",
       "requireShelfLabel": "强制 Shelf 预置节点调度 (requireShelf)",
@@ -2944,7 +2947,10 @@
       "positiveInteger": "长度、并发数等整数字段必须为正整数",
       "positiveNumber": "已验证单流速度必须为大于 0 的数字",
       "nonNegativeNumber": "已验证 TTFT 不能为负数",
-      "extraJson": "启动扩展参数必须是合法的 JSON 对象"
+      "extraJson": "启动扩展参数必须是合法的 JSON 对象",
+      "cpuOffloadGb": "CPU 卸载量必须大于 0",
+      "cpuOffloadParams": "CPU 卸载参数必须是逗号分隔的点分段标识符",
+      "cpuOffloadParamsRequiresGb": "填写 CPU 卸载参数前需先填写 CPU 卸载量"
     },
     "toast": {
       "saved": "专属模型配置已保存",

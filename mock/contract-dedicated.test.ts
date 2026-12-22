@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { peelEnvelope } from '../src/lib/transport'
 import { callAsync, makeDb, demoCookie, sessionCookie, ORG, dig, errorCode } from './testkit'
-import type { Db } from './rows'
+import type { Db, DedicatedProfileRow, ModelVersionRow } from './rows'
+import { matchDedicatedProfile } from './handlers/registry/dedicatedProfiles'
 
 let db: Db
 let opCookie: Record<string, string>
@@ -167,6 +168,114 @@ describe('/admin/dedicated-model-profiles (operator CRUD)', () => {
     expect(replaced).not.toHaveProperty('kvDtype')
     expect(replaced).not.toHaveProperty('maxModelLen')
   })
+
+  it('enforces vLLM-only cpuOffloadGb/cpuOffloadParams and the requires-Gb rule', async () => {
+    const okVllm = await callAsync(db, 'POST', '/admin/dedicated-model-profiles', {
+      cookie: opCookie,
+      body: {
+        modelKey: 'qwen/qwen3.8-cpu-offload',
+        engine: 'vllm',
+        cpuOffloadGb: 16,
+        cpuOffloadParams: ['experts', 'layers.0.mlp'],
+      },
+    })
+    expect(okVllm.res.statusCode).toBe(201)
+    const vllmProfile = dig<{ id: string; cpuOffloadGb: number; cpuOffloadParams: string[] }>(okVllm.res.json(), 'profile')
+    expect(vllmProfile).toMatchObject({ cpuOffloadGb: 16, cpuOffloadParams: ['experts', 'layers.0.mlp'] })
+
+    const rejected: Array<Record<string, unknown>> = [
+      { modelKey: 'a/b', engine: 'vllm', cpuOffloadParams: ['experts'] },
+      { modelKey: 'a/b', engine: 'vllm', cpuOffloadGb: 16, cpuOffloadParams: ['bad-param!'] },
+      { modelKey: 'a/b', engine: 'vllm', cpuOffloadGb: 16, cpuOffloadParams: [] },
+      { modelKey: 'a/b', engine: 'vllm', cpuOffloadGb: 0 },
+      { modelKey: 'a/b', engine: 'llama_cpp', cpuOffloadGb: 16 },
+      { modelKey: 'a/b', engine: 'diffusers', cpuOffloadGb: 16, cpuOffloadParams: ['experts'] },
+      { modelKey: 'a/b', engine: 'speech', cpuOffloadGb: 16 },
+    ]
+    for (const body of rejected) {
+      const res = await callAsync(db, 'POST', '/admin/dedicated-model-profiles', { cookie: opCookie, body })
+      expect(res.res.statusCode, JSON.stringify(body)).toBe(400)
+      expect(errorCode(res.res)).toBe('core.INVALID_ARGUMENT')
+    }
+
+    const badPatch = await callAsync(db, 'PATCH', `/admin/dedicated-model-profiles/${vllmProfile.id}`, {
+      cookie: opCookie,
+      body: { engine: 'llama_cpp' },
+    })
+    expect(badPatch.res.statusCode).toBe(400)
+
+    const put = await callAsync(db, 'PUT', `/admin/dedicated-model-profiles/${vllmProfile.id}`, {
+      cookie: opCookie,
+      body: { modelKey: 'qwen/qwen3.8-cpu-offload', engine: 'llama_cpp', requireShelf: true },
+    })
+    expect(put.res.statusCode).toBe(200)
+    const replaced = dig<Record<string, unknown>>(put.res.json(), 'profile')
+    expect(replaced.engine).toBe('llama_cpp')
+    expect(replaced).not.toHaveProperty('cpuOffloadGb')
+    expect(replaced).not.toHaveProperty('cpuOffloadParams')
+  })
+})
+
+describe('matchDedicatedProfile backend parity', () => {
+  function versionRow(patch: Partial<ModelVersionRow>): ModelVersionRow {
+    const base = db.versions.find((v) => v.id === 'ver_hubv1default00000000')!
+    return { ...base, hubRef: 'Qwen/Qwen3.8-0.6B-Instruct@master', msRepo: null, msRevision: null, ...patch }
+  }
+
+  function profileRow(patch: Partial<DedicatedProfileRow> & { id: string }): DedicatedProfileRow {
+    return {
+      modelKey: 'qwen/qwen3.8-0.6b-instruct',
+      revision: null,
+      gpuType: null,
+      engine: 'vllm',
+      extra: {},
+      requireShelf: true,
+      ...patch,
+    }
+  }
+
+  it('filters by gpuType before specificity: a revision-specific wrong-gpu profile does not shadow gpu-specific', () => {
+    db.dedicatedProfiles.length = 0
+    db.dedicatedProfiles.push(
+      profileRow({ id: 'dp_rev_wrong_gpu', revision: 'master', gpuType: 'A100-80G', dedicatedTier: 'rev-spec-wrong-gpu' }),
+      profileRow({ id: 'dp_other_rev', revision: 'other', gpuType: 'H20-96G', dedicatedTier: 'wrong-rev' }),
+      profileRow({ id: 'dp_gpu_spec', revision: null, gpuType: 'H20-96G', dedicatedTier: 'gpu-spec' }),
+      profileRow({ id: 'dp_wildcard', revision: null, gpuType: null, dedicatedTier: 'wildcard' }),
+    )
+    const matched = matchDedicatedProfile(db, undefined, versionRow({}), 'H20-96G')
+    expect(matched?.id).toBe('dp_gpu_spec')
+  })
+
+  it('prefers revision-specific over gpu-specific when both are gpu-eligible, and picks by id on ties', () => {
+    db.dedicatedProfiles.length = 0
+    db.dedicatedProfiles.push(
+      profileRow({ id: 'dp_gpu_spec', revision: null, gpuType: 'H20-96G' }),
+      profileRow({ id: 'dp_rev_spec', revision: 'master', gpuType: null }),
+    )
+    expect(matchDedicatedProfile(db, undefined, versionRow({}), 'H20-96G')?.id).toBe('dp_rev_spec')
+    expect(matchDedicatedProfile(db, undefined, versionRow({}))?.id).toBe('dp_rev_spec')
+
+    db.dedicatedProfiles.length = 0
+    db.dedicatedProfiles.push(profileRow({ id: 'dp_b' }), profileRow({ id: 'dp_a' }))
+    expect(matchDedicatedProfile(db, undefined, versionRow({}), 'H20-96G')?.id).toBe('dp_a')
+  })
+
+  it('resolves identity from msRepo/msRevision first, then hubRef, then manifestUri', () => {
+    db.dedicatedProfiles.length = 0
+    db.dedicatedProfiles.push(
+      profileRow({ id: 'dp_hub', modelKey: 'other/repo', revision: 'hubrev' }),
+      profileRow({ id: 'dp_ms', modelKey: 'custom/repo', revision: 'r9' }),
+      profileRow({ id: 'dp_manifest', modelKey: 'custom/model-x', revision: null }),
+    )
+    const msVersion = versionRow({ hubRef: 'Other/Repo@hubrev', msRepo: 'Custom/Repo', msRevision: 'r9' })
+    expect(matchDedicatedProfile(db, undefined, msVersion, 'H20-96G')?.id).toBe('dp_ms')
+
+    const manifestVersion = versionRow({ hubRef: null, manifestUri: 'https://host/models/Custom/Model-X' })
+    expect(matchDedicatedProfile(db, undefined, manifestVersion, 'H20-96G')?.id).toBe('dp_manifest')
+
+    const hubVersion = versionRow({ hubRef: 'Other/Repo@hubrev' })
+    expect(matchDedicatedProfile(db, undefined, hubVersion, 'H20-96G')?.id).toBe('dp_hub')
+  })
 })
 
 describe('dedicated summary & requireShelf integration', () => {
@@ -241,7 +350,7 @@ describe('dedicated summary & requireShelf integration', () => {
         plan,
       },
     })
-    expect(depOk.res.statusCode).toBe(200)
+    expect(depOk.res.statusCode).toBe(201)
 
     const noShelfVer = db.versions.find((v) => v.id === 'ver_hubv2trainbase000000')!
     noShelfVer.manifestUri = ''
@@ -256,5 +365,35 @@ describe('dedicated summary & requireShelf integration', () => {
     })
     expect(depRefused.res.statusCode).toBe(409)
     expect(errorCode(depRefused.res)).toBe('deployment-lifecycle.PROVISIONING_FAILED')
+  })
+
+  it('cross-wildcard: a revision-specific wrong-gpu profile does not shadow the gpu-specific profile in /sizing/plan', async () => {
+    const wrongGpu = await callAsync(db, 'POST', '/admin/dedicated-model-profiles', {
+      cookie: opCookie,
+      body: { modelKey: 'qwen/qwen3.8-0.6b-instruct', revision: 'master', gpuType: 'A100-80G', engine: 'vllm', dedicatedTier: 'rev-spec-wrong-gpu' },
+    })
+    expect(wrongGpu.res.statusCode).toBe(201)
+    const gpuSpec = await callAsync(db, 'POST', '/admin/dedicated-model-profiles', {
+      cookie: opCookie,
+      body: { modelKey: 'qwen/qwen3.8-0.6b-instruct', revision: null, gpuType: 'H20-96G', engine: 'vllm', dedicatedTier: 'gpu-spec' },
+    })
+    expect(gpuSpec.res.statusCode).toBe(201)
+    const gpuSpecProfile = dig<{ id: string }>(gpuSpec.res.json(), 'profile')
+
+    const catalogRes = await callAsync(db, 'GET', `/gpu/catalog?orgId=${ORG}`, { cookie: opCookie })
+    const catalog = dig<Record<string, unknown>>(catalogRes.res.json(), 'catalog')
+    const planned = await callAsync(db, 'POST', `/sizing/plan?orgId=${ORG}`, {
+      cookie: opCookie,
+      body: {
+        versionId: 'ver_hubv1default00000000',
+        detection: { family: 'qwen', architecture: 'Qwen3ForCausalLM', parameterCount: 0.6, confidence: 'high' },
+        gpuCatalog: catalog,
+        overrides: { gpuType: 'H20-96G' },
+      },
+    })
+    expect(planned.res.statusCode).toBe(200)
+    const plan = dig<{ dedicatedProfile?: { id: string; dedicatedTier?: string } }>(planned.res.json(), 'plan')
+    expect(plan.dedicatedProfile?.id).toBe(gpuSpecProfile.id)
+    expect(plan.dedicatedProfile?.dedicatedTier).toBe('gpu-spec')
   })
 })

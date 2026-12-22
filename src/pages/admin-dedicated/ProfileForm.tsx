@@ -18,6 +18,8 @@ export type ProfileFormState = {
   maxModelLen: string
   maxNumSeqs: string
   maxNumBatchedTokens: string
+  cpuOffloadGb: string
+  cpuOffloadParams: string
   compileCacheDir: string
   extraJson: string
   requireShelf: boolean
@@ -43,6 +45,8 @@ export const EMPTY_PROFILE_FORM: ProfileFormState = {
   maxModelLen: '',
   maxNumSeqs: '',
   maxNumBatchedTokens: '',
+  cpuOffloadGb: '',
+  cpuOffloadParams: '',
   compileCacheDir: '',
   extraJson: '{}',
   requireShelf: true,
@@ -65,6 +69,8 @@ export function profileFormFromRow(row: DedicatedProfile): ProfileFormState {
     maxModelLen: row.maxModelLen != null ? String(row.maxModelLen) : '',
     maxNumSeqs: row.maxNumSeqs != null ? String(row.maxNumSeqs) : '',
     maxNumBatchedTokens: row.maxNumBatchedTokens != null ? String(row.maxNumBatchedTokens) : '',
+    cpuOffloadGb: row.cpuOffloadGb != null ? String(row.cpuOffloadGb) : '',
+    cpuOffloadParams: row.cpuOffloadParams != null ? row.cpuOffloadParams.join(', ') : '',
     compileCacheDir: row.compileCacheDir ?? '',
     extraJson: formatJsonPretty(row.extra ?? {}),
     requireShelf: row.requireShelf,
@@ -91,6 +97,16 @@ function parseNumberField(raw: string, allowZero: boolean): number | undefined |
   if (!Number.isFinite(n)) return null
   if (allowZero ? n < 0 : n <= 0) return null
   return n
+}
+
+function parseCpuOffloadParams(raw: string): string[] | undefined | null {
+  const parts = raw.split(/[,\s]+/).filter(Boolean)
+  if (parts.length === 0) return undefined
+  if (parts.length > 32) return null
+  for (const part of parts) {
+    if (part.length < 1 || part.length > 64 || !/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/.test(part)) return null
+  }
+  return parts
 }
 
 function parseExtraObject(raw: string): Record<string, unknown> | null {
@@ -128,6 +144,19 @@ export function validateProfileForm(
     return { ok: false, error: t('adminDedicatedProfiles.validation.positiveInteger') }
   }
 
+  const vllmEngine = f.engine === 'vllm'
+  const cpuOffloadGb = vllmEngine ? parseNumberField(f.cpuOffloadGb, false) : undefined
+  if (cpuOffloadGb === null) {
+    return { ok: false, error: t('adminDedicatedProfiles.validation.cpuOffloadGb') }
+  }
+  const cpuOffloadParams = vllmEngine ? parseCpuOffloadParams(f.cpuOffloadParams) : undefined
+  if (cpuOffloadParams === null) {
+    return { ok: false, error: t('adminDedicatedProfiles.validation.cpuOffloadParams') }
+  }
+  if (cpuOffloadParams !== undefined && cpuOffloadGb === undefined) {
+    return { ok: false, error: t('adminDedicatedProfiles.validation.cpuOffloadParamsRequiresGb') }
+  }
+
   const verifiedSingleStreamTps = parseNumberField(f.verifiedSingleStreamTps, false)
   if (verifiedSingleStreamTps === null) {
     return { ok: false, error: t('adminDedicatedProfiles.validation.positiveNumber') }
@@ -156,6 +185,8 @@ export function validateProfileForm(
     ...(llmEngine && maxModelLen !== undefined ? { maxModelLen } : {}),
     ...(llmEngine && maxNumSeqs !== undefined ? { maxNumSeqs } : {}),
     ...(llmEngine && maxNumBatchedTokens !== undefined ? { maxNumBatchedTokens } : {}),
+    ...(vllmEngine && cpuOffloadGb !== undefined ? { cpuOffloadGb } : {}),
+    ...(vllmEngine && cpuOffloadParams !== undefined ? { cpuOffloadParams } : {}),
     ...(llmEngine && f.compileCacheDir.trim() ? { compileCacheDir: f.compileCacheDir.trim() } : {}),
     ...(verifiedSingleStreamTps !== undefined ? { verifiedSingleStreamTps } : {}),
     ...(verifiedTtftMs !== undefined ? { verifiedTtftMs } : {}),
@@ -303,6 +334,16 @@ export function ProfileForm({
             </Field>
           </>
         ) : null}
+        {f.engine === 'vllm' ? (
+          <>
+            <Field label={t('adminDedicatedProfiles.form.cpuOffloadGb')}>
+              <Input type="number" step="any" value={f.cpuOffloadGb} onChange={(e) => set('cpuOffloadGb', e.target.value)} placeholder="16" className="font-mono text-xs" />
+            </Field>
+            <Field label={t('adminDedicatedProfiles.form.cpuOffloadParams')} hint={t('adminDedicatedProfiles.form.cpuOffloadParamsHint')}>
+              <Input value={f.cpuOffloadParams} onChange={(e) => set('cpuOffloadParams', e.target.value)} placeholder="experts" className="font-mono text-xs" />
+            </Field>
+          </>
+        ) : null}
         <Field label={t('adminDedicatedProfiles.form.dedicatedTier')}>
           <Input value={f.dedicatedTier} onChange={(e) => set('dedicatedTier', e.target.value)} placeholder="dedicated-pro" className="font-mono text-xs" />
         </Field>
@@ -321,7 +362,7 @@ export function ProfileForm({
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Field label={t('adminDedicatedProfiles.form.verifiedSingleStreamTps')}>
-          <Input type="number" min="0" step="any" value={f.verifiedSingleStreamTps} onChange={(e) => set('verifiedSingleStreamTps', e.target.value)} placeholder="128" className="font-mono text-xs" />
+          <Input type="number" step="any" value={f.verifiedSingleStreamTps} onChange={(e) => set('verifiedSingleStreamTps', e.target.value)} placeholder="128" className="font-mono text-xs" />
         </Field>
         <Field label={t('adminDedicatedProfiles.form.verifiedTtftMs')}>
           <Input type="number" min="0" step="any" value={f.verifiedTtftMs} onChange={(e) => set('verifiedTtftMs', e.target.value)} placeholder="185" className="font-mono text-xs" />

@@ -223,6 +223,61 @@ describe('OperatorMeteredDeployPanel', () => {
     )
   })
 
+  it('propagates a startDeployment failure to onError instead of toasting success', async () => {
+    vi.mocked(createMeteredDeployment).mockResolvedValue({
+      id: 'dep_1',
+      orgId: ORG.id,
+      modelId: 'mdl_1',
+      versionId: 'ver_1',
+      name: 'metered-test',
+      state: 'creating',
+      coldStartEstimate: null,
+      endpointUrl: null,
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    } as never)
+    vi.mocked(startDeployment).mockRejectedValue(
+      new ApiError({
+        code: 'deployment-lifecycle.PROVISIONING_FAILED',
+        message: 'Shelf-required deployment has no identifiable model artifacts',
+        status: 409,
+      }),
+    )
+
+    const container = await mountPanel()
+    const expandBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('adminMetered.expand'),
+    )
+    await act(async () => expandBtn?.click())
+    await flush()
+    await act(async () => selectOption(container.querySelector('#op-model') as HTMLSelectElement, 'mdl_1'))
+    await flush()
+    await flushTask()
+    await act(async () => selectOption(container.querySelector('#op-version') as HTMLSelectElement, 'ver_1'))
+    await flush()
+
+    const planBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('adminMetered.actions.computePlan'),
+    )
+    await act(async () => planBtn?.click())
+    await flush()
+    await flushTask()
+
+    const deployBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('adminMetered.actions.deployMetered'),
+    )
+    await act(async () => deployBtn?.click())
+    await flush()
+    await flushTask()
+
+    expect(createMeteredDeployment).toHaveBeenCalled()
+    expect(startDeployment).toHaveBeenCalledWith(ORG.id, 'dep_1')
+    expect(container.textContent).toContain('deployments.error.shelfRequiredFailed')
+    const toastCalls = mocks.toast.mock.calls.map((c) => c[0] as { variant?: string })
+    expect(toastCalls.some((c) => c.variant === 'success')).toBe(false)
+    expect(toastCalls.some((c) => c.variant === 'error')).toBe(true)
+  })
+
   it('surfaces Shelf-missing refusal clearly when POST /deployments refuses', async () => {
     vi.mocked(createMeteredDeployment).mockRejectedValue(
       new ApiError({

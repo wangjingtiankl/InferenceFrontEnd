@@ -360,8 +360,14 @@ function storedErrorScope(code: string): ErrorScope | undefined {
   const dot = code.indexOf('.')
   if (dot < 0) return undefined
   const head = code.slice(0, dot).toUpperCase()
-  return (Object.keys(SCOPE_NS) as ErrorScope[]).find((scope) =>
+  const candidates = (Object.keys(SCOPE_NS) as ErrorScope[]).filter((scope) =>
     SCOPE_NS[scope].some((namespace) => namespace.toUpperCase() === head),
+  )
+  if (candidates.length === 0) return undefined
+  return (
+    candidates.find((scope) =>
+      SCOPE_RULES[scope].some((rule) => rule.codes?.some((leaf) => leafMatches(code, leaf))),
+    ) ?? candidates[0]
   )
 }
 

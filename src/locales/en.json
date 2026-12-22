@@ -2926,6 +2926,9 @@
       "maxNumSeqs": "Max num seqs",
       "maxNumBatchedTokens": "Max batched tokens",
       "compileCacheDir": "Compile cache dir",
+      "cpuOffloadGb": "CPU offload (GiB)",
+      "cpuOffloadParams": "CPU offload params",
+      "cpuOffloadParamsHint": "Comma-separated dot-segment params, e.g. experts (requires CPU offload GiB above)",
       "dedicatedTier": "Dedicated tier",
       "requireShelf": "Shelf policy",
       "requireShelfLabel": "Require Shelf pre-staged node scheduling (requireShelf)",
@@ -2944,7 +2947,10 @@
       "positiveInteger": "Token length, concurrency, and sequence limits must be positive integers",
       "positiveNumber": "Verified single-stream tok/s must be greater than 0",
       "nonNegativeNumber": "Verified TTFT must be non-negative",
-      "extraJson": "Launch extra must be a valid JSON object"
+      "extraJson": "Launch extra must be a valid JSON object",
+      "cpuOffloadGb": "CPU offload GiB must be greater than 0",
+      "cpuOffloadParams": "CPU offload params must be comma-separated dot-segment identifiers",
+      "cpuOffloadParamsRequiresGb": "CPU offload params require a CPU offload GiB value"
     },
     "toast": {
       "saved": "Dedicated profile saved",

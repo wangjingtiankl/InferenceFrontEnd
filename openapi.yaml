@@ -295,6 +295,8 @@ components:
         maxModelLen: { type: integer, minimum: 1 }
         maxNumSeqs: { type: integer, minimum: 1 }
         maxNumBatchedTokens: { type: integer, minimum: 1 }
+        cpuOffloadGb: { type: number, exclusiveMinimum: 0, description: "vLLM-only: GiB of weights offloaded to host RAM per GPU (--cpu-offload-gb). Requires verified measurement before any sellable use." }
+        cpuOffloadParams: { type: array, items: { type: string }, minItems: 1, description: "vLLM-only: dot-segment parameter selection for offload (--cpu-offload-params), e.g. [experts]. Requires cpuOffloadGb." }
         compileCacheDir: { type: string, description: "Optional compile cache root; vllm containers receive TRITON_CACHE_DIR, TORCHINDUCTOR_CACHE_DIR and VLLM_CACHE_ROOT." }
         extra: { type: object, additionalProperties: true, default: {}, description: "Launch extras such as reasoningParser, toolCallParser, enforceEager, llamaCppArgs." }
         requireShelf: { type: boolean, default: true }
@@ -318,6 +320,8 @@ components:
         maxModelLen: { type: integer, minimum: 1 }
         maxNumSeqs: { type: integer, minimum: 1 }
         maxNumBatchedTokens: { type: integer, minimum: 1 }
+        cpuOffloadGb: { type: number, exclusiveMinimum: 0 }
+        cpuOffloadParams: { type: array, items: { type: string }, minItems: 1 }
         compileCacheDir: { type: string }
         extra: { type: object, additionalProperties: true }
         requireShelf: { type: boolean }
@@ -348,6 +352,8 @@ components:
         engine: { type: string, enum: [vllm, llama_cpp, diffusers, speech] }
         quantization: { type: string }
         kvDtype: { type: string, enum: [auto, fp8] }
+        cpuOffloadGb: { type: number, exclusiveMinimum: 0 }
+        cpuOffloadParams: { type: array, items: { type: string }, minItems: 1 }
         requireShelf: { type: boolean }
         compileCacheDir: { type: string }
         verifiedSingleStreamTps: { type: number }
@@ -1948,6 +1954,7 @@ paths:
               required: [detection, gpuCatalog]
               properties:
                 versionId: { type: string, description: "Optional model version id used to resolve a dedicated model profile." }
+                providerId: { type: string, description: "Operator-only (ADR-0119): when set, the body gpuCatalog is replaced server-side with the pinned provider's offerings; an unknown/empty pinned provider fails 422 gpu-sizing.INVALID_OVERRIDE" }
                 detection: { $ref: "#/components/schemas/DetectionResult" }
                 gpuCatalog: { $ref: "#/components/schemas/GpuCatalog" }
                 overrides:
@@ -1986,7 +1993,10 @@ paths:
     post:
       tags: [Sizing]
       # ADR-0036: one rate per capability band in card-hours (24G ¥2.6 | 32G ¥4.55
-      # | 48G ¥5.5 | 80G ¥18 | 80G-H ¥33 | 96G-P ¥12.32 | 96G ¥18; 32G added 2026-12-03, ADR-0097; 96G-P added 2026-12-16) — no platform fee and no per-plan pricing basis.
+      # | 48G ¥5.5 | 80G ¥18 | 80G-H ¥33 | 96G-P ¥12.32 | 96G ¥18 | 84G ¥9.52
+      # | 24G-A ¥2.94 | 32G-V ¥2.32 | 12G ¥1.96 | 12G-L ¥1.12 | 11G ¥0.77; 32G added
+      # 2026-12-03, ADR-0097; 96G-P added 2026-12-16; the last six added 2026-12-15,
+      # ADR-0120) — no platform fee and no per-plan pricing basis.
       # This estimate is the metered charge only.
       # ADR-0041 (2026-10-10): that rate is the INTERNAL cost ledger — the route
       # returns monthly totals + billed hours and never the rate itself. This
@@ -2043,7 +2053,7 @@ paths:
                       gpuUsageCnyPerMonth: { type: number, description: "Billed card-hours × the deployment band's internal card-hour rate (ADR-0041 cost ledger; CNY/month)" }
                       monthlyTotalCny: { type: number, description: "Equals gpuUsageCnyPerMonth — nothing is added: no platform fee and no subscription charge (ADR-0036)" }
                       billedGpuHoursPerMonth: { type: number, description: "Billed card-hours/month (1 card-hour = 1 GPU-hour): the runtime `ready` → release window, idle inside that window included" }
-                      deployment: { type: object, properties: { gpuType: { type: string, description: "Catalog GPU type the estimate sized; resolves to one published capability band (24G | 32G | 48G | 80G | 80G-H | 96G-P | 96G, ADR-0036; 32G added by ADR-0097; 96G-P added 2026-12-16)" }, gpuCount: { type: integer } } }
+                      deployment: { type: object, properties: { gpuType: { type: string, description: "Catalog GPU type the estimate sized; resolves to one published capability band (24G | 32G | 48G | 80G | 80G-H | 96G-P | 96G | 84G | 24G-A | 32G-V | 12G | 12G-L | 11G, ADR-0036; 32G added by ADR-0097; 96G-P added 2026-12-16; the last six added by ADR-0120)" }, gpuCount: { type: integer } } }
                       breakdown: { type: object, properties: { billedGpuSecondsPerMonth: { type: number, description: "Chargeable seconds per month — the runtime `ready` → release window" }, coldStartGpuSecondsPerMonth: { type: number, description: "Bring-up seconds per month: measured and reported, never charged (ADR-0036 decision 3)" } } }
                       assumptions: { type: array, items: { type: string } }
                       warnings: { type: array, items: { type: string } }
@@ -2084,7 +2094,7 @@ paths:
       summary: "Create deployment (creates → bringUp provisioning→loading→ready) — OPERATOR-ONLY (ADR-0041): lands billingMode=metered; tenants buy POST /deployments/reserved"
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
       # orgId can be in query OR body; body plan is canonical
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [modelId, versionId, name, plan], properties: { modelId: { type: string }, versionId: { type: string }, name: { type: string, maxLength: 200 }, plan: { $ref: "#/components/schemas/DeploymentPlan" }, idleTimeoutSeconds: { type: integer, default: 300 } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [modelId, versionId, name, plan], properties: { modelId: { type: string }, versionId: { type: string }, name: { type: string, maxLength: 200 }, plan: { $ref: "#/components/schemas/DeploymentPlan" }, idleTimeoutSeconds: { type: integer, default: 300 }, providerId: { type: string, description: "Operator-only (ADR-0119): pins scheduling (sizing/acquire/pool/reacquire) to this one provider; server-stamped under runtimeConfig.extra.operatorProviderPin from the roster check — client-supplied extra.providerId/operatorProviderPin are always stripped" } } } } } }
       responses: { "201": { content: { application/json: { schema: { type: object, properties: { deployment: { $ref: "#/components/schemas/Deployment" } } } } } }, "400": { $ref: "#/components/responses/BadRequest" }, "403": { description: "deployment-lifecycle.OPERATOR_ONLY — metered create is roster-gated (operator session required)" }, "409": { $ref: "#/components/responses/Conflict" } }
   /api/deployments/serverless:
     post:

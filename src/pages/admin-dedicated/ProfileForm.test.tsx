@@ -11,7 +11,7 @@ vi.mock('react-i18next', async (importOriginal) => {
   return { ...actual, useTranslation: () => ({ t: (k: string) => `«${k}»` }) }
 })
 
-const LLM_ONLY_KEYS = ['quantization', 'kvDtype', 'maxModelLen', 'maxNumSeqs', 'maxNumBatchedTokens', 'compileCacheDir'] as const
+const LLM_ONLY_KEYS = ['quantization', 'kvDtype', 'maxModelLen', 'maxNumSeqs', 'maxNumBatchedTokens', 'cpuOffloadGb', 'cpuOffloadParams', 'compileCacheDir'] as const
 
 const VLLM_STATE: ProfileFormState = {
   ...EMPTY_PROFILE_FORM,
@@ -22,6 +22,8 @@ const VLLM_STATE: ProfileFormState = {
   maxModelLen: '32768',
   maxNumSeqs: '32',
   maxNumBatchedTokens: '8192',
+  cpuOffloadGb: '16',
+  cpuOffloadParams: 'experts, layers.0.mlp',
   compileCacheDir: '/opt/cache/vllm',
   verifiedTtftMs: '185',
   dedicatedTier: 'dedicated-pro',
@@ -41,8 +43,34 @@ describe('validateProfileForm LLM tuning fields', () => {
       maxModelLen: 32768,
       maxNumSeqs: 32,
       maxNumBatchedTokens: 8192,
+      cpuOffloadGb: 16,
+      cpuOffloadParams: ['experts', 'layers.0.mlp'],
       compileCacheDir: '/opt/cache/vllm',
     })
+  })
+
+  it('rejects cpuOffloadParams without cpuOffloadGb, non-positive Gb, and invalid segments on vllm', () => {
+    expect(validateProfileForm({ ...VLLM_STATE, cpuOffloadGb: '' }, t)).toEqual({
+      ok: false,
+      error: 'adminDedicatedProfiles.validation.cpuOffloadParamsRequiresGb',
+    })
+    expect(validateProfileForm({ ...VLLM_STATE, cpuOffloadGb: '0' }, t)).toEqual({
+      ok: false,
+      error: 'adminDedicatedProfiles.validation.cpuOffloadGb',
+    })
+    expect(validateProfileForm({ ...VLLM_STATE, cpuOffloadParams: 'bad-param!' }, t)).toEqual({
+      ok: false,
+      error: 'adminDedicatedProfiles.validation.cpuOffloadParams',
+    })
+  })
+
+  it('strips vllm-only cpuOffload fields for llama_cpp while keeping other LLM tuning', () => {
+    const result = validateProfileForm({ ...VLLM_STATE, engine: 'llama_cpp' }, t)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.input).toMatchObject({ engine: 'llama_cpp', quantization: 'fp8', maxModelLen: 32768 })
+    expect(result.input).not.toHaveProperty('cpuOffloadGb')
+    expect(result.input).not.toHaveProperty('cpuOffloadParams')
   })
 
   it.each(['diffusers', 'speech'] as const)('strips LLM tuning fields for %s even with leftover vllm values', (engine) => {
@@ -108,7 +136,10 @@ describe('ProfileForm engine selector', () => {
     const container = await mountForm(VLLM_STATE, onSubmit)
     expect(container.querySelector('input[placeholder="bf16 / fp8 / awq"]')).not.toBeNull()
 
+    expect(container.querySelector('input[placeholder="experts"]')).not.toBeNull()
+
     await act(async () => setSelect(engineSelect(container), 'diffusers'))
+    expect(container.querySelector('input[placeholder="experts"]')).toBeNull()
     expect(container.querySelector('input[placeholder="bf16 / fp8 / awq"]')).toBeNull()
     expect(container.querySelector('input[placeholder="/opt/cache/vllm"]')).toBeNull()
     expect(container.textContent).not.toContain('adminDedicatedProfiles.form.quantization')
@@ -133,6 +164,19 @@ describe('ProfileForm engine selector', () => {
     const input = onSubmit.mock.calls[0]![0] as Record<string, unknown>
     expect(input.engine).toBe('speech')
     for (const key of LLM_ONLY_KEYS) expect(input).not.toHaveProperty(key)
+  })
+
+  it('hides vllm-only cpuOffload fields for llama_cpp and strips them from the payload', async () => {
+    const onSubmit = vi.fn()
+    const container = await mountForm(VLLM_STATE, onSubmit)
+    await act(async () => setSelect(engineSelect(container), 'llama_cpp'))
+    expect(container.querySelector('input[placeholder="experts"]')).toBeNull()
+    await clickSubmit(container)
+    const input = onSubmit.mock.calls[0]![0] as Record<string, unknown>
+    expect(input.engine).toBe('llama_cpp')
+    expect(input).not.toHaveProperty('cpuOffloadGb')
+    expect(input).not.toHaveProperty('cpuOffloadParams')
+    expect(input.quantization).toBe('fp8')
   })
 
   it('keeps LLM fields for llama_cpp', async () => {

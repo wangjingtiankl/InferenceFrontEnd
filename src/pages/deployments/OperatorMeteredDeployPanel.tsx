@@ -123,11 +123,7 @@ export function OperatorMeteredDeployPanel({ models }: { models: Model[] }) {
         name: name.trim() || `metered-${Date.now()}`,
         plan: effectivePlan,
       })
-      try {
-        return await startDeployment(orgId, created.id)
-      } catch {
-        return created
-      }
+      return await startDeployment(orgId, created.id)
     },
     {
       onSuccess: (dep) => {
@@ -364,6 +360,9 @@ export function OperatorMeteredDeployPanel({ models }: { models: Model[] }) {
                     ) : null}
                     {effectivePlan.dedicatedProfile.compileCacheDir ? (
                       <span>cache:{effectivePlan.dedicatedProfile.compileCacheDir}</span>
+                    ) : null}
+                    {effectivePlan.dedicatedProfile.cpuOffloadGb != null ? (
+                      <span>cpuOffload:{effectivePlan.dedicatedProfile.cpuOffloadGb} GiB{effectivePlan.dedicatedProfile.cpuOffloadParams?.length ? ` (${effectivePlan.dedicatedProfile.cpuOffloadParams.join(', ')})` : ''}</span>
                     ) : null}
                     {effectivePlan.dedicatedProfile.verifiedSingleStreamTps != null ? (
                       <span>{formatCount(effectivePlan.dedicatedProfile.verifiedSingleStreamTps, locale)} tok/s</span>

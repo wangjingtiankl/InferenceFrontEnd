@@ -145,11 +145,7 @@ export function AdminDedicatedProfiles() {
           </div>
         ) : null}
 
-        {profiles.length === 0 && !listQ.isLoading ? (
-          <div className="p-4">
-            <ListEmpty title={t('adminDedicatedProfiles.empty')} />
-          </div>
-        ) : filtered.length === 0 ? (
+        {profiles.length === 0 ? null : filtered.length === 0 ? (
           <div className="p-4">
             <ListEmpty
               variant="filtered"
@@ -173,7 +169,9 @@ export function AdminDedicatedProfiles() {
                         patchM.mutate({
                           id: row.id,
                           input,
-                          replace: isLlmDedicatedEngine(row.engine) && !isLlmDedicatedEngine(input.engine),
+                          replace:
+                            (isLlmDedicatedEngine(row.engine) && !isLlmDedicatedEngine(input.engine)) ||
+                            ((row.cpuOffloadGb != null || (row.cpuOffloadParams?.length ?? 0) > 0) && input.engine !== 'vllm'),
                         })
                       }
                       onCancel={() => setEditingId(null)}
@@ -185,7 +183,6 @@ export function AdminDedicatedProfiles() {
                           dedicated={{
                             badge: 'dedicated',
                             ...(row.dedicatedTier ? { dedicatedTier: row.dedicatedTier } : {}),
-                            ...(row.notes ? { notes: row.notes } : {}),
                           }}
                         />
                         <Badge variant="secondary" className="font-mono text-xs">
@@ -214,6 +211,8 @@ export function AdminDedicatedProfiles() {
                         {row.verifiedContextTokens != null ? <span>ctx {formatCount(row.verifiedContextTokens, locale)}</span> : null}
                         {row.verifiedConcurrency != null ? <span>{row.verifiedConcurrency}×</span> : null}
                         {row.compileCacheDir ? <span>cache:{row.compileCacheDir}</span> : null}
+                        {row.cpuOffloadGb != null ? <span>cpuOffload:{row.cpuOffloadGb} GiB</span> : null}
+                        {row.cpuOffloadParams?.length ? <span>cpuOffloadParams:{row.cpuOffloadParams.join(', ')}</span> : null}
                       </div>
 
                       {row.notes ? <p className="text-xs leading-5 text-enterprise-muted">{row.notes}</p> : null}

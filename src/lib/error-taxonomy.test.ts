@@ -164,6 +164,16 @@ describe('error taxonomy — stored backend errors', () => {
     expect(explainStoredError('model-registry.INVALID_BASE_VERSION', t, 'fallback')).toBe('«models.errors.invalidBaseVersion»')
   })
 
+  it('routes shared gpu-sizing/admin-guard namespaces by matching rule without losing deployment copy', () => {
+    expect(explainStoredError('gpu-sizing.DEDICATED_PROFILE_CONFLICT', t, 'fallback')).toBe('«adminDedicatedProfiles.errors.conflict»')
+    expect(explainStoredError('gpu-sizing.DEDICATED_PROFILE_NOT_FOUND', t, 'fallback')).toBe('«adminDedicatedProfiles.errors.notFound»')
+    expect(explainStoredError('gpu-sizing.INSUFFICIENT_CAPACITY', t, 'fallback')).toBe('«deployments.error.insufficientCapacity»')
+    expect(explainStoredError('gpu-sizing.INSUFFICIENT_VRAM', t, 'fallback')).toBe('«deployments.error.insufficientMemory»')
+    expect(explainStoredError('gpu-sizing.GPU_TYPE_UNAVAILABLE', t, 'fallback')).toBe('«deployments.error.gpuTypeUnavailable»')
+    expect(explainStoredError('admin-guard.NOT_OPERATOR', t, 'fallback')).toBe('«deployments.error.operatorOnly»')
+    expect(explainStoredError('deployment-lifecycle.PROVISIONING_FAILED', t, 'fallback')).toBe('«deploymentDetail.timeline.provisioningFailed»')
+  })
+
   it('uses the localized fallback for missing and unknown stored codes', () => {
     expect(explainStoredError(null, t, 'fallback')).toBe('fallback')
     expect(explainStoredError('provider.PRIVATE_DIAGNOSTIC', t, 'fallback')).toBe('fallback')

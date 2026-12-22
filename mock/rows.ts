@@ -77,6 +77,8 @@ export type ModelVersionRow = {
   sourceJobId?: string | null
   source?: 'upload' | 'hub'
   hubRef?: string | null
+  msRepo?: string | null
+  msRevision?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -94,6 +96,8 @@ export type DedicatedProfileRow = {
   maxModelLen?: number
   maxNumSeqs?: number
   maxNumBatchedTokens?: number
+  cpuOffloadGb?: number
+  cpuOffloadParams?: string[]
   compileCacheDir?: string
   extra: Record<string, unknown>
   requireShelf: boolean

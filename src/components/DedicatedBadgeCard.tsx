@@ -19,7 +19,6 @@ export function DedicatedBadgePill({
     <Badge
       variant="info"
       className={cn('inline-flex items-center gap-1 font-sans text-xs font-medium', className)}
-      title={dedicated.notes}
     >
       <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
       <span>{t('dedicated.badge')}</span>
@@ -93,11 +92,6 @@ export function DedicatedPublicSummaryCard({
             </div>
           ))}
         </dl>
-      ) : null}
-      {dedicated.notes ? (
-        <p className="mt-2 border-t border-enterprise-indigo/15 pt-2 text-xs leading-5 text-enterprise-muted" title={dedicated.notes}>
-          {dedicated.notes}
-        </p>
       ) : null}
     </div>
   )

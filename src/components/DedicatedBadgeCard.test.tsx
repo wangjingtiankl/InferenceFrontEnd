@@ -40,6 +40,16 @@ describe('DedicatedPublicSummaryCard', () => {
     expect(text).not.toContain('undefined')
   })
 
+  it('never renders operator notes on the tenant surface', async () => {
+    const container = await mountCard({
+      badge: 'dedicated',
+      dedicatedTier: 'dedicated-pro',
+      notes: 'internal-dc-secret-pricing',
+    })
+    expect(container.textContent).not.toContain('internal-dc-secret')
+    expect(container.innerHTML).not.toContain('internal-dc-secret')
+  })
+
   it('renders a speech summary with no verified metrics', async () => {
     const container = await mountCard({ badge: 'dedicated', dedicatedTier: 'dedicated-pro' })
     const text = container.textContent ?? ''

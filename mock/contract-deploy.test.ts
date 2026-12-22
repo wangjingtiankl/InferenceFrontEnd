@@ -183,7 +183,7 @@ describe('durable deployment failure (gh #303)', () => {
       cookie,
       body: { modelId: 'mdl_qwentest000000000000000', versionId: 'ver_qwenv10000000000000000', name: 'fail-lifecycle-demo', gpuType: 'A100-80G', gpuCount: 1 },
     })
-    expect(created.res.statusCode).toBe(200)
+    expect(created.res.statusCode).toBe(201)
     const id = dig<{ id: string }>(created.res.json(), 'deployment').id
 
     const failed = await callAsync(db, 'PATCH', `/deployments/${id}?orgId=${ORG}`, {

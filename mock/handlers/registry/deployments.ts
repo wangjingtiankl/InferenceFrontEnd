@@ -173,7 +173,7 @@ export const registryDeploymentRoutes: Route[] = [
       }
 
       ctx.db.deployments.push(deployment)
-      ok(ctx, 200, { deployment: toWireDeployment(deployment) })
+      ok(ctx, 201, { deployment: toWireDeployment(deployment) })
     },
   },
   ...registryReservedOptionsRoutes,

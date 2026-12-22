@@ -7,6 +7,19 @@ import { bodyObject } from '../util'
 const VALID_ENGINES = new Set(['vllm', 'llama_cpp', 'diffusers', 'speech'])
 const LLM_ONLY_FIELDS = ['quantization', 'kvDtype', 'maxModelLen', 'maxNumSeqs', 'maxNumBatchedTokens', 'compileCacheDir'] as const
 const VALID_KV_DTYPES = new Set(['auto', 'fp8'])
+const CPU_OFFLOAD_SEGMENT = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/
+
+function parseCpuOffloadParams(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > 32) return undefined
+  const out: string[] = []
+  for (const item of raw) {
+    if (typeof item !== 'string') return undefined
+    const seg = item.trim()
+    if (seg.length < 1 || seg.length > 64 || !CPU_OFFLOAD_SEGMENT.test(seg)) return undefined
+    out.push(seg)
+  }
+  return out
+}
 
 export function normalizeModelKey(value: string): string {
   return value
@@ -84,6 +97,32 @@ function parseInput(ctx: Ctx, b: Record<string, unknown>, id: string): Dedicated
     fail(ctx, 400, 'core.INVALID_ARGUMENT', `engine must be vllm|llama_cpp|diffusers|speech, got ${engine}`, { params: ['engine'] })
     return null
   }
+  if (b.cpuOffloadParams !== undefined && b.cpuOffloadGb === undefined) {
+    fail(ctx, 400, 'core.INVALID_ARGUMENT', 'cpuOffloadParams requires cpuOffloadGb — parameter selection without an offload budget offloads nothing', {
+      params: ['cpuOffloadParams'],
+    })
+    return null
+  }
+  if (engine !== 'vllm') {
+    for (const field of ['cpuOffloadGb', 'cpuOffloadParams'] as const) {
+      if (b[field] !== undefined) {
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', `${field} is a vLLM-only tuning field and cannot be set on a ${engine} dedicated profile`, {
+          params: [field],
+        })
+        return null
+      }
+    }
+  }
+  if (b.cpuOffloadGb !== undefined && optionalPositiveNum(b.cpuOffloadGb) === undefined) {
+    fail(ctx, 400, 'core.INVALID_ARGUMENT', 'cpuOffloadGb must be positive', { params: ['cpuOffloadGb'] })
+    return null
+  }
+  if (b.cpuOffloadParams !== undefined && parseCpuOffloadParams(b.cpuOffloadParams) === undefined) {
+    fail(ctx, 400, 'core.INVALID_ARGUMENT', 'cpuOffloadParams must be a non-empty array of dot-segment identifiers', {
+      params: ['cpuOffloadParams'],
+    })
+    return null
+  }
   if (engine === 'diffusers' || engine === 'speech') {
     for (const field of LLM_ONLY_FIELDS) {
       const raw = b[field]
@@ -148,6 +187,10 @@ function parseInput(ctx: Ctx, b: Record<string, unknown>, id: string): Dedicated
   if (maxNumBatchedTokens !== undefined) row.maxNumBatchedTokens = maxNumBatchedTokens
   const compileCacheDir = optionalTrimmedString(b.compileCacheDir)
   if (compileCacheDir !== undefined) row.compileCacheDir = compileCacheDir
+  const cpuOffloadGb = optionalPositiveNum(b.cpuOffloadGb)
+  if (cpuOffloadGb !== undefined) row.cpuOffloadGb = cpuOffloadGb
+  const cpuOffloadParams = b.cpuOffloadParams !== undefined ? parseCpuOffloadParams(b.cpuOffloadParams) : undefined
+  if (cpuOffloadParams !== undefined) row.cpuOffloadParams = cpuOffloadParams
   const tps = optionalPositiveNum(b.verifiedSingleStreamTps)
   if (tps !== undefined) row.verifiedSingleStreamTps = tps
   const ttft = optionalNonNegativeNum(b.verifiedTtftMs)
@@ -162,35 +205,45 @@ function parseInput(ctx: Ctx, b: Record<string, unknown>, id: string): Dedicated
   return row
 }
 
+function dedicatedIdentityOf(version: ModelVersionRow | undefined): { modelKey: string; revision: string | null } | null {
+  if (!version) return null
+  const hubRef = version.hubRef?.trim() ?? ''
+  const at = hubRef.lastIndexOf('@')
+  const repo = version.msRepo?.trim() || (hubRef ? (at > 0 ? hubRef.slice(0, at) : hubRef) : '')
+  if (repo) {
+    return {
+      modelKey: normalizeModelKey(repo),
+      revision: version.msRevision?.trim() || (hubRef && at > 0 ? hubRef.slice(at + 1).trim() || null : null),
+    }
+  }
+  const manifestUri = version.manifestUri?.trim()
+  if (manifestUri) return { modelKey: normalizeModelKey(manifestUri), revision: null }
+  return null
+}
+
+function compareDedicatedSpecificity(a: DedicatedProfileRow, b: DedicatedProfileRow): number {
+  const revisionOrder = Number(b.revision !== null) - Number(a.revision !== null)
+  if (revisionOrder !== 0) return revisionOrder
+  const gpuOrder = Number(b.gpuType !== null) - Number(a.gpuType !== null)
+  if (gpuOrder !== 0) return gpuOrder
+  return a.id.localeCompare(b.id)
+}
+
 export function matchDedicatedProfile(
   db: Db,
-  model: ModelRow | undefined,
+  _model: ModelRow | undefined,
   version: ModelVersionRow | undefined,
   gpuType?: string,
 ): DedicatedProfileRow | undefined {
-  const candidates: string[] = []
-  if (version?.hubRef) {
-    const [repo, rev] = version.hubRef.split('@')
-    if (repo) candidates.push(normalizeModelKey(repo))
-    void rev
+  const identity = dedicatedIdentityOf(version)
+  if (!identity) return undefined
+  const eligible = db.dedicatedProfiles
+    .filter((p) => p.modelKey === identity.modelKey && (p.revision === null || p.revision === identity.revision))
+    .sort(compareDedicatedSpecificity)
+  if (gpuType !== undefined) {
+    return eligible.filter((p) => p.gpuType === null || p.gpuType === gpuType)[0]
   }
-  if (model?.name) candidates.push(normalizeModelKey(model.name))
-  const versionRevision = version?.hubRef?.includes('@') ? version.hubRef.split('@')[1] ?? null : null
-  const matching = db.dedicatedProfiles.filter((p) => candidates.includes(p.modelKey))
-  if (matching.length === 0) return undefined
-  matching.sort((a, b) => {
-    const aRev = a.revision && a.revision === versionRevision ? 2 : a.revision === null ? 1 : 0
-    const bRev = b.revision && b.revision === versionRevision ? 2 : b.revision === null ? 1 : 0
-    if (aRev !== bRev) return bRev - aRev
-    const aGpu = gpuType && a.gpuType === gpuType ? 2 : a.gpuType === null ? 1 : 0
-    const bGpu = gpuType && b.gpuType === gpuType ? 2 : b.gpuType === null ? 1 : 0
-    return bGpu - aGpu
-  })
-  const best = matching[0]
-  if (!best) return undefined
-  if (best.revision !== null && best.revision !== versionRevision) return undefined
-  if (gpuType && best.gpuType !== null && best.gpuType !== gpuType) return undefined
-  return best
+  return eligible[0]
 }
 
 export function toDedicatedPublicSummary(p: DedicatedProfileRow) {
@@ -215,6 +268,8 @@ export function toDedicatedPlanSummary(p: DedicatedProfileRow) {
     engine: p.engine,
     ...(p.quantization !== undefined ? { quantization: p.quantization } : {}),
     ...(p.kvDtype !== undefined ? { kvDtype: p.kvDtype } : {}),
+    ...(p.cpuOffloadGb !== undefined ? { cpuOffloadGb: p.cpuOffloadGb } : {}),
+    ...(p.cpuOffloadParams !== undefined ? { cpuOffloadParams: [...p.cpuOffloadParams] } : {}),
     requireShelf: p.requireShelf,
     ...(p.compileCacheDir !== undefined ? { compileCacheDir: p.compileCacheDir } : {}),
     ...(p.verifiedSingleStreamTps !== undefined ? { verifiedSingleStreamTps: p.verifiedSingleStreamTps } : {}),

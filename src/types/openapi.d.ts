@@ -2214,6 +2214,8 @@ export interface paths {
                     "application/json": {
                         /** @description Optional model version id used to resolve a dedicated model profile. */
                         versionId?: string;
+                        /** @description Operator-only (ADR-0119): when set, the body gpuCatalog is replaced server-side with the pinned provider's offerings; an unknown/empty pinned provider fails 422 gpu-sizing.INVALID_OVERRIDE */
+                        providerId?: string;
                         detection: components["schemas"]["DetectionResult"];
                         gpuCatalog: components["schemas"]["GpuCatalog"];
                         /** @description Manual plan overrides — all fields optional (runtime schema `sizingOverridesSchema`) */
@@ -2417,7 +2419,7 @@ export interface paths {
                                 /** @description Billed card-hours/month (1 card-hour = 1 GPU-hour): the runtime `ready` → release window, idle inside that window included */
                                 billedGpuHoursPerMonth?: number;
                                 deployment?: {
-                                    /** @description Catalog GPU type the estimate sized; resolves to one published capability band (24G | 32G | 48G | 80G | 80G-H | 96G-P | 96G, ADR-0036; 32G added by ADR-0097; 96G-P added 2026-12-16) */
+                                    /** @description Catalog GPU type the estimate sized; resolves to one published capability band (24G | 32G | 48G | 80G | 80G-H | 96G-P | 96G | 84G | 24G-A | 32G-V | 12G | 12G-L | 11G, ADR-0036; 32G added by ADR-0097; 96G-P added 2026-12-16; the last six added by ADR-0120) */
                                     gpuType?: string;
                                     gpuCount?: number;
                                 };
@@ -2639,6 +2641,8 @@ export interface paths {
                         plan: components["schemas"]["DeploymentPlan"];
                         /** @default 300 */
                         idleTimeoutSeconds?: number;
+                        /** @description Operator-only (ADR-0119): pins scheduling (sizing/acquire/pool/reacquire) to this one provider; server-stamped under runtimeConfig.extra.operatorProviderPin from the roster check — client-supplied extra.providerId/operatorProviderPin are always stripped */
+                        providerId?: string;
                     };
                 };
             };
@@ -8181,6 +8185,10 @@ export interface components {
             maxModelLen?: number;
             maxNumSeqs?: number;
             maxNumBatchedTokens?: number;
+            /** @description vLLM-only: GiB of weights offloaded to host RAM per GPU (--cpu-offload-gb). Requires verified measurement before any sellable use. */
+            cpuOffloadGb?: number;
+            /** @description vLLM-only: dot-segment parameter selection for offload (--cpu-offload-params), e.g. [experts]. Requires cpuOffloadGb. */
+            cpuOffloadParams?: string[];
             /** @description Optional compile cache root; vllm containers receive TRITON_CACHE_DIR, TORCHINDUCTOR_CACHE_DIR and VLLM_CACHE_ROOT. */
             compileCacheDir?: string;
             /**
@@ -8212,6 +8220,8 @@ export interface components {
             maxModelLen?: number;
             maxNumSeqs?: number;
             maxNumBatchedTokens?: number;
+            cpuOffloadGb?: number;
+            cpuOffloadParams?: string[];
             compileCacheDir?: string;
             extra?: {
                 [key: string]: unknown;
@@ -8239,6 +8249,8 @@ export interface components {
             quantization?: string;
             /** @enum {string} */
             kvDtype?: "auto" | "fp8";
+            cpuOffloadGb?: number;
+            cpuOffloadParams?: string[];
             requireShelf: boolean;
             compileCacheDir?: string;
             verifiedSingleStreamTps?: number;

@@ -468,7 +468,7 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     expect(text).toContain('185 ms')
     expect(text).toContain('32,768 tokens')
     expect(text).toContain('16×')
-    expect(text).toContain('Verified low-latency SLA')
+    expect(text).not.toContain('Verified low-latency SLA')
     expect(text).not.toContain('H20-96G')
     expect(text).not.toContain('A100-80G')
     step.unmount()

@@ -56,6 +56,8 @@ const PROFILE_LLM = {
   maxModelLen: 32768,
   maxNumSeqs: 32,
   maxNumBatchedTokens: 8192,
+  cpuOffloadGb: 16,
+  cpuOffloadParams: ['experts'],
   compileCacheDir: '/opt/cache/vllm',
 }
 
@@ -241,8 +243,42 @@ describe('AdminDedicatedProfiles', () => {
     const [id, input] = vi.mocked(replaceDedicatedProfile).mock.calls[0]!
     expect(id).toBe('dp_1')
     expect(input.engine).toBe('diffusers')
-    for (const key of ['quantization', 'kvDtype', 'maxModelLen', 'maxNumSeqs', 'maxNumBatchedTokens', 'compileCacheDir'] as const) {
+    for (const key of ['quantization', 'kvDtype', 'maxModelLen', 'maxNumSeqs', 'maxNumBatchedTokens', 'cpuOffloadGb', 'cpuOffloadParams', 'compileCacheDir'] as const) {
       expect(input).not.toHaveProperty(key)
     }
+  })
+
+  it('replaces (PUT) instead of patching when switching a vllm profile with cpuOffload to llama_cpp, clearing cpuOffload fields', async () => {
+    vi.mocked(fetchDedicatedProfiles).mockResolvedValue([PROFILE_LLM])
+    vi.mocked(replaceDedicatedProfile).mockResolvedValue(PROFILE_LLM)
+    const container = await mountPage()
+    expect(container.textContent).toContain('cpuOffload:16 GiB')
+
+    const editBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('adminDedicatedProfiles.actions.edit'),
+    )
+    await act(async () => editBtn?.click())
+    await act(async () => setSelect(engineSelect(container), 'llama_cpp'))
+    const saveBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('adminDedicatedProfiles.actions.save'),
+    )
+    await act(async () => saveBtn?.click())
+    await flush()
+    await flushTask()
+
+    expect(patchDedicatedProfile).not.toHaveBeenCalled()
+    expect(replaceDedicatedProfile).toHaveBeenCalledTimes(1)
+    const [, input] = vi.mocked(replaceDedicatedProfile).mock.calls[0]!
+    expect(input.engine).toBe('llama_cpp')
+    expect(input).not.toHaveProperty('cpuOffloadGb')
+    expect(input).not.toHaveProperty('cpuOffloadParams')
+    expect(input.quantization).toBe('fp8')
+  })
+
+  it('shows the create form without a duplicate empty state when the list is empty', async () => {
+    vi.mocked(fetchDedicatedProfiles).mockResolvedValue([])
+    const container = await mountPage()
+    expect(container.querySelector('input[placeholder="qwen/qwen3.8-0.6b-instruct"]')).not.toBeNull()
+    expect(container.textContent).not.toContain('adminDedicatedProfiles.empty')
   })
 })
