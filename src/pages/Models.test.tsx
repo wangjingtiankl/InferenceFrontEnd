@@ -111,6 +111,22 @@ describe('hub import — source change invalidation', () => {
     expect(container.querySelector<HTMLTextAreaElement>('#hub-include-paths')?.value).toBe('')
   })
 
+  it('keeps choices when the source has surrounding whitespace', async () => {
+    vi.mocked(importFromHub).mockRejectedValueOnce(ambiguousError)
+    const container = await mount()
+    const source = container.querySelector<HTMLInputElement>('#hub-source')!
+    setInputValue(source, '  OwnerA/RepoA  ')
+    submitHubForm(container)
+    await flush()
+    await flushTask()
+
+    expect(vi.mocked(importFromHub)).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ source: 'OwnerA/RepoA' }),
+    )
+    expect(container.textContent).toContain('variant-a')
+  })
+
   it('ignores a choices response that resolves after the source changed', async () => {
     let rejectFlight!: (e: unknown) => void
     vi.mocked(importFromHub).mockImplementationOnce(

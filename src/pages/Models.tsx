@@ -54,7 +54,7 @@ export function Models() {
   const hubFlightSourceRef = useRef('')
   const onHubSourceChange = (value: string) => {
     setHubSource(value)
-    hubSourceRef.current = value
+    hubSourceRef.current = value.trim()
     setVariantChoices(null)
     setHubIncludePaths('')
     setHubErr(null)
