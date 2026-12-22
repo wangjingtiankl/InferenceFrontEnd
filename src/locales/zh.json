@@ -2897,7 +2897,6 @@
     "backToDeployments": "返回部署",
     "searchPlaceholder": "搜索 modelKey、GPU 型号、层级或引擎…",
     "listLabel": "专属模型配置列表",
-    "empty": "暂无专属模型配置，可在上方表单创建第一条。",
     "loadFailed": "加载专属模型配置失败",
     "deleteTitle": "删除专属模型配置",
     "deleteDesc": "确定删除「{{modelKey}}」？删除后将不再命中该专属优化配置（已冻结的报价不受影响）。",

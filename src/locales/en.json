@@ -2897,7 +2897,6 @@
     "backToDeployments": "Back to deployments",
     "searchPlaceholder": "Search modelKey, GPU model, tier, or engine…",
     "listLabel": "Dedicated model profile list",
-    "empty": "No dedicated model profiles yet — use the form above to create the first one.",
     "loadFailed": "Failed to load dedicated model profiles",
     "deleteTitle": "Delete dedicated profile",
     "deleteDesc": "Delete \"{{modelKey}}\"? New quotes and sizing plans will stop matching this profile (frozen quotes remain unchanged).",
