@@ -10,6 +10,8 @@ import {
   Terminal,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { formatPrice } from '@/lib/format'
+import { publicPriceCents, type PublicWorkload } from '@/lib/publicRateCard'
 
 export const ARTIFACT_ICONS: ReadonlyArray<LucideIcon> = [
   PackageCheck,
@@ -17,6 +19,14 @@ export const ARTIFACT_ICONS: ReadonlyArray<LucideIcon> = [
   Terminal,
   ReceiptText,
 ]
+
+export const SAMPLE_DEPLOY_WORKLOAD: PublicWorkload = {
+  modelSizeB: 14,
+  contextTokens: 8192,
+  peakConcurrency: 8,
+}
+
+const SAMPLE_DEPLOY_MONTHLY_CENTS = publicPriceCents(SAMPLE_DEPLOY_WORKLOAD, 'month')
 
 type TokenKind = 'key' | 'str' | 'num' | 'ok' | 'cmd' | 'dim'
 export type RawSpan = { text: string; kind?: TokenKind }
@@ -34,6 +44,10 @@ export function getArtifactPayloads(locale: 'zh' | 'en'): ReadonlyArray<Artifact
   const apiReply = isZh
     ? '第4条存在单方免责风险，建议补充上限约定。'
     : 'Clause 4 contains unilateral indemnity risk; add a liability cap.'
+  const deployCsvBasis =
+    SAMPLE_DEPLOY_MONTHLY_CENTS != null
+      ? `from_cny_${(SAMPLE_DEPLOY_MONTHLY_CENTS / 100).toFixed(2)}`
+      : 'custom_quote'
 
   return [
     {
@@ -75,38 +89,18 @@ ownership:    org_isolated · exportable anytime`,
         [{ text: '  ' }, { text: '"candidate_version"', kind: 'key' }, { text: ': ', kind: 'dim' }, { text: '"ver_01JFC98H4P"', kind: 'str' }, { text: ',', kind: 'dim' }],
         [{ text: '  ' }, { text: '"summary"', kind: 'key' }, { text: ': {', kind: 'dim' }],
         [
-          { text: '    ' },
-          { text: '"clause_recall"', kind: 'key' },
-          { text: ': { ', kind: 'dim' },
-          { text: '"base"', kind: 'key' },
-          { text: ': ', kind: 'dim' },
-          { text: '0.680', kind: 'num' },
-          { text: ', ', kind: 'dim' },
-          { text: '"tuned"', kind: 'key' },
-          { text: ': ', kind: 'dim' },
-          { text: '0.893', kind: 'num' },
-          { text: ', ', kind: 'dim' },
-          { text: '"delta"', kind: 'key' },
-          { text: ': ', kind: 'dim' },
-          { text: '"+0.213"', kind: 'ok' },
-          { text: ' },', kind: 'dim' },
+          { text: '    ' }, { text: '"clause_recall"', kind: 'key' }, { text: ': { ', kind: 'dim' },
+          { text: '"base"', kind: 'key' }, { text: ': ', kind: 'dim' }, { text: '0.680', kind: 'num' },
+          { text: ', ', kind: 'dim' }, { text: '"tuned"', kind: 'key' }, { text: ': ', kind: 'dim' },
+          { text: '0.893', kind: 'num' }, { text: ', ', kind: 'dim' }, { text: '"delta"', kind: 'key' },
+          { text: ': ', kind: 'dim' }, { text: '"+0.213"', kind: 'ok' }, { text: ' },', kind: 'dim' },
         ],
         [
-          { text: '    ' },
-          { text: '"citation_match"', kind: 'key' },
-          { text: ': { ', kind: 'dim' },
-          { text: '"base"', kind: 'key' },
-          { text: ': ', kind: 'dim' },
-          { text: '0.580', kind: 'num' },
-          { text: ', ', kind: 'dim' },
-          { text: '"tuned"', kind: 'key' },
-          { text: ': ', kind: 'dim' },
-          { text: '0.930', kind: 'num' },
-          { text: ', ', kind: 'dim' },
-          { text: '"delta"', kind: 'key' },
-          { text: ': ', kind: 'dim' },
-          { text: '"+0.350"', kind: 'ok' },
-          { text: ' }', kind: 'dim' },
+          { text: '    ' }, { text: '"citation_match"', kind: 'key' }, { text: ': { ', kind: 'dim' },
+          { text: '"base"', kind: 'key' }, { text: ': ', kind: 'dim' }, { text: '0.580', kind: 'num' },
+          { text: ', ', kind: 'dim' }, { text: '"tuned"', kind: 'key' }, { text: ': ', kind: 'dim' },
+          { text: '0.930', kind: 'num' }, { text: ', ', kind: 'dim' }, { text: '"delta"', kind: 'key' },
+          { text: ': ', kind: 'dim' }, { text: '"+0.350"', kind: 'ok' }, { text: ' }', kind: 'dim' },
         ],
         [{ text: '  }', kind: 'dim' }],
         [{ text: '}', kind: 'dim' }],
@@ -137,21 +131,19 @@ data: [DONE]`,
     {
       format: 'CSV',
       metaKey: 'metaLedger',
-      raw: `org_id,item_type,reference_id,workload,amount_cny
-org_acme,fine_tune_job,job_01JFC8W1R2,14B · lora,186.00
-org_acme,paired_eval,eval_01JFC9M2K8,300_items,12.00
-org_acme,reserved_deploy,dep_01JFCA10Q7,14B · 8K · 8x · month,9734.41`,
+      raw: `org_id,item_type,reference_id,workload,billing_basis
+org_acme,fine_tune_job,job_01JFC8W1R2,14B · lora,per_job
+org_acme,paired_eval,eval_01JFC9M2K8,300_items,per_run
+org_acme,reserved_deploy,dep_01JFCA10Q7,14B · 8K · 8x · month,${deployCsvBasis}`,
       lines: [
-        [{ text: 'org_id,item_type,reference_id,workload,amount_cny', kind: 'key' }],
-        [{ text: 'org_acme,', kind: 'dim' }, { text: 'fine_tune_job', kind: 'str' }, { text: ',job_01JFC8W1R2,14B · lora,', kind: 'dim' }, { text: '186.00', kind: 'ok' }],
-        [{ text: 'org_acme,', kind: 'dim' }, { text: 'paired_eval', kind: 'str' }, { text: ',eval_01JFC9M2K8,300_items,', kind: 'dim' }, { text: '12.00', kind: 'ok' }],
-        [{ text: 'org_acme,', kind: 'dim' }, { text: 'reserved_deploy', kind: 'str' }, { text: ',dep_01JFCA10Q7,14B · 8K · 8x · month,', kind: 'dim' }, { text: '9734.41', kind: 'ok' }],
+        [{ text: 'org_id,item_type,reference_id,workload,billing_basis', kind: 'key' }],
+        [{ text: 'org_acme,', kind: 'dim' }, { text: 'fine_tune_job', kind: 'str' }, { text: ',job_01JFC8W1R2,14B · lora,', kind: 'dim' }, { text: 'per_job', kind: 'num' }],
+        [{ text: 'org_acme,', kind: 'dim' }, { text: 'paired_eval', kind: 'str' }, { text: ',eval_01JFC9M2K8,300_items,', kind: 'dim' }, { text: 'per_run', kind: 'num' }],
+        [{ text: 'org_acme,', kind: 'dim' }, { text: 'reserved_deploy', kind: 'str' }, { text: ',dep_01JFCA10Q7,14B · 8K · 8x · month,', kind: 'dim' }, { text: deployCsvBasis, kind: 'ok' }],
       ],
     },
   ]
 }
-
-export const ARTIFACT_PAYLOADS: ReadonlyArray<ArtifactPayload> = getArtifactPayloads('zh')
 
 function spanClass(kind?: TokenKind): string {
   switch (kind) {
@@ -213,8 +205,8 @@ function EvalReceipt() {
   ]
 
   return (
-    <div className="space-y-3.5">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border pb-2.5">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border pb-3">
         <div className="min-w-0">
           <div className="truncate font-mono text-xs font-medium text-enterprise-text">
             contract-risk-300.jsonl
@@ -229,7 +221,7 @@ function EvalReceipt() {
         </span>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-3.5">
         {rows.map((row) => (
           <div key={row.label} className="space-y-1.5">
             <div className="flex items-baseline justify-between gap-2 text-xs">
@@ -246,7 +238,7 @@ function EvalReceipt() {
               <div style={{ width: `${row.base}%` }} className="absolute inset-y-0 left-0 bg-enterprise-dim/65" />
               <div
                 style={{ left: `${row.base}%`, width: `${row.tuned - row.base}%` }}
-                className="ldg-bar-indigo absolute inset-y-0"
+                className="ldg-bar-indigo ldg-bar-sheen absolute inset-y-0"
               />
             </div>
           </div>
@@ -277,8 +269,8 @@ function OwnershipReceipt() {
   const { t } = useTranslation()
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border pb-2.5">
+    <div className="space-y-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border pb-3">
         <div className="flex min-w-0 items-center gap-2">
           <span className="inline-flex items-center gap-1 border border-enterprise-indigo/35 bg-enterprise-indigo/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-enterprise-indigo">
             <Lock className="h-2.5 w-2.5" aria-hidden="true" />
@@ -323,7 +315,7 @@ function OwnershipReceipt() {
         </div>
       </dl>
 
-      <div className="flex items-center justify-between gap-2 border border-enterprise-border bg-enterprise-surface px-2.5 py-2 font-mono text-[11px]">
+      <div className="flex items-center justify-between gap-2 border border-enterprise-border bg-enterprise-surface px-3 py-2.5 font-mono text-[11px]">
         <span className="inline-flex min-w-0 items-center gap-1.5 text-enterprise-subtle">
           <Fingerprint className="h-3.5 w-3.5 shrink-0 text-enterprise-indigo" aria-hidden="true" />
           <span className="shrink-0 text-enterprise-muted">SHA-256</span>
@@ -341,8 +333,8 @@ function ApiReceipt() {
   const { t } = useTranslation()
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 border border-enterprise-border bg-enterprise-surface px-2.5 py-2 font-mono text-xs">
+    <div className="space-y-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border border-enterprise-border bg-enterprise-surface px-3 py-2 font-mono text-xs">
         <div className="flex min-w-0 items-center gap-2">
           <span className="shrink-0 bg-enterprise-indigo/15 px-1.5 py-0.5 text-[10px] font-semibold text-enterprise-indigo">
             POST
@@ -373,7 +365,7 @@ function ApiReceipt() {
 
       <div className="border border-enterprise-border bg-enterprise-surface px-3 py-2.5">
         <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-enterprise-subtle">
-          <span>{t('landing.sovereignty.artifacts.receipt.apiModel')}</span>
+          <span>{t('landing.sovereignty.artifacts.receipt.apiModel')} · ver_01JFC98H4P</span>
           <span className="text-enterprise-success">
             {t('landing.sovereignty.artifacts.receipt.zeroRetention')}
           </span>
@@ -390,25 +382,38 @@ function ApiReceipt() {
 }
 
 function StatementReceipt() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
+  const deployBilling =
+    SAMPLE_DEPLOY_MONTHLY_CENTS != null
+      ? String(
+          t('landing.sovereignty.artifacts.receipt.billingStarting', {
+            price: formatPrice(SAMPLE_DEPLOY_MONTHLY_CENTS / 100, { locale }),
+          }),
+        )
+      : String(t('landing.sovereignty.artifacts.receipt.billingCustom'))
+
   const rows = [
     {
       item: String(t('landing.sovereignty.artifacts.receipt.itemFineTune')),
       ref: 'job_01JFC8W1R2',
       spec: '14B · LoRA',
-      amount: '¥186.00',
+      billing: String(t('landing.sovereignty.artifacts.receipt.billingPerJob')),
+      accent: false,
     },
     {
       item: String(t('landing.sovereignty.artifacts.receipt.itemEval')),
       ref: 'eval_01JFC9M2K8',
       spec: String(t('landing.sovereignty.artifacts.receipt.specEval')),
-      amount: '¥12.00',
+      billing: String(t('landing.sovereignty.artifacts.receipt.billingPerRun')),
+      accent: false,
     },
     {
       item: String(t('landing.sovereignty.artifacts.receipt.itemDeploy')),
       ref: 'dep_01JFCA10Q7',
       spec: String(t('landing.sovereignty.artifacts.receipt.specDeploy')),
-      amount: '¥9,734.41',
+      billing: deployBilling,
+      accent: true,
     },
   ]
 
@@ -417,39 +422,43 @@ function StatementReceipt() {
       <table className="w-full border-collapse text-left font-mono text-[11px]">
         <thead>
           <tr className="border-b border-enterprise-border bg-enterprise-bg text-[10px] text-enterprise-subtle">
-            <th className="px-2.5 py-1.5 font-sans font-medium">
+            <th className="px-3 py-2 font-sans font-medium">
               {t('landing.sovereignty.artifacts.receipt.colItem')}
             </th>
-            <th className="px-2.5 py-1.5 font-sans font-medium">
+            <th className="px-3 py-2 font-sans font-medium">
               {t('landing.sovereignty.artifacts.receipt.colRef')}
             </th>
-            <th className="px-2.5 py-1.5 font-sans font-medium">
+            <th className="px-3 py-2 font-sans font-medium">
               {t('landing.sovereignty.artifacts.receipt.colWorkload')}
             </th>
-            <th className="px-2.5 py-1.5 text-right font-sans font-medium">
-              {t('landing.sovereignty.artifacts.receipt.colAmount')}
+            <th className="px-3 py-2 text-right font-sans font-medium">
+              {t('landing.sovereignty.artifacts.receipt.colBilling')}
             </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-enterprise-border">
           {rows.map((row) => (
             <tr key={row.ref}>
-              <td className="px-2.5 py-1.5 font-sans font-medium text-enterprise-text">{row.item}</td>
-              <td className="px-2.5 py-1.5 text-enterprise-subtle">{row.ref}</td>
-              <td className="px-2.5 py-1.5 text-enterprise-muted">{row.spec}</td>
-              <td className="px-2.5 py-1.5 text-right font-semibold tabular-nums text-enterprise-text">
-                {row.amount}
+              <td className="px-3 py-2.5 font-sans font-medium text-enterprise-text">{row.item}</td>
+              <td className="px-3 py-2.5 text-enterprise-subtle">{row.ref}</td>
+              <td className="px-3 py-2.5 text-enterprise-muted">{row.spec}</td>
+              <td
+                className={`px-3 py-2.5 text-right tabular-nums ${
+                  row.accent ? 'font-semibold text-enterprise-indigo' : 'font-sans text-enterprise-muted'
+                }`}
+              >
+                {row.billing}
               </td>
             </tr>
           ))}
         </tbody>
         <tfoot>
           <tr className="border-t border-enterprise-border-strong bg-enterprise-bg/70">
-            <td colSpan={3} className="px-2.5 py-1.5 font-sans text-[11px] font-medium text-enterprise-muted">
-              {t('landing.sovereignty.artifacts.receipt.ledgerTotal')}
+            <td colSpan={2} className="px-3 py-2 font-sans text-[11px] font-medium text-enterprise-muted">
+              {t('landing.sovereignty.artifacts.receipt.ledgerOrg')}
             </td>
-            <td className="px-2.5 py-1.5 text-right font-semibold tabular-nums text-enterprise-indigo">
-              ¥9,932.41
+            <td colSpan={2} className="px-3 py-2 text-right font-mono text-[11px] text-enterprise-subtle">
+              {t('landing.sovereignty.artifacts.receipt.ledgerNote')}
             </td>
           </tr>
         </tfoot>

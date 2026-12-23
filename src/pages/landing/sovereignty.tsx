@@ -63,16 +63,28 @@ export function SovereigntySection() {
           titleId="sovereignty-title"
         />
 
-        <SovereigntyDiagram />
+        <SovereigntyDiagram activeIndex={activeIndex} onSelect={selectIndex} />
 
-        <div className="landing-panel mt-12 border border-enterprise-border bg-enterprise-surface">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-enterprise-border bg-enterprise-bg px-5 py-3.5">
-            <h3 className="font-sans text-sm font-semibold text-enterprise-text">
-              {t('landing.sovereignty.artifacts.title')}
-            </h3>
-            <p className="font-sans text-xs leading-5 text-enterprise-subtle">
-              {t('landing.sovereignty.artifacts.subtitle')}
-            </p>
+        <div className="landing-panel mt-6 border border-enterprise-border bg-enterprise-surface">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-bg px-5 py-3.5">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h3 className="font-sans text-sm font-semibold text-enterprise-text">
+                {t('landing.sovereignty.artifacts.title')}
+              </h3>
+              <p className="font-sans text-xs leading-5 text-enterprise-subtle">
+                {t('landing.sovereignty.artifacts.subtitle')}
+              </p>
+            </div>
+            <div className="inline-flex max-w-full items-center gap-2 border border-enterprise-border bg-enterprise-surface px-2.5 py-1 font-mono text-[11px]">
+              <span className="h-1.5 w-1.5 shrink-0 bg-enterprise-success" aria-hidden="true" />
+              <span className="shrink-0 font-sans text-[10px] font-medium text-enterprise-subtle">
+                {t('landing.sovereignty.artifacts.lineageLabel')}
+              </span>
+              <span aria-hidden="true" className="text-enterprise-dim">·</span>
+              <span className="truncate text-enterprise-text">contract-risk-v2</span>
+              <span aria-hidden="true" className="hidden text-enterprise-dim sm:inline">/</span>
+              <span className="hidden shrink-0 text-enterprise-indigo sm:inline">ver_01JFC98H4P</span>
+            </div>
           </div>
 
           <div className="grid lg:grid-cols-12">
@@ -216,7 +228,7 @@ export function SovereigntySection() {
                 {t(`landing.sovereignty.artifacts.${activeItem.descKey}`)}
               </div>
 
-              <div className="relative z-10 flex-1 p-5 sm:p-6">
+              <div className="relative z-10 flex flex-1 flex-col justify-center p-5 sm:p-6 lg:min-h-[348px]">
                 <div key={`${activeIndex}-${viewMode}`} className="motion-fade">
                   {viewMode === 'raw' ? (
                     <div className="border border-enterprise-border bg-enterprise-surface p-4">
