@@ -2304,9 +2304,9 @@
           "footNote": "自助注册即刻开通"
         },
         "private": {
-          "badge": "PRIVATE DEPLOY",
-          "title": "企业私有化年度授权",
-          "subtitle": "面向政企、金融与交付伙伴，按环境年度授权并含持续维护。",
+          "badge": "ENTERPRISE PROJECT DELIVERY",
+          "title": "企业项目制交付",
+          "subtitle": "面向对数据安全、业务准确率与交付确定性有刚性要求的企业团队：无需采购硬件即可启用云端独占服务，也可由我们云端代训并完整打包移交。",
           "topology": {
             "aria": "企业内网隔离部署拓扑图",
             "externalNet": "外部公网",
@@ -2320,16 +2320,42 @@
             "kit": "验收交付包",
             "kitMeta": "sha256 · 账单"
           },
-          "r1Key": "适用对象",
-          "r1Val": "国企、金融、政务及系统集成伙伴",
-          "r2Key": "授权形态",
-          "r2Val": "按环境年度私有化授权（含维护）",
-          "r3Key": "完整能力",
-          "r3Val": "完整控制台 + 训推评闭环 + 验收交付包",
-          "r4Key": "商务合作",
-          "r4Val": "对公合同、增值税发票、渠道转售",
-          "footNote": "架构师 1 对 1 对接立项方案",
-          "cta": "预约私有化方案"
+          "r1Key": "核心客群",
+          "r1Val": "ERP/CRM/OA 厂商、中小金融机构、律所与医疗 HIS",
+          "r2Key": "交付形态",
+          "r2Val": "云端独占隔离 / 云端代训打包移交 / 内网年度授权",
+          "r3Key": "验收资产",
+          "r3Val": "行业适配器 + 同题评测报告 + sha256 血缘 + 明细账单",
+          "r4Key": "商务采购",
+          "r4Val": "对公合同、增值税专用发票、架构师 1 对 1 立项支持",
+          "footNote": "对于禁止连接外网的强合规内网环境，支持按环境年度私有化授权部署完整控制台与训推评闭环。",
+          "cta": "预约内网私有化方案",
+          "icpStrip": "ISV（ERP/CRM/OA）· 金融风控 · 法律科技 · 医疗 HIS",
+          "offers": {
+            "dedicated": {
+              "tag": "方案 01 · 云端独占隔离",
+              "scope": "免自备算力 · 组织级独占",
+              "title": "云端独占隔离服务",
+              "desc": "客户无需自购算力或组建运维团队，直接获得组织级独占并发容量、零落盘推理边界与双协议专享接口，按项目或年度稳定运行。",
+              "b1": "零硬件采购与零底层运维，分钟级交付独占业务容量",
+              "b2": "请求仅在内存流转、不落盘不回流训练，附组织级对账明细",
+              "b3": "支持对公合同、增值税发票与项目级技术对接",
+              "cta": "预约云端独占方案",
+              "meta": "适合 ISV 集成、金融风控、医疗与法律线上生产"
+            },
+            "handover": {
+              "tag": "方案 02 · 云端代训 + 打包移交",
+              "scope": "交付权重 + 验收报告",
+              "title": "云端代训与验收打包移交",
+              "desc": "由 Togence 工程团队基于客户脱敏业务数据完成 ≤16B 垂直模型微调与同题评测，达标后打包移交全套可迁移资产。",
+              "b1": "完整移交：底座模型来源清单 + LoRA 行业适配器权重（safetensors）",
+              "b2": "随包附带 200–300 例基座对照评测验收报告与 sha256 哈希血缘",
+              "b3": "权重归属客户且无平台锁定，可部署在 Togence 云端或自有环境 vLLM",
+              "cta": "咨询代训打包移交",
+              "meta": "适合缺算法团队或需项目验收移交的软件与行业客户"
+            }
+          },
+          "onPremToggle": "需要强隔离内网部署？展开查看「企业内网私有化年度授权」架构"
         }
       },
       "perUse": {
@@ -2358,19 +2384,20 @@
         "不用猜规格。",
         "不用盯账单。"
       ],
-      "contactTitle": "私有化与渠道合作",
-      "contactHint": "年度授权、对公采购或海外需求，工作日 2 小时内回复。"
+      "contactTitle": "企业项目制与大额负载对接",
+      "contactHint": "云端独占隔离、云端代训打包移交或对公采购，工作日 2 小时内由技术负责人响应。",
+      "enterpriseCta": "企业项目制咨询"
     },
     "contact": {
-      "title": "企业交付与咨询",
+      "title": "企业交付与需求对接",
       "wechatLabel": "商务微信",
       "wechatId": "togence-sales",
       "emailLabel": "联系邮箱",
       "email": "contact@togence.com",
       "qrAlt": "Togence 微信联系二维码",
       "placeholderNote": "工作日 2 小时内回复。",
-      "guidance": "请附带模型规模、并发或私有化需求。",
-      "inquiryLabel": "已选负载参数",
+      "guidance": "勾选上方需求后可一键复制摘要发送微信，或点击下方邮箱直接生成预填立项邮件。",
+      "inquiryLabel": "已生成对接摘要",
       "inquirySummary": "模型规模：{{size}}B · 上下文：{{context}} · 峰值并发：{{concurrency}} · 时长：{{term}}",
       "inquiryMailSubject": "Togence 负载询价（{{size}}B）",
       "copyInquiry": "复制需求",
@@ -2378,7 +2405,27 @@
       "copy": "复制",
       "copied": "✓ 已复制",
       "copyEmail": "复制邮箱",
-      "copiedEmail": "✓ 已复制邮箱"
+      "copiedEmail": "✓ 已复制邮箱",
+      "brief": {
+        "trackLabel": "合作方式",
+        "industryLabel": "所属行业（选填）",
+        "contactLabel": "公司 / 称呼与联系方式（选填）",
+        "contactPlaceholder": "例：某 ERP 厂商 CTO · 138xxxx / 微信号",
+        "mailSubject": "Togence 需求对接（{{track}}）"
+      },
+      "tracks": {
+        "cloudDedicated": "云端独占隔离（免自备算力）",
+        "managedHandover": "云端代训 + 打包移交",
+        "selfServe": "自助 SaaS 开通 / 高并发询价",
+        "privateLicense": "内网私有化年度授权"
+      },
+      "industries": {
+        "isv": "企业软件 ISV",
+        "finance": "金融风控 / 量化",
+        "legal": "法律科技 / 律所",
+        "medical": "医疗健康 / HIS",
+        "ecommerce": "跨境电商 / 敏捷开发"
+      }
     },
     "faq": {
       "title": "常见问题",

@@ -350,7 +350,7 @@ export function Landing() {
         <FaqSection />
       </DeferredSection>
       <DeferredSection id="closing" minHeight={420} forceVisible={forceSections} onRendered={() => onSectionMounted('closing')}>
-        <ClosingSection onOpenContact={() => openContact()} />
+        <ClosingSection onOpenContact={openContact} />
       </DeferredSection>
 
       <footer className="pb-16 lg:pb-0">

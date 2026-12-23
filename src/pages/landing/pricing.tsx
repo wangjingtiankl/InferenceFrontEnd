@@ -356,7 +356,7 @@ function QuickQuote({
           {cents === undefined || cta.closed ? (
             <button
               type="button"
-              onClick={() => onOpenContact({ modelSizeB, contextTokens, peakConcurrency, tier })}
+              onClick={() => onOpenContact({ modelSizeB, contextTokens, peakConcurrency, tier, track: 'selfServe' })}
               className={`${primaryBtn} w-full`}
             >
               {t('landing.pricing.quickQuote.contactCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
@@ -469,7 +469,7 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
             <PerUseSummary />
           </>
         ) : (
-          <PrivateDeliveryPanel onOpenContact={() => onOpenContact()} />
+          <PrivateDeliveryPanel onOpenContact={onOpenContact} />
         )}
 
         <div className="mt-6 flex flex-col gap-1.5 border-t border-enterprise-border pt-5 text-xs leading-5 text-enterprise-subtle sm:flex-row sm:items-center sm:justify-between">

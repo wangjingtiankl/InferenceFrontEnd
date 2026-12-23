@@ -2,7 +2,8 @@ import { useTranslation } from 'react-i18next'
 import { PublicLink } from '@/components/PublicLink'
 import { ContactOptions } from '@/components/ContactOptions'
 import { useHeadReveal } from './chrome'
-import { cardCls, heroPrimaryBtn, landingFrame, landingSectionAlt, usePrimaryCta } from './shared'
+import type { ContactInquiry } from './content'
+import { cardCls, heroPrimaryBtn, landingFrame, landingSectionAlt, secondaryBtn, usePrimaryCta } from './shared'
 
 function splitTrailingPunctuation(text: string): { body: string; mark: string } {
   const match = text.match(/^(.*?)([。.])$/)
@@ -10,7 +11,7 @@ function splitTrailingPunctuation(text: string): { body: string; mark: string } 
   return { body: match[1] ?? text, mark: match[2] ?? '' }
 }
 
-export function ClosingSection({ onOpenContact }: { onOpenContact: () => void }) {
+export function ClosingSection({ onOpenContact }: { onOpenContact: (inquiry?: ContactInquiry) => void }) {
   const { t } = useTranslation()
   const cta = usePrimaryCta()
   const { ref, inView } = useHeadReveal<HTMLUListElement>()
@@ -46,11 +47,20 @@ export function ClosingSection({ onOpenContact }: { onOpenContact: () => void })
           </ul>
           <div className="mt-10 flex flex-wrap items-center gap-3">
             {!cta.closed ? (
-              <PublicLink to={cta.to} onClick={cta.onClick} className={heroPrimaryBtn}>
-                {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1.5">→</span>
-              </PublicLink>
+              <>
+                <PublicLink to={cta.to} onClick={cta.onClick} className={heroPrimaryBtn}>
+                  {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1.5">→</span>
+                </PublicLink>
+                <button
+                  type="button"
+                  onClick={() => onOpenContact({ track: 'cloudDedicated' })}
+                  className={`${secondaryBtn} h-12 px-6`}
+                >
+                  {t('landing.closing.enterpriseCta')}
+                </button>
+              </>
             ) : (
-              <button type="button" onClick={() => onOpenContact()} className={heroPrimaryBtn}>
+              <button type="button" onClick={() => onOpenContact({ track: 'cloudDedicated' })} className={heroPrimaryBtn}>
                 {t('landing.contactCta')} <span aria-hidden="true" className="landing-chev ml-1.5">→</span>
               </button>
             )}

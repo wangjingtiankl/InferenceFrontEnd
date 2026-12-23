@@ -1,10 +1,13 @@
 import type { PublicTier } from '@/lib/publicRateCard'
 
+export type DeliveryTrack = 'cloudDedicated' | 'managedHandover' | 'selfServe' | 'privateLicense'
+
 export type ContactInquiry = {
-  modelSizeB: number
-  contextTokens: number
-  peakConcurrency: number
-  tier: PublicTier
+  modelSizeB?: number
+  contextTokens?: number
+  peakConcurrency?: number
+  tier?: PublicTier
+  track?: DeliveryTrack
 }
 
 export const BENCHMARK_PROOFS: ReadonlyArray<{

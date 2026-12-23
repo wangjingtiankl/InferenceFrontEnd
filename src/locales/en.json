@@ -2304,9 +2304,9 @@
           "footNote": "Instant self-serve activation"
         },
         "private": {
-          "badge": "PRIVATE DEPLOY",
-          "title": "Annual Private-Deploy License",
-          "subtitle": "For enterprise, finance & SI partners—licensed per environment-year with maintenance.",
+          "badge": "ENTERPRISE PROJECT DELIVERY",
+          "title": "Enterprise Project Delivery",
+          "subtitle": "Built for organizations requiring strict data boundaries, verifiable accuracy, and predictable delivery—run on isolated cloud without buying hardware, or let us fine-tune and hand over the complete package.",
           "topology": {
             "aria": "Isolated private-network deployment topology",
             "externalNet": "Public Internet",
@@ -2321,15 +2321,41 @@
             "kitMeta": "sha256 · Ledger"
           },
           "r1Key": "Best for",
-          "r1Val": "Enterprise, finance, public sector & SI partners",
-          "r2Key": "Licensing",
-          "r2Val": "Per-environment-year license incl. maintenance",
-          "r3Key": "Scope",
-          "r3Val": "Full console + train/eval/serve loop + sign-off kit",
-          "r4Key": "Commercial",
-          "r4Val": "Corporate contracts, VAT invoices & partner resale",
-          "footNote": "1-on-1 architecture & proposal support",
-          "cta": "Book Private Briefing"
+          "r1Val": "ERP/CRM/OA ISVs, financial firms, law firms & HIS vendors",
+          "r2Key": "Delivery",
+          "r2Val": "Dedicated cloud / Managed fine-tune handover / On-prem license",
+          "r3Key": "Deliverables",
+          "r3Val": "Domain adapter + paired eval report + sha256 lineage + ledger",
+          "r4Key": "Procurement",
+          "r4Val": "Corporate contracts, VAT invoices & 1-on-1 scoping",
+          "footNote": "For strict air-gapped networks, we also offer per-environment-year private licensing for the full console and train-eval-serve loop.",
+          "cta": "Book Private Briefing",
+          "icpStrip": "ISVs (ERP/CRM/OA) · Finance · LegalTech · Healthcare HIS",
+          "offers": {
+            "dedicated": {
+              "tag": "OPTION 01 · ISOLATED DEDICATED CLOUD",
+              "scope": "Zero hardware · Org-isolated",
+              "title": "Isolated Dedicated Cloud",
+              "desc": "Skip hardware procurement and cluster maintenance. Get org-isolated concurrency, zero prompt retention, and OpenAI / Anthropic-compatible APIs on project or annual terms.",
+              "b1": "Zero hardware capex or infra upkeep—launch dedicated capacity in minutes",
+              "b2": "Prompts stay in request memory only, backed by org-level audit statements",
+              "b3": "Corporate contracts, VAT invoices, and 1-on-1 solution architect support",
+              "cta": "Book Dedicated Cloud",
+              "meta": "For ISV integrations, finance risk, legal & HIS production"
+            },
+            "handover": {
+              "tag": "OPTION 02 · MANAGED FINE-TUNE + HANDOVER",
+              "scope": "Weights + eval sign-off pack",
+              "title": "Managed Fine-Tune & Handover",
+              "desc": "Our engineers fine-tune ≤16B vertical models on your desensitized datasets, run paired evaluations, and deliver the complete portable sign-off bundle.",
+              "b1": "Complete transfer: base model manifest + raw LoRA adapter (safetensors)",
+              "b2": "Includes 200–300 case paired eval sign-off report and sha256 lineage",
+              "b3": "Org-owned weights with zero lock-in—run on Togence cloud or your own vLLM",
+              "cta": "Discuss Managed Handover",
+              "meta": "For software & enterprise teams needing turnkey sign-off"
+            }
+          },
+          "onPremToggle": "Need an air-gapped internal network? Expand Annual Private-Deploy License"
         }
       },
       "perUse": {
@@ -2358,19 +2384,20 @@
         "No sizing guesswork.",
         "No bill-watching."
       ],
-      "contactTitle": "Private deploy & partners",
-      "contactHint": "Annual licenses, contracts, or overseas loads. Replies within 2 business hours."
+      "contactTitle": "Enterprise delivery & scoping",
+      "contactHint": "Dedicated cloud, managed fine-tune handover, or corporate procurement. Tech lead replies within 2 business hours.",
+      "enterpriseCta": "Enterprise Delivery"
     },
     "contact": {
-      "title": "Enterprise & Partner Inquiries",
+      "title": "Enterprise & Project Inquiries",
       "wechatLabel": "WeChat",
       "wechatId": "togence-sales",
       "emailLabel": "Email",
       "email": "contact@togence.com",
       "qrAlt": "Togence WeChat QR code",
       "placeholderNote": "Replies within 2 business hours.",
-      "guidance": "Include target model size, concurrency, or private-deploy scope.",
-      "inquiryLabel": "Selected workload",
+      "guidance": "Select your delivery track above to copy a structured brief for WeChat, or click the email address to open a pre-filled inquiry.",
+      "inquiryLabel": "Structured inquiry brief",
       "inquirySummary": "Model size: {{size}}B · Context: {{context}} · Peak concurrency: {{concurrency}} · Term: {{term}}",
       "inquiryMailSubject": "Togence workload quote ({{size}}B)",
       "copyInquiry": "Copy specs",
@@ -2378,7 +2405,27 @@
       "copy": "Copy",
       "copied": "✓ Copied",
       "copyEmail": "Copy email",
-      "copiedEmail": "✓ Email copied"
+      "copiedEmail": "✓ Email copied",
+      "brief": {
+        "trackLabel": "Delivery track",
+        "industryLabel": "Industry (optional)",
+        "contactLabel": "Company / Name & contact (optional)",
+        "contactPlaceholder": "e.g. ERP ISV CTO · phone or WeChat",
+        "mailSubject": "Togence inquiry ({{track}})"
+      },
+      "tracks": {
+        "cloudDedicated": "Isolated Dedicated Cloud (zero hardware)",
+        "managedHandover": "Managed Fine-Tune + Handover",
+        "selfServe": "Self-Serve SaaS / High-Concurrency Quote",
+        "privateLicense": "Annual Private-Deploy License"
+      },
+      "industries": {
+        "isv": "Enterprise ISV",
+        "finance": "Finance / Quant",
+        "legal": "LegalTech / Law Firm",
+        "medical": "Healthcare / HIS",
+        "ecommerce": "Cross-border / Agile Dev"
+      }
     },
     "faq": {
       "title": "Frequently asked questions",

@@ -26,7 +26,7 @@ export function ContactModal({
       initialFocusRef={closeRef}
       overlayClassName="motion-reduce:transition-none"
       backdropClassName="bg-black/70"
-      className="w-full max-w-md border border-enterprise-border bg-enterprise-bg"
+      className="w-full max-w-lg border border-enterprise-border bg-enterprise-bg"
     >
       <div className="flex h-11 items-center justify-between gap-2 border-b border-enterprise-border px-4">
         <h2 id="contact-modal-title" className="truncate font-sans text-sm font-semibold text-enterprise-text">
@@ -44,7 +44,7 @@ export function ContactModal({
         </IconButton>
       </div>
       <div className="p-6">
-        <ContactOptions sharp inquiry={inquiry} />
+        <ContactOptions key={inquiry?.track ?? 'default'} sharp inquiry={inquiry} />
         <p className="mt-5 border-t border-enterprise-border pt-4 text-sm leading-6 text-enterprise-muted">{t('landing.contact.guidance')}</p>
       </div>
     </Modal>

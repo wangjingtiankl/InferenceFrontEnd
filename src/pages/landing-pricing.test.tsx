@@ -178,11 +178,11 @@ describe('落地页价目表的形状', () => {
     expect(onOpenContact).toHaveBeenCalledTimes(1)
   })
 
-  it('支持在公有专享部署与企业私有化年度授权之间切换', async () => {
+  it('支持在公有专享部署与企业项目制交付之间切换', async () => {
     const onOpenContact = vi.fn()
     const container = await mountPricing(onOpenContact)
     const privateBtn = [...container.querySelectorAll<HTMLButtonElement>('#pricing button')].find((b) =>
-      b.textContent?.includes('企业私有化年度授权'),
+      b.textContent?.includes('企业项目制交付'),
     )
     expect(privateBtn).toBeDefined()
     act(() => privateBtn!.click())
@@ -190,8 +190,10 @@ describe('落地页价目表的形状', () => {
 
     expect(container.querySelector('#delivery-matrix')).not.toBeNull()
     expect(container.querySelector('#pricing [role="tabpanel"]')).toBeNull()
+    expect(container.textContent).toContain('云端独占隔离服务')
+    expect(container.textContent).toContain('云端代训与验收打包移交')
     const cta = [...container.querySelectorAll<HTMLButtonElement>('#delivery-matrix button')].find((b) =>
-      b.textContent?.includes('预约私有化'),
+      b.textContent?.includes('预约云端独占方案'),
     )
     expect(cta).toBeDefined()
     act(() => cta!.click())
