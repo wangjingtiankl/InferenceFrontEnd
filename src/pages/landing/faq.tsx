@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { REGISTRATION_CLOSED } from '@/lib/constants'
 import { SectionHeader } from './chrome'
+import { EASE_EDITORIAL } from './fx/primitives'
 import { landingFrame, landingSectionAlt } from './shared'
 import { sectionIndex } from './content'
 
@@ -32,17 +34,31 @@ export function FaqSection() {
               const isOpen = Boolean(openMap[idx])
               const answer = REGISTRATION_CLOSED && idx === items.length - 1 ? t('landing.faq.inviteOnlyAnswer') : item.a
               return (
-                <div key={item.q} className="min-w-0">
+                <div
+                  key={item.q}
+                  className={`relative min-w-0 transition-colors duration-fast ${isOpen ? 'bg-enterprise-indigo/[0.03]' : 'hover:bg-enterprise-raised/30'}`}
+                >
+                  <motion.span
+                    aria-hidden="true"
+                    initial={false}
+                    animate={{ scaleY: isOpen ? 1 : 0, opacity: isOpen ? 1 : 0 }}
+                    transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
+                    style={{ transformOrigin: 'top' }}
+                    className="absolute inset-y-0 left-0 w-[2px] bg-enterprise-indigo"
+                  />
                   <h3>
                     <button
                       type="button"
                       aria-expanded={isOpen}
                       aria-controls={`faq-panel-${idx}`}
                       onClick={() => toggle(idx)}
-                      className="flex w-full items-center justify-between gap-4 py-5 text-left transition-colors duration-fast hover:text-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                      className="flex w-full items-center justify-between gap-4 px-3 py-5 text-left transition-colors duration-fast hover:text-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
                     >
                       <span className="flex items-baseline gap-3 font-sans text-base font-medium leading-6 text-enterprise-text">
-                        <span className="font-mono text-xs tabular-nums text-enterprise-subtle" aria-hidden="true">
+                        <span
+                          className={`font-mono text-xs tabular-nums transition-colors duration-fast ${isOpen ? 'text-enterprise-indigo' : 'text-enterprise-subtle'}`}
+                          aria-hidden="true"
+                        >
                           {String(idx + 1).padStart(2, '0')}
                         </span>
                         <span>{item.q}</span>
@@ -53,14 +69,22 @@ export function FaqSection() {
                       />
                     </button>
                   </h3>
-                  {isOpen ? (
-                    <p
-                      id={`faq-panel-${idx}`}
-                      className="motion-fade pb-5 pl-7 font-sans text-sm leading-7 text-enterprise-muted"
-                    >
-                      {answer}
-                    </p>
-                  ) : null}
+                  <AnimatePresence initial={false}>
+                    {isOpen ? (
+                      <motion.div
+                        id={`faq-panel-${idx}`}
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.26, ease: EASE_EDITORIAL }}
+                        className="overflow-hidden"
+                      >
+                        <p className="pb-5 pl-10 pr-4 font-sans text-sm leading-7 text-enterprise-muted">
+                          {answer}
+                        </p>
+                      </motion.div>
+                    ) : null}
+                  </AnimatePresence>
                 </div>
               )
             })}

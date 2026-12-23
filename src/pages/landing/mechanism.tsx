@@ -2,21 +2,25 @@ import { useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Rocket, ScanSearch, SlidersHorizontal, Upload } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { ClosedLoopFigure } from '@/components/ClosedLoopFigure'
+import type { ClosedLoopStageKey } from '@/components/closedLoop/engine'
 import { BenchmarkChart } from './BenchmarkChart'
 import { RevealGrid, SectionHeader } from './chrome'
 import { BENCHMARK_PROOFS, sectionIndex } from './content'
-import { landingFrame, landingSection, segmentedBtnSm, segmentedBtnSmActive, segmentedTrack } from './shared'
+import { EASE_EDITORIAL, SPRING_SNAPPY, SpotlightFrame } from './fx/primitives'
+import { landingFrame, landingSection, segmentedTrack } from './shared'
 
 const STEPS: ReadonlyArray<{
   icon: LucideIcon
   titleKey: string
   descKey: string
+  stage: ClosedLoopStageKey
 }> = [
-  { icon: Upload, titleKey: 'stepImport.title', descKey: 'stepImport.desc' },
-  { icon: SlidersHorizontal, titleKey: 'stepTrainEval.title', descKey: 'stepTrainEval.desc' },
-  { icon: ScanSearch, titleKey: 'stepSizing.title', descKey: 'stepSizing.desc' },
-  { icon: Rocket, titleKey: 'stepDeploy.title', descKey: 'stepDeploy.desc' },
+  { icon: Upload, titleKey: 'stepImport.title', descKey: 'stepImport.desc', stage: 'train' },
+  { icon: SlidersHorizontal, titleKey: 'stepTrainEval.title', descKey: 'stepTrainEval.desc', stage: 'eval' },
+  { icon: ScanSearch, titleKey: 'stepSizing.title', descKey: 'stepSizing.desc', stage: 'deploy' },
+  { icon: Rocket, titleKey: 'stepDeploy.title', descKey: 'stepDeploy.desc', stage: 'deploy' },
 ]
 
 const SCENARIO_BARS: ReadonlyArray<ReadonlyArray<{ base: number; tuned: number }>> = [
@@ -37,11 +41,26 @@ const SCENARIO_BARS: ReadonlyArray<ReadonlyArray<{ base: number; tuned: number }
 export function MechanismSection() {
   const { t } = useTranslation()
   const [activeScenario, setActiveScenario] = useState(0)
+  const [liveStage, setLiveStage] = useState<ClosedLoopStageKey>('train')
+  const [hoveredStep, setHoveredStep] = useState<number | null>(null)
+  const [pinnedStep, setPinnedStep] = useState<number | null>(null)
   const scenarioTabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const currentProof = BENCHMARK_PROOFS[activeScenario] ?? BENCHMARK_PROOFS[0]!
   const currentMetricText = String(t(`landing.mechanism.benchmark.${currentProof.metricKey}`))
   const currentMetricParts = currentMetricText.split(' · ')
   const currentBars = SCENARIO_BARS[activeScenario] ?? SCENARIO_BARS[0]!
+
+  const controlledStep = hoveredStep ?? pinnedStep
+  const focusedStage: ClosedLoopStageKey | null =
+    controlledStep !== null ? (STEPS[controlledStep]?.stage ?? null) : null
+  const activeStepIndex =
+    controlledStep !== null
+      ? controlledStep
+      : liveStage === 'train'
+        ? 0
+        : liveStage === 'eval'
+          ? 1
+          : 3
 
   const chartMetrics = currentMetricParts.map((part, i) => {
     const bar = currentBars[i] ?? { base: 60, tuned: 90 }
@@ -79,20 +98,49 @@ export function MechanismSection() {
               titleId="mechanism-title"
             />
 
-            <RevealGrid className="mt-8 grid gap-x-5 gap-y-5 sm:grid-cols-2">
+            <RevealGrid className="mt-8 grid gap-x-4 gap-y-4 sm:grid-cols-2">
               {STEPS.map((s, i) => {
                 const Icon = s.icon
+                const isActive = activeStepIndex === i
+                const isPinned = pinnedStep === i
                 return (
                   <div
                     key={s.titleKey}
-                    className="min-w-0 border-t-2 border-enterprise-border pt-3.5 transition-colors duration-fast hover:border-enterprise-indigo"
+                    onMouseEnter={() => setHoveredStep(i)}
+                    onMouseLeave={() => setHoveredStep(null)}
+                    onClick={() => setPinnedStep((prev) => (prev === i ? null : i))}
+                    className={`relative min-w-0 cursor-pointer border-t-2 px-3 pt-3.5 pb-3 transition-colors duration-fast ${
+                      isActive
+                        ? 'border-enterprise-border bg-enterprise-indigo/[0.06]'
+                        : 'border-enterprise-border bg-transparent hover:border-enterprise-indigo/50 hover:bg-enterprise-raised/30'
+                    }`}
                   >
-                    <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
-                      <Icon
-                        className="h-3.5 w-3.5 shrink-0 text-enterprise-indigo"
+                    {isActive ? (
+                      <motion.span
+                        layoutId="mechanism-step-rail"
+                        transition={SPRING_SNAPPY}
                         aria-hidden="true"
+                        className="absolute -top-[2px] left-0 right-0 h-[2px] bg-enterprise-indigo"
                       />
-                      <span className="font-medium text-enterprise-indigo">{String(i + 1).padStart(2, '0')}</span>
+                    ) : null}
+                    <div className="flex items-center justify-between gap-2 font-mono text-xs tabular-nums">
+                      <span className="inline-flex items-center gap-2">
+                        <Icon
+                          className={`h-3.5 w-3.5 shrink-0 transition-transform duration-fast ${
+                            isActive ? 'scale-110 text-enterprise-indigo' : 'text-enterprise-indigo/80'
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <span className={`font-medium ${isActive ? 'text-enterprise-indigo' : 'text-enterprise-subtle'}`}>
+                          {String(i + 1).padStart(2, '0')}
+                        </span>
+                      </span>
+                      {isActive ? (
+                        <span
+                          aria-hidden="true"
+                          className={`h-1.5 w-1.5 shrink-0 ${isPinned ? 'bg-enterprise-success' : 'bg-enterprise-indigo landing-status-pulse'}`}
+                        />
+                      ) : null}
                     </div>
                     <h3 className="mt-2 font-sans text-base font-semibold leading-snug tracking-tight text-enterprise-text">
                       {t(`landing.mechanism.${s.titleKey}`)}
@@ -105,11 +153,16 @@ export function MechanismSection() {
           </div>
 
           <div className="min-w-0 lg:col-span-6">
-            <ClosedLoopFigure />
+            <SpotlightFrame>
+              <ClosedLoopFigure
+                onActiveStageChange={setLiveStage}
+                focusedStage={focusedStage}
+              />
+            </SpotlightFrame>
           </div>
         </div>
 
-        <div id="mechanism-benchmarks" className="landing-panel mt-14 scroll-mt-24 border border-enterprise-border bg-enterprise-surface">
+        <SpotlightFrame id="mechanism-benchmarks" className="landing-panel mt-14 scroll-mt-24 border border-enterprise-border bg-enterprise-surface">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-bg px-5 py-3 sm:px-6">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="font-mono text-xs font-medium text-enterprise-indigo">
@@ -141,12 +194,24 @@ export function MechanismSection() {
                     tabIndex={selected ? 0 : -1}
                     onClick={() => setActiveScenario(idx)}
                     onKeyDown={(event) => onScenarioKeyDown(event, idx)}
-                    className={`${selected ? segmentedBtnSmActive : segmentedBtnSm} gap-1.5`}
+                    className={`relative inline-flex h-7 min-h-[36px] items-center justify-center gap-1.5 rounded-none px-2.5 font-sans text-xs tracking-wide transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none sm:min-h-0 ${
+                      selected
+                        ? 'font-semibold text-enterprise-text'
+                        : 'font-medium text-enterprise-muted hover:text-enterprise-text'
+                    }`}
                   >
-                    <span className="font-mono text-[11px] tabular-nums opacity-75">
+                    {selected ? (
+                      <motion.span
+                        layoutId="benchmark-tab-pill"
+                        transition={SPRING_SNAPPY}
+                        aria-hidden="true"
+                        className="absolute inset-0 border-b-2 border-b-enterprise-indigo bg-enterprise-raised"
+                      />
+                    ) : null}
+                    <span className="relative z-10 font-mono text-[11px] tabular-nums opacity-75">
                       {String(idx + 1).padStart(2, '0')}
                     </span>
-                    <span className="font-sans text-xs">{t(`landing.mechanism.benchmark.${row.tabKey}`)}</span>
+                    <span className="relative z-10 font-sans text-xs">{t(`landing.mechanism.benchmark.${row.tabKey}`)}</span>
                   </button>
                 )
               })}
@@ -159,13 +224,23 @@ export function MechanismSection() {
             aria-labelledby={`scenario-tab-${activeScenario}`}
             className="grid gap-6 px-5 py-6 sm:px-6 lg:grid-cols-12 lg:items-center lg:gap-8"
           >
-            <div key={activeScenario} className="motion-fade min-w-0 lg:col-span-4">
-              <h4 className="font-serif text-xl font-semibold leading-snug tracking-tight text-enterprise-text">
-                {t(`landing.mechanism.benchmark.${currentProof.scenarioKey}`)}
-              </h4>
-              <p className="mt-2 font-mono text-xs leading-5 text-enterprise-subtle">
-                {t(`landing.mechanism.benchmark.${currentProof.modelKey}`)}
-              </p>
+            <div className="min-w-0 lg:col-span-4">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={activeScenario}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
+                >
+                  <h4 className="font-serif text-xl font-semibold leading-snug tracking-tight text-enterprise-text">
+                    {t(`landing.mechanism.benchmark.${currentProof.scenarioKey}`)}
+                  </h4>
+                  <p className="mt-2 font-mono text-xs leading-5 text-enterprise-subtle">
+                    {t(`landing.mechanism.benchmark.${currentProof.modelKey}`)}
+                  </p>
+                </motion.div>
+              </AnimatePresence>
             </div>
 
             <div className="min-w-0 lg:col-span-8">
@@ -181,7 +256,7 @@ export function MechanismSection() {
           <div className="border-t border-enterprise-border bg-enterprise-bg px-5 py-2.5 sm:px-6">
             <p className="text-xs text-enterprise-subtle">{t('landing.mechanism.benchmark.note')}</p>
           </div>
-        </div>
+        </SpotlightFrame>
       </div>
     </section>
   )

@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown, Cloud, PackageCheck, ShieldCheck } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { SectionHeader } from './chrome'
+import { AnimatePresence, motion } from 'motion/react'
+import { RevealGrid, SectionHeader } from './chrome'
+import { EASE_EDITORIAL, MagneticWrap, SpotlightFrame } from './fx/primitives'
 import { PrivateTopologyDiagram } from './PricingCharts'
 import { sectionIndex, type ContactInquiry, type DeliveryTrack } from './content'
 import { landingFrame, landingSection, primaryBtn, secondaryBtn } from './shared'
@@ -36,18 +38,21 @@ export function DeliverySection({ onOpenContact }: { onOpenContact: (inquiry?: C
           </span>
         </div>
 
-        <div id="delivery-matrix" className="landing-panel mt-10 border border-enterprise-border bg-enterprise-surface">
-          <div className="grid divide-y divide-enterprise-border lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+        <SpotlightFrame id="delivery-matrix" className="landing-panel mt-10 border border-enterprise-border bg-enterprise-surface">
+          <RevealGrid className="grid divide-y divide-enterprise-border lg:grid-cols-2 lg:divide-x lg:divide-y-0">
             {PRIMARY_OFFERS.map(({ key, track, icon: Icon }) => {
               const p = (suffix: string) => t(`landing.delivery.offers.${key}.${suffix}`)
               const bullets = [p('b1'), p('b2'), p('b3')]
               const isPrimary = key === 'dedicated'
               return (
-                <div key={key} className="flex min-w-0 flex-col justify-between p-6 sm:p-8">
+                <div key={key} className="group flex min-w-0 flex-col justify-between p-6 transition-colors duration-fast hover:bg-enterprise-raised/25 sm:p-8">
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold text-enterprise-indigo">
-                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <Icon
+                          className="h-4 w-4 shrink-0 transition-transform duration-fast group-hover:scale-110 motion-reduce:transform-none"
+                          aria-hidden="true"
+                        />
                         <span>{p('tag')}</span>
                       </span>
                       <span className="border border-enterprise-border bg-enterprise-bg px-2 py-0.5 font-mono text-[11px] text-enterprise-subtle">
@@ -71,13 +76,25 @@ export function DeliverySection({ onOpenContact }: { onOpenContact: (inquiry?: C
                   </div>
 
                   <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-enterprise-border pt-5">
-                    <button
-                      type="button"
-                      onClick={() => onOpenContact({ track })}
-                      className={`${isPrimary ? primaryBtn : secondaryBtn} group`}
-                    >
-                      {p('cta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-                    </button>
+                    {isPrimary ? (
+                      <MagneticWrap>
+                        <button
+                          type="button"
+                          onClick={() => onOpenContact({ track })}
+                          className={`${primaryBtn} group`}
+                        >
+                          {p('cta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+                        </button>
+                      </MagneticWrap>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onOpenContact({ track })}
+                        className={`${secondaryBtn} group`}
+                      >
+                        {p('cta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+                      </button>
+                    )}
                     <span className="font-mono text-xs text-enterprise-subtle">
                       {p('meta')}
                     </span>
@@ -85,7 +102,7 @@ export function DeliverySection({ onOpenContact }: { onOpenContact: (inquiry?: C
                 </div>
               )
             })}
-          </div>
+          </RevealGrid>
 
           <div className="border-t border-enterprise-border bg-enterprise-bg/60 px-6 py-4 sm:px-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -111,16 +128,27 @@ export function DeliverySection({ onOpenContact }: { onOpenContact: (inquiry?: C
               </button>
             </div>
 
-            {showOnPrem ? (
-              <div id="private-onprem-topology" className="motion-fade mt-4 space-y-3">
-                <p className="text-xs leading-6 text-enterprise-muted">
-                  {t('landing.delivery.footNote')}
-                </p>
-                <PrivateTopologyDiagram />
-              </div>
-            ) : null}
+            <AnimatePresence initial={false}>
+              {showOnPrem ? (
+                <motion.div
+                  id="private-onprem-topology"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.3, ease: EASE_EDITORIAL }}
+                  className="overflow-hidden"
+                >
+                  <div className="mt-4 space-y-3">
+                    <p className="text-xs leading-6 text-enterprise-muted">
+                      {t('landing.delivery.footNote')}
+                    </p>
+                    <PrivateTopologyDiagram />
+                  </div>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
           </div>
-        </div>
+        </SpotlightFrame>
 
         <p className="mt-5 font-sans text-xs leading-5 text-enterprise-subtle">
           {t('landing.delivery.procurement')}

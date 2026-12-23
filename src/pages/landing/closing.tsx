@@ -1,8 +1,12 @@
 import { useTranslation } from 'react-i18next'
+import { motion } from 'motion/react'
 import { PublicLink } from '@/components/PublicLink'
 import { ContactOptions } from '@/components/ContactOptions'
+import { prefersReducedMotion } from '@/lib/motion'
 import { useHeadReveal } from './chrome'
 import type { ContactInquiry } from './content'
+import { HeroLightField } from './fx/HeroLightField'
+import { EASE_EDITORIAL, MagneticWrap, SpotlightFrame } from './fx/primitives'
 import { cardCls, heroPrimaryBtn, landingFrame, landingSection, secondaryBtn, usePrimaryCta } from './shared'
 
 function splitTrailingPunctuation(text: string): { body: string; mark: string } {
@@ -15,16 +19,17 @@ export function ClosingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
   const { t } = useTranslation()
   const cta = usePrimaryCta()
   const { ref, inView } = useHeadReveal<HTMLUListElement>()
+  const instant = typeof IntersectionObserver === 'undefined' || prefersReducedMotion()
   const rawLines = t('landing.closing.lines', { returnObjects: true })
   const lines = Array.isArray(rawLines) ? (rawLines as string[]) : []
 
   return (
     <section id="closing" aria-label={String(t('landing.closing.aria'))} className={`relative isolate overflow-hidden ${landingSection}`}>
-      <div className="landing-cinema-glow" aria-hidden="true" />
+      <HeroLightField variant="closing" />
       <div className={`${landingFrame} z-10`}>
         <div className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
         <div className="min-w-0 lg:col-span-7">
-          <ul ref={ref} className={`landing-head-reveal max-w-[680px] space-y-2 ${inView ? 'landing-head-in' : ''}`}>
+          <ul ref={ref} className="max-w-[680px] space-y-2">
             {lines.map((line, i) => {
               const isLast = i === lines.length - 1
               const parts = isLast ? splitTrailingPunctuation(line) : { body: line, mark: '' }
@@ -32,15 +37,28 @@ export function ClosingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
               return (
                 <li
                   key={line}
-                  className={`font-serif text-3xl font-bold leading-[1.14] tracking-[-0.03em] break-words [word-break:keep-all] sm:text-5xl ${tone}`}
+                  className={`overflow-hidden pb-[0.06em] font-serif text-3xl font-bold leading-[1.14] tracking-[-0.03em] break-words [word-break:keep-all] sm:text-5xl ${tone}`}
                 >
-                  <span>{parts.body}</span>
-                  {parts.mark ? (
-                    <>
-                      <span aria-hidden="true" className="landing-hero-cube" />
-                      <span className="sr-only">{parts.mark}</span>
-                    </>
-                  ) : null}
+                  <motion.span
+                    className="inline-block"
+                    initial={instant ? false : { y: '105%', opacity: 0 }}
+                    animate={inView ? { y: '0%', opacity: 1 } : { y: '105%', opacity: 0 }}
+                    transition={{ duration: 0.68, delay: i * 0.1, ease: EASE_EDITORIAL }}
+                  >
+                    <span>{parts.body}</span>
+                    {parts.mark ? (
+                      <>
+                        <motion.span
+                          aria-hidden="true"
+                          className="landing-hero-cube"
+                          initial={instant ? false : { scale: 0, rotate: -45 }}
+                          animate={inView ? { scale: 1, rotate: 0 } : { scale: 0, rotate: -45 }}
+                          transition={{ duration: 0.44, delay: i * 0.1 + 0.34, ease: EASE_EDITORIAL }}
+                        />
+                        <span className="sr-only">{parts.mark}</span>
+                      </>
+                    ) : null}
+                  </motion.span>
                 </li>
               )
             })}
@@ -48,9 +66,11 @@ export function ClosingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
           <div className="mt-10 flex flex-wrap items-center gap-3">
             {!cta.closed ? (
               <>
-                <PublicLink to={cta.to} onClick={cta.onClick} className={heroPrimaryBtn}>
-                  {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1.5">→</span>
-                </PublicLink>
+                <MagneticWrap>
+                  <PublicLink to={cta.to} onClick={cta.onClick} className={heroPrimaryBtn}>
+                    {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1.5">→</span>
+                  </PublicLink>
+                </MagneticWrap>
                 <button
                   type="button"
                   onClick={() => onOpenContact({ track: 'cloudDedicated' })}
@@ -60,19 +80,21 @@ export function ClosingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
                 </button>
               </>
             ) : (
-              <button type="button" onClick={() => onOpenContact({ track: 'cloudDedicated' })} className={heroPrimaryBtn}>
-                {t('landing.contactCta')} <span aria-hidden="true" className="landing-chev ml-1.5">→</span>
-              </button>
+              <MagneticWrap>
+                <button type="button" onClick={() => onOpenContact({ track: 'cloudDedicated' })} className={heroPrimaryBtn}>
+                  {t('landing.contactCta')} <span aria-hidden="true" className="landing-chev ml-1.5">→</span>
+                </button>
+              </MagneticWrap>
             )}
           </div>
         </div>
-        <div className={`${cardCls} p-5 sm:p-6 lg:col-span-5`}>
+        <SpotlightFrame className={`${cardCls} p-5 sm:p-6 lg:col-span-5`}>
           <p className="font-sans text-sm font-semibold text-enterprise-text">{t('landing.closing.contactTitle')}</p>
           <p className="mt-1 text-sm leading-6 text-enterprise-muted">{t('landing.closing.contactHint')}</p>
           <div className="mt-4 border-t border-enterprise-border pt-4">
             <ContactOptions compact sharp />
           </div>
-        </div>
+        </SpotlightFrame>
         </div>
       </div>
     </section>

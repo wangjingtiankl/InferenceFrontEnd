@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Cpu, FileCheck2, Globe, Terminal } from 'lucide-react'
+import { motion } from 'motion/react'
 import { formatCnyWhole } from '@/lib/format'
 import {
   PUBLIC_TIER_ORDER,
@@ -9,6 +10,8 @@ import {
   type PublicTier,
   type PublicWorkload,
 } from '@/lib/publicRateCard'
+import { useHeadReveal } from './chrome'
+import { EASE_EDITORIAL, RollingNumber, SPRING_SNAPPY } from './fx/primitives'
 
 const TIER_DAYS: Record<PublicTier, number> = {
   day: 1,
@@ -27,6 +30,7 @@ export function TierSavingsStrip({
   locale: 'zh' | 'en'
 }) {
   const { t } = useTranslation()
+  const { ref, inView } = useHeadReveal()
   const directPrices = publicTierPrices(workload)
   const fallback = publicTableStartingRow()
   const prices = directPrices.length > 0 ? directPrices : (fallback?.prices ?? [])
@@ -46,11 +50,13 @@ export function TierSavingsStrip({
     return { option, x, y }
   })
 
+  const activePt = coords.find((pt) => pt.option === tier) ?? coords[0]!
   const linePath = coords.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x} ${pt.y.toFixed(1)}`).join(' ')
   const areaPath = `${linePath} L ${coords[coords.length - 1]!.x} 19 L ${coords[0]!.x} 19 Z`
 
   return (
     <div
+      ref={ref}
       role="region"
       aria-label={String(t('landing.pricing.dailyRate.aria'))}
       className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-enterprise-border pt-3.5"
@@ -63,31 +69,58 @@ export function TierSavingsStrip({
               <stop offset="100%" stopColor="var(--ldg-indigo-b)" stopOpacity="0" />
             </linearGradient>
           </defs>
-          <path d={areaPath} fill="url(#tsSparkArea)" />
-          <path d={linePath} fill="none" stroke="var(--ldg-indigo-b)" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" />
-          {coords.map((pt) => {
-            const active = pt.option === tier
-            return (
-              <g key={pt.option} transform={`translate(${pt.x}, ${pt.y})`}>
-                {active ? (
-                  <circle cx={0} cy={0} r={5} fill="var(--ldg-indigo-b)" fillOpacity={0.28} className="ldg-breathe" />
-                ) : null}
-                <circle
-                  cx={0}
-                  cy={0}
-                  r={active ? 2.4 : 1.5}
-                  fill={active ? 'var(--ldg-indigo-c)' : 'var(--ldg-surface-deep)'}
-                  stroke="var(--ldg-indigo-b)"
-                  strokeWidth={1.2}
-                />
-              </g>
-            )
-          })}
+          <motion.path
+            d={areaPath}
+            fill="url(#tsSparkArea)"
+            initial={false}
+            animate={{ opacity: inView ? 1 : 0 }}
+            transition={{ duration: 0.5, delay: 0.16, ease: EASE_EDITORIAL }}
+          />
+          <motion.path
+            d={linePath}
+            fill="none"
+            stroke="var(--ldg-indigo-b)"
+            strokeWidth={1.4}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            initial={false}
+            animate={{ pathLength: inView ? 1 : 0 }}
+            transition={{ duration: 0.65, ease: EASE_EDITORIAL }}
+          />
+          {coords.map((pt) => (
+            <circle
+              key={pt.option}
+              cx={pt.x}
+              cy={pt.y}
+              r={1.5}
+              fill="var(--ldg-surface-deep)"
+              stroke="var(--ldg-indigo-b)"
+              strokeWidth={1.1}
+            />
+          ))}
+          <motion.g
+            initial={false}
+            animate={{ x: activePt.x, y: activePt.y }}
+            transition={SPRING_SNAPPY}
+          >
+            <circle cx={0} cy={0} r={5.4} fill="var(--ldg-indigo-b)" fillOpacity={0.28} className="ldg-breathe" />
+            <circle
+              cx={0}
+              cy={0}
+              r={2.5}
+              fill="var(--ldg-indigo-c)"
+              stroke="var(--ldg-indigo-b)"
+              strokeWidth={1.2}
+            />
+          </motion.g>
         </svg>
         <p className="font-sans text-xs text-enterprise-muted">
           {t('landing.pricing.dailyRate.title')}{' '}
           <strong className="font-mono font-semibold tabular-nums text-enterprise-text">
-            {formatCnyWhole(Math.round(currentDaily), { locale })}
+            <RollingNumber
+              value={Math.round(currentDaily)}
+              format={(n) => formatCnyWhole(Math.round(n), { locale })}
+            />
             {t('landing.pricing.dailyRate.unit')}
           </strong>
         </p>
@@ -149,29 +182,44 @@ export function PrivateTopologyDiagram() {
           </span>
         </div>
 
-        <div className="flex h-6 items-center justify-center">
-          <svg viewBox="0 0 28 24" className="h-6 w-7" fill="none">
+        <div className="flex h-8 items-center justify-center">
+          <svg viewBox="0 0 40 32" className="h-8 w-10 overflow-visible" fill="none">
             <line
-              x1={14}
+              x1={20}
               y1={0}
-              x2={14}
-              y2={24}
+              x2={20}
+              y2={32}
               stroke="var(--enterprise-danger)"
               strokeOpacity={0.5}
               strokeWidth={1.3}
               strokeDasharray="2.5 2.5"
             />
             <circle
-              cx={14}
-              cy={12}
-              r={7}
+              cx={20}
+              cy={10}
+              r={2.2}
+              fill="var(--enterprise-danger)"
+              className="ldg-airgap-probe"
+            />
+            <circle
+              cx={20}
+              cy={16}
+              r={8}
+              stroke="var(--enterprise-danger)"
+              strokeWidth={1.1}
+              className="ldg-airgap-ripple"
+            />
+            <circle
+              cx={20}
+              cy={16}
+              r={7.5}
               fill="var(--ldg-surface-deep)"
               stroke="var(--enterprise-danger)"
-              strokeOpacity={0.8}
+              strokeOpacity={0.85}
               strokeWidth={1.2}
             />
             <path
-              d="M 11.4 9.4 L 16.6 14.6 M 16.6 9.4 L 11.4 14.6"
+              d="M 17.4 13.4 L 22.6 18.6 M 22.6 13.4 L 17.4 18.6"
               stroke="var(--enterprise-danger)"
               strokeWidth={1.4}
               strokeLinecap="round"

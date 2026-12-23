@@ -3,6 +3,8 @@ import { Link, useNavigationType } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Menu, MessageCircle, Play, X } from 'lucide-react'
+import { AnimatePresence, MotionConfig, motion } from 'motion/react'
+import { EASE_EDITORIAL, SPRING_SNAPPY } from './landing/fx/primitives'
 import { useAuth } from '@/stores/auth'
 import { AUTH_CLOSED, REGISTRATION_CLOSED } from '@/lib/constants'
 import { SK } from '@/lib/storageKeys'
@@ -16,21 +18,10 @@ import { captureReferralCode } from '@/lib/acquisition'
 import { initLandingRum } from '@/lib/rum'
 import { announcementsKeys, announcementTitle, announcementBody, announcementPublicActionPath, fetchPublicAnnouncements } from '@/lib/resources/announcements'
 import { LANDING_SECTIONS, sectionIndex, type ContactInquiry } from './landing/content'
-import { ScrollProgress, SectionRail, useActiveSection } from './landing/chrome'
+import { ScrollProgress, SectionRail, useActiveSection, useScrolled } from './landing/chrome'
 import {
-  consumeLandingScroll,
-  usePrimaryCta,
-  useSignupCta,
-  navLinkDesktop,
-  navLinkDesktopActive,
-  navLinkMobile,
-  navPill,
-  primaryBtn,
-  footerLink,
-  beianLink,
-  railInner,
-  sectionInner,
-  statusDot,
+  consumeLandingScroll, usePrimaryCta, useSignupCta, navLinkDesktop, navLinkDesktopActive,
+  navLinkMobile, navPill, primaryBtn, footerLink, beianLink, railInner, sectionInner, statusDot,
 } from './landing/shared'
 import { HeroSection } from './landing/hero'
 import { MechanismSection } from './landing/mechanism'
@@ -64,6 +55,7 @@ export function Landing() {
   const [contactInquiry, setContactInquiry] = useState<ContactInquiry | null>(null)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [pastHero, setPastHero] = useState(false)
+  const scrolled = useScrolled(16)
   const activeSection = useActiveSection(LANDING_SECTIONS)
   const initialHash = readInitialHashTarget()
   const [forceSections, setForceSections] = useState<boolean>(() => initialHash !== null)
@@ -164,6 +156,15 @@ export function Landing() {
   }, [navigationType])
 
   useEffect(() => {
+    for (const id of LANDING_SECTIONS) {
+      const el = document.getElementById(id)
+      if (!el) continue
+      if (activeSection === id) el.dataset.active = 'true'
+      else delete el.dataset.active
+    }
+  }, [activeSection])
+
+  useEffect(() => {
     const hero = document.getElementById('hero')
     if (!hero || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver(
@@ -209,6 +210,7 @@ export function Landing() {
   ]
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="landing-shell min-h-screen overflow-x-clip bg-enterprise-bg text-enterprise-text antialiased">
       {announcementVisible ? (
         <div className="border-b border-enterprise-border bg-enterprise-raised font-mono text-xs leading-5 text-enterprise-muted">
@@ -259,7 +261,7 @@ export function Landing() {
         </div>
       ) : null}
 
-      <header className="landing-nav border-b border-enterprise-border">
+      <header className={`landing-nav border-b border-enterprise-border ${scrolled ? 'landing-nav--scrolled' : ''}`}>
         <div className={`${sectionInner} flex h-16 min-w-0 items-center justify-between gap-4`}>
           <div className="flex min-w-0 items-center gap-3">
             <PublicLink to="/" className="flex min-w-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
@@ -282,6 +284,14 @@ export function Landing() {
                     className={isActive ? navLinkDesktopActive : navLinkDesktop}
                   >
                     {l.label}
+                    {isActive ? (
+                      <motion.span
+                        layoutId="landing-nav-underline"
+                        transition={SPRING_SNAPPY}
+                        aria-hidden="true"
+                        className="absolute inset-x-2 -bottom-0.5 h-[2px] bg-enterprise-indigo"
+                      />
+                    ) : null}
                   </a>
                 )
               })}
@@ -315,8 +325,17 @@ export function Landing() {
         </div>
         <ScrollProgress />
       </header>
+      <AnimatePresence initial={false}>
       {mobileNavOpen ? (
-        <nav id="mobile-nav" aria-label={t('landing.nav.mobileNav')} className="border-b border-enterprise-border bg-enterprise-bg lg:hidden">
+        <motion.nav
+          id="mobile-nav"
+          aria-label={t('landing.nav.mobileNav')}
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: 'auto' }}
+          exit={{ opacity: 0, height: 0 }}
+          transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
+          className="overflow-hidden border-b border-enterprise-border bg-enterprise-bg lg:hidden"
+        >
           <div className={`${sectionInner} flex flex-col py-1`}>
             {NAV_LINKS.map((l) => (
               <a key={l.href} href={l.href} onClick={() => { setMobileNavOpen(false); onAnchorNavigate(l.href) }} className={navLinkMobile}>{l.label}</a>
@@ -333,8 +352,9 @@ export function Landing() {
               <ThemeToggle sharp className="ml-2" />
             </div>
           </div>
-        </nav>
+        </motion.nav>
       ) : null}
+      </AnimatePresence>
 
       <HeroSection onWatchDemo={() => setDemoOpen(true)} onOpenContact={openContact} />
       <MechanismSection />
@@ -427,8 +447,13 @@ export function Landing() {
         activeId={activeSection}
         onNavigate={onAnchorNavigate}
       />
+      <AnimatePresence>
       {pastHero && !mobileNavOpen ? (
-        <div
+        <motion.div
+          initial={{ y: 64, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: 64, opacity: 0 }}
+          transition={SPRING_SNAPPY}
           role="region"
           aria-label={String(t('landing.mobileBar.label'))}
           className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-enterprise-border bg-enterprise-bg/95 px-4 py-2.5 backdrop-blur lg:hidden print:hidden"
@@ -458,8 +483,9 @@ export function Landing() {
           >
             <MessageCircle className="h-4 w-4" aria-hidden="true" />
           </button>
-        </div>
+        </motion.div>
       ) : null}
+      </AnimatePresence>
       <DemoVideoModal
         open={demoOpen}
         onClose={() => setDemoOpen(false)}
@@ -467,5 +493,6 @@ export function Landing() {
       />
       <ContactModal open={contactOpen} onClose={() => setContactOpen(false)} inquiry={contactInquiry} />
     </div>
+    </MotionConfig>
   )
 }

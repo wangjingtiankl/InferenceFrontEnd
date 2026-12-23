@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   FileSpreadsheet,
@@ -9,8 +10,10 @@ import {
   Terminal,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { RevealGrid, SectionHeader } from './chrome'
+import { RevealGrid, SectionHeader, useHeadReveal } from './chrome'
 import { DELIVERABLE_ARTIFACTS, sectionIndex } from './content'
+import { ScrambleMetric, SpotlightFrame } from './fx/primitives'
+import { SovereigntyMotif } from './fx/SovereigntyMotifs'
 import { landingFrame, landingSectionAlt } from './shared'
 
 const PILLARS: ReadonlyArray<{
@@ -64,6 +67,12 @@ const ARTIFACT_ICONS: ReadonlyArray<LucideIcon> = [
 
 export function SovereigntySection() {
   const { t } = useTranslation()
+  const { ref: pillarsRef, inView: pillarsInView } = useHeadReveal()
+  const [pulseCount, setPulseCount] = useState<Record<string, number>>({})
+
+  const bumpPulse = (key: string) => {
+    setPulseCount((prev) => ({ ...prev, [key]: (prev[key] ?? 0) + 1 }))
+  }
 
   return (
     <section id="sovereignty" aria-labelledby="sovereignty-title" className={landingSectionAlt}>
@@ -77,32 +86,45 @@ export function SovereigntySection() {
           titleId="sovereignty-title"
         />
 
-        <RevealGrid className="landing-panel mt-10 grid divide-y divide-enterprise-border border border-enterprise-border bg-enterprise-surface lg:grid-cols-3 lg:divide-x lg:divide-y-0">
-          {PILLARS.map((pillar) => {
-            const Icon = pillar.icon
-            return (
-              <div key={pillar.key} className="flex min-w-0 flex-col p-6 sm:p-7">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-xs text-enterprise-subtle">
-                    <Icon className={`h-4 w-4 shrink-0 ${pillar.iconTone}`} aria-hidden="true" />
-                    <span>{t(`landing.sovereignty.${pillar.kickerKey}`)}</span>
-                  </span>
-                </div>
-                <div className={`mt-4 font-mono text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl ${pillar.metricTone}`}>
-                  {pillar.metric}
-                </div>
-                <h3 className="mt-3 font-sans text-base font-semibold leading-snug text-enterprise-text">
-                  {t(`landing.sovereignty.${pillar.titleKey}`)}
-                </h3>
-                <p className="mt-2 text-sm leading-6 text-enterprise-muted">
-                  {String(t(`landing.sovereignty.${pillar.descKey}`)).replace(/\n/g, ' ')}
-                </p>
-              </div>
-            )
-          })}
-        </RevealGrid>
+        <div ref={pillarsRef}>
+          <SpotlightFrame className="landing-panel mt-10 border border-enterprise-border bg-enterprise-surface">
+            <RevealGrid className="grid divide-y divide-enterprise-border lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+              {PILLARS.map((pillar) => {
+                const Icon = pillar.icon
+                const trigger = (pillarsInView ? 1 : 0) + (pulseCount[pillar.key] ?? 0)
+                return (
+                  <div
+                    key={pillar.key}
+                    onMouseEnter={() => bumpPulse(pillar.key)}
+                    className="group flex min-w-0 flex-col p-6 transition-colors duration-fast hover:bg-enterprise-raised/25 sm:p-7"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-xs text-enterprise-subtle">
+                        <Icon
+                          className={`h-4 w-4 shrink-0 transition-transform duration-fast group-hover:scale-110 motion-reduce:transform-none ${pillar.iconTone}`}
+                          aria-hidden="true"
+                        />
+                        <span>{t(`landing.sovereignty.${pillar.kickerKey}`)}</span>
+                      </span>
+                    </div>
+                    <div className={`mt-4 font-mono text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl ${pillar.metricTone}`}>
+                      <ScrambleMetric text={pillar.metric} trigger={trigger} />
+                    </div>
+                    <SovereigntyMotif kind={pillar.key} />
+                    <h3 className="mt-3 font-sans text-base font-semibold leading-snug text-enterprise-text">
+                      {t(`landing.sovereignty.${pillar.titleKey}`)}
+                    </h3>
+                    <p className="mt-2 text-sm leading-6 text-enterprise-muted">
+                      {String(t(`landing.sovereignty.${pillar.descKey}`)).replace(/\n/g, ' ')}
+                    </p>
+                  </div>
+                )
+              })}
+            </RevealGrid>
+          </SpotlightFrame>
+        </div>
 
-        <div className="landing-panel mt-6 border border-enterprise-border bg-enterprise-surface">
+        <SpotlightFrame className="landing-panel mt-6 border border-enterprise-border bg-enterprise-surface">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-enterprise-border bg-enterprise-bg px-5 py-3.5 sm:px-6">
             <h3 className="font-sans text-sm font-semibold text-enterprise-text">
               {t('landing.sovereignty.artifacts.title')}
@@ -112,21 +134,24 @@ export function SovereigntySection() {
             </p>
           </div>
 
-          <ul className="grid divide-y divide-enterprise-border sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+          <RevealGrid className="grid divide-y divide-enterprise-border sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
             {DELIVERABLE_ARTIFACTS.map((item, idx) => {
               const Icon = ARTIFACT_ICONS[idx] ?? FileSpreadsheet
               return (
-                <li
+                <div
                   key={item.fileKey}
-                  className={`flex min-w-0 flex-col gap-2 p-5 sm:p-6 ${
+                  className={`group flex min-w-0 flex-col gap-2 p-5 transition-colors duration-fast hover:bg-enterprise-raised/40 sm:p-6 ${
                     idx >= 2 ? 'sm:border-t sm:border-enterprise-border lg:border-t-0' : ''
                   } ${idx % 2 === 1 ? 'sm:border-l sm:border-enterprise-border lg:border-l-0' : ''}`}
                 >
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-medium tabular-nums text-enterprise-subtle">
+                    <span className="font-mono text-xs font-medium tabular-nums text-enterprise-subtle transition-colors duration-fast group-hover:text-enterprise-indigo">
                       {String(idx + 1).padStart(2, '0')}
                     </span>
-                    <Icon className="h-3.5 w-3.5 shrink-0 text-enterprise-indigo" aria-hidden="true" />
+                    <Icon
+                      className="h-3.5 w-3.5 shrink-0 text-enterprise-indigo transition-transform duration-fast group-hover:-translate-y-0.5 motion-reduce:transform-none"
+                      aria-hidden="true"
+                    />
                     <span className="font-sans text-sm font-semibold text-enterprise-text">
                       {t(`landing.sovereignty.artifacts.${item.roleKey}`)}
                     </span>
@@ -137,11 +162,11 @@ export function SovereigntySection() {
                   <p className="font-sans text-xs leading-5 text-enterprise-muted">
                     {t(`landing.sovereignty.artifacts.${item.descKey}`)}
                   </p>
-                </li>
+                </div>
               )
             })}
-          </ul>
-        </div>
+          </RevealGrid>
+        </SpotlightFrame>
       </div>
     </section>
   )

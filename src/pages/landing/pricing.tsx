@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Scale, Server, SlidersHorizontal } from 'lucide-react'
+import { motion } from 'motion/react'
 import { PublicLink } from '@/components/PublicLink'
 import { Label, Select } from '@/components/ui/input'
 import { formatCnyWhole } from '@/lib/format'
@@ -17,7 +18,8 @@ import {
   type PublicTier,
   type PublicTierPrice,
 } from '@/lib/publicRateCard'
-import { SectionHeader } from './chrome'
+import { SectionHeader, useHeadReveal } from './chrome'
+import { EASE_EDITORIAL, SPRING_FLUID, SPRING_SNAPPY, SpotlightFrame } from './fx/primitives'
 import { TierSavingsStrip } from './PricingCharts'
 import { sectionIndex, type ContactInquiry } from './content'
 import {
@@ -28,8 +30,6 @@ import {
   landingSectionAlt,
   onCalcEntryClick,
   primaryBtn,
-  tierSegment,
-  tierSegmentActive,
   tierTrack,
   usePrimaryCta,
 } from './shared'
@@ -45,24 +45,22 @@ function TierPriceList({
   tier,
   onTierChange,
   highlightedSizeB,
+  onSelectSize,
 }: {
   tier: PublicTier
   onTierChange: (tier: PublicTier) => void
   highlightedSizeB: number | null
+  onSelectSize?: (sizeB: number) => void
 }) {
   const { t, i18n } = useTranslation()
   const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
+  const { ref: listRef, inView: listInView } = useHeadReveal()
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const intervals = publicSizeIntervals()
   const starting = publicTableStartingRow()
-  const maxTierPrice = Math.max(
-    1,
-    ...intervals.map((interval) => cellPrice(interval.prices, tier) ?? 0),
-  )
+  const maxTierPrice = Math.max(1, ...intervals.map((interval) => cellPrice(interval.prices, tier) ?? 0))
   const matchedMaxSizeB =
-    highlightedSizeB === null
-      ? null
-      : (intervals.find((interval) => interval.maxSizeB >= highlightedSizeB)?.maxSizeB ?? null)
+    highlightedSizeB === null ? null : (intervals.find((interval) => interval.maxSizeB >= highlightedSizeB)?.maxSizeB ?? null)
 
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const last = PUBLIC_TIER_ORDER.length - 1
@@ -87,20 +85,21 @@ function TierPriceList({
           return (
             <button
               key={option}
-              ref={(node) => {
-                tabRefs.current[index] = node
-              }}
+              ref={(node) => { tabRefs.current[index] = node }}
               type="button"
               role="tab"
               id={`pricing-tier-${option}`}
               aria-selected={selected}
               aria-controls="pricing-price-list"
               tabIndex={selected ? 0 : -1}
-              className={selected ? tierSegmentActive : tierSegment}
+              className={`relative inline-flex h-9 min-h-[44px] items-center justify-center rounded-none px-2 font-sans text-xs tracking-wide transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-surface motion-reduce:transition-none sm:min-h-0 ${selected ? 'font-semibold text-enterprise-text' : 'font-medium text-enterprise-muted hover:text-enterprise-text'}`}
               onClick={() => onTierChange(option)}
               onKeyDown={(event) => onTabKeyDown(event, index)}
             >
-              {String(t(`landing.pricing.tier.${option}`))}
+              {selected ? (
+                <motion.span layoutId="pricing-tier-pill" transition={SPRING_SNAPPY} aria-hidden="true" className="absolute inset-0 border-b-2 border-b-enterprise-indigo bg-enterprise-raised" />
+              ) : null}
+              <span className="relative z-10">{String(t(`landing.pricing.tier.${option}`))}</span>
             </button>
           )
         })}
@@ -127,7 +126,7 @@ function TierPriceList({
         </p>
       </div>
 
-      <div role="tabpanel" id="pricing-price-list" aria-labelledby={`pricing-tier-${tier}`} className="mt-3 flex flex-1 flex-col">
+      <div ref={listRef} role="tabpanel" id="pricing-price-list" aria-labelledby={`pricing-tier-${tier}`} className="mt-3 flex flex-1 flex-col">
         <ul className="flex flex-1 flex-col justify-between">
           {intervals.map((interval, index) => {
             const price = cellPrice(interval.prices, tier)
@@ -136,42 +135,24 @@ function TierPriceList({
             return (
               <li
                 key={interval.maxSizeB}
-                className={`flex flex-1 items-center gap-4 transition-colors duration-fast ${
-                  index === 0 ? '' : 'border-t border-enterprise-border'
-                } ${
-                  active
-                    ? 'border-l-2 border-l-enterprise-indigo bg-enterprise-indigo/10 px-4 py-3.5'
-                    : isPriced
-                      ? 'border-l-2 border-l-transparent px-4 py-3.5 hover:bg-enterprise-raised/50'
-                      : 'border-l-2 border-l-transparent px-4 py-3 hover:bg-enterprise-raised/40'
-                }`}
+                onClick={isPriced ? () => onSelectSize?.(interval.maxSizeB) : undefined}
+                className={`relative flex flex-1 items-center gap-4 transition-colors duration-fast ${index === 0 ? '' : 'border-t border-enterprise-border'} ${active ? 'bg-enterprise-indigo/10 px-4 py-3.5' : isPriced ? 'cursor-pointer px-4 py-3.5 hover:bg-enterprise-raised/50' : 'px-4 py-3 hover:bg-enterprise-raised/40'}`}
               >
-                <span
-                  className={`w-14 shrink-0 font-mono ${
-                    active
-                      ? 'text-base font-semibold text-enterprise-indigo'
-                      : isPriced
-                        ? 'text-base font-semibold text-enterprise-text'
-                        : 'text-xs text-enterprise-subtle'
-                  }`}
-                >
+                <span className={`w-14 shrink-0 font-mono ${active ? 'text-base font-semibold text-enterprise-indigo' : isPriced ? 'text-base font-semibold text-enterprise-text' : 'text-xs text-enterprise-subtle'}`}>
                   {`≤${interval.maxSizeB}B`}
                 </span>
+                {active ? (
+                  <motion.span layoutId="pricing-row-rail" transition={SPRING_SNAPPY} aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-[2px] bg-enterprise-indigo" />
+                ) : null}
                 {price === null ? (
-                  <span
-                    aria-hidden="true"
-                    className="min-w-4 flex-1 border-b border-dotted border-enterprise-border"
-                  />
+                  <span aria-hidden="true" className="min-w-4 flex-1 border-b border-dotted border-enterprise-border" />
                 ) : (
-                  <div
-                    aria-hidden="true"
-                    className="flex h-[3px] min-w-8 flex-1 items-center rounded-none bg-enterprise-border/60"
-                  >
-                    <div
-                      style={{ width: `${Math.max(14, Math.round((price / maxTierPrice) * 100))}%` }}
-                      className={`h-full rounded-none transition-[width] duration-base motion-reduce:transition-none ${
-                        active ? 'ldg-bar-indigo' : 'bg-enterprise-dim/80'
-                      }`}
+                  <div aria-hidden="true" className="flex h-[3px] min-w-8 flex-1 items-center rounded-none bg-enterprise-border/60">
+                    <motion.div
+                      initial={false}
+                      animate={{ width: listInView ? `${Math.max(14, Math.round((price / maxTierPrice) * 100))}%` : '0%' }}
+                      transition={{ ...SPRING_FLUID, delay: index * 0.05 }}
+                      className={`h-full rounded-none ${active ? 'ldg-bar-indigo ldg-bar-sheen relative' : 'bg-enterprise-dim/80'}`}
                     />
                   </div>
                 )}
@@ -195,12 +176,15 @@ function TierPriceList({
                 ) : (
                   <>
                     <span className="sr-only">{String(t(`landing.pricing.tier.${tier}`))} </span>
-                    <span
-                      key={tier}
-                      className="motion-fade font-mono text-2xl font-semibold tabular-nums text-enterprise-text sm:text-3xl"
+                    <motion.span
+                      key={`${tier}-${price}`}
+                      initial={{ opacity: 0.35, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
+                      className="font-mono text-2xl font-semibold tabular-nums text-enterprise-text sm:text-3xl"
                     >
                       {formatCnyWhole(price, { locale })}
-                    </span>
+                    </motion.span>
                   </>
                 )}
               </li>
@@ -223,12 +207,15 @@ function PerUseSummary() {
       {items.map(({ key: cardKey, index, Icon, accentBadge }) => {
         const p = (suffix: string) => t(`landing.pricing.perUse.${cardKey}.${suffix}`)
         return (
-          <div key={cardKey} className="flex min-w-0 flex-col justify-between p-5 sm:p-6">
+          <div key={cardKey} className="group flex min-w-0 flex-col justify-between p-5 transition-colors duration-fast hover:bg-enterprise-raised/30 sm:p-6">
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-2 font-mono text-xs text-enterprise-subtle">
                   <span className="font-semibold tabular-nums text-enterprise-indigo">{index}</span>
-                  <Icon className="h-3.5 w-3.5 shrink-0 text-enterprise-indigo" aria-hidden="true" />
+                  <Icon
+                    className="h-3.5 w-3.5 shrink-0 text-enterprise-indigo transition-transform duration-fast group-hover:scale-110 motion-reduce:transform-none"
+                    aria-hidden="true"
+                  />
                   <span className="font-sans text-xs font-semibold text-enterprise-text">{p('eyebrow')}</span>
                 </span>
                 <span
@@ -357,14 +344,21 @@ function QuickQuote({
       </div>
 
       <div className="mt-5 border-t border-enterprise-border pt-4">
-        <div aria-live="polite" className="flex items-baseline justify-between gap-3 border border-enterprise-border bg-enterprise-bg px-4 py-3.5">
+        <div
+          key={`quote-box-${modelSizeB}-${contextTokens}-${peakConcurrency}-${tier}`}
+          aria-live="polite"
+          className="ldg-quote-flash flex items-baseline justify-between gap-3 border border-enterprise-border bg-enterprise-bg px-4 py-3.5"
+        >
           <p className="font-sans text-xs text-enterprise-subtle">{t('landing.pricing.quickQuote.result')}</p>
-          <p
+          <motion.p
             key={`${modelSizeB}-${contextTokens}-${peakConcurrency}-${tier}`}
-            className={`motion-fade font-mono font-semibold tabular-nums ${cents === undefined ? 'text-sm text-enterprise-text' : 'text-3xl text-enterprise-indigo'}`}
+            initial={{ opacity: 0.35, y: 6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
+            className={`font-mono font-semibold tabular-nums ${cents === undefined ? 'text-sm text-enterprise-text' : 'text-3xl text-enterprise-indigo'}`}
           >
             {cents === undefined ? t('landing.pricing.quickQuote.unavailable') : formatCnyWhole(cents / 100, { locale })}
-          </p>
+          </motion.p>
         </div>
         <div className="mt-4 space-y-2">
           {cents === undefined || cta.closed ? (
@@ -399,15 +393,9 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
   const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
   const [tier, setTier] = useState<PublicTier>(DEFAULT_TIER)
   const startingWorkload = publicTableStartingRow()?.workload
-  const [modelSizeB, setModelSizeB] = useState<number>(
-    () => startingWorkload?.modelSizeB ?? PUBLIC_SIZE_LADDER[0]!,
-  )
-  const [contextTokens, setContextTokens] = useState<number>(
-    () => startingWorkload?.contextTokens ?? PUBLIC_TABLE_ASSUMPTION.contextTokens,
-  )
-  const [peakConcurrency, setPeakConcurrency] = useState<number>(
-    () => startingWorkload?.peakConcurrency ?? PUBLIC_TABLE_ASSUMPTION.peakConcurrency,
-  )
+  const [modelSizeB, setModelSizeB] = useState<number>(() => startingWorkload?.modelSizeB ?? PUBLIC_SIZE_LADDER[0]!)
+  const [contextTokens, setContextTokens] = useState<number>(() => startingWorkload?.contextTokens ?? PUBLIC_TABLE_ASSUMPTION.contextTokens)
+  const [peakConcurrency, setPeakConcurrency] = useState<number>(() => startingWorkload?.peakConcurrency ?? PUBLIC_TABLE_ASSUMPTION.peakConcurrency)
   const matchesTableAssumption =
     contextTokens === PUBLIC_TABLE_ASSUMPTION.contextTokens &&
     peakConcurrency === PUBLIC_TABLE_ASSUMPTION.peakConcurrency
@@ -422,7 +410,7 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
           titleId="pricing-title"
         />
 
-        <div id="cloud-pricing" className="landing-panel mt-10 scroll-mt-24 border border-enterprise-border bg-enterprise-surface">
+        <SpotlightFrame id="cloud-pricing" className="landing-panel mt-10 scroll-mt-24 border border-enterprise-border bg-enterprise-surface">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-enterprise-border bg-enterprise-bg px-5 py-3.5 sm:px-6">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="font-mono text-xs font-semibold tabular-nums text-enterprise-indigo">01</span>
@@ -444,6 +432,13 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
                 tier={tier}
                 onTierChange={setTier}
                 highlightedSizeB={matchesTableAssumption ? modelSizeB : null}
+                onSelectSize={(sizeB) => {
+                  const chosen = PUBLIC_SIZE_LADDER.find((s) => s === sizeB) ?? PUBLIC_SIZE_LADDER.find((s) => s <= sizeB)
+                  if (chosen === undefined) return
+                  setModelSizeB(chosen)
+                  setContextTokens(PUBLIC_TABLE_ASSUMPTION.contextTokens)
+                  setPeakConcurrency(PUBLIC_TABLE_ASSUMPTION.peakConcurrency)
+                }}
               />
               <TierSavingsStrip
                 tier={tier}
@@ -471,7 +466,7 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
           </div>
 
           <PerUseSummary />
-        </div>
+        </SpotlightFrame>
 
         <div className="mt-5 flex flex-col gap-2 text-xs leading-5 text-enterprise-subtle sm:flex-row sm:items-center sm:justify-between">
           <p className="font-sans">{t('landing.pricing.invoice')}</p>

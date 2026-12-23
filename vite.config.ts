@@ -91,6 +91,7 @@ export default defineConfig(({ mode }) => {
         output: {
           manualChunks: {
             vendor: ['react', 'react-dom', 'react-router-dom', '@tanstack/react-query', 'zustand'],
+            motion: ['motion/react'],
           },
         },
       },

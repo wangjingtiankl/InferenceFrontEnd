@@ -4,17 +4,21 @@ import { useTranslation } from 'react-i18next'
 import { prefersReducedMotion } from '@/lib/motion'
 import {
   mountClosedLoop,
+  type ClosedLoopHandle,
   type ClosedLoopStageKey,
   type ClosedLoopStrings,
 } from './closedLoop/engine'
 
 export function ClosedLoopFigure({
   onActiveStageChange,
+  focusedStage = null,
 }: {
   onActiveStageChange?: (stage: ClosedLoopStageKey) => void
+  focusedStage?: ClosedLoopStageKey | null
 } = {}) {
   const { t, i18n } = useTranslation()
   const svgRef = useRef<SVGSVGElement | null>(null)
+  const handleRef = useRef<ClosedLoopHandle | null>(null)
   const onActiveStageChangeRef = useRef(onActiveStageChange)
 
   useEffect(() => {
@@ -76,10 +80,19 @@ export function ClosedLoopFigure({
         onActiveStageChangeRef.current?.(stage)
       },
     })
+    handleRef.current = handle
     return () => {
+      handleRef.current = null
       handle.destroy()
     }
   }, [i18n.language, t])
+
+  useEffect(() => {
+    const handle = handleRef.current
+    if (!handle) return
+    if (focusedStage) handle.focusStage(focusedStage)
+    else handle.resume()
+  }, [focusedStage])
 
   return (
     <div className="closed-loop-figure landing-panel relative mx-auto w-full max-w-[560px] border border-enterprise-border bg-enterprise-surface lg:max-w-none">
