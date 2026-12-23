@@ -2028,6 +2028,15 @@
       "retrieval": "LoRA adapters and versions belong to your org—download anytime and run independently on your own vLLM with zero lock-in.",
       "noStore": "Base weights pull read-only from ModelScope without copies; every release, eval, and statement stays hash-verifiable.",
       "boundary": "Inference payloads live only in request memory—never stored or logged, leaving metering metrics only.",
+      "motif": {
+        "ram": "In-Memory",
+        "disk": "Disk / Logs",
+        "lora": "LoRA",
+        "selfVllm": "Your vLLM",
+        "release": "Release",
+        "eval": "Eval",
+        "bill": "Billing"
+      },
       "artifacts": {
         "title": "Four exportable sign-off deliverables",
         "subtitle": "Bound to the same release hash for project sign-off, self-hosted migration, and finance audit.",

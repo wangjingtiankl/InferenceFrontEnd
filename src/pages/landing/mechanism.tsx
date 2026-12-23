@@ -41,26 +41,15 @@ const SCENARIO_BARS: ReadonlyArray<ReadonlyArray<{ base: number; tuned: number }
 export function MechanismSection() {
   const { t } = useTranslation()
   const [activeScenario, setActiveScenario] = useState(0)
-  const [liveStage, setLiveStage] = useState<ClosedLoopStageKey>('train')
   const [hoveredStep, setHoveredStep] = useState<number | null>(null)
-  const [pinnedStep, setPinnedStep] = useState<number | null>(null)
   const scenarioTabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const currentProof = BENCHMARK_PROOFS[activeScenario] ?? BENCHMARK_PROOFS[0]!
   const currentMetricText = String(t(`landing.mechanism.benchmark.${currentProof.metricKey}`))
   const currentMetricParts = currentMetricText.split(' · ')
   const currentBars = SCENARIO_BARS[activeScenario] ?? SCENARIO_BARS[0]!
 
-  const controlledStep = hoveredStep ?? pinnedStep
-  const focusedStage: ClosedLoopStageKey | null =
-    controlledStep !== null ? (STEPS[controlledStep]?.stage ?? null) : null
-  const activeStepIndex =
-    controlledStep !== null
-      ? controlledStep
-      : liveStage === 'train'
-        ? 0
-        : liveStage === 'eval'
-          ? 1
-          : 3
+  const highlightStage: ClosedLoopStageKey | null =
+    hoveredStep !== null ? (STEPS[hoveredStep]?.stage ?? null) : null
 
   const chartMetrics = currentMetricParts.map((part, i) => {
     const bar = currentBars[i] ?? { base: 60, tuned: 90 }
@@ -101,46 +90,26 @@ export function MechanismSection() {
             <RevealGrid className="mt-8 grid gap-x-4 gap-y-4 sm:grid-cols-2">
               {STEPS.map((s, i) => {
                 const Icon = s.icon
-                const isActive = activeStepIndex === i
-                const isPinned = pinnedStep === i
+                const isHovered = hoveredStep === i
                 return (
                   <div
                     key={s.titleKey}
                     onMouseEnter={() => setHoveredStep(i)}
                     onMouseLeave={() => setHoveredStep(null)}
-                    onClick={() => setPinnedStep((prev) => (prev === i ? null : i))}
-                    className={`relative min-w-0 cursor-pointer border-t-2 px-3 pt-3.5 pb-3 transition-colors duration-fast ${
-                      isActive
-                        ? 'border-enterprise-border bg-enterprise-indigo/[0.06]'
-                        : 'border-enterprise-border bg-transparent hover:border-enterprise-indigo/50 hover:bg-enterprise-raised/30'
+                    className={`ldg-brackets group relative min-w-0 border-t-2 px-3 pt-3.5 pb-3 transition-colors duration-fast ${
+                      isHovered
+                        ? 'border-enterprise-indigo bg-enterprise-indigo/[0.05]'
+                        : 'border-enterprise-border bg-transparent hover:border-enterprise-indigo/60 hover:bg-enterprise-raised/30'
                     }`}
                   >
-                    {isActive ? (
-                      <motion.span
-                        layoutId="mechanism-step-rail"
-                        transition={SPRING_SNAPPY}
+                    <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
+                      <Icon
+                        className="h-3.5 w-3.5 shrink-0 text-enterprise-indigo transition-transform duration-fast group-hover:scale-110 motion-reduce:transform-none"
                         aria-hidden="true"
-                        className="absolute -top-[2px] left-0 right-0 h-[2px] bg-enterprise-indigo"
                       />
-                    ) : null}
-                    <div className="flex items-center justify-between gap-2 font-mono text-xs tabular-nums">
-                      <span className="inline-flex items-center gap-2">
-                        <Icon
-                          className={`h-3.5 w-3.5 shrink-0 transition-transform duration-fast ${
-                            isActive ? 'scale-110 text-enterprise-indigo' : 'text-enterprise-indigo/80'
-                          }`}
-                          aria-hidden="true"
-                        />
-                        <span className={`font-medium ${isActive ? 'text-enterprise-indigo' : 'text-enterprise-subtle'}`}>
-                          {String(i + 1).padStart(2, '0')}
-                        </span>
+                      <span className="font-medium text-enterprise-indigo">
+                        {String(i + 1).padStart(2, '0')}
                       </span>
-                      {isActive ? (
-                        <span
-                          aria-hidden="true"
-                          className={`h-1.5 w-1.5 shrink-0 ${isPinned ? 'bg-enterprise-success' : 'bg-enterprise-indigo landing-status-pulse'}`}
-                        />
-                      ) : null}
                     </div>
                     <h3 className="mt-2 font-sans text-base font-semibold leading-snug tracking-tight text-enterprise-text">
                       {t(`landing.mechanism.${s.titleKey}`)}
@@ -154,10 +123,7 @@ export function MechanismSection() {
 
           <div className="min-w-0 lg:col-span-6">
             <SpotlightFrame>
-              <ClosedLoopFigure
-                onActiveStageChange={setLiveStage}
-                focusedStage={focusedStage}
-              />
+              <ClosedLoopFigure highlightStage={highlightStage} />
             </SpotlightFrame>
           </div>
         </div>

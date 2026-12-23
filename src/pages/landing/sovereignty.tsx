@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   FileSpreadsheet,
@@ -68,11 +67,6 @@ const ARTIFACT_ICONS: ReadonlyArray<LucideIcon> = [
 export function SovereigntySection() {
   const { t } = useTranslation()
   const { ref: pillarsRef, inView: pillarsInView } = useHeadReveal()
-  const [pulseCount, setPulseCount] = useState<Record<string, number>>({})
-
-  const bumpPulse = (key: string) => {
-    setPulseCount((prev) => ({ ...prev, [key]: (prev[key] ?? 0) + 1 }))
-  }
 
   return (
     <section id="sovereignty" aria-labelledby="sovereignty-title" className={landingSectionAlt}>
@@ -91,12 +85,10 @@ export function SovereigntySection() {
             <RevealGrid className="grid divide-y divide-enterprise-border lg:grid-cols-3 lg:divide-x lg:divide-y-0">
               {PILLARS.map((pillar) => {
                 const Icon = pillar.icon
-                const trigger = (pillarsInView ? 1 : 0) + (pulseCount[pillar.key] ?? 0)
                 return (
                   <div
                     key={pillar.key}
-                    onMouseEnter={() => bumpPulse(pillar.key)}
-                    className="group flex min-w-0 flex-col p-6 transition-colors duration-fast hover:bg-enterprise-raised/25 sm:p-7"
+                    className="ldg-brackets group flex min-w-0 flex-col p-6 transition-colors duration-fast hover:bg-enterprise-raised/25 sm:p-7"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 font-mono text-xs text-enterprise-subtle">
@@ -108,7 +100,11 @@ export function SovereigntySection() {
                       </span>
                     </div>
                     <div className={`mt-4 font-mono text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl ${pillar.metricTone}`}>
-                      <ScrambleMetric text={pillar.metric} trigger={trigger} />
+                      {pillar.key === 'audit' ? (
+                        <ScrambleMetric text={pillar.metric} trigger={pillarsInView ? 1 : 0} />
+                      ) : (
+                        pillar.metric
+                      )}
                     </div>
                     <SovereigntyMotif kind={pillar.key} />
                     <h3 className="mt-3 font-sans text-base font-semibold leading-snug text-enterprise-text">
@@ -140,7 +136,7 @@ export function SovereigntySection() {
               return (
                 <div
                   key={item.fileKey}
-                  className={`group flex min-w-0 flex-col gap-2 p-5 transition-colors duration-fast hover:bg-enterprise-raised/40 sm:p-6 ${
+                  className={`ldg-brackets group flex min-w-0 flex-col gap-2 p-5 transition-colors duration-fast hover:bg-enterprise-raised/40 sm:p-6 ${
                     idx >= 2 ? 'sm:border-t sm:border-enterprise-border lg:border-t-0' : ''
                   } ${idx % 2 === 1 ? 'sm:border-l sm:border-enterprise-border lg:border-l-0' : ''}`}
                 >

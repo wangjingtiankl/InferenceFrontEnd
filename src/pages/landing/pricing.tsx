@@ -6,32 +6,18 @@ import { PublicLink } from '@/components/PublicLink'
 import { Label, Select } from '@/components/ui/input'
 import { formatCnyWhole } from '@/lib/format'
 import {
-  PUBLIC_CONCURRENCY_LADDER,
-  PUBLIC_CONTEXT_LADDER,
-  PUBLIC_RATE_CARD_PUBLISHED_AT,
-  PUBLIC_SIZE_LADDER,
-  PUBLIC_TABLE_ASSUMPTION,
-  PUBLIC_TIER_ORDER,
-  publicPriceCents,
-  publicSizeIntervals,
-  publicTableStartingRow,
-  type PublicTier,
-  type PublicTierPrice,
+  PUBLIC_CONCURRENCY_LADDER, PUBLIC_CONTEXT_LADDER, PUBLIC_RATE_CARD_PUBLISHED_AT,
+  PUBLIC_SIZE_LADDER, PUBLIC_TABLE_ASSUMPTION, PUBLIC_TIER_ORDER,
+  publicPriceCents, publicSizeIntervals, publicTableStartingRow,
+  type PublicTier, type PublicTierPrice,
 } from '@/lib/publicRateCard'
 import { SectionHeader, useHeadReveal } from './chrome'
 import { EASE_EDITORIAL, SPRING_FLUID, SPRING_SNAPPY, SpotlightFrame } from './fx/primitives'
 import { TierSavingsStrip } from './PricingCharts'
 import { sectionIndex, type ContactInquiry } from './content'
 import {
-  CALC_ENTRY_STATE,
-  type CalculatorEntryState,
-  eyebrowLabel,
-  landingFrame,
-  landingSectionAlt,
-  onCalcEntryClick,
-  primaryBtn,
-  tierTrack,
-  usePrimaryCta,
+  CALC_ENTRY_STATE, type CalculatorEntryState, eyebrowLabel,
+  landingFrame, landingSectionAlt, onCalcEntryClick, primaryBtn, tierTrack, usePrimaryCta,
 } from './shared'
 
 function cellPrice(prices: PublicTierPrice[], tier: PublicTier): number | null {
@@ -288,14 +274,38 @@ function QuickQuote({
     tier,
   }
 
+  const ladderPct = (ladder: readonly number[], val: number) => {
+    const idx = ladder.indexOf(val)
+    return idx < 0 ? 100 : Math.round(((idx + 1) / ladder.length) * 100)
+  }
+  const gauges = [
+    ladderPct(PUBLIC_SIZE_LADDER, modelSizeB),
+    ladderPct(PUBLIC_CONTEXT_LADDER, contextTokens),
+    ladderPct(PUBLIC_CONCURRENCY_LADDER, peakConcurrency),
+  ]
+
   return (
     <div className="flex h-full flex-col justify-between p-5 sm:p-6">
       <div>
-        <div className="flex items-center justify-between gap-2 border-b border-enterprise-border pb-3">
-          <p className={eyebrowLabel}>{t('landing.pricing.quickQuote.title')}</p>
-          <span className="font-mono text-xs tabular-nums text-enterprise-indigo">
-            {`${modelSizeB}B · ${contextTokens / 1024}K · ${peakConcurrency}×`}
-          </span>
+        <div className="border-b border-enterprise-border pb-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className={eyebrowLabel}>{t('landing.pricing.quickQuote.title')}</p>
+            <span className="font-mono text-xs tabular-nums text-enterprise-indigo">
+              {`${modelSizeB}B · ${contextTokens / 1024}K · ${peakConcurrency}×`}
+            </span>
+          </div>
+          <div className="mt-2.5 grid grid-cols-3 gap-1.5" aria-hidden="true">
+            {gauges.map((pct, i) => (
+              <div key={i} className="h-[2px] w-full bg-enterprise-border/80">
+                <motion.div
+                  initial={false}
+                  animate={{ width: `${pct}%` }}
+                  transition={SPRING_FLUID}
+                  className={`h-full ${cents === undefined ? 'bg-enterprise-muted' : 'ldg-bar-indigo'}`}
+                />
+              </div>
+            ))}
+          </div>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div>

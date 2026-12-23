@@ -1,25 +1,26 @@
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { prefersReducedMotion } from '@/lib/motion'
 import {
   mountClosedLoop,
-  type ClosedLoopHandle,
   type ClosedLoopStageKey,
   type ClosedLoopStrings,
 } from './closedLoop/engine'
 
+const STAGE_ORDER: ReadonlyArray<ClosedLoopStageKey> = ['train', 'eval', 'deploy']
+
 export function ClosedLoopFigure({
   onActiveStageChange,
-  focusedStage = null,
+  highlightStage = null,
 }: {
   onActiveStageChange?: (stage: ClosedLoopStageKey) => void
-  focusedStage?: ClosedLoopStageKey | null
+  highlightStage?: ClosedLoopStageKey | null
 } = {}) {
   const { t, i18n } = useTranslation()
   const svgRef = useRef<SVGSVGElement | null>(null)
-  const handleRef = useRef<ClosedLoopHandle | null>(null)
   const onActiveStageChangeRef = useRef(onActiveStageChange)
+  const [liveStage, setLiveStage] = useState<ClosedLoopStageKey>('train')
 
   useEffect(() => {
     onActiveStageChangeRef.current = onActiveStageChange
@@ -77,35 +78,48 @@ export function ClosedLoopFigure({
       reducedMotion: prefersReducedMotion(),
       strings,
       onStageChange: (stage) => {
+        setLiveStage(stage)
         onActiveStageChangeRef.current?.(stage)
       },
     })
-    handleRef.current = handle
     return () => {
-      handleRef.current = null
       handle.destroy()
     }
   }, [i18n.language, t])
 
-  useEffect(() => {
-    const handle = handleRef.current
-    if (!handle) return
-    if (focusedStage) handle.focusStage(focusedStage)
-    else handle.resume()
-  }, [focusedStage])
-
   return (
     <div className="closed-loop-figure landing-panel relative mx-auto w-full max-w-[560px] border border-enterprise-border bg-enterprise-surface lg:max-w-none">
-      <div className="flex items-center gap-2 border-b border-enterprise-border bg-enterprise-bg px-3.5 py-2 font-mono text-xs text-enterprise-subtle">
-        <span
-          className="h-1.5 w-1.5 shrink-0 bg-enterprise-indigo landing-status-pulse"
-          aria-hidden="true"
-        />
-        <span className="truncate">{t('landing.hero.closedLoop.roundLabel')}</span>
+      <div className="flex items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-bg px-3.5 py-2 font-mono text-xs text-enterprise-subtle">
+        <div className="flex min-w-0 items-center gap-2">
+          <span
+            className="h-1.5 w-1.5 shrink-0 bg-enterprise-indigo landing-status-pulse"
+            aria-hidden="true"
+          />
+          <span className="truncate">{t('landing.hero.closedLoop.roundLabel')}</span>
+        </div>
+        <div className="flex shrink-0 items-center gap-1" aria-hidden="true">
+          {STAGE_ORDER.map((stage) => {
+            const active = stage === liveStage
+            const hovered = stage === highlightStage && !active
+            return (
+              <span
+                key={stage}
+                className={`h-1 transition-all duration-base motion-reduce:transition-none ${
+                  active
+                    ? 'w-5 bg-enterprise-indigo'
+                    : hovered
+                      ? 'w-3.5 bg-enterprise-indigo/55'
+                      : 'w-2 bg-enterprise-border-strong'
+                }`}
+              />
+            )
+          })}
+        </div>
       </div>
       <div className="ldg-stage flex items-center justify-center p-2 sm:p-2.5">
       <svg
         ref={svgRef}
+        data-highlight={highlightStage ?? undefined}
         className="closed-loop relative z-10"
         viewBox="0 10 520 462"
         preserveAspectRatio="xMidYMid meet"

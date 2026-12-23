@@ -66,9 +66,9 @@ export const navLinkMobile =
 export const navPill =
   'inline-flex h-9 min-h-[44px] shrink-0 whitespace-nowrap sm:min-h-0 items-center justify-center rounded-none bg-enterprise-inverse px-4 text-sm font-semibold tracking-wide text-enterprise-on-inverse transition-opacity duration-fast hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
 export const footerLink =
-  'text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
+  'ldg-link-draw text-enterprise-muted transition-colors duration-fast hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
 export const beianLink =
-  'hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
+  'ldg-link-draw transition-colors duration-fast hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
 
 export const landingSection = 'scroll-mt-20 border-b border-enterprise-border'
 export const landingSectionAlt = `landing-section-alt ${landingSection}`

@@ -47,6 +47,12 @@ type HotNode = {
   near: number
 }
 
+type Ripple = {
+  x: number
+  y: number
+  bornSec: number
+}
+
 export function HeroLightField({ variant = 'hero' }: { variant?: 'hero' | 'closing' }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
 
@@ -82,6 +88,8 @@ export function HeroLightField({ variant = 'hero' }: { variant?: 'hero' | 'closi
       active: 0,
       targetActive: 0,
     }
+    const ripples: Ripple[] = []
+    let latestTimeSec = 0
 
     const resize = () => {
       const rect = host.getBoundingClientRect()
@@ -94,7 +102,11 @@ export function HeroLightField({ variant = 'hero' }: { variant?: 'hero' | 'closi
     }
 
     const drawFrame = (timeSec: number) => {
+      latestTimeSec = timeSec
       ctx.clearRect(0, 0, width, height)
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        if (timeSec - ripples[i]!.bornSec > 1.35) ripples.splice(i, 1)
+      }
 
       const px = pointer.x * width
       const py = pointer.y * height
@@ -193,6 +205,19 @@ export function HeroLightField({ variant = 'hero' }: { variant?: 'hero' | 'closi
             }
           }
 
+          let rippleHit = 0
+          for (const rp of ripples) {
+            const age = timeSec - rp.bornSec
+            const rpR = age * 310
+            const rpDist = Math.hypot(gx - rp.x, gy - rp.y)
+            const rpDelta = Math.abs(rpDist - rpR)
+            if (rpDelta < 54) {
+              const fade = Math.max(0, 1 - age / 1.35)
+              const band = 1 - rpDelta / 54
+              rippleHit = Math.max(rippleHit, band * band * fade * 0.65)
+            }
+          }
+
           const wave = Math.sin(gx * 0.012 + gy * 0.01 - timeSec * 1.15) * 0.5 + 0.5
           const pull = near * 8.5
           const invDist = distSq > 1 ? 1 / Math.sqrt(distSq) : 0
@@ -204,8 +229,8 @@ export function HeroLightField({ variant = 'hero' }: { variant?: 'hero' | 'closi
           }
 
           const isMajor = (r + c) % 4 === 0
-          const excite = Math.max(near, scanHit)
-          const alpha = radialMask * (palette.gridAlpha * (0.45 + 0.55 * wave) + near * 0.62 + scanHit * 0.72)
+          const excite = Math.max(near, scanHit, rippleHit)
+          const alpha = radialMask * (palette.gridAlpha * (0.45 + 0.55 * wave) + near * 0.62 + scanHit * 0.72 + rippleHit * 0.85)
 
           if (excite > 0.12 || isMajor) {
             const arm = isMajor ? 2.4 + excite * 3.2 : 1.5 + excite * 3
@@ -278,6 +303,17 @@ export function HeroLightField({ variant = 'hero' }: { variant?: 'hero' | 'closi
         }
       }
 
+      for (const rp of ripples) {
+        const age = timeSec - rp.bornSec
+        const rpR = age * 310
+        const fade = Math.max(0, 1 - age / 1.35)
+        ctx.strokeStyle = `rgba(${palette.indigoRgb}, ${fade * fade * 0.32})`
+        ctx.lineWidth = 1.1
+        ctx.beginPath()
+        ctx.arc(rp.x, rp.y, rpR, 0, Math.PI * 2)
+        ctx.stroke()
+      }
+
       if (!isClosing) {
         if (width >= 1024) {
           const halfRail = Math.min(width * 0.5, 580)
@@ -302,6 +338,18 @@ export function HeroLightField({ variant = 'hero' }: { variant?: 'hero' | 'closi
 
           drawRailBeam(leftRailX, leftY, palette.indigoRgb)
           drawRailBeam(rightRailX, rightY, palette.mintRgb)
+
+          const anchorPulse = 0.45 + 0.35 * Math.sin(timeSec * 2.1)
+          for (const [ax, rgb] of [[leftRailX, palette.indigoRgb], [rightRailX, palette.mintRgb]] as const) {
+            const ay = height - 1
+            const glow = ctx.createRadialGradient(ax, ay, 0, ax, ay, 22)
+            glow.addColorStop(0, `rgba(${rgb}, ${0.55 * anchorPulse})`)
+            glow.addColorStop(1, `rgba(${rgb}, 0)`)
+            ctx.fillStyle = glow
+            ctx.beginPath()
+            ctx.arc(ax, ay, 22, Math.PI, Math.PI * 2)
+            ctx.fill()
+          }
         }
 
         const arcLeft = width * -0.06
@@ -365,6 +413,13 @@ export function HeroLightField({ variant = 'hero' }: { variant?: 'hero' | 'closi
       pointer.targetActive = 0
     }
 
+    const onPointerDown = (event: PointerEvent) => {
+      const rect = host.getBoundingClientRect()
+      if (rect.width <= 0 || rect.height <= 0) return
+      if (ripples.length >= 3) ripples.shift()
+      ripples.push({ x: event.clientX - rect.left, y: event.clientY - rect.top, bornSec: latestTimeSec })
+    }
+
     resize()
 
     const themeObserver = typeof MutationObserver !== 'undefined'
@@ -373,10 +428,7 @@ export function HeroLightField({ variant = 'hero' }: { variant?: 'hero' | 'closi
           if (reduced) drawFrame(0)
         })
       : null
-    themeObserver?.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['class'],
-    })
+    themeObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
 
     const resizeObserver = typeof ResizeObserver !== 'undefined'
       ? new ResizeObserver(() => {
@@ -396,6 +448,7 @@ export function HeroLightField({ variant = 'hero' }: { variant?: 'hero' | 'closi
 
     host.addEventListener('pointermove', onPointerMove, { passive: true })
     host.addEventListener('pointerleave', onPointerLeave, { passive: true })
+    host.addEventListener('pointerdown', onPointerDown, { passive: true })
 
     let startTs = 0
     const tick = (ts: number) => {
@@ -416,17 +469,14 @@ export function HeroLightField({ variant = 'hero' }: { variant?: 'hero' | 'closi
     }
 
     const io = typeof IntersectionObserver !== 'undefined'
-      ? new IntersectionObserver(
-          (entries) => {
-            visible = entries.some((entry) => entry.isIntersecting)
-            if (visible) startLoop()
-            else if (raf) {
-              cancelAnimationFrame(raf)
-              raf = 0
-            }
-          },
-          { threshold: 0.01 },
-        )
+      ? new IntersectionObserver((entries) => {
+          visible = entries.some((entry) => entry.isIntersecting)
+          if (visible) startLoop()
+          else if (raf) {
+            cancelAnimationFrame(raf)
+            raf = 0
+          }
+        }, { threshold: 0.01 })
       : null
     io?.observe(host)
     startLoop()
@@ -438,6 +488,7 @@ export function HeroLightField({ variant = 'hero' }: { variant?: 'hero' | 'closi
       resizeObserver?.disconnect()
       host.removeEventListener('pointermove', onPointerMove)
       host.removeEventListener('pointerleave', onPointerLeave)
+      host.removeEventListener('pointerdown', onPointerDown)
     }
   }, [variant])
 

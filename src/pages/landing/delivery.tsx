@@ -45,7 +45,7 @@ export function DeliverySection({ onOpenContact }: { onOpenContact: (inquiry?: C
               const bullets = [p('b1'), p('b2'), p('b3')]
               const isPrimary = key === 'dedicated'
               return (
-                <div key={key} className="group flex min-w-0 flex-col justify-between p-6 transition-colors duration-fast hover:bg-enterprise-raised/25 sm:p-8">
+                <div key={key} className="ldg-brackets group flex min-w-0 flex-col justify-between p-6 transition-colors duration-fast hover:bg-enterprise-raised/25 sm:p-8">
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold text-enterprise-indigo">

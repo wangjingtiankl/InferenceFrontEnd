@@ -25,8 +25,8 @@ export function ContactModal({
       labelledBy="contact-modal-title"
       initialFocusRef={closeRef}
       overlayClassName="motion-reduce:transition-none"
-      backdropClassName="bg-black/70"
-      className="w-full max-w-lg border border-enterprise-border bg-enterprise-bg"
+      backdropClassName="ldg-modal-backdrop bg-black/70"
+      className="ldg-modal-panel w-full max-w-lg border border-enterprise-border bg-enterprise-bg"
     >
       <div className="flex h-11 items-center justify-between gap-2 border-b border-enterprise-border px-4">
         <h2 id="contact-modal-title" className="truncate font-sans text-sm font-semibold text-enterprise-text">
