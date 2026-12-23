@@ -102,11 +102,6 @@ export function MechanismSection() {
                 )
               })}
             </RevealGrid>
-
-            <div className="mt-6 border-l-2 border-enterprise-indigo bg-enterprise-surface/70 px-3.5 py-2.5 text-xs leading-5 text-enterprise-muted">
-              <span className="mr-2 font-mono font-semibold text-enterprise-indigo">{t('landing.mechanism.scaleLimits.title')}</span>
-              <span>{t('landing.mechanism.scaleLimits.fineTuneBase')}</span>
-            </div>
           </div>
 
           <div className="min-w-0 lg:col-span-6">

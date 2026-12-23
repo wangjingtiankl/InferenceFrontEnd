@@ -29,7 +29,7 @@ export const DELIVERABLE_ARTIFACTS: ReadonlyArray<{ roleKey: string; fileKey: st
   { roleKey: 'a4Role', fileKey: 'a4File', descKey: 'a4Desc' },
 ]
 
-export const LANDING_SECTIONS = ['mechanism', 'sovereignty', 'compare', 'pricing', 'faq'] as const
+export const LANDING_SECTIONS = ['mechanism', 'sovereignty', 'compare', 'pricing', 'delivery', 'faq'] as const
 
 export type LandingSectionId = (typeof LANDING_SECTIONS)[number]
 

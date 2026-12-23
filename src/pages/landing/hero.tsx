@@ -2,6 +2,7 @@ import { useRef, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Play } from 'lucide-react'
 import { PublicLink } from '@/components/PublicLink'
+import type { ContactInquiry } from './content'
 import { ModelFamilyGrid } from './ModelFamilyGrid'
 import { heroPrimaryBtn, sectionInner, usePrimaryCta } from './shared'
 
@@ -11,7 +12,7 @@ function splitTrailingPunctuation(text: string): { body: string; mark: string } 
   return { body: match[1] ?? text, mark: match[2] ?? '' }
 }
 
-export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () => void; onOpenContact: () => void }) {
+export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () => void; onOpenContact: (inquiry?: ContactInquiry) => void }) {
   const { t } = useTranslation()
   const cta = usePrimaryCta()
   const stageRef = useRef<HTMLElement | null>(null)
@@ -97,14 +98,14 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
                 </PublicLink>
                 <button
                   type="button"
-                  onClick={onOpenContact}
+                  onClick={() => onOpenContact({ track: 'cloudDedicated' })}
                   className="inline-flex h-12 min-h-[44px] items-center justify-center rounded-none border border-enterprise-border-strong bg-enterprise-bg/60 px-6 text-sm font-medium text-enterprise-text transition-colors duration-fast hover:border-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:min-h-0"
                 >
                   {t('landing.hero.enterpriseCta')}
                 </button>
               </>
             ) : (
-              <button type="button" onClick={onOpenContact} className={heroPrimaryBtn}>
+              <button type="button" onClick={() => onOpenContact({ track: 'cloudDedicated' })} className={heroPrimaryBtn}>
                 {t('landing.contactCta')} <span aria-hidden="true" className="landing-chev ml-1.5">→</span>
               </button>
             )}

@@ -40,10 +40,11 @@ import { DeferredSection } from './landing/DeferredSection'
 const SovereigntySection = lazy(() => import('./landing/sovereignty').then((m) => ({ default: m.SovereigntySection })))
 const CompareSection = lazy(() => import('./landing/compare').then((m) => ({ default: m.CompareSection })))
 const PricingSection = lazy(() => import('./landing/pricing').then((m) => ({ default: m.PricingSection })))
+const DeliverySection = lazy(() => import('./landing/delivery').then((m) => ({ default: m.DeliverySection })))
 const FaqSection = lazy(() => import('./landing/faq').then((m) => ({ default: m.FaqSection })))
 const ClosingSection = lazy(() => import('./landing/closing').then((m) => ({ default: m.ClosingSection })))
 
-const HASH_TARGETS = new Set(['mechanism', 'sovereignty', 'compare', 'pricing', 'faq', 'closing'])
+const HASH_TARGETS = new Set(['mechanism', 'sovereignty', 'compare', 'pricing', 'delivery', 'faq', 'closing'])
 
 function readInitialHashTarget(): string | null {
   if (typeof window === 'undefined') return null
@@ -204,7 +205,7 @@ export function Landing() {
     { href: '#sovereignty', label: t('landing.nav.sovereignty') },
     { href: '#compare', label: t('landing.nav.compare') },
     { href: '#pricing', label: t('landing.nav.pricing') },
-    { href: '#faq', label: t('landing.nav.faq') },
+    { href: '#delivery', label: t('landing.nav.delivery') },
   ]
 
   return (
@@ -335,16 +336,19 @@ export function Landing() {
         </nav>
       ) : null}
 
-      <HeroSection onWatchDemo={() => setDemoOpen(true)} onOpenContact={() => openContact()} />
+      <HeroSection onWatchDemo={() => setDemoOpen(true)} onOpenContact={openContact} />
       <MechanismSection />
-      <DeferredSection id="sovereignty" minHeight={520} forceVisible={forceSections} onRendered={() => onSectionMounted('sovereignty')}>
+      <DeferredSection id="sovereignty" minHeight={420} forceVisible={forceSections} onRendered={() => onSectionMounted('sovereignty')}>
         <SovereigntySection />
       </DeferredSection>
       <DeferredSection id="compare" minHeight={680} forceVisible={forceSections} onRendered={() => onSectionMounted('compare')}>
         <CompareSection />
       </DeferredSection>
-      <DeferredSection id="pricing" minHeight={980} forceVisible={forceSections} onRendered={() => onSectionMounted('pricing')}>
+      <DeferredSection id="pricing" minHeight={820} forceVisible={forceSections} onRendered={() => onSectionMounted('pricing')}>
         <PricingSection onOpenContact={openContact} />
+      </DeferredSection>
+      <DeferredSection id="delivery" minHeight={540} forceVisible={forceSections} onRendered={() => onSectionMounted('delivery')}>
+        <DeliverySection onOpenContact={openContact} />
       </DeferredSection>
       <DeferredSection id="faq" minHeight={480} forceVisible={forceSections} onRendered={() => onSectionMounted('faq')}>
         <FaqSection />
@@ -368,6 +372,7 @@ export function Landing() {
               { label: t('landing.nav.sovereignty'), href: '#sovereignty' },
               { label: t('landing.nav.compare'), href: '#compare' },
               { label: t('landing.nav.pricing'), href: '#pricing' },
+              { label: t('landing.nav.delivery'), href: '#delivery' },
               { label: t('landing.nav.faq'), href: '#faq' },
             ] },
             { titleKey: 'colResources', items: [

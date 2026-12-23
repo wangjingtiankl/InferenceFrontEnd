@@ -13,6 +13,7 @@ import {
   PUBLIC_RATE_CARD_PUBLISHED_AT,
 } from '@/lib/publicRateCard'
 import { PricingSection } from './landing/pricing'
+import { DeliverySection } from './landing/delivery'
 
 const mounted: Array<() => void> = []
 
@@ -26,6 +27,31 @@ async function mountPricing(onOpenContact: () => void = () => {}) {
       withQueryClient(makeQueryClient())(
         <MemoryRouter initialEntries={['/']}>
           <PricingSection onOpenContact={onOpenContact} />
+        </MemoryRouter>,
+      ),
+    )
+  })
+  await flush()
+  await flushTask()
+  mounted.push(() =>
+    act(() => {
+      root.unmount()
+      container.remove()
+    }),
+  )
+  return container
+}
+
+async function mountDelivery(onOpenContact: () => void = () => {}) {
+  await i18n.changeLanguage('zh')
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+  act(() => {
+    root.render(
+      withQueryClient(makeQueryClient())(
+        <MemoryRouter initialEntries={['/']}>
+          <DeliverySection onOpenContact={onOpenContact} />
         </MemoryRouter>,
       ),
     )
@@ -178,18 +204,23 @@ describe('落地页价目表的形状', () => {
     expect(onOpenContact).toHaveBeenCalledTimes(1)
   })
 
-  it('支持在公有专享部署与企业项目制交付之间切换', async () => {
-    const onOpenContact = vi.fn()
-    const container = await mountPricing(onOpenContact)
-    const privateBtn = [...container.querySelectorAll<HTMLButtonElement>('#pricing button')].find((b) =>
-      b.textContent?.includes('企业项目制交付'),
-    )
-    expect(privateBtn).toBeDefined()
-    act(() => privateBtn!.click())
-    await flush()
+  it('透明定价区并列展示专享推理、微调训练与同题评测，并导向独立企业交付分节', async () => {
+    const container = await mountPricing()
+    expect(container.querySelector('#cloud-pricing')).not.toBeNull()
+    expect(container.querySelector('#delivery-matrix')).toBeNull()
+    expect(container.textContent).toContain('专享推理')
+    expect(container.textContent).toContain('微调训练')
+    expect(container.textContent).toContain('按作业结算')
+    expect(container.textContent).toContain('同题评测')
+    expect(container.textContent).toContain('按次结算')
+    expect(container.querySelector('a[href="#delivery"]')).not.toBeNull()
+  })
 
+  it('独立企业项目制交付分节展示双主推方案并支持按轨预约', async () => {
+    const onOpenContact = vi.fn()
+    const container = await mountDelivery(onOpenContact)
+    expect(container.querySelector('#delivery')).not.toBeNull()
     expect(container.querySelector('#delivery-matrix')).not.toBeNull()
-    expect(container.querySelector('#pricing [role="tabpanel"]')).toBeNull()
     expect(container.textContent).toContain('云端独占隔离服务')
     expect(container.textContent).toContain('云端代训与验收打包移交')
     const cta = [...container.querySelectorAll<HTMLButtonElement>('#delivery-matrix button')].find((b) =>
@@ -197,6 +228,6 @@ describe('落地页价目表的形状', () => {
     )
     expect(cta).toBeDefined()
     act(() => cta!.click())
-    expect(onOpenContact).toHaveBeenCalledTimes(1)
+    expect(onOpenContact).toHaveBeenCalledWith({ track: 'cloudDedicated' })
   })
 })

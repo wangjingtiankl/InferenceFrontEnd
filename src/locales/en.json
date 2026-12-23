@@ -1905,11 +1905,12 @@
     "contactCta": "Request access",
     "inviteOnly": "Invite-only access. Contact us for team onboarding and project delivery.",
     "newUserGift": "Native support for 13 open-weight model families including Qwen, DeepSeek, Llama & GLM",
-    "coldStart": "Dedicated cloud delivery & annual private-deployment licensing",
+    "coldStart": "Dedicated cloud delivery & enterprise project delivery",
     "nav": {
       "mechanism": "Lifecycle",
       "compare": "Paradigm",
-      "pricing": "Delivery & Pricing",
+      "pricing": "Pricing",
+      "delivery": "Enterprise",
       "docs": "Docs",
       "sovereignty": "Sign-Off",
       "console": "Console",
@@ -1925,7 +1926,7 @@
     },
     "meta": {
       "title": "Enterprise Open-Weight LLM Fine-Tuning & Dedicated Serving",
-      "description": "Enterprise fine-tuning, evaluation, and dedicated serving for open-weight LLMs. Import from ModelScope, fine-tune, benchmark, and deploy OpenAI / Anthropic-compatible APIs on dedicated cloud or annual private license."
+      "description": "Enterprise fine-tuning, evaluation, and dedicated serving for open-weight LLMs. Import from ModelScope, fine-tune, benchmark, and deploy OpenAI / Anthropic-compatible APIs across dedicated cloud, managed handover, or private deployment."
     },
     "hero": {
       "eyebrowTag": "TOGENCE",
@@ -1933,7 +1934,7 @@
       "title1": "You pick the model,",
       "title2": "we take it from there.",
       "subtitle": "Paste a ModelScope link to fine-tune, benchmark, and ship a dedicated API.",
-      "subtitleNote": "Dedicated cloud or annual private licensing — your weights, zero request retention.",
+      "subtitleNote": "Dedicated cloud or enterprise project delivery — your weights, zero request retention.",
       "primaryCta": "Open console",
       "marqueeKicker": "13 open-weight model families · ModelScope, OpenAI & Anthropic compatible",
       "supportedModelsLabel": "Native open-weight model families",
@@ -1950,8 +1951,8 @@
         "Llama"
       ],
       "watchDemo": "35s demo",
-      "enterpriseCta": "Private Deploy",
-      "enterpriseLine": "Dedicated cloud & private license · Exportable adapters & versions · Enterprise contract & sign-off pack",
+      "enterpriseCta": "Enterprise Delivery",
+      "enterpriseLine": "Dedicated cloud & enterprise project delivery · Exportable adapters & versions · Enterprise contract & sign-off pack",
       "figureLabel": "Workflow illustration: fine-tuning produces a new version, compares against the base on the same evaluation set, and deploys while keeping only metering metrics.",
       "closedLoop": {
         "train": "Train",
@@ -2011,96 +2012,25 @@
       "authBadges": [
         "Full model & adapter ownership",
         "Zero retention & org isolation",
-        "Dedicated cloud & private license"
+        "Dedicated cloud & project delivery"
       ]
     },
     "sovereignty": {
       "eyebrow": "Ownership & sign-off",
       "title": "What you bring stays yours.",
       "subtitle": "Zero prompt retention, portable weights, and four exportable sign-off deliverables.",
+      "pillarBoundaryKicker": "RUNTIME BOUNDARY",
+      "pillarOwnershipKicker": "ASSET OWNERSHIP",
+      "pillarAuditKicker": "AUDIT LINEAGE",
       "pillarBoundaryTitle": "Zero retention, never trained on",
       "pillarOwnershipTitle": "Org-owned adapters & versions",
       "pillarAuditTitle": "No base copies, full audit lineage",
-      "retrieval": "LoRA adapters and saved versions belong to your org and export anytime.",
-      "noStore": "Base weights pull read-only without copies; every release and statement stays auditable.",
-      "boundary": "Inference payloads stay in request memory—never stored or logged—with sha256 release lineage.",
-      "diagram": {
-        "aria": "Interactive sovereignty and zero-retention topology linking read-only ModelScope base weights and private inputs through org-isolated vaults and a zero-retention inference gate to four exportable deliverables.",
-        "blueprintTitle": "SOVEREIGNTY TOPOLOGY",
-        "blueprintHint": "Select any node or deliverable to trace its boundary",
-        "badgeBoundary": "0 B ON DISK",
-        "badgeOwnership": "ORG-OWNED WEIGHTS",
-        "badgeAudit": "SHA-256 LINEAGE",
-        "zoneUpstream": "UPSTREAM BASE",
-        "readOnlyPull": "Read-only",
-        "upstreamSource": "ModelScope Repo",
-        "noCopy": "No platform copy kept",
-        "zoneYours": "YOUR INPUTS",
-        "ramOnly": "RAM only",
-        "yourInputs": "Datasets & Prompts",
-        "yourInputsMeta": "org_acme · isolated",
-        "vaultTitle": "Org Fine-Tune & Custody Vault",
-        "orgOwned": "ORG-OWNED",
-        "exportTarget": "Export anytime · Own servers / vLLM",
-        "vaultLineage": "sha256 linked to eval & bill",
-        "gateTitle": "Zero-Retention Inference Gate",
-        "gatePass": "RAM only · 0 B stored",
-        "diskTraining": "Disk · Training",
-        "blockedZero": "0 B BLOCKED",
-        "meteringOnly": "Metering only",
-        "exitWeight": "adapter_model.safetensors",
-        "exitEval": "300 cases · PASS",
-        "exitApi": "SSE · zero retention",
-        "exitLedger": "Org audit ledger CSV"
-      },
+      "retrieval": "LoRA adapters and versions belong to your org—download anytime and run independently on your own vLLM with zero lock-in.",
+      "noStore": "Base weights pull read-only from ModelScope without copies; every release, eval, and statement stays hash-verifiable.",
+      "boundary": "Inference payloads live only in request memory—never stored or logged, leaving metering metrics only.",
       "artifacts": {
-        "title": "Four sign-off deliverables",
-        "subtitle": "Select any deliverable to inspect its export payload.",
-        "lineageLabel": "Linked release",
-        "viewReceipt": "Receipt",
-        "viewRaw": "Raw",
-        "sampleLabel": "Deliverable payload sample",
-        "metaEval": "UTF-8 · paired_eval · 300 cases",
-        "metaManifest": "sha256 verified · org_isolated · downloadable",
-        "metaApi": "OpenAI / Anthropic compatible · zero retention",
-        "metaLedger": "CNY settled · org-scoped audit ledger",
-        "receipt": {
-          "clauseRecall": "Clause recall",
-          "citationMatch": "Citation match",
-          "evalCases": "Cases",
-          "evalDiff": "Per-case diff",
-          "evalStatus": "Sign-off",
-          "evalReady": "Ready",
-          "orgOwned": "ORG-OWNED",
-          "exportable": "Exportable",
-          "version": "Version",
-          "format": "Format",
-          "baseRepo": "Base repo",
-          "ownership": "Ownership",
-          "ownershipVal": "Org-isolated · No lock-in",
-          "integration": "Integration",
-          "integrationVal": "Swap base_url + key",
-          "protocols": "Protocols",
-          "apiModel": "model: contract-risk-v2",
-          "zeroRetention": "zero retention",
-          "samplePrompt": "Prompt: Review clause 4 liability terms",
-          "sampleReply": "Clause 4 contains unilateral indemnity risk; add a liability cap.",
-          "colItem": "Item",
-          "colRef": "Ref ID",
-          "colWorkload": "Workload",
-          "colBilling": "Billing",
-          "itemFineTune": "Fine-tune job",
-          "itemEval": "Paired eval",
-          "itemDeploy": "Reserved deploy",
-          "specEval": "300 items",
-          "specDeploy": "14B · 8K · 8x · mo",
-          "billingPerJob": "Per job",
-          "billingPerRun": "Per run",
-          "billingStarting": "From {{price}}",
-          "billingCustom": "Custom quote",
-          "ledgerOrg": "Org statement · org_acme",
-          "ledgerNote": "Console quote · CNY"
-        },
+        "title": "Four exportable sign-off deliverables",
+        "subtitle": "Bound to the same release hash for project sign-off, self-hosted migration, and finance audit.",
         "a1Role": "Sign-Off",
         "a1File": "eval-report.json / .csv",
         "a1Desc": "Base vs. tuned scores and per-case diffs.",
@@ -2118,7 +2048,7 @@
     "mechanism": {
       "eyebrow": "Production lifecycle",
       "title": "One console, start to ship.",
-      "subtitle": "Collapse sizing, fine-tuning, eval, and dedicated launch into one pipeline.",
+      "subtitle": "Built for ≤16B vertical models: domain-grade accuracy at predictable deployment cost.",
       "stepImport": {
         "title": "Ingest & detect",
         "desc": "Auto-detect architecture from a link; base stays upstream."
@@ -2161,11 +2091,6 @@
         "b3Model": "Qwen2.5-7B-Instruct · 3,200 train / 200 eval",
         "b3Metric": "Field accuracy 64.5% → 91.0% · JSON match 71% → 98%",
         "b3Deliverable": "Eval report · LoRA weights · Dedicated API"
-      },
-      "scaleLimits": {
-        "title": "Vertical focus",
-        "families": "Supports 13 open-weight families including Qwen, DeepSeek, Llama, and GLM.",
-        "fineTuneBase": "Built for ≤16B vertical fine-tuning & dedicated serving: domain accuracy at predictable cost."
       }
     },
     "compare": {
@@ -2202,22 +2127,10 @@
         "perMonth": "/ mo"
       },
       "self": {
-        "ops": "Cold starts, storage, and infrastructure upkeep stay on your team.",
-        "r1Key": "Unit of buy",
-        "r1Val": "Raw machines, DIY assembly",
-        "r2Key": "Operations",
-        "r2Val": "Manual scaling, upgrades & on-call",
-        "r3Key": "Auditability",
-        "r3Val": "Ad-hoc evals & hidden ops cost"
+        "ops": "Cold starts, storage, and infrastructure upkeep stay on your team."
       },
       "ours": {
-        "ops": "One price covers storage and the first wake-up; an idle day is a billed day.",
-        "r1Key": "Unit of buy",
-        "r1Val": "Size, context, concurrency & term",
-        "r2Key": "Operations",
-        "r2Val": "Fully managed, drop-in APIs",
-        "r3Key": "Auditability",
-        "r3Val": "sha256 lineage + eval kit + statements"
+        "ops": "One price covers storage and the first wake-up; an idle day is a billed day."
       },
       "calcHook": {
         "caption": "Monthly TCO breakdown for identical workload (computed locally)",
@@ -2253,9 +2166,14 @@
       }
     },
     "pricing": {
-      "eyebrow": "Delivery & pricing",
+      "eyebrow": "Transparent pricing",
       "title": "Transparent pricing by workload.",
-      "subtitle": "Workload-priced dedicated cloud, or annual private licensing.",
+      "subtitle": "Dedicated serving bills by declared workload; fine-tuning bills per job and evaluation per run.",
+      "serving": {
+        "title": "Dedicated serving",
+        "unit": "Per term",
+        "subtitle": "Self-serve launch priced by model size, context, and peak concurrency."
+      },
       "quickQuote": {
         "title": "Workload quote",
         "modelSize": "Model size",
@@ -2288,94 +2206,71 @@
       "startingWorkload": " ({{size}}B model, {{context}} context, concurrency {{concurrency}})",
       "publishedAt": "Price list published on {{date}}",
       "onDemand": "Quote on demand",
-      "delivery": {
-        "cloud": {
-          "badge": "DEDICATED CLOUD",
-          "title": "Dedicated Cloud Delivery",
-          "subtitle": "Self-serve launch priced by workload in minutes.",
-          "r1Key": "Best for",
-          "r1Val": "Applied AI & product teams",
-          "r2Key": "Billing",
-          "r2Val": "Per-term deploy; per-job train & per-run eval",
-          "r3Key": "Isolation",
-          "r3Val": "Org-isolated · Zero retention · Portable adapters",
-          "r4Key": "Contracts",
-          "r4Val": "Top-up, corporate wire, VAT invoices",
-          "footNote": "Instant self-serve activation"
-        },
-        "private": {
-          "badge": "ENTERPRISE PROJECT DELIVERY",
-          "title": "Enterprise Project Delivery",
-          "subtitle": "Built for organizations requiring strict data boundaries, verifiable accuracy, and predictable delivery—run on isolated cloud without buying hardware, or let us fine-tune and hand over the complete package.",
-          "topology": {
-            "aria": "Isolated private-network deployment topology",
-            "externalNet": "Public Internet",
-            "blocked": "Blocked",
-            "perimeter": "Customer Isolated Network",
-            "offline": "Air-gapped · No egress",
-            "console": "Full Console",
-            "consoleMeta": "Orgs · RBAC",
-            "loop": "Train · Eval · Serve",
-            "loopMeta": "On-prem runtime",
-            "kit": "Sign-Off Kit",
-            "kitMeta": "sha256 · Ledger"
-          },
-          "r1Key": "Best for",
-          "r1Val": "ERP/CRM/OA ISVs, financial firms, law firms & HIS vendors",
-          "r2Key": "Delivery",
-          "r2Val": "Dedicated cloud / Managed fine-tune handover / On-prem license",
-          "r3Key": "Deliverables",
-          "r3Val": "Domain adapter + paired eval report + sha256 lineage + ledger",
-          "r4Key": "Procurement",
-          "r4Val": "Corporate contracts, VAT invoices & 1-on-1 scoping",
-          "footNote": "For strict air-gapped networks, we also offer per-environment-year private licensing for the full console and train-eval-serve loop.",
-          "cta": "Book Private Briefing",
-          "icpStrip": "ISVs (ERP/CRM/OA) · Finance · LegalTech · Healthcare HIS",
-          "offers": {
-            "dedicated": {
-              "tag": "OPTION 01 · ISOLATED DEDICATED CLOUD",
-              "scope": "Zero hardware · Org-isolated",
-              "title": "Isolated Dedicated Cloud",
-              "desc": "Skip hardware procurement and cluster maintenance. Get org-isolated concurrency, zero prompt retention, and OpenAI / Anthropic-compatible APIs on project or annual terms.",
-              "b1": "Zero hardware capex or infra upkeep—launch dedicated capacity in minutes",
-              "b2": "Prompts stay in request memory only, backed by org-level audit statements",
-              "b3": "Corporate contracts, VAT invoices, and 1-on-1 solution architect support",
-              "cta": "Book Dedicated Cloud",
-              "meta": "For ISV integrations, finance risk, legal & HIS production"
-            },
-            "handover": {
-              "tag": "OPTION 02 · MANAGED FINE-TUNE + HANDOVER",
-              "scope": "Weights + eval sign-off pack",
-              "title": "Managed Fine-Tune & Handover",
-              "desc": "Our engineers fine-tune ≤16B vertical models on your desensitized datasets, run paired evaluations, and deliver the complete portable sign-off bundle.",
-              "b1": "Complete transfer: base model manifest + raw LoRA adapter (safetensors)",
-              "b2": "Includes 200–300 case paired eval sign-off report and sha256 lineage",
-              "b3": "Org-owned weights with zero lock-in—run on Togence cloud or your own vLLM",
-              "cta": "Discuss Managed Handover",
-              "meta": "For software & enterprise teams needing turnkey sign-off"
-            }
-          },
-          "onPremToggle": "Need an air-gapped internal network? Expand Annual Private-Deploy License"
-        }
-      },
       "perUse": {
         "training": {
-          "eyebrow": "Training",
+          "eyebrow": "Fine-tuning",
           "unit": "Per job",
           "unitNote": "Free estimate before run",
-          "desc": "Start fine-tuning on confirmation, billed per job from org balance.",
-          "note": "Billed from organization balance."
+          "desc": "Run private-data LoRA fine-tuning after confirming the estimate, independent of serving terms.",
+          "note": "Billed from organization balance; stops once the job finishes."
         },
         "eval": {
-          "eyebrow": "Evaluation",
+          "eyebrow": "Paired evaluation",
           "unit": "Per run",
           "unitNote": "Billed on actual usage",
-          "desc": "Compare candidate vs. base on one dataset.",
+          "desc": "Benchmark candidate vs. base on one dataset to produce a per-case sign-off report.",
           "note": "Billed from organization balance; interrupted runs bill completed items only."
-        },
-        "terms": "Training and eval bill on actual usage."
+        }
       },
-      "invoice": "Corporate contracts, VAT invoices & private licenses. Settled in CNY."
+      "invoice": "Self-serve top-up, corporate wire, and VAT invoices. Settled in CNY.",
+      "deliveryLink": "Need isolated cloud or managed handover? View Enterprise Delivery"
+    },
+    "delivery": {
+      "eyebrow": "Enterprise project delivery",
+      "title": "Beyond self-serve: project-grade delivery.",
+      "subtitle": "Run org-isolated cloud capacity with zero hardware, or let us fine-tune and hand over the complete sign-off bundle.",
+      "icpStrip": "ISVs (ERP/CRM/OA) · Finance · LegalTech · Healthcare HIS",
+      "offers": {
+        "dedicated": {
+          "tag": "OPTION 01 · ISOLATED DEDICATED CLOUD",
+          "scope": "Zero hardware · Org-isolated",
+          "title": "Isolated Dedicated Cloud",
+          "desc": "Skip hardware procurement and cluster maintenance. Get org-isolated concurrency, zero prompt retention, and OpenAI / Anthropic-compatible APIs on project or annual terms.",
+          "b1": "Zero hardware capex or infra upkeep—launch dedicated capacity in minutes",
+          "b2": "Prompts stay in request memory only, backed by org-level audit statements",
+          "b3": "Corporate contracts, VAT invoices, and 1-on-1 solution architect support",
+          "cta": "Book Dedicated Cloud",
+          "meta": "For ISV integrations, finance risk, legal & HIS production"
+        },
+        "handover": {
+          "tag": "OPTION 02 · MANAGED FINE-TUNE + HANDOVER",
+          "scope": "Weights + eval sign-off pack",
+          "title": "Managed Fine-Tune & Handover",
+          "desc": "Our engineers fine-tune ≤16B vertical models on your desensitized datasets, run paired evaluations, and deliver the complete portable sign-off bundle.",
+          "b1": "Complete transfer: base model manifest + raw LoRA adapter (safetensors)",
+          "b2": "Includes 200–300 case paired eval sign-off report and sha256 lineage",
+          "b3": "Org-owned weights with zero lock-in—run on Togence cloud or your own vLLM",
+          "cta": "Discuss Managed Handover",
+          "meta": "For software & enterprise teams needing turnkey sign-off"
+        }
+      },
+      "onPremToggle": "Need an air-gapped internal network? Expand Annual Private-Deploy License",
+      "cta": "Book Private Briefing",
+      "footNote": "For strict air-gapped networks, we also offer per-environment-year private licensing for the full console and train-eval-serve loop.",
+      "procurement": "Corporate contracts, VAT invoices, and 1-on-1 solution architect scoping. Settled in CNY.",
+      "topology": {
+        "aria": "Isolated private-network deployment topology",
+        "externalNet": "Public Internet",
+        "blocked": "Blocked",
+        "perimeter": "Customer Isolated Network",
+        "offline": "Air-gapped · No egress",
+        "console": "Full Console",
+        "consoleMeta": "Orgs · RBAC",
+        "loop": "Train · Eval · Serve",
+        "loopMeta": "On-prem runtime",
+        "kit": "Sign-Off Kit",
+        "kitMeta": "sha256 · Ledger"
+      }
     },
     "closing": {
       "aria": "Get started",
@@ -2431,7 +2326,7 @@
       "title": "Frequently asked questions",
       "kicker": "Procurement & onboarding",
       "subtitle": "Procurement & onboarding basics.",
-      "inviteOnlyAnswer": "Access is currently invite-only. Request access via WeChat or email for dedicated cloud, annual private licensing, or overseas workloads. Prices are settled in CNY.",
+      "inviteOnlyAnswer": "Access is currently invite-only. Request access via WeChat or email for dedicated cloud, enterprise project delivery (isolated cloud, managed handover, or private licensing), or overseas workloads. Prices are settled in CNY.",
       "items": [
         {
           "q": "Which models are supported?",
@@ -2450,12 +2345,12 @@
           "a": "After an idle period, the first wake-up typically completes within tens of seconds with live status in the console. When requests reach your declared peak concurrency, excess traffic queues or receives an explicit rate-limit code with Retry-After."
         },
         {
-          "q": "What environments does annual private licensing support?",
-          "a": "Licensed per environment-year with ongoing maintenance, supporting customer-managed compute clusters and isolated internal networks with the full console, train-eval-serve loop, and sign-off kit. Exact cluster sizing is confirmed 1-on-1 with our architects."
+          "q": "What options does enterprise project delivery include?",
+          "a": "Three options: isolated dedicated cloud with zero hardware procurement, managed fine-tuning with full weight and sign-off bundle handover, and per-environment-year private licensing for air-gapped internal networks. Exact scope and sign-off criteria are confirmed 1-on-1 with our architects."
         },
         {
-          "q": "How do I get dedicated cloud or annual private licensing?",
-          "a": "Click Sign up to open a dedicated cloud console directly. For corporate contracts, per-environment-year private licensing, partner resale, or overseas workloads, contact us via WeChat or email; prices are settled in CNY."
+          "q": "How do I open dedicated cloud or book enterprise project delivery?",
+          "a": "Click Sign up to open a dedicated cloud console directly. For isolated dedicated cloud, managed handover, private licensing, corporate contracts, or overseas workloads, contact us via WeChat or email; prices are settled in CNY."
         }
       ]
     },

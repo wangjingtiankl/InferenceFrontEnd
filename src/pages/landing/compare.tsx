@@ -61,21 +61,11 @@ const ROWS: ReadonlyArray<BandRow> = [
         kind: 'bad',
         labelKey: 'landing.compare.colSelf',
         textKey: 'landing.compare.self.ops',
-        details: [
-          { labelKey: 'landing.compare.self.r1Key', textKey: 'landing.compare.self.r1Val' },
-          { labelKey: 'landing.compare.self.r2Key', textKey: 'landing.compare.self.r2Val' },
-          { labelKey: 'landing.compare.self.r3Key', textKey: 'landing.compare.self.r3Val' },
-        ],
       },
       {
         kind: 'good',
         labelKey: 'landing.compare.colTogence',
         textKey: 'landing.compare.ours.ops',
-        details: [
-          { labelKey: 'landing.compare.ours.r1Key', textKey: 'landing.compare.ours.r1Val' },
-          { labelKey: 'landing.compare.ours.r2Key', textKey: 'landing.compare.ours.r2Val' },
-          { labelKey: 'landing.compare.ours.r3Key', textKey: 'landing.compare.ours.r3Val' },
-        ],
       },
     ],
   },
@@ -119,12 +109,38 @@ export function CompareSection() {
           titleId="compare-title"
         />
 
+        <div className="mt-10 border border-enterprise-border bg-enterprise-surface">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-enterprise-border bg-enterprise-bg px-5 py-3 sm:px-6">
+            <span className="font-mono text-xs font-medium text-enterprise-indigo">
+              {t('landing.compare.vsPublicApi.kicker')}
+            </span>
+            <p className="font-sans text-sm font-semibold text-enterprise-text">
+              {t('landing.compare.vsPublicApi.title')}
+            </p>
+          </div>
+          <div className="grid divide-y divide-enterprise-border md:grid-cols-3 md:divide-x md:divide-y-0">
+            {PUBLIC_API_REASONS.map(({ key, icon: Icon }) => (
+              <div key={key} className="p-5 sm:p-6">
+                <div className="flex items-center gap-2">
+                  <Icon className="h-4 w-4 shrink-0 text-enterprise-indigo" aria-hidden="true" />
+                  <h3 className="font-sans text-sm font-semibold text-enterprise-text">
+                    {t(`landing.compare.vsPublicApi.${key}Title`)}
+                  </h3>
+                </div>
+                <p className="mt-2 text-xs leading-6 text-enterprise-muted sm:text-sm">
+                  {t(`landing.compare.vsPublicApi.${key}Desc`)}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
         <div className="mt-10">
           <CompareBand rows={ROWS} oursIndex={1} />
         </div>
 
         {hookRow ? (
-          <div className="landing-panel mt-12 border border-enterprise-border bg-enterprise-surface">
+          <div className="landing-panel mt-8 border border-enterprise-border bg-enterprise-surface">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-bg px-5 py-3 sm:px-6">
               <p className="font-sans text-sm font-semibold text-enterprise-text">
                 {t('landing.compare.calcHook.caption')}
@@ -248,32 +264,6 @@ export function CompareSection() {
             </div>
           </div>
         ) : null}
-
-        <div className="mt-10 border border-enterprise-border bg-enterprise-surface">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-enterprise-border bg-enterprise-bg px-5 py-3 sm:px-6">
-            <span className="font-mono text-xs font-medium text-enterprise-indigo">
-              {t('landing.compare.vsPublicApi.kicker')}
-            </span>
-            <p className="font-sans text-sm font-semibold text-enterprise-text">
-              {t('landing.compare.vsPublicApi.title')}
-            </p>
-          </div>
-          <div className="grid divide-y divide-enterprise-border md:grid-cols-3 md:divide-x md:divide-y-0">
-            {PUBLIC_API_REASONS.map(({ key, icon: Icon }) => (
-              <div key={key} className="p-5 sm:p-6">
-                <div className="flex items-center gap-2">
-                  <Icon className="h-4 w-4 shrink-0 text-enterprise-indigo" aria-hidden="true" />
-                  <h3 className="font-sans text-sm font-semibold text-enterprise-text">
-                    {t(`landing.compare.vsPublicApi.${key}Title`)}
-                  </h3>
-                </div>
-                <p className="mt-2 text-xs leading-6 text-enterprise-muted sm:text-sm">
-                  {t(`landing.compare.vsPublicApi.${key}Desc`)}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
     </section>
   )

@@ -112,22 +112,22 @@ export function PrivateTopologyDiagram() {
     {
       key: 'console',
       icon: Terminal,
-      label: String(t('landing.pricing.delivery.private.topology.console')),
-      meta: String(t('landing.pricing.delivery.private.topology.consoleMeta')),
+      label: String(t('landing.delivery.topology.console')),
+      meta: String(t('landing.delivery.topology.consoleMeta')),
       accent: false,
     },
     {
       key: 'loop',
       icon: Cpu,
-      label: String(t('landing.pricing.delivery.private.topology.loop')),
-      meta: String(t('landing.pricing.delivery.private.topology.loopMeta')),
+      label: String(t('landing.delivery.topology.loop')),
+      meta: String(t('landing.delivery.topology.loopMeta')),
       accent: true,
     },
     {
       key: 'kit',
       icon: FileCheck2,
-      label: String(t('landing.pricing.delivery.private.topology.kit')),
-      meta: String(t('landing.pricing.delivery.private.topology.kitMeta')),
+      label: String(t('landing.delivery.topology.kit')),
+      meta: String(t('landing.delivery.topology.kitMeta')),
       accent: false,
     },
   ] as const
@@ -135,17 +135,17 @@ export function PrivateTopologyDiagram() {
   return (
     <div
       role="img"
-      aria-label={String(t('landing.pricing.delivery.private.topology.aria'))}
+      aria-label={String(t('landing.delivery.topology.aria'))}
       className="ldg-stage border border-enterprise-border p-4 sm:p-5"
     >
       <div className="relative z-10 flex flex-col" aria-hidden="true">
         <div className="flex flex-wrap items-center justify-between gap-2 border border-dashed border-enterprise-danger/35 bg-enterprise-danger/10 px-3 py-2">
           <span className="inline-flex items-center gap-1.5 font-sans text-xs font-medium text-enterprise-muted line-through decoration-enterprise-danger/70">
             <Globe className="h-3.5 w-3.5 shrink-0 text-enterprise-danger/80" />
-            <span>{t('landing.pricing.delivery.private.topology.externalNet')}</span>
+            <span>{t('landing.delivery.topology.externalNet')}</span>
           </span>
           <span className="font-mono text-[10px] font-semibold text-enterprise-danger">
-            {t('landing.pricing.delivery.private.topology.blocked')}
+            {t('landing.delivery.topology.blocked')}
           </span>
         </div>
 
@@ -183,10 +183,10 @@ export function PrivateTopologyDiagram() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border pb-2.5">
             <span className="inline-flex items-center gap-2 font-sans text-xs font-semibold text-enterprise-text">
               <span className="h-1.5 w-1.5 shrink-0 bg-enterprise-indigo ldg-breathe" />
-              {t('landing.pricing.delivery.private.topology.perimeter')}
+              {t('landing.delivery.topology.perimeter')}
             </span>
             <span className="border border-enterprise-success/35 bg-enterprise-success/10 px-2 py-0.5 font-mono text-[10px] font-medium text-enterprise-success">
-              {t('landing.pricing.delivery.private.topology.offline')}
+              {t('landing.delivery.topology.offline')}
             </span>
           </div>
 

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ChevronDown } from 'lucide-react'
 import { REGISTRATION_CLOSED } from '@/lib/constants'
 import { SectionHeader } from './chrome'
-import { landingFrame, landingSection } from './shared'
+import { landingFrame, landingSectionAlt } from './shared'
 import { sectionIndex } from './content'
 
 export function FaqSection() {
@@ -16,7 +16,7 @@ export function FaqSection() {
   }
 
   return (
-    <section id="faq" aria-labelledby="faq-title" className={landingSection}>
+    <section id="faq" aria-labelledby="faq-title" className={landingSectionAlt}>
       <div className={landingFrame}>
         <div className="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
           <div className="min-w-0 lg:sticky lg:top-24 lg:col-span-5">

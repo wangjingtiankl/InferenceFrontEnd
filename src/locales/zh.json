@@ -1905,11 +1905,12 @@
     "contactCta": "预约开通",
     "inviteOnly": "限量邀请开放中，企业与项目交付可直接联系开通。",
     "newUserGift": "原生支持 Qwen、DeepSeek、GLM、Llama 等 13 个主流开源模型家族",
-    "coldStart": "支持公有专享部署与企业私有化年度授权",
+    "coldStart": "支持公有专享部署与企业项目制交付",
     "nav": {
       "mechanism": "生产闭环",
       "compare": "代际对比",
-      "pricing": "交付与定价",
+      "pricing": "透明定价",
+      "delivery": "企业交付",
       "docs": "开发者文档",
       "sovereignty": "归属与验收",
       "console": "控制台",
@@ -1925,7 +1926,7 @@
     },
     "meta": {
       "title": "开源大模型企业级微调与专享推理平台",
-      "description": "开源大模型企业级微调与专享推理平台。导入 ModelScope 模型，私有数据微调并同题评测，按负载发布为 OpenAI / Anthropic 兼容接口，支持公有专享与企业私有化年度授权。"
+      "description": "开源大模型企业级微调与专享推理平台。导入 ModelScope 模型，私有数据微调并同题评测，按负载发布为 OpenAI / Anthropic 兼容接口，支持公有专享、云端代训移交与私有化交付。"
     },
     "hero": {
       "eyebrowTag": "TOGENCE",
@@ -1933,7 +1934,7 @@
       "title1": "模型你选，",
       "title2": "剩下的交给我们。",
       "subtitle": "贴一个 ModelScope 链接，完成私有微调、同题评测与专享上线。",
-      "subtitleNote": "支持公有专享与企业年度私有化授权，权重归属你、请求不落盘。",
+      "subtitleNote": "支持公有专享与企业项目制交付，权重归属你、请求不落盘。",
       "primaryCta": "立即开通控制台",
       "marqueeKicker": "覆盖 13 个主流开源模型家族 · 原生兼容 ModelScope 与 OpenAI / Anthropic 协议",
       "supportedModelsLabel": "原生支持主流国产与国际开源模型家族",
@@ -1950,8 +1951,8 @@
         "Llama"
       ],
       "watchDemo": "35s 演示",
-      "enterpriseCta": "预约私有化交付",
-      "enterpriseLine": "公有专享与年度私有化授权 · 适配器与版本可随时带走 · 对公合同与项目验收包",
+      "enterpriseCta": "企业项目制咨询",
+      "enterpriseLine": "公有专享与企业项目制交付 · 适配器与版本可随时带走 · 对公合同与项目验收包",
       "figureLabel": "版本演进示意：微调生成新版本并与基座同题评测后上线；请求内容不落盘，仅记录计量指标。",
       "closedLoop": {
         "train": "训练",
@@ -2011,96 +2012,25 @@
       "authBadges": [
         "模型资产确权与可带走",
         "请求不落盘 · 组织隔离",
-        "公有专享与私有化授权"
+        "公有专享与企业项目制交付"
       ]
     },
     "sovereignty": {
       "eyebrow": "资产归属与项目验收",
       "title": "你带来的，随时能带走。",
       "subtitle": "零落盘边界、权重归本组织，四类交付物直接导出验收。",
+      "pillarBoundaryKicker": "推理边界",
+      "pillarOwnershipKicker": "资产主权",
+      "pillarAuditKicker": "全链溯源",
       "pillarBoundaryTitle": "请求不落盘、不回流训练",
       "pillarOwnershipTitle": "微调资产归属本组织",
       "pillarAuditTitle": "底座不留副本、全程可审计",
-      "retrieval": "微调适配器与已存版本完整归属本组织，可随时下载迁移。",
-      "noStore": "底座按链接只读拉取、不留副本，每次发布与账单均可核验。",
-      "boundary": "推理内容仅在当次调用的内存中流转，不落盘、不写日志，发布以 sha256 溯源。",
-      "diagram": {
-        "aria": "资产主权与零落盘实时拓扑图：左侧为 ModelScope 只读底座与私有输入，中部为组织微调确权舱与零落盘推理闸门，右侧联通四类可导出验收交付物。",
-        "blueprintTitle": "主权边界拓扑",
-        "blueprintHint": "点击任意节点或下方交付物，查看对应链路",
-        "badgeBoundary": "0 B 落盘",
-        "badgeOwnership": "权重归本组织",
-        "badgeAudit": "sha256 溯源",
-        "zoneUpstream": "上游底座",
-        "readOnlyPull": "只读拉取",
-        "upstreamSource": "ModelScope 仓库",
-        "noCopy": "不留平台副本",
-        "zoneYours": "你的数据",
-        "ramOnly": "仅内存处理",
-        "yourInputs": "训练集与推理请求",
-        "yourInputsMeta": "org_acme · 组织隔离",
-        "vaultTitle": "组织微调与确权舱",
-        "orgOwned": "本组织独享",
-        "exportTarget": "随时导出 · 自有服务器 / vLLM",
-        "vaultLineage": "sha256 绑定评测与账单",
-        "gateTitle": "零落盘推理闸门",
-        "gatePass": "仅过内存 · 0 B 落盘",
-        "diskTraining": "磁盘 · 训练回流",
-        "blockedZero": "0 B 拦截",
-        "meteringOnly": "仅留计量",
-        "exitWeight": "adapter_model.safetensors",
-        "exitEval": "300 例提分 · PASS",
-        "exitApi": "SSE 兼容 · 请求不落盘",
-        "exitLedger": "组织级对账明细 CSV"
-      },
+      "retrieval": "微调适配器与版本完整归属本组织，随时下载迁移至自有环境 vLLM 运行，无平台锁定。",
+      "noStore": "底座按 ModelScope 链接只读拉取不留副本，每次发布、评测与账单均按内容哈希核验。",
+      "boundary": "推理正文仅在当次调用内存中流转，不落盘、不写日志，线上仅留计量指标。",
       "artifacts": {
-        "title": "四类验收交付物",
-        "subtitle": "切换任意交付物，直接核验导出样本。",
-        "lineageLabel": "同源验收链",
-        "viewReceipt": "单据",
-        "viewRaw": "原文",
-        "sampleLabel": "交付物样本预览",
-        "metaEval": "UTF-8 · 同题评测 · 300 例",
-        "metaManifest": "sha256 已校验 · 组织隔离 · 随时导出",
-        "metaApi": "OpenAI / Anthropic 兼容 · 请求不落盘",
-        "metaLedger": "人民币结算 · 组织级对账明细",
-        "receipt": {
-          "clauseRecall": "条款召回率",
-          "citationMatch": "引文一致率",
-          "evalCases": "评测样本",
-          "evalDiff": "逐例差异",
-          "evalStatus": "验收状态",
-          "evalReady": "达标可发布",
-          "orgOwned": "组织独享",
-          "exportable": "随时导出",
-          "version": "版本标识",
-          "format": "格式与框架",
-          "baseRepo": "底座来源",
-          "ownership": "权属边界",
-          "ownershipVal": "本组织隔离 · 无锁定",
-          "integration": "接入改造量",
-          "integrationVal": "仅替换 base_url + key",
-          "protocols": "兼容协议",
-          "apiModel": "模型：contract-risk-v2",
-          "zeroRetention": "请求不落盘",
-          "samplePrompt": "问：审查第 4 条违约责任",
-          "sampleReply": "第 4 条存在单方免责风险，建议补充违约金上限约定。",
-          "colItem": "计费项",
-          "colRef": "关联单号",
-          "colWorkload": "负载规格",
-          "colBilling": "计费依据",
-          "itemFineTune": "微调作业",
-          "itemEval": "同题评测",
-          "itemDeploy": "专享部署",
-          "specEval": "300 例",
-          "specDeploy": "14B · 8K · 8x · 月",
-          "billingPerJob": "按作业结算",
-          "billingPerRun": "按次结算",
-          "billingStarting": "{{price}} 起",
-          "billingCustom": "按需报价",
-          "ledgerOrg": "组织对账单 · org_acme",
-          "ledgerNote": "控制台报价为准 · CNY"
-        },
+        "title": "四类可导出验收交付物",
+        "subtitle": "同源版本绑定，直接用于项目验收、技术迁移与财务对账。",
         "a1Role": "业务验收",
         "a1File": "eval-report.json / .csv",
         "a1Desc": "基座与微调提分对照、逐例差异表。",
@@ -2118,7 +2048,7 @@
     "mechanism": {
       "eyebrow": "生产闭环",
       "title": "一个控制台，跑完生产闭环。",
-      "subtitle": "贴上仓库链接，把选型、微调、评测与上线收进一条链路。",
+      "subtitle": "专注 ≤16B 垂直领域模型：小参数跑出业务达标效果，部署成本清晰可控。",
       "stepImport": {
         "title": "导入与识别",
         "desc": "贴链接自动识别架构，底座保留原仓库。"
@@ -2161,11 +2091,6 @@
         "b3Model": "Qwen2.5-7B-Instruct · 3,200 训练 / 200 评测",
         "b3Metric": "字段准确率 64.5% → 91.0% · JSON 合规率 71% → 98%",
         "b3Deliverable": "评测报告 · LoRA 权重 · 专享接口"
-      },
-      "scaleLimits": {
-        "title": "专精定位",
-        "families": "支持 Qwen、DeepSeek、Llama、GLM 等 13 个开源家族。",
-        "fineTuneBase": "专注 ≤16B 垂直领域模型微调与专享交付：小参数跑出业务达标效果，部署成本清晰可控。"
       }
     },
     "compare": {
@@ -2202,22 +2127,10 @@
         "perMonth": "/ 月"
       },
       "self": {
-        "ops": "冷启动、存储与底层排障全由团队自扛。",
-        "r1Key": "交付单位",
-        "r1Val": "裸机拼装，自购自配",
-        "r2Key": "运维值守",
-        "r2Val": "自负扩缩、升级与排障",
-        "r3Key": "验收账单",
-        "r3Val": "评测自写，隐性人力高"
+        "ops": "冷启动、存储与底层排障全由团队自扛。"
       },
       "ours": {
-        "ops": "一价含存储与第一次唤醒，闲置那天也在价里。",
-        "r1Key": "交付单位",
-        "r1Val": "按规模、上下文、并发与时长",
-        "r2Key": "运维值守",
-        "r2Val": "全托管运行，双协议兼容",
-        "r3Key": "验收账单",
-        "r3Val": "哈希血缘 + 评测包 + 明细账单"
+        "ops": "一价含存储与第一次唤醒，闲置那天也在价里。"
       },
       "calcHook": {
         "caption": "同负载月度总成本拆解（浏览器实时计算）",
@@ -2253,9 +2166,14 @@
       }
     },
     "pricing": {
-      "eyebrow": "交付与定价",
+      "eyebrow": "透明定价",
       "title": "先看价格，再决定。",
-      "subtitle": "公有专享按负载公开起价；政企支持年度私有化授权。",
+      "subtitle": "专享推理按声明负载包期；微调训练按作业、同题评测按实际用量结算。",
+      "serving": {
+        "title": "专享推理",
+        "unit": "按负载包期",
+        "subtitle": "自助开通，按模型规模、上下文与峰值并发公开起价。"
+      },
       "quickQuote": {
         "title": "按负载试算",
         "modelSize": "模型规模",
@@ -2288,94 +2206,71 @@
       "startingWorkload": "（{{size}}B 模型、{{context}} 上下文、{{concurrency}} 路并发）",
       "publishedAt": "价格表发布于 {{date}}",
       "onDemand": "按需报价",
-      "delivery": {
-        "cloud": {
-          "badge": "DEDICATED CLOUD",
-          "title": "公有专享部署",
-          "subtitle": "自助开通，按声明负载计费，分钟级上线。",
-          "r1Key": "适用对象",
-          "r1Val": "AI 应用团队、研发部门",
-          "r2Key": "交付计费",
-          "r2Val": "按负载包期，训练按作业、评测按次",
-          "r3Key": "隔离安全",
-          "r3Val": "组织隔离 · 请求不落盘 · 权重可带走",
-          "r4Key": "采购支持",
-          "r4Val": "自助充值、对公转账、增值税发票",
-          "footNote": "自助注册即刻开通"
-        },
-        "private": {
-          "badge": "ENTERPRISE PROJECT DELIVERY",
-          "title": "企业项目制交付",
-          "subtitle": "面向对数据安全、业务准确率与交付确定性有刚性要求的企业团队：无需采购硬件即可启用云端独占服务，也可由我们云端代训并完整打包移交。",
-          "topology": {
-            "aria": "企业内网隔离部署拓扑图",
-            "externalNet": "外部公网",
-            "blocked": "隔离阻断",
-            "perimeter": "客户内网隔离环境",
-            "offline": "无公网依赖",
-            "console": "完整控制台",
-            "consoleMeta": "组织 · 权限",
-            "loop": "训 · 推 · 评闭环",
-            "loopMeta": "内网独立运行",
-            "kit": "验收交付包",
-            "kitMeta": "sha256 · 账单"
-          },
-          "r1Key": "核心客群",
-          "r1Val": "ERP/CRM/OA 厂商、中小金融机构、律所与医疗 HIS",
-          "r2Key": "交付形态",
-          "r2Val": "云端独占隔离 / 云端代训打包移交 / 内网年度授权",
-          "r3Key": "验收资产",
-          "r3Val": "行业适配器 + 同题评测报告 + sha256 血缘 + 明细账单",
-          "r4Key": "商务采购",
-          "r4Val": "对公合同、增值税专用发票、架构师 1 对 1 立项支持",
-          "footNote": "对于禁止连接外网的强合规内网环境，支持按环境年度私有化授权部署完整控制台与训推评闭环。",
-          "cta": "预约内网私有化方案",
-          "icpStrip": "ISV（ERP/CRM/OA）· 金融风控 · 法律科技 · 医疗 HIS",
-          "offers": {
-            "dedicated": {
-              "tag": "方案 01 · 云端独占隔离",
-              "scope": "免自备算力 · 组织级独占",
-              "title": "云端独占隔离服务",
-              "desc": "客户无需自购算力或组建运维团队，直接获得组织级独占并发容量、零落盘推理边界与双协议专享接口，按项目或年度稳定运行。",
-              "b1": "零硬件采购与零底层运维，分钟级交付独占业务容量",
-              "b2": "请求仅在内存流转、不落盘不回流训练，附组织级对账明细",
-              "b3": "支持对公合同、增值税发票与项目级技术对接",
-              "cta": "预约云端独占方案",
-              "meta": "适合 ISV 集成、金融风控、医疗与法律线上生产"
-            },
-            "handover": {
-              "tag": "方案 02 · 云端代训 + 打包移交",
-              "scope": "交付权重 + 验收报告",
-              "title": "云端代训与验收打包移交",
-              "desc": "由 Togence 工程团队基于客户脱敏业务数据完成 ≤16B 垂直模型微调与同题评测，达标后打包移交全套可迁移资产。",
-              "b1": "完整移交：底座模型来源清单 + LoRA 行业适配器权重（safetensors）",
-              "b2": "随包附带 200–300 例基座对照评测验收报告与 sha256 哈希血缘",
-              "b3": "权重归属客户且无平台锁定，可部署在 Togence 云端或自有环境 vLLM",
-              "cta": "咨询代训打包移交",
-              "meta": "适合缺算法团队或需项目验收移交的软件与行业客户"
-            }
-          },
-          "onPremToggle": "需要强隔离内网部署？展开查看「企业内网私有化年度授权」架构"
-        }
-      },
       "perUse": {
         "training": {
-          "eyebrow": "训练",
-          "unit": "按作业",
+          "eyebrow": "微调训练",
+          "unit": "按作业结算",
           "unitNote": "提交前免费预估",
-          "desc": "确认后启动微调，从组织余额按作业扣费。",
-          "note": "从组织余额扣费，用完即停。"
+          "desc": "确认预估价后启动私有数据 LoRA 微调，不占推理包期。",
+          "note": "从组织余额扣费，作业结束即停。"
         },
         "eval": {
-          "eyebrow": "评测",
-          "unit": "按次",
+          "eyebrow": "同题评测",
+          "unit": "按次结算",
           "unitNote": "按实际用量结算",
-          "desc": "同题跑新旧两版，生成对照验收报告。",
+          "desc": "基座与微调同题对照并生成逐例验收报告。",
           "note": "从组织余额扣费，中断时按已完成部分计费。"
-        },
-        "terms": "训练与评测按实际用量结算。"
+        }
       },
-      "invoice": "支持对公合同、增值税发票与私有化授权，人民币结算。"
+      "invoice": "支持自助充值、对公转账与增值税发票，人民币结算。",
+      "deliveryLink": "需要云端独占或代训移交？查看企业交付"
+    },
+    "delivery": {
+      "eyebrow": "企业项目制交付",
+      "title": "不止自助云，支持项目级交付。",
+      "subtitle": "无需自购硬件即可启用云端独占隔离服务，或由我们完成微调并打包移交全套验收资产。",
+      "icpStrip": "ISV（ERP/CRM/OA）· 金融风控 · 法律科技 · 医疗 HIS",
+      "offers": {
+        "dedicated": {
+          "tag": "方案 01 · 云端独占隔离",
+          "scope": "免自备算力 · 组织级独占",
+          "title": "云端独占隔离服务",
+          "desc": "免硬件采购与底层运维，直接获得组织级独占并发容量、零落盘推理边界与双协议专享接口，按项目或年度稳定运行。",
+          "b1": "零硬件采购与零底层运维，分钟级交付独占业务容量",
+          "b2": "请求仅在内存流转、不落盘不回流训练，附组织级对账明细",
+          "b3": "支持对公合同、增值税发票与项目级技术对接",
+          "cta": "预约云端独占方案",
+          "meta": "适合 ISV 集成、金融风控、医疗与法律线上生产"
+        },
+        "handover": {
+          "tag": "方案 02 · 云端代训 + 打包移交",
+          "scope": "交付权重 + 验收报告",
+          "title": "云端代训与验收打包移交",
+          "desc": "由 Togence 工程团队基于客户脱敏数据完成 ≤16B 垂直模型微调与同题评测，达标后完整移交可迁移资产。",
+          "b1": "完整移交：底座模型来源清单 + LoRA 行业适配器权重（safetensors）",
+          "b2": "随包附带 200–300 例基座对照评测验收报告与 sha256 哈希血缘",
+          "b3": "权重归属客户且无平台锁定，可部署在 Togence 云端或自有环境 vLLM",
+          "cta": "咨询代训打包移交",
+          "meta": "适合缺算法团队或需项目验收移交的软件与行业客户"
+        }
+      },
+      "onPremToggle": "需要强隔离内网部署？展开查看「企业内网私有化年度授权」架构",
+      "cta": "预约内网私有化方案",
+      "footNote": "对于禁止连接外网的强合规内网环境，支持按环境年度私有化授权部署完整控制台与训推评闭环。",
+      "procurement": "支持对公合同、增值税专用发票与架构师 1 对 1 立项支持，人民币结算。",
+      "topology": {
+        "aria": "企业内网隔离部署拓扑图",
+        "externalNet": "外部公网",
+        "blocked": "隔离阻断",
+        "perimeter": "客户内网隔离环境",
+        "offline": "无公网依赖",
+        "console": "完整控制台",
+        "consoleMeta": "组织 · 权限",
+        "loop": "训 · 推 · 评闭环",
+        "loopMeta": "内网独立运行",
+        "kit": "验收交付包",
+        "kitMeta": "sha256 · 账单"
+      }
     },
     "closing": {
       "aria": "开始使用",
@@ -2431,7 +2326,7 @@
       "title": "常见问题",
       "kicker": "采购与接入",
       "subtitle": "采购与接入常见说明。",
-      "inviteOnlyAnswer": "当前为邀请制，请通过微信或邮件预约开通；政企私有化年度授权及海外负载需求请直接邮件联系。当前以人民币结算。",
+      "inviteOnlyAnswer": "当前为邀请制，请通过微信或邮件预约开通；企业项目制交付（云端独占、代训移交或内网私有化）及海外负载需求请直接邮件联系。当前以人民币结算。",
       "items": [
         {
           "q": "支持哪些模型？",
@@ -2450,12 +2345,12 @@
           "a": "包期专享实例在闲置后的第一次唤醒通常在数十秒内完成，控制台实时展示唤醒进度。当请求达到声明的峰值并发上限时，超额请求按队列等待或返回明确限流状态码与重试提示。"
         },
         {
-          "q": "企业私有化年度授权支持哪些交付环境？",
-          "a": "按环境年度授权并含持续维护，支持客户自有算力集群与内网隔离环境部署，交付完整控制台、训推评闭环与验收交付包。具体集群规模与验收标准由架构师一对一对接确认。"
+          "q": "企业项目制交付包含哪些方式？",
+          "a": "支持三类方式：无需自备算力的「云端独占隔离」、由我们完成微调并移交权重与验收包的「云端代训打包移交」，以及面向强隔离内网环境的「年度私有化授权」。具体范围与验收标准由架构师一对一对接确认。"
         },
         {
-          "q": "如何开通公有专享或私有化年度授权？",
-          "a": "点击「注册」即可自助开通公有专享控制台；对公合同、年度私有化环境授权、渠道合作及海外负载需求请通过微信或邮件联系，当前以人民币结算。"
+          "q": "如何开通公有专享或预约企业项目制交付？",
+          "a": "点击「注册」即可自助开通公有专享控制台；云端独占隔离、代训打包移交、内网私有化授权、对公合同及海外负载需求请通过微信或邮件联系，当前以人民币结算。"
         }
       ]
     },

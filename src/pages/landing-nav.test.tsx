@@ -109,7 +109,7 @@ describe('Landing 导航路由入口', () => {
 
   it('页脚产品列覆盖 LANDING_SECTIONS 的分节锚点', async () => {
     const { hrefs } = await mountAt('/en')
-    for (const id of ['#sovereignty', '#mechanism', '#compare', '#pricing', '#faq']) {
+    for (const id of ['#sovereignty', '#mechanism', '#compare', '#pricing', '#delivery', '#faq']) {
       expect(hrefs()).toContain(id)
     }
     expect(hrefs()).not.toContain('#closing')

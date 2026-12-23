@@ -2,22 +2,21 @@ import { useTranslation } from 'react-i18next'
 import { Check, X } from 'lucide-react'
 import { DeliveryTimelineChart } from './CompareCharts'
 
-type BandDetailRow = { labelKey: string; textKey: string }
-type BandCell = { kind: 'good' | 'bad'; labelKey: string; textKey: string; details?: ReadonlyArray<BandDetailRow> }
+type BandCell = { kind: 'good' | 'bad'; labelKey: string; textKey: string }
 export type BandRow = { labelKey: string; bandTagKey?: string; cells: BandCell[] }
 
 export function CompareBand({ rows, oursIndex }: { rows: ReadonlyArray<BandRow>; oursIndex: number }) {
   const { t } = useTranslation()
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       {rows.map((row) => (
-        <div key={row.labelKey} className="grid gap-10 md:grid-cols-2 lg:gap-14">
+        <div key={row.labelKey} className="grid gap-8 md:grid-cols-2 lg:gap-12">
           {row.cells.map((cell, i) => {
             const isOurs = i === oursIndex
             return (
               <div
                 key={cell.textKey}
-                className={`min-w-0 border-t-2 pt-5 ${
+                className={`min-w-0 border-t-2 pt-4 ${
                   isOurs ? 'border-enterprise-indigo' : 'border-enterprise-border'
                 }`}
               >
@@ -38,16 +37,9 @@ export function CompareBand({ rows, oursIndex }: { rows: ReadonlyArray<BandRow>;
 
                 <DeliveryTimelineChart kind={isOurs ? 'ours' : 'self'} />
 
-                {cell.details && cell.details.length > 0 ? (
-                  <dl className="mt-5 space-y-2 border-t border-enterprise-border pt-4">
-                    {cell.details.map((detail) => (
-                      <div key={detail.labelKey} className="grid grid-cols-[72px_minmax(0,1fr)] gap-3 text-xs leading-5 sm:text-sm sm:leading-6">
-                        <dt className="font-mono text-xs leading-6 text-enterprise-subtle">{t(detail.labelKey)}</dt>
-                        <dd className={isOurs ? 'text-enterprise-text' : 'text-enterprise-muted'}>{t(detail.textKey)}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                ) : null}
+                <p className={`mt-3 text-xs leading-5 sm:text-sm ${isOurs ? 'text-enterprise-text' : 'text-enterprise-muted'}`}>
+                  {t(cell.textKey)}
+                </p>
               </div>
             )
           })}

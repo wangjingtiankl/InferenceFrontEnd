@@ -3,7 +3,7 @@ import { PublicLink } from '@/components/PublicLink'
 import { ContactOptions } from '@/components/ContactOptions'
 import { useHeadReveal } from './chrome'
 import type { ContactInquiry } from './content'
-import { cardCls, heroPrimaryBtn, landingFrame, landingSectionAlt, secondaryBtn, usePrimaryCta } from './shared'
+import { cardCls, heroPrimaryBtn, landingFrame, landingSection, secondaryBtn, usePrimaryCta } from './shared'
 
 function splitTrailingPunctuation(text: string): { body: string; mark: string } {
   const match = text.match(/^(.*?)([。.])$/)
@@ -19,7 +19,7 @@ export function ClosingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
   const lines = Array.isArray(rawLines) ? (rawLines as string[]) : []
 
   return (
-    <section id="closing" aria-label={String(t('landing.closing.aria'))} className={`relative isolate overflow-hidden ${landingSectionAlt}`}>
+    <section id="closing" aria-label={String(t('landing.closing.aria'))} className={`relative isolate overflow-hidden ${landingSection}`}>
       <div className="landing-cinema-glow" aria-hidden="true" />
       <div className={`${landingFrame} z-10`}>
         <div className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">

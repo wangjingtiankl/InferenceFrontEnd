@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Scale, SlidersHorizontal } from 'lucide-react'
+import { Scale, Server, SlidersHorizontal } from 'lucide-react'
 import { PublicLink } from '@/components/PublicLink'
 import { Label, Select } from '@/components/ui/input'
 import { formatCnyWhole } from '@/lib/format'
@@ -19,7 +19,6 @@ import {
 } from '@/lib/publicRateCard'
 import { SectionHeader } from './chrome'
 import { TierSavingsStrip } from './PricingCharts'
-import { PrivateDeliveryPanel } from './PrivateDeliveryPanel'
 import { sectionIndex, type ContactInquiry } from './content'
 import {
   CALC_ENTRY_STATE,
@@ -29,9 +28,6 @@ import {
   landingSectionAlt,
   onCalcEntryClick,
   primaryBtn,
-  segmentedBtn,
-  segmentedBtnActive,
-  segmentedTrack,
   tierSegment,
   tierSegmentActive,
   tierTrack,
@@ -219,23 +215,41 @@ function TierPriceList({
 function PerUseSummary() {
   const { t } = useTranslation()
   const items = [
-    { key: 'training' as const, Icon: SlidersHorizontal },
-    { key: 'eval' as const, Icon: Scale },
+    { key: 'training' as const, index: '02', Icon: SlidersHorizontal, accentBadge: true },
+    { key: 'eval' as const, index: '03', Icon: Scale, accentBadge: false },
   ]
   return (
-    <div className="mt-6 grid gap-6 border-t border-enterprise-border pt-6 md:grid-cols-2 lg:gap-12">
-      {items.map(({ key: cardKey, Icon }) => {
+    <div className="grid divide-y divide-enterprise-border border-t border-enterprise-border bg-enterprise-bg/50 md:grid-cols-2 md:divide-x md:divide-y-0">
+      {items.map(({ key: cardKey, index, Icon, accentBadge }) => {
         const p = (suffix: string) => t(`landing.pricing.perUse.${cardKey}.${suffix}`)
         return (
-          <div key={cardKey} className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Icon className="h-4 w-4 shrink-0 text-enterprise-indigo" aria-hidden="true" />
-              <span className={eyebrowLabel}>{p('eyebrow')}</span>
-              <span className="font-serif text-lg font-semibold text-enterprise-text">{p('unit')}</span>
-              <span className="font-mono text-xs text-enterprise-indigo">{p('unitNote')}</span>
+          <div key={cardKey} className="flex min-w-0 flex-col justify-between p-5 sm:p-6">
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-2 font-mono text-xs text-enterprise-subtle">
+                  <span className="font-semibold tabular-nums text-enterprise-indigo">{index}</span>
+                  <Icon className="h-3.5 w-3.5 shrink-0 text-enterprise-indigo" aria-hidden="true" />
+                  <span className="font-sans text-xs font-semibold text-enterprise-text">{p('eyebrow')}</span>
+                </span>
+                <span
+                  className={`border px-2 py-0.5 font-mono text-[11px] ${
+                    accentBadge
+                      ? 'border-enterprise-indigo/35 bg-enterprise-indigo/10 text-enterprise-indigo'
+                      : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted'
+                  }`}
+                >
+                  {p('unitNote')}
+                </span>
+              </div>
+              <div className="mt-3.5 font-mono text-2xl font-semibold tracking-tight text-enterprise-text sm:text-3xl">
+                {p('unit')}
+              </div>
+              <p className="mt-2 text-sm leading-6 text-enterprise-muted">
+                {p('desc')}
+              </p>
             </div>
-            <p className="mt-1.5 text-sm leading-6 text-enterprise-muted">
-              {p('desc')}
+            <p className="mt-3.5 border-t border-enterprise-border/70 pt-2.5 font-mono text-xs text-enterprise-subtle">
+              {p('note')}
             </p>
           </div>
         )
@@ -383,7 +397,6 @@ function QuickQuote({
 export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: ContactInquiry) => void }) {
   const { t, i18n } = useTranslation()
   const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
-  const [deliveryMode, setDeliveryMode] = useState<'cloud' | 'private'>('cloud')
   const [tier, setTier] = useState<PublicTier>(DEFAULT_TIER)
   const startingWorkload = publicTableStartingRow()?.workload
   const [modelSizeB, setModelSizeB] = useState<number>(
@@ -401,80 +414,73 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
   return (
     <section id="pricing" aria-labelledby="pricing-title" className={landingSectionAlt}>
       <div className={landingFrame}>
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <SectionHeader
-            eyebrow={String(t('landing.pricing.eyebrow'))}
-            index={sectionIndex('pricing')}
-            title={String(t('landing.pricing.title'))}
-            subtitle={String(t('landing.pricing.subtitle'))}
-            titleId="pricing-title"
-          />
+        <SectionHeader
+          eyebrow={String(t('landing.pricing.eyebrow'))}
+          index={sectionIndex('pricing')}
+          title={String(t('landing.pricing.title'))}
+          subtitle={String(t('landing.pricing.subtitle'))}
+          titleId="pricing-title"
+        />
 
-          <div className={`${segmentedTrack} shrink-0 self-start lg:self-end`}>
-            <button
-              type="button"
-              aria-pressed={deliveryMode === 'cloud'}
-              onClick={() => setDeliveryMode('cloud')}
-              className={deliveryMode === 'cloud' ? segmentedBtnActive : segmentedBtn}
-            >
-              {t('landing.pricing.delivery.cloud.title')}
-            </button>
-            <button
-              type="button"
-              aria-pressed={deliveryMode === 'private'}
-              onClick={() => setDeliveryMode('private')}
-              className={deliveryMode === 'private' ? segmentedBtnActive : segmentedBtn}
-            >
-              {t('landing.pricing.delivery.private.title')}
-            </button>
+        <div id="cloud-pricing" className="landing-panel mt-10 scroll-mt-24 border border-enterprise-border bg-enterprise-surface">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-enterprise-border bg-enterprise-bg px-5 py-3.5 sm:px-6">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="font-mono text-xs font-semibold tabular-nums text-enterprise-indigo">01</span>
+              <Server className="h-3.5 w-3.5 shrink-0 text-enterprise-indigo" aria-hidden="true" />
+              <h3 className="font-sans text-sm font-semibold text-enterprise-text">
+                {t('landing.pricing.serving.title')}
+              </h3>
+              <span className="border border-enterprise-indigo/35 bg-enterprise-indigo/10 px-2 py-0.5 font-mono text-[11px] text-enterprise-indigo">
+                {t('landing.pricing.serving.unit')}
+              </span>
+            </div>
+            <p className="font-sans text-xs leading-5 text-enterprise-subtle">
+              {t('landing.pricing.serving.subtitle')}
+            </p>
           </div>
-        </div>
-
-        {deliveryMode === 'cloud' ? (
-          <>
-            <div className="landing-panel mt-10 border border-enterprise-border bg-enterprise-surface">
-              <div className="grid divide-y divide-enterprise-border lg:grid-cols-12 lg:divide-x lg:divide-y-0">
-                <div className="flex min-w-0 flex-col p-5 sm:p-6 lg:col-span-7">
-                  <TierPriceList
-                    tier={tier}
-                    onTierChange={setTier}
-                    highlightedSizeB={matchesTableAssumption ? modelSizeB : null}
-                  />
-                  <TierSavingsStrip
-                    tier={tier}
-                    workload={{ modelSizeB, contextTokens, peakConcurrency }}
-                    locale={locale}
-                  />
-                  <p className="mt-3 font-sans text-xs leading-5 text-enterprise-subtle">
-                    {t('landing.pricing.tableNote')}
-                  </p>
-                </div>
-
-                <div className="min-w-0 bg-enterprise-bg/40 lg:col-span-5">
-                  <QuickQuote
-                    tier={tier}
-                    onTierChange={setTier}
-                    modelSizeB={modelSizeB}
-                    onModelSizeChange={setModelSizeB}
-                    contextTokens={contextTokens}
-                    onContextChange={setContextTokens}
-                    peakConcurrency={peakConcurrency}
-                    onConcurrencyChange={setPeakConcurrency}
-                    onOpenContact={onOpenContact}
-                  />
-                </div>
-              </div>
+          <div className="grid divide-y divide-enterprise-border lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+            <div className="flex min-w-0 flex-col p-5 sm:p-6 lg:col-span-7">
+              <TierPriceList
+                tier={tier}
+                onTierChange={setTier}
+                highlightedSizeB={matchesTableAssumption ? modelSizeB : null}
+              />
+              <TierSavingsStrip
+                tier={tier}
+                workload={{ modelSizeB, contextTokens, peakConcurrency }}
+                locale={locale}
+              />
+              <p className="mt-3 font-sans text-xs leading-5 text-enterprise-subtle">
+                {t('landing.pricing.tableNote')}
+              </p>
             </div>
 
-            <PerUseSummary />
-          </>
-        ) : (
-          <PrivateDeliveryPanel onOpenContact={onOpenContact} />
-        )}
+            <div className="min-w-0 bg-enterprise-bg/40 lg:col-span-5">
+              <QuickQuote
+                tier={tier}
+                onTierChange={setTier}
+                modelSizeB={modelSizeB}
+                onModelSizeChange={setModelSizeB}
+                contextTokens={contextTokens}
+                onContextChange={setContextTokens}
+                peakConcurrency={peakConcurrency}
+                onConcurrencyChange={setPeakConcurrency}
+                onOpenContact={onOpenContact}
+              />
+            </div>
+          </div>
 
-        <div className="mt-6 flex flex-col gap-1.5 border-t border-enterprise-border pt-5 text-xs leading-5 text-enterprise-subtle sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-sans text-enterprise-muted">{t('landing.pricing.perUse.terms')}</p>
+          <PerUseSummary />
+        </div>
+
+        <div className="mt-5 flex flex-col gap-2 text-xs leading-5 text-enterprise-subtle sm:flex-row sm:items-center sm:justify-between">
           <p className="font-sans">{t('landing.pricing.invoice')}</p>
+          <a
+            href="#delivery"
+            className="font-mono text-xs font-medium text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 transition-colors duration-fast hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+          >
+            {t('landing.pricing.deliveryLink')} →
+          </a>
         </div>
       </div>
     </section>
