@@ -47,6 +47,8 @@ export function ModelFamilyGrid() {
   const { t } = useTranslation()
   const viewportRef = useRef<HTMLDivElement | null>(null)
   const trackRef = useRef<HTMLDivElement | null>(null)
+  const hoveredRef = useRef(false)
+  const wakeRef = useRef<(() => void) | null>(null)
   const { scrollY } = useScroll()
   const scrollVelocity = useVelocity(scrollY)
   const rawModels = t('landing.hero.supportedModels', { returnObjects: true })
@@ -59,50 +61,68 @@ export function ModelFamilyGrid() {
     const rect = el.getBoundingClientRect()
     el.style.setProperty('--marquee-x', `${Math.round(event.clientX - rect.left)}px`)
     el.style.setProperty('--marquee-a', '1')
+    if (!hoveredRef.current) {
+      hoveredRef.current = true
+      wakeRef.current?.()
+    }
   }
 
   const onViewportLeave = () => {
     viewportRef.current?.style.setProperty('--marquee-a', '0')
+    if (hoveredRef.current) {
+      hoveredRef.current = false
+      wakeRef.current?.()
+    }
   }
 
   useEffect(() => {
     if (prefersReducedMotion()) return
     const track = trackRef.current
     if (!track || typeof track.getAnimations !== 'function') return
-    let targetRate = 1
+    let boost = 0
     let currentRate = 1
     let raf = 0
 
-    const settle = () => {
-      currentRate += (targetRate - currentRate) * 0.12
-      targetRate += (1 - targetRate) * 0.08
+    const applyRate = (rate: number) => {
       const anims = track.getAnimations()
       for (const anim of anims) {
         try {
-          anim.playbackRate = currentRate
+          anim.playbackRate = rate
         } catch {
         }
       }
-      if (Math.abs(currentRate - 1) > 0.015 || Math.abs(targetRate - 1) > 0.015) {
+    }
+
+    const settle = () => {
+      boost *= 0.9
+      if (boost < 0.01) boost = 0
+      const baseRate = hoveredRef.current ? 0.14 : 1
+      const targetRate = baseRate + boost
+      currentRate += (targetRate - currentRate) * 0.11
+      applyRate(currentRate)
+
+      if (Math.abs(currentRate - targetRate) > 0.008 || boost > 0.01) {
         raf = requestAnimationFrame(settle)
       } else {
-        for (const anim of anims) {
-          try {
-            anim.playbackRate = 1
-          } catch {
-          }
-        }
+        currentRate = targetRate
+        applyRate(currentRate)
         raf = 0
       }
     }
 
-    const unsubscribe = scrollVelocity.on('change', (v) => {
-      const boost = Math.min(2.6, Math.abs(v) / 900)
-      targetRate = 1 + boost
+    const wake = () => {
       if (!raf) raf = requestAnimationFrame(settle)
+    }
+    wakeRef.current = wake
+
+    const unsubscribe = scrollVelocity.on('change', (v) => {
+      const nextBoost = Math.min(2.4, Math.abs(v) / 920)
+      if (nextBoost > boost) boost = nextBoost
+      wake()
     })
 
     return () => {
+      wakeRef.current = null
       unsubscribe()
       if (raf) cancelAnimationFrame(raf)
     }
@@ -113,10 +133,12 @@ export function ModelFamilyGrid() {
   return (
     <div
       aria-label={String(t('landing.hero.supportedModelsLabel'))}
-      className="mt-12 flex w-full max-w-[980px] flex-col items-center gap-3 sm:mt-14"
+      className="mt-12 flex w-full max-w-[980px] flex-col items-center gap-3.5 sm:mt-14"
     >
-      <p className="font-mono text-xs tracking-wide text-enterprise-subtle">
-        {t('landing.hero.marqueeKicker')}
+      <p className="inline-flex max-w-full items-center justify-center gap-3 font-mono text-xs tracking-wide text-enterprise-subtle">
+        <span aria-hidden="true" className="landing-hero-hairline hidden sm:inline-block" />
+        <span>{t('landing.hero.marqueeKicker')}</span>
+        <span aria-hidden="true" className="landing-hero-hairline landing-hero-hairline--right hidden sm:inline-block" />
       </p>
       <div
         ref={viewportRef}

@@ -62,7 +62,6 @@ button:hover > .landing-chev { animation: chevron-slide 1.5s var(--motion-ease-i
   .landing-status-pulse, .landing-data-bar::after, .landing-chev, .landing-cursor { animation: none !important; }
   .landing-hero-stagger > * { opacity: 1 !important; animation: none !important; }
   .landing-hero-reveal-ruler { animation: none !important; }
-  .landing-cinema-arc-pulse { animation: none !important; }
   .landing-cinema-cursor { display: none !important; }
   .landing-marquee-track { animation: none !important; flex-wrap: wrap; justify-content: center; width: 100%; }
   .landing-marquee-group[aria-hidden="true"] { display: none !important; }
@@ -200,7 +199,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   .landing-hero-stagger > * { opacity: 1 !important; }
   .landing-grid-reveal, .landing-fade-in, .landing-stagger > *,
   .landing-hero-stagger > *, .landing-hero-reveal-ruler { animation: none !important; }
-  .landing-paper, .landing-grain, .landing-cinema-dots, .landing-cinema-glow, .landing-cinema-cursor, .landing-cinema-arc, .landing-cinema-grain { display: none !important; }
+  .landing-paper, .landing-grain, .landing-cinema-dots, .landing-cinema-glow, .landing-cinema-cursor, .landing-cinema-grain { display: none !important; }
 }
 
 
@@ -386,31 +385,6 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 }
 .light .landing-cinema-grain { opacity: 0.025; }
 
-.landing-cinema-arc {
-  position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
-  width: min(1480px, 130vw); height: 220px; pointer-events: none; z-index: 1;
-  overflow: visible;
-}
-.landing-arc-stop-0 { stop-color: #818cf8; stop-opacity: 0; }
-.landing-arc-stop-1 { stop-color: #818cf8; stop-opacity: 0.22; }
-.landing-arc-stop-2 { stop-color: #818cf8; stop-opacity: 0.58; }
-.light .landing-arc-stop-1 { stop-color: #4f46e5; stop-opacity: 0.22; }
-.light .landing-arc-stop-2 { stop-color: #4f46e5; stop-opacity: 0.52; }
-.landing-arc-p0 { stop-color: #4f46e5; stop-opacity: 0; }
-.landing-arc-p1 { stop-color: #c7d2fe; stop-opacity: 0.95; }
-.landing-arc-p2 { stop-color: #22c55e; stop-opacity: 0; }
-.light .landing-arc-p1 { stop-color: #4f46e5; stop-opacity: 0.80; }
-.landing-cinema-arc-sub { stroke: rgba(255, 255, 255, 0.06); }
-.light .landing-cinema-arc-sub { stroke: rgba(9, 9, 13, 0.09); }
-.landing-cinema-arc-pulse {
-  stroke-dasharray: 120 1400;
-  animation: landing-arc-glide 9s linear infinite;
-}
-@keyframes landing-arc-glide {
-  from { stroke-dashoffset: 1520; }
-  to { stroke-dashoffset: 0; }
-}
-
 .landing-hero-hairline {
   width: 28px; height: 1px;
   background: linear-gradient(90deg, transparent, var(--enterprise-border-strong));
@@ -445,9 +419,18 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   position: relative;
   width: 100%;
   overflow: hidden;
-  padding: 6px 0;
+  padding: 9px 0;
   mask-image: linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%);
   -webkit-mask-image: linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%);
+}
+.landing-marquee-viewport::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-top: 1px solid var(--enterprise-border);
+  border-bottom: 1px solid var(--enterprise-border);
+  opacity: 0.72;
 }
 .landing-marquee-viewport::after {
   content: "";
@@ -455,9 +438,9 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   inset: 0;
   pointer-events: none;
   opacity: var(--marquee-a, 0);
-  transition: opacity 220ms var(--motion-ease-default);
+  transition: opacity 240ms var(--motion-ease-default);
   background: radial-gradient(
-    220px circle at var(--marquee-x, 50%) 50%,
+    240px circle at var(--marquee-x, 50%) 50%,
     var(--ldg-spot-surface),
     transparent 72%
   );
@@ -466,10 +449,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   display: flex;
   align-items: center;
   width: max-content;
-  animation: landing-family-scroll 44s linear infinite;
-}
-.landing-marquee-viewport:hover .landing-marquee-track {
-  animation-play-state: paused;
+  animation: landing-family-scroll 46s linear infinite;
 }
 @keyframes landing-family-scroll {
   from { transform: translateX(0); }
@@ -478,8 +458,8 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 .landing-marquee-group {
   display: flex;
   align-items: center;
-  gap: 32px;
-  padding-right: 32px;
+  gap: 28px;
+  padding-right: 28px;
 }
 .landing-marquee-brand {
   display: inline-flex;
@@ -491,12 +471,15 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   font-weight: 500;
   color: var(--enterprise-muted);
   white-space: nowrap;
-  opacity: 0.76;
+  opacity: 0.78;
   transition: opacity var(--motion-duration-fast) var(--motion-ease-default),
               color var(--motion-duration-fast) var(--motion-ease-default),
               border-color var(--motion-duration-fast) var(--motion-ease-default),
               background-color var(--motion-duration-fast) var(--motion-ease-default),
               transform var(--motion-duration-fast) var(--motion-ease-default);
+}
+.landing-marquee-viewport:has(.landing-marquee-brand:hover) .landing-marquee-brand:not(:hover) {
+  opacity: 0.46;
 }
 .landing-marquee-brand:hover {
   opacity: 1;
@@ -799,6 +782,8 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   --ldg-field-indigo-rgb: 129, 140, 248;
   --ldg-field-deep-rgb: 79, 70, 229;
   --ldg-field-mint-rgb: 52, 211, 153;
+  --ldg-field-core-rgb: 238, 242, 255;
+  --ldg-field-is-light: 0;
   --ldg-field-grid-alpha: 0.14;
   --ldg-field-glow-alpha: 0.26;
   --ldg-spot-surface: rgba(129, 140, 248, 0.09);
@@ -836,6 +821,8 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   --ldg-field-indigo-rgb: 79, 70, 229;
   --ldg-field-deep-rgb: 67, 56, 202;
   --ldg-field-mint-rgb: 21, 128, 61;
+  --ldg-field-core-rgb: 67, 56, 202;
+  --ldg-field-is-light: 1;
   --ldg-field-grid-alpha: 0.16;
   --ldg-field-glow-alpha: 0.16;
   --ldg-spot-surface: rgba(79, 70, 229, 0.065);

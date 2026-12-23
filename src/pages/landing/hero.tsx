@@ -27,7 +27,6 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
   })
   const contentY = useTransform(scrollYProgress, [0, 1], [0, -34])
   const contentOpacity = useTransform(scrollYProgress, [0, 0.85], [1, 0.35])
-  const arcY = useTransform(scrollYProgress, [0, 1], [0, 42])
 
   const title1 = String(t('landing.hero.title1'))
   const title2Raw = String(t('landing.hero.title2'))
@@ -42,32 +41,6 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
       <HeroLightField variant="hero" />
       <div className="landing-cinema-rails" aria-hidden="true" />
       <div className="landing-cinema-grain" aria-hidden="true" />
-
-      <motion.svg
-        style={reduced ? undefined : { y: arcY }}
-        className="landing-cinema-arc"
-        viewBox="0 0 1480 250"
-        fill="none"
-        aria-hidden="true"
-      >
-        <defs>
-          <linearGradient id="heroArcFade" x1="0" y1="0" x2="1" y2="0">
-            <stop className="landing-arc-stop-0" offset="0%" />
-            <stop className="landing-arc-stop-1" offset="22%" />
-            <stop className="landing-arc-stop-2" offset="50%" />
-            <stop className="landing-arc-stop-1" offset="78%" />
-            <stop className="landing-arc-stop-0" offset="100%" />
-          </linearGradient>
-          <linearGradient id="heroArcPulse" x1="0" y1="0" x2="1" y2="0">
-            <stop className="landing-arc-p0" offset="0%" />
-            <stop className="landing-arc-p1" offset="50%" />
-            <stop className="landing-arc-p2" offset="100%" />
-          </linearGradient>
-        </defs>
-        <path d="M 40 242 Q 740 82 1440 242" stroke="url(#heroArcFade)" strokeWidth="1" />
-        <path className="landing-cinema-arc-pulse" d="M 40 242 Q 740 82 1440 242" stroke="url(#heroArcPulse)" strokeWidth="1.6" strokeLinecap="round" />
-        <path className="landing-cinema-arc-sub" d="M 140 250 Q 740 124 1340 250" strokeWidth="1" strokeDasharray="2 8" />
-      </motion.svg>
 
       <motion.div
         style={reduced ? undefined : { y: contentY, opacity: contentOpacity }}

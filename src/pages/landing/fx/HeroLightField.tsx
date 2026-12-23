@@ -1,16 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { prefersReducedMotion } from '@/lib/motion'
+import { drawHorizonSystem, type FieldPalette } from './horizonArc'
 
-type Palette = {
-  gridRgb: string
-  indigoRgb: string
-  deepRgb: string
-  mintRgb: string
-  gridAlpha: number
-  glowAlpha: number
-}
-
-function readPalette(el: HTMLElement): Palette {
+function readPalette(el: HTMLElement): FieldPalette {
   const style = getComputedStyle(el)
   const get = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback
   const num = (name: string, fallback: number) => {
@@ -22,24 +14,12 @@ function readPalette(el: HTMLElement): Palette {
     indigoRgb: get('--ldg-field-indigo-rgb', '129, 140, 248'),
     deepRgb: get('--ldg-field-deep-rgb', '79, 70, 229'),
     mintRgb: get('--ldg-field-mint-rgb', '52, 211, 153'),
+    coreRgb: get('--ldg-field-core-rgb', '238, 242, 255'),
+    isLight: num('--ldg-field-is-light', 0) > 0.5,
     gridAlpha: num('--ldg-field-grid-alpha', 0.14),
     glowAlpha: num('--ldg-field-glow-alpha', 0.26),
   }
 }
-
-type Pulse = {
-  offset: number
-  speed: number
-  width: number
-  mint: boolean
-  yBias: number
-}
-
-const PULSES: ReadonlyArray<Pulse> = [
-  { offset: 0.08, speed: 0.082, width: 0.14, mint: false, yBias: 0 },
-  { offset: 0.48, speed: 0.064, width: 0.11, mint: true, yBias: 18 },
-  { offset: 0.78, speed: 0.095, width: 0.09, mint: false, yBias: -14 },
-]
 
 type HotNode = {
   x: number
@@ -168,16 +148,6 @@ export function HeroLightField({ variant = 'hero' }: { variant?: 'hero' | 'closi
       const scanR = scanCycle * scanMaxR
       const scanBand = 72
       const scanFade = scanCycle > 0 && scanCycle < 1 ? Math.sin(scanCycle * Math.PI) : 0
-
-      if (!isClosing && scanFade > 0.02) {
-        ctx.save()
-        ctx.strokeStyle = `rgba(${palette.indigoRgb}, ${0.09 * scanFade})`
-        ctx.lineWidth = 1.2
-        ctx.beginPath()
-        ctx.arc(scanOriginX, scanOriginY, scanR, Math.PI, Math.PI * 2)
-        ctx.stroke()
-        ctx.restore()
-      }
 
       for (let r = 0; r < rows; r++) {
         const gy = startY + r * spacing
@@ -338,67 +308,20 @@ export function HeroLightField({ variant = 'hero' }: { variant?: 'hero' | 'closi
 
           drawRailBeam(leftRailX, leftY, palette.indigoRgb)
           drawRailBeam(rightRailX, rightY, palette.mintRgb)
-
-          const anchorPulse = 0.45 + 0.35 * Math.sin(timeSec * 2.1)
-          for (const [ax, rgb] of [[leftRailX, palette.indigoRgb], [rightRailX, palette.mintRgb]] as const) {
-            const ay = height - 1
-            const glow = ctx.createRadialGradient(ax, ay, 0, ax, ay, 22)
-            glow.addColorStop(0, `rgba(${rgb}, ${0.55 * anchorPulse})`)
-            glow.addColorStop(1, `rgba(${rgb}, 0)`)
-            ctx.fillStyle = glow
-            ctx.beginPath()
-            ctx.arc(ax, ay, 22, Math.PI, Math.PI * 2)
-            ctx.fill()
-          }
-        }
-
-        const arcLeft = width * -0.06
-        const arcRight = width * 1.06
-        const arcY = height * 0.985
-        const ctrlY = height * 0.72
-
-        const quadPoint = (t: number, yBias: number) => {
-          const mt = 1 - t
-          const x = mt * mt * arcLeft + 2 * mt * t * (width * 0.5) + t * t * arcRight
-          const y = mt * mt * (arcY + yBias) + 2 * mt * t * (ctrlY + yBias) + t * t * (arcY + yBias)
-          return { x, y }
-        }
-
-        for (const pulse of PULSES) {
-          const head = (pulse.offset + timeSec * pulse.speed) % 1.24 - 0.12
-          const steps = 18
-          for (let i = 0; i < steps; i++) {
-            const frac = i / steps
-            const t0 = head - frac * pulse.width
-            const t1 = head - ((i + 1) / steps) * pulse.width
-            if (t0 < 0 || t1 > 1) continue
-            const p0 = quadPoint(Math.max(0, Math.min(1, t0)), pulse.yBias)
-            const p1 = quadPoint(Math.max(0, Math.min(1, t1)), pulse.yBias)
-            const segAlpha = (1 - frac) * (1 - frac) * 0.75
-            ctx.strokeStyle = pulse.mint
-              ? `rgba(${palette.mintRgb}, ${segAlpha})`
-              : `rgba(${palette.indigoRgb}, ${segAlpha})`
-            ctx.lineWidth = 1.2 + (1 - frac) * 1.4
-            ctx.beginPath()
-            ctx.moveTo(p0.x, p0.y)
-            ctx.lineTo(p1.x, p1.y)
-            ctx.stroke()
-          }
-
-          if (head >= 0 && head <= 1) {
-            const pt = quadPoint(head, pulse.yBias)
-            const rgb = pulse.mint ? palette.mintRgb : palette.indigoRgb
-            const halo = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, 16)
-            halo.addColorStop(0, `rgba(${rgb}, 0.85)`)
-            halo.addColorStop(0.4, `rgba(${rgb}, 0.28)`)
-            halo.addColorStop(1, `rgba(${rgb}, 0)`)
-            ctx.fillStyle = halo
-            ctx.beginPath()
-            ctx.arc(pt.x, pt.y, 16, 0, Math.PI * 2)
-            ctx.fill()
-          }
         }
       }
+
+      drawHorizonSystem(ctx, {
+        width,
+        height,
+        timeSec,
+        palette,
+        pointerX: px,
+        pointerY: py,
+        pointerActive: pointer.active,
+        isClosing,
+        reduced,
+      })
     }
 
     const onPointerMove = (event: PointerEvent) => {
