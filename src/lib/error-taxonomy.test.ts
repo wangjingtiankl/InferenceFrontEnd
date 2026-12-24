@@ -25,6 +25,15 @@ describe('error taxonomy — auth family', () => {
     expect(x.debugCode).toBe('auth.OTP_RATE_LIMITED: OTP resend too frequent')
   })
 
+  it('core.RATE_LIMITED / auth.RATE_LIMITED (429) → rate-limit copy in auth scope', () => {
+    const core = explainError(api('core.RATE_LIMITED', 429, 'Too many requests', 3), { scope: 'auth', fallback: 'fb', t })
+    expect(core.kind).toBe('rate-limit')
+    expect(core.message).toBe('«auth.errors.rateLimitedRetry»')
+    const auth = explainError(api('auth.RATE_LIMITED', 429, 'Too many requests'), { scope: 'auth', fallback: 'fb', t })
+    expect(auth.kind).toBe('rate-limit')
+    expect(auth.message).toBe('«auth.errors.rateLimited»')
+  })
+
   it('auth.ACCOUNT_LOCKED → lockout copy from details.unlockAt, then Retry-After', () => {
     const seen: Record<string, unknown>[] = []
     const spy = (key: string, opts?: Record<string, unknown>) => {

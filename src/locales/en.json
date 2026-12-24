@@ -215,7 +215,7 @@
   "acquisition": {
     "referral": {
       "bound": "Invite linked",
-      "boundNote": "Seven days after your first top-up settles without a refund, you each get ¥20 in grant credit (valid 90 days).",
+      "boundNote": "Referral rewards are being prepared and are not available yet; the first top-up bonus is still active.",
       "selfReferral": "You can't use your own invite code",
       "unknownInviter": "This invite code is invalid"
     }
@@ -1559,14 +1559,14 @@
     },
     "referral": {
       "title": "Referral rewards",
-      "description": "Invite a friend: seven days after their first top-up settles without a refund, you each get ¥{{amount}} in grant credit (valid 90 days).",
+      "description": "Referral rewards are being prepared and are not available yet; the first top-up bonus is still active.",
       "copy": "Copy invite link",
       "copied": "Copied",
       "earned": "Earned ¥{{amount}} in referral credit from {{count}} invitees.",
       "rewardPending": "Pending review: after {{date}}, both sides receive ¥{{amount}} if the top-up stands.",
       "rewardIssued": "Referral reward landed: ¥{{amount}} in grant credit.",
       "rewardVoided": "Referral reward voided — the triggering top-up was refunded.",
-      "boundNote": "Invite linked — once your first top-up sits seven days without a refund, both sides get ¥{{amount}}.",
+      "boundNote": "Invite linked — referral rewards are being prepared and are not available yet; the first top-up bonus is still active.",
       "firstTopupNote": "Your first top-up is matched 1:1 (up to ¥50, valid 90 days). Grant credit is never refundable or invoiced; it is spent before your balance on metered usage and cannot pay for prepaid packages."
     }
   },
