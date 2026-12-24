@@ -10,10 +10,13 @@ const FAMILY_LOGOS: ReadonlyArray<string> = [
   '/media/logos/kimi-color.svg',
   '/media/logos/hunyuan-color.svg',
   '/media/logos/minimax-color.svg',
+  '/media/logos/meta-color.svg',
+  '/media/logos/mistral-color.svg',
+  '/media/logos/gemma-color.svg',
+  '/media/logos/phi-color.svg',
   '/media/logos/internlm-color.svg',
   '/media/logos/yi-color.svg',
   '/media/logos/baichuan-color.svg',
-  '/media/logos/meta-color.svg',
 ]
 
 function MarqueeGroup({ models, hidden }: { models: ReadonlyArray<string>; hidden?: boolean }) {

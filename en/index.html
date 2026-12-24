@@ -66,7 +66,7 @@
               {
                 "@type": "Question",
                 "name": "How do the first wake-up and peak concurrency limits work?",
-                "acceptedAnswer": { "@type": "Answer", "text": "After an idle period, the first wake-up typically completes within tens of seconds with live status in the console. When requests reach your declared peak concurrency, excess traffic queues or receives an explicit rate-limit code with Retry-After." }
+                "acceptedAnswer": { "@type": "Answer", "text": "When a dedicated deployment launches, the first wake-up typically completes within tens of seconds with live status in the console; the instance remains warm for the full term and does not sleep when idle. When requests reach your declared peak concurrency, excess traffic queues or receives an explicit rate-limit code with Retry-After." }
               },
               {
                 "@type": "Question",

@@ -105,7 +105,7 @@
       "quickActions": "快捷入口",
       "attentionTitle": "需要关注",
       "activeQueueTitle": "运行中队列",
-      "expiringSoon": "预留部署 {{name}} 将在 72 小时内到期",
+      "expiringSoon": "专享部署 {{name}} 将在 72 小时内到期",
       "renewAction": "去续费",
       "failedDeployment": "部署 {{name}} 失败",
       "failedTraining": "训练任务 {{id}} 失败",
@@ -123,7 +123,7 @@
       "useInEval": "用于评测"
     },
     "models": {
-      "presetsLabel": "常用 ModelScope 底座：",
+      "presetsLabel": "常用 ModelScope 基座：",
       "searchPlaceholder": "搜索模型名称或 ID…",
       "filterOther": "其他状态"
     },
@@ -131,7 +131,7 @@
       "searchPlaceholder": "搜索部署名称、ID 或版本 ID…"
     },
     "training": {
-      "searchPlaceholder": "搜索任务 ID、底座模型、数据集或方法…"
+      "searchPlaceholder": "搜索任务 ID、基座模型、数据集或方法…"
     },
     "datasets": {
       "dropzoneHint": "拖拽文件到此处，或点击选择本地文件",
@@ -169,14 +169,14 @@
     "projects": {
       "searchPlaceholder": "搜索项目名称、甲方标识或 ID…",
       "exportBrief": "导出验收简报",
-      "attributedEndpoints": "关联部署端点",
-      "noAttributedEndpoints": "暂无归属到该项目的部署端点。",
+      "attributedEndpoints": "关联专享部署",
+      "noAttributedEndpoints": "暂无归属到该项目的专享部署。",
       "attributedEvals": "关联评测报告",
       "noAttributedEvals": "暂无归属到该项目的已完成评测。"
     },
     "observability": {
-      "readyEndpoints": "就绪端点",
-      "failedEndpoints": "异常端点",
+      "readyEndpoints": "就绪部署",
+      "failedEndpoints": "异常部署",
       "trackedJobs": "近期训练任务",
       "openInspect": "进入排查"
     },

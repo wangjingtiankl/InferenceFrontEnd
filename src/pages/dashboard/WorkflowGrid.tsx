@@ -217,7 +217,7 @@ export function WorkflowGrid({
       <CapabilityCard
         index="①"
         title={t('dashboard.cards.modelTitle', { defaultValue: '导入模型' })}
-        desc={t('dashboard.cards.modelDesc', { defaultValue: '第一步 — 从 ModelScope 导入底座模型' })}
+        desc={t('dashboard.cards.modelDesc', { defaultValue: '从 ModelScope 导入基座模型' })}
         status={modelsStatus}
         action={modelsAction}
         dashedAfter
@@ -225,10 +225,10 @@ export function WorkflowGrid({
         {!modelsQ.isLoading && !modelsQ.isError && !hasModels ? (
           <div className="space-y-2">
             <p className="text-sm font-medium leading-5 text-enterprise-text">
-              {t('empty.models.value', { defaultValue: '先把模型接进来 — 从 ModelScope 导入（权重留在 hub）' })}
+              {t('empty.models.value', { defaultValue: '从 ModelScope 导入基座模型' })}
             </p>
             <p className="text-xs leading-4 text-enterprise-subtle">
-              {t('empty.models.example', { defaultValue: '示例：Qwen/Qwen3.8-0.6B-Instruct · 自动识别 · 权重留在 ModelScope' })}
+              {t('empty.models.example', { defaultValue: '示例：Qwen/Qwen2.5-7B-Instruct' })}
             </p>
           </div>
         ) : hasModels ? (
@@ -271,7 +271,7 @@ export function WorkflowGrid({
               {t('empty.training.value', { defaultValue: '用你的数据让模型变聪明，平均准确率 +9%' })}
             </p>
             <p className="text-xs leading-4 text-enterprise-subtle">
-              {t('empty.training.example', { defaultValue: '示例：Qwen3.8-0.6B · 1k 样本 → loss 0.82→0.31' })}
+              {t('empty.training.example', { defaultValue: '示例：Qwen2.5-7B · 1k 样本 → loss 0.82→0.31' })}
             </p>
           </div>
         ) : hasJobs ? (
@@ -304,7 +304,7 @@ export function WorkflowGrid({
       <CapabilityCard
         index="⑤"
         title={t('dashboard.cards.deployTitle', { defaultValue: '模型上线' })}
-        desc={t('dashboard.cards.deployDesc', { defaultValue: '2分钟给你一个可调用的 API' })}
+        desc={t('dashboard.cards.deployDesc', { defaultValue: '发布为可调用的专享 API' })}
         status={deployStatus}
         action={deployAction}
         dashedAfter
@@ -312,10 +312,10 @@ export function WorkflowGrid({
         {!deployments.isLoading && !deployments.isError && !hasDeps ? (
           <div className="space-y-2">
             <p className="text-sm font-medium leading-5 text-enterprise-text">
-              {t('empty.deployments.value', { defaultValue: '选个模型，2分钟给你一个可调用的 API' })}
+              {t('empty.deployments.value', { defaultValue: '将模型发布为专享 API' })}
             </p>
             <p className="text-xs leading-4 text-enterprise-subtle">
-              {t('empty.deployments.example', { defaultValue: '示例：qwen-7b · 2分钟就绪' })}
+              {t('empty.deployments.example', { defaultValue: '示例：qwen-7b' })}
             </p>
           </div>
         ) : hasDeps ? (
@@ -336,7 +336,7 @@ export function WorkflowGrid({
               {t('empty.playground.value', { defaultValue: '在线试试效果，满意再拿 Key 去生产' })}
             </p>
             <p className="font-mono text-xs leading-4 text-enterprise-subtle">
-              {t('empty.playground.example', { defaultValue: "示例：curl -H 'Authorization: Bearer sk_xxx' /v1/chat/completions" })}
+              {t('empty.playground.example', { defaultValue: "示例：curl -H 'Authorization: Bearer sk_xxx' /api/v1/chat/completions" })}
             </p>
           </div>
         ) : hasReady ? (

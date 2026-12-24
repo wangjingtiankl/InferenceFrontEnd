@@ -24,7 +24,7 @@ const PROTOCOLS: ReadonlyArray<{
     id: 'openai',
     label: 'OpenAI',
     method: 'POST',
-    endpoint: '/v1/chat/completions',
+    endpoint: '/api/v1/chat/completions',
     payload: [
       'model: "qwen2.5-14b-lora-v2"',
       'stream: true, temperature: 0.2',
@@ -41,7 +41,7 @@ const PROTOCOLS: ReadonlyArray<{
     id: 'anthropic',
     label: 'Anthropic',
     method: 'POST',
-    endpoint: '/v1/messages',
+    endpoint: '/api/v1/messages',
     payload: [
       'model: "qwen2.5-14b-lora-v2"',
       'stream: true, max_tokens: 1024',
