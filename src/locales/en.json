@@ -675,6 +675,7 @@
       "contextHint": "The context rungs available at this speed",
       "concurrencyLabel": "Peak concurrency",
       "concurrencyHint": "The concurrency rungs available at this speed and context",
+      "ttftContextHint": "Time to first token grows with prompt length; card figures are measured at the stated context.",
       "quoteExpires": "Quote valid until {{at}}",
       "promiseLabel": "What the platform priced",
       "startup": {
@@ -2994,10 +2995,12 @@
   },
   "dedicated": {
     "badge": "Dedicated",
-    "verifiedSubtitle": "Verified dedicated profile & SLA summary",
+    "verifiedSubtitle": "Verified spec",
     "metrics": {
       "tps": "Verified single-stream",
+      "tpsAt": "Verified single-stream (measured at {{context}} context)",
       "ttft": "Verified TTFT",
+      "ttftAt": "Verified TTFT (measured at {{context}} context)",
       "context": "Verified context",
       "concurrency": "Verified concurrency"
     }

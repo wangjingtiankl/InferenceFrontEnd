@@ -426,7 +426,7 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     step.unmount()
   })
 
-  it('renders the dedicated badge and verified SLA metrics without leaking machine facts', async () => {
+  it('renders the dedicated badge and verified metrics without leaking machine facts', async () => {
     vi.mocked(quoteReservedEndpoint).mockResolvedValue({
       ...QUOTE,
       dedicated: {

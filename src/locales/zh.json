@@ -675,6 +675,7 @@
       "contextHint": "该速度下可售的上下文档位",
       "concurrencyLabel": "峰值并发",
       "concurrencyHint": "该速度与上下文下可售的并发档位",
+      "ttftContextHint": "首字耗时随提示长度增长；卡片数值为在对应上下文下实测。",
       "quoteExpires": "报价有效至 {{at}}",
       "promiseLabel": "平台定价的承诺",
       "startup": {
@@ -2994,10 +2995,12 @@
   },
   "dedicated": {
     "badge": "专属支持",
-    "verifiedSubtitle": "已通过平台专属优化与 SLA 指标验证",
+    "verifiedSubtitle": "已验证规格",
     "metrics": {
       "tps": "单流输出",
+      "tpsAt": "单流输出（{{context}} 上下文实测）",
       "ttft": "首字延迟",
+      "ttftAt": "首字延迟（{{context}} 上下文实测）",
       "context": "支持上下文",
       "concurrency": "支持并发"
     }

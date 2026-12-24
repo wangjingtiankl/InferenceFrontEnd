@@ -4,7 +4,18 @@ import { Badge } from '@/components/ui/badge'
 import { formatCount } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useLocale } from '@/stores/locale'
+import type { Locale } from '@/i18n/config'
 import type { DedicatedProfilePublicSummary } from '@/types/api'
+
+function formatContextShort(tokens: number, locale: Locale): string {
+  if (!Number.isFinite(tokens) || tokens < 1024) return formatCount(tokens, locale)
+  return `${Math.round(tokens / 1024)}k`
+}
+
+function formatTtft(ms: number, locale: Locale): string {
+  if (ms >= 1000) return `${(ms / 1000).toFixed(1)} s (${formatCount(ms, locale)} ms)`
+  return `${formatCount(ms, locale)} ms`
+}
 
 export function DedicatedBadgePill({
   dedicated,
@@ -40,19 +51,23 @@ export function DedicatedPublicSummaryCard({
   const { locale } = useLocale()
   if (dedicated?.badge !== 'dedicated') return null
 
+  const contextShort =
+    typeof dedicated.verifiedContextTokens === 'number'
+      ? formatContextShort(dedicated.verifiedContextTokens, locale)
+      : null
   const metrics: Array<{ key: string; label: string; value: string }> = []
   if (typeof dedicated.verifiedSingleStreamTps === 'number') {
     metrics.push({
       key: 'tps',
-      label: t('dedicated.metrics.tps'),
+      label: contextShort ? t('dedicated.metrics.tpsAt', { context: contextShort }) : t('dedicated.metrics.tps'),
       value: `${formatCount(dedicated.verifiedSingleStreamTps, locale)} tok/s`,
     })
   }
   if (typeof dedicated.verifiedTtftMs === 'number') {
     metrics.push({
       key: 'ttft',
-      label: t('dedicated.metrics.ttft'),
-      value: `${formatCount(dedicated.verifiedTtftMs, locale)} ms`,
+      label: contextShort ? t('dedicated.metrics.ttftAt', { context: contextShort }) : t('dedicated.metrics.ttft'),
+      value: formatTtft(dedicated.verifiedTtftMs, locale),
     })
   }
   if (typeof dedicated.verifiedContextTokens === 'number') {
