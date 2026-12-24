@@ -36,6 +36,12 @@ const ALLOWED: Record<(typeof LOCALES)[number], Record<string, string>> = {
       '真话：TrainingCostEstimate.confidence=empirical 只在尺寸表吞吐被明确标为实测时出现；提交仍会锁价。',
     'deployments.reserved.refusalHint.cold_start_over_budget':
       '真话：这个拒绝的判据就是 analytics_deploy_facts.cold_start_ms 的 30 天实测窗口对上平台的冷启动预算（gh #296，ADR-0564）；数值由 wire 的 detail 原样上屏，文案自己不写数字。',
+    'dedicated.metrics.tpsAt':
+      '真话：数值是 dedicated profile 的 verifiedSingleStreamTps 实测回填（与 TTFT 同批、同一上下文测得），限定语只标明测得的上下文，不承诺 SLA。',
+    'dedicated.metrics.ttftAt':
+      '真话：数值是 verifiedTtftMs 实测回填（与单流 TPS 同批、同一上下文测得），限定语只标明测得的上下文。',
+    'deployments.reserved.ttftContextHint':
+      '真话：说明卡片 TTFT/TPS 数值均为对应上下文下的实测回填，并提示首字耗时随提示长度增长。',
   },
   en: {
     'deployments.reserved.startup.interval':
@@ -46,6 +52,12 @@ const ALLOWED: Record<(typeof LOCALES)[number], Record<string, string>> = {
       'True statement: TrainingCostEstimate.confidence=empirical is emitted only when the sizing-row throughput is explicitly measured; submit still locks the price.',
     'deployments.reserved.refusalHint.cold_start_over_budget':
       'True statement: this refusal is decided by the 30-day measured window over analytics_deploy_facts.cold_start_ms against the platform cold-start budget (gh #296, ADR-0564); the numbers reach the screen verbatim through the wire detail, the copy states none.',
+    'dedicated.metrics.tpsAt':
+      'True statement: the value is the measured verifiedSingleStreamTps backfill taken at one context (same batch as TTFT); the qualifier only names that context and promises no SLA.',
+    'dedicated.metrics.ttftAt':
+      'True statement: the value is the measured verifiedTtftMs backfill taken at one context (same batch as single-stream TPS); the qualifier only names that context.',
+    'deployments.reserved.ttftContextHint':
+      'True statement: explains that card TTFT/TPS figures are measured at the stated context and that time-to-first-token grows with prompt length.',
   },
 }
 

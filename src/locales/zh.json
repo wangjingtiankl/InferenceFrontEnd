@@ -593,7 +593,7 @@
       "durationWeek": "包周",
       "durationMonth": "包月",
       "durationQuarter": "包季",
-      "reservedHint": "预付所选时长费用（含首次加载与存储），到期自动释放，权重保留 7 天。",
+      "reservedHint": "预付所选时长费用（含首次加载与存储），到期自动释放；该部署的版本权重保留 7 天后删除，请提前导出。",
       "packagePrice": "包价 {{price}}",
       "quoteRequired": "按声明的规格实时报价，调整后自动更新。",
       "promised": "承诺规格",
@@ -675,6 +675,7 @@
       "contextHint": "该速度下可售的上下文档位",
       "concurrencyLabel": "峰值并发",
       "concurrencyHint": "该速度与上下文下可售的并发档位",
+      "ttftContextHint": "首字耗时随提示长度增长；卡片数值为在对应上下文下实测。",
       "quoteExpires": "报价有效至 {{at}}",
       "promiseLabel": "平台定价的承诺",
       "startup": {
@@ -2036,10 +2037,10 @@
       "pillarAuditKicker": "全链溯源",
       "pillarBoundaryTitle": "请求不落盘、不回流训练",
       "pillarOwnershipTitle": "微调资产归属本组织",
-      "pillarAuditTitle": "底座不留副本、全程可审计",
-      "retrieval": "微调适配器与版本完整归属本组织，随时下载迁移至自有环境 vLLM 运行，无平台锁定。",
-      "noStore": "底座按 ModelScope 链接只读拉取不留副本，每次发布、评测与账单均按内容哈希核验。",
-      "boundary": "推理正文仅在当次调用内存中流转，不落盘、不写日志，线上仅留计量指标。",
+      "pillarAuditTitle": "底座只读引用、全程可审计",
+      "retrieval": "微调适配器（LoRA 原文件）与版本按组织隔离托管，随时下载导出至自有环境运行；合并底座不在导出范围，无平台锁定。",
+      "noStore": "底座按上游链接只读拉取并在节点缓存加速，不入我方对象存储；每次发布、评测与账单均按内容哈希核验。",
+      "boundary": "推理请求与回答仅在当次调用内存中流转，不落盘、不回流训练；平台仅保留 tokens、耗时、状态码等计量信息。",
       "motif": {
         "ram": "内存推理",
         "disk": "磁盘 / 日志",
@@ -2057,7 +2058,7 @@
         "a1Desc": "基座与微调提分对照、逐例差异表。",
         "a2Role": "资产确权",
         "a2File": "adapter_model.safetensors",
-        "a2Desc": "LoRA 原始权重与 sha256 内容哈希。",
+        "a2Desc": "LoRA 原始权重与 sha256 内容哈希（不含合并底座权重）。",
         "a3Role": "生产接入",
         "a3File": "POST /v1/chat/completions",
         "a3Desc": "OpenAI / Anthropic 兼容，换 base_url 即接。",
@@ -2355,7 +2356,7 @@
         },
         {
           "q": "模型和数据归谁？如何通过项目验收？",
-          "a": "底座权重留在 ModelScope；微调适配器与已存版本完全归属您的组织并可随时下载。平台输出逐例评测对照表与明细账单，请求与回答仅用于当次调用，不落盘、不写日志。"
+          "a": "底座权重权威副本留在 ModelScope，平台对象存储不保存底座（节点仅缓存加速）；微调适配器与版本按组织隔离托管、可随时下载导出。请求与回答仅用于当次调用，不落盘、不写日志、不回流训练（视频生成等产物型任务除外）。"
         },
         {
           "q": "价格怎么计算？",
@@ -2994,10 +2995,12 @@
   },
   "dedicated": {
     "badge": "专属支持",
-    "verifiedSubtitle": "已通过平台专属优化与 SLA 指标验证",
+    "verifiedSubtitle": "已验证规格",
     "metrics": {
       "tps": "单流输出",
+      "tpsAt": "单流输出（{{context}} 上下文实测）",
       "ttft": "首字延迟",
+      "ttftAt": "首字延迟（{{context}} 上下文实测）",
       "context": "支持上下文",
       "concurrency": "支持并发"
     }

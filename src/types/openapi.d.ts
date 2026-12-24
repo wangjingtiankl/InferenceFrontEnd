@@ -2419,7 +2419,7 @@ export interface paths {
                                 /** @description Billed card-hours/month (1 card-hour = 1 GPU-hour): the runtime `ready` → release window, idle inside that window included */
                                 billedGpuHoursPerMonth?: number;
                                 deployment?: {
-                                    /** @description Catalog GPU type the estimate sized; resolves to one published capability band (24G | 32G | 48G | 80G | 80G-H | 96G-P | 96G, ADR-0036; 32G added by ADR-0097; 96G-P added 2026-12-16) */
+                                    /** @description Catalog GPU type the estimate sized; resolves to one published capability band (24G | 32G | 48G | 80G | 80G-H | 96G-P | 96G | 84G | 24G-A | 32G-V | 12G | 12G-L | 11G, ADR-0036; 32G added by ADR-0097; 96G-P added 2026-12-16; the last six added by ADR-0122) */
                                     gpuType?: string;
                                     gpuCount?: number;
                                 };

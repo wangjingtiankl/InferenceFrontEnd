@@ -95,6 +95,9 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
       ) : null}
 
       <DedicatedPublicSummaryCard dedicated={dedicatedSummary} />
+      {dedicatedSummary?.badge === 'dedicated' && typeof dedicatedSummary.verifiedTtftMs === 'number' ? (
+        <p className="text-xs leading-4 text-enterprise-muted">{t('deployments.reserved.ttftContextHint')}</p>
+      ) : null}
 
       {reservedArm === 'llm' ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
