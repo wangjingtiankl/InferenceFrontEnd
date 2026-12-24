@@ -97,7 +97,7 @@ export function ContactOptions({
             <p className="font-sans text-xs font-medium text-enterprise-subtle">
               {t('landing.contact.brief.trackLabel')}
             </p>
-            <div className="mt-2 grid grid-cols-2 gap-1.5">
+            <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               {TRACK_OPTIONS.map((option) => {
                 const active = track === option
                 return (
@@ -106,7 +106,7 @@ export function ContactOptions({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setSelectedTrack(option)}
-                    className={`border px-2.5 py-2 text-left font-sans text-xs font-medium transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${
+                    className={`min-h-[42px] border px-2.5 py-2 text-left font-sans text-xs font-medium transition-all duration-fast active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:min-h-0 ${
                       active
                         ? 'border-enterprise-indigo bg-enterprise-indigo/10 text-enterprise-indigo'
                         : 'border-enterprise-border bg-enterprise-bg text-enterprise-muted hover:text-enterprise-text'
@@ -132,7 +132,7 @@ export function ContactOptions({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setIndustry(active ? '' : key)}
-                    className={`border px-2 py-1 font-sans text-[11px] transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${
+                    className={`min-h-[36px] border px-2.5 py-1.5 font-sans text-xs transition-all duration-fast active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:min-h-0 sm:px-2 sm:py-1 sm:text-[11px] ${
                       active
                         ? 'border-enterprise-indigo bg-enterprise-indigo/10 font-medium text-enterprise-indigo'
                         : 'border-enterprise-border bg-enterprise-bg text-enterprise-muted hover:text-enterprise-text'
@@ -154,7 +154,7 @@ export function ContactOptions({
               value={orgContact}
               onChange={(event) => setOrgContact(event.target.value)}
               placeholder={String(t('landing.contact.brief.contactPlaceholder'))}
-              className="mt-1 h-9 rounded-none text-xs"
+              className="mt-1 h-11 rounded-none sm:h-9 sm:text-xs"
             />
           </div>
 
@@ -166,7 +166,7 @@ export function ContactOptions({
               <button
                 type="button"
                 onClick={copyInquiry}
-                className="inline-flex items-center gap-1 font-sans text-xs font-medium text-enterprise-indigo hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                className="inline-flex min-h-8 items-center gap-1 border border-enterprise-border bg-enterprise-bg px-2 py-1 font-sans text-xs font-medium text-enterprise-indigo transition-colors duration-fast hover:border-enterprise-indigo/60 hover:text-enterprise-text active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
               >
                 {copied === 'inquiry' ? (
                   <Check className="h-3.5 w-3.5 text-enterprise-success" aria-hidden="true" />
@@ -176,7 +176,7 @@ export function ContactOptions({
                 {copied === 'inquiry' ? t('landing.contact.copiedInquiry') : t('landing.contact.copyInquiry')}
               </button>
             </div>
-            <p className="mt-1 select-all font-mono text-[11px] leading-5 text-enterprise-text">
+            <p className="mt-2 select-all border-l-2 border-l-enterprise-indigo/70 bg-enterprise-bg/70 py-1.5 pl-2.5 pr-2 font-mono text-[11px] leading-5 text-enterprise-text">
               {composedSummary}
             </p>
           </div>
@@ -220,9 +220,13 @@ export function ContactOptions({
               sharp={sharp}
               onClick={copyWechat}
               aria-label={String(t('landing.contact.copy'))}
-              className="text-enterprise-muted hover:text-enterprise-text focus-visible:ring-enterprise-indigo"
+              className={`border transition-colors duration-fast focus-visible:ring-enterprise-indigo ${
+                copied === 'wechat'
+                  ? 'border-enterprise-success/55 bg-enterprise-success/10 text-enterprise-success'
+                  : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:text-enterprise-text'
+              }`}
             >
-              <Copy className="h-4 w-4" aria-hidden="true" />
+              {copied === 'wechat' ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
             </IconButton>
           </div>
           <div className="flex items-start gap-3">
@@ -241,9 +245,13 @@ export function ContactOptions({
               sharp={sharp}
               onClick={copyEmail}
               aria-label={String(t('landing.contact.copyEmail'))}
-              className="text-enterprise-muted hover:text-enterprise-text focus-visible:ring-enterprise-indigo"
+              className={`border transition-colors duration-fast focus-visible:ring-enterprise-indigo ${
+                copied === 'email'
+                  ? 'border-enterprise-success/55 bg-enterprise-success/10 text-enterprise-success'
+                  : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:text-enterprise-text'
+              }`}
             >
-              <Copy className="h-4 w-4" aria-hidden="true" />
+              {copied === 'email' ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
             </IconButton>
           </div>
           <p className="font-sans text-xs leading-5 text-enterprise-subtle" role="status">

@@ -2,9 +2,9 @@ import { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigationType } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Menu, MessageCircle, Play, X } from 'lucide-react'
-import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { EASE_EDITORIAL, SPRING_SNAPPY } from './landing/fx/primitives'
+import { X } from 'lucide-react'
+import { MotionConfig, motion } from 'motion/react'
+import { SPRING_SNAPPY } from './landing/fx/primitives'
 import { useAuth } from '@/stores/auth'
 import { AUTH_CLOSED, REGISTRATION_CLOSED } from '@/lib/constants'
 import { SK } from '@/lib/storageKeys'
@@ -20,13 +20,15 @@ import { announcementsKeys, announcementTitle, announcementBody, announcementPub
 import { LANDING_SECTIONS, sectionIndex, type ContactInquiry } from './landing/content'
 import { ScrollProgress, SectionRail, useActiveSection, useScrolled } from './landing/chrome'
 import {
-  consumeLandingScroll, usePrimaryCta, useSignupCta, navLinkDesktop, navLinkDesktopActive,
-  navLinkMobile, navPill, primaryBtn, footerLink, beianLink, railInner, sectionInner, statusDot,
+  consumeLandingScroll, useSignupCta, navLinkDesktop, navLinkDesktopActive,
+  navPill, footerLink, beianLink, railInner, sectionInner, statusDot,
 } from './landing/shared'
 import { HeroSection } from './landing/hero'
 import { MechanismSection } from './landing/mechanism'
 import { applyLandingMeta } from './landing/meta'
 import { DeferredSection } from './landing/DeferredSection'
+import { LandingMobile } from './landing/mobile/LandingMobile'
+import { useIsMobileViewport } from './landing/mobile/useIsMobileViewport'
 
 const SovereigntySection = lazy(() => import('./landing/sovereignty').then((m) => ({ default: m.SovereigntySection })))
 const CompareSection = lazy(() => import('./landing/compare').then((m) => ({ default: m.CompareSection })))
@@ -48,12 +50,11 @@ export function Landing() {
   const navigationType = useNavigationType()
   const { refresh } = useAuth()
   const { user, onSignupCta } = useSignupCta()
-  const primaryCta = usePrimaryCta()
+  const isMobile = useIsMobileViewport()
   const inviteOnly = REGISTRATION_CLOSED && !user
   const [demoOpen, setDemoOpen] = useState(false)
   const [contactOpen, setContactOpen] = useState(false)
   const [contactInquiry, setContactInquiry] = useState<ContactInquiry | null>(null)
-  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [pastHero, setPastHero] = useState(false)
   const scrolled = useScrolled(16)
   const activeSection = useActiveSection(LANDING_SECTIONS)
@@ -176,7 +177,7 @@ export function Landing() {
     )
     observer.observe(hero)
     return () => observer.disconnect()
-  }, [])
+  }, [isMobile])
 
   const closeAnnouncement = () => {
     const key = topAnnouncement?.id ?? 'static'
@@ -209,7 +210,24 @@ export function Landing() {
     { href: '#delivery', label: t('landing.nav.delivery') },
   ]
 
+  const lang = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
+
   return (
+    <>
+    {isMobile ? (
+      <LandingMobile
+        navLinks={NAV_LINKS}
+        activeSection={activeSection}
+        announcementVisible={announcementVisible}
+        topAnnouncement={topAnnouncement}
+        inviteOnly={inviteOnly}
+        onCloseAnnouncement={closeAnnouncement}
+        onAnchorNavigate={onAnchorNavigate}
+        onWatchDemo={() => setDemoOpen(true)}
+        onOpenContact={openContact}
+        pastHero={pastHero}
+      />
+    ) : (
     <MotionConfig reducedMotion="user">
     <div className="landing-shell min-h-screen overflow-x-clip bg-enterprise-bg text-enterprise-text antialiased">
       {announcementVisible ? (
@@ -311,50 +329,10 @@ export function Landing() {
                 ) : null}
               </>
             )}
-            <button
-              type="button"
-              aria-label={mobileNavOpen ? t('landing.nav.closeNav') : t('landing.nav.openNav')}
-              aria-expanded={mobileNavOpen}
-              aria-controls="mobile-nav"
-              onClick={() => setMobileNavOpen((v) => !v)}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-none border border-enterprise-border bg-enterprise-bg text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo lg:hidden"
-            >
-              {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-            </button>
           </nav>
         </div>
         <ScrollProgress />
       </header>
-      <AnimatePresence initial={false}>
-      {mobileNavOpen ? (
-        <motion.nav
-          id="mobile-nav"
-          aria-label={t('landing.nav.mobileNav')}
-          initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: 'auto' }}
-          exit={{ opacity: 0, height: 0 }}
-          transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
-          className="overflow-hidden border-b border-enterprise-border bg-enterprise-bg lg:hidden"
-        >
-          <div className={`${sectionInner} flex flex-col py-1`}>
-            {NAV_LINKS.map((l) => (
-              <a key={l.href} href={l.href} onClick={() => { setMobileNavOpen(false); onAnchorNavigate(l.href) }} className={navLinkMobile}>{l.label}</a>
-            ))}
-            <PublicLink to="/docs" onClick={() => setMobileNavOpen(false)} className={navLinkMobile}>{t('landing.nav.docs')}</PublicLink>
-            <button type="button" onClick={() => { setMobileNavOpen(false); openContact() }} className={`text-left ${navLinkMobile}`}>{t('landing.nav.contact')}</button>
-            {user || AUTH_CLOSED ? null : (
-              <PublicLink to="/login" onClick={() => setMobileNavOpen(false)} className={navLinkMobile}>{t('auth.login')}</PublicLink>
-            )}
-          </div>
-          <div className="border-t border-enterprise-border">
-            <div className={`${sectionInner} flex items-center py-3`}>
-              <LanguageSwitch sharp />
-              <ThemeToggle sharp className="ml-2" />
-            </div>
-          </div>
-        </motion.nav>
-      ) : null}
-      </AnimatePresence>
 
       <HeroSection onWatchDemo={() => setDemoOpen(true)} onOpenContact={openContact} />
       <MechanismSection />
@@ -377,7 +355,7 @@ export function Landing() {
         <ClosingSection onOpenContact={openContact} />
       </DeferredSection>
 
-      <footer className="pb-16 lg:pb-0">
+      <footer>
         <div className={`${railInner} grid gap-10 py-12 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr]`}>
           <div className="min-w-0">
             <span className="flex items-center gap-2.5 text-xs tracking-wide text-enterprise-text">
@@ -447,52 +425,15 @@ export function Landing() {
         activeId={activeSection}
         onNavigate={onAnchorNavigate}
       />
-      <AnimatePresence>
-      {pastHero && !mobileNavOpen ? (
-        <motion.div
-          initial={{ y: 64, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 64, opacity: 0 }}
-          transition={SPRING_SNAPPY}
-          role="region"
-          aria-label={String(t('landing.mobileBar.label'))}
-          className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-enterprise-border bg-enterprise-bg/95 px-4 py-2.5 backdrop-blur lg:hidden print:hidden"
-        >
-          {!primaryCta.closed ? (
-            <PublicLink to={primaryCta.to} onClick={primaryCta.onClick} className={`${primaryBtn} flex-1`}>
-              {String(t(primaryCta.labelKey))} <span aria-hidden="true" className="ml-1">→</span>
-            </PublicLink>
-          ) : (
-            <button type="button" onClick={() => openContact()} className={`${primaryBtn} flex-1`}>
-              {t('landing.contactCta')} <span aria-hidden="true" className="ml-1">→</span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setDemoOpen(true)}
-            aria-label={String(t('landing.hero.watchDemo'))}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-none border border-enterprise-border-strong bg-enterprise-surface text-enterprise-text transition-colors duration-fast hover:border-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-          >
-            <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={() => openContact()}
-            aria-label={String(t('landing.nav.contact'))}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-none border border-enterprise-border-strong bg-enterprise-surface text-enterprise-text transition-colors duration-fast hover:border-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-          >
-            <MessageCircle className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </motion.div>
-      ) : null}
-      </AnimatePresence>
+    </div>
+    </MotionConfig>
+    )}
       <DemoVideoModal
         open={demoOpen}
         onClose={() => setDemoOpen(false)}
-        lang={(i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'}
+        lang={lang}
       />
       <ContactModal open={contactOpen} onClose={() => setContactOpen(false)} inquiry={contactInquiry} />
-    </div>
-    </MotionConfig>
+    </>
   )
 }
