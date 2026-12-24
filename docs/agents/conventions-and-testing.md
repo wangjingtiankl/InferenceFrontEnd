@@ -2,8 +2,8 @@
 doc-type: guide
 status: living
 owner: scripts/
-last-verified: 2026-12-17
-verified-against: b5f0f16f29ff124376fba2543148261d3a21fa2f
+last-verified: 2026-12-24
+verified-against: 546955437c39a2ec0098fb9ee8df8ccb0daba703
 verified-worktree: true
 watch-paths:
   - package.json
