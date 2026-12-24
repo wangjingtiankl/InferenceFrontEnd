@@ -16,7 +16,6 @@ vi.mock('@/lib/resources/announcements', async (importOriginal) => {
   return { ...actual, fetchPublicAnnouncements: vi.fn(async () => []) }
 })
 
-vi.mock('@/components/StreamAmbience', () => ({ StreamAmbience: () => null }))
 vi.mock('@/components/DemoVideoModal', () => ({ DemoVideoModal: () => null }))
 vi.mock('@/components/ContactModal', () => ({ ContactModal: () => null }))
 vi.mock('@/components/ui/theme-toggle', () => ({ ThemeToggle: () => null }))

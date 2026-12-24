@@ -11,14 +11,7 @@ export function windowFrom(ctx: Ctx): { start: Date; end: Date } {
   return { start, end }
 }
 
-export function usageRecords(db: Ctx['db'], start: Date, end: Date): { periodStart: string; periodEnd: string; qty: number; costCny: number }[] {
-  return db.usage.filter((r) => {
-    const t = new Date(r.periodStart).getTime()
-    return t >= start.getTime() && t <= end.getTime()
-  })
-}
-
-export function storageUsageRecords(db: Ctx['db'], orgId: string, start: Date, end: Date): StorageUsageRow[] {
+function storageUsageRecords(db: Ctx['db'], orgId: string, start: Date, end: Date): StorageUsageRow[] {
   const startMs = start.getTime()
   const endMs = end.getTime()
   return db.storageUsage.filter((r) => {

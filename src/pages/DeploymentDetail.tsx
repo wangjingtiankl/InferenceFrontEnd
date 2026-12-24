@@ -207,12 +207,11 @@ export function DeploymentDetail() {
 
   const pollPill = (
     <span
-      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 text-xs tabular-nums text-enterprise-muted"
+      className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-enterprise-subtle"
       role="status"
-      title={t('deploymentDetail.pollPillHint')}
     >
-      <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-enterprise-indigo landing-status-pulse' : 'bg-enterprise-border'}`} />
-      <span className="text-center">{isPolling ? t('deploymentDetail.polling', { seconds: DEPLOYMENT_POLL_MS / 1000 }) : t('deploymentDetail.monitorIdle')}</span>
+      <span aria-hidden="true" className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-enterprise-indigo landing-status-pulse' : 'bg-enterprise-border'}`} />
+      <span>{isPolling ? t('deploymentDetail.polling') : t('deploymentDetail.monitorIdle')}</span>
     </span>
   )
 
@@ -240,7 +239,7 @@ export function DeploymentDetail() {
             <CopyableId id={d.id} len={8} />
           </span>
           <span className="ml-auto">{pollPill}</span>
-          <span className="sr-only" aria-live="polite" aria-atomic="true">{isPolling ? t('deploymentDetail.pollingAria', { seconds: DEPLOYMENT_POLL_MS / 1000 }) : t('deploymentDetail.monitorIdle')}</span>
+          <span className="sr-only" aria-live="polite" aria-atomic="true">{isPolling ? t('deploymentDetail.pollingAria') : t('deploymentDetail.monitorIdle')}</span>
           <p className="w-full text-xs text-enterprise-muted">{t('deploymentDetail.modelFieldHint')}</p>
         </div>
 
@@ -351,7 +350,7 @@ export function DeploymentDetail() {
                     {t('deploymentDetail.coldStart.title')}
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-enterprise-indigo">
-                    {t('deploymentDetail.coldStart.desc', { seconds: DEPLOYMENT_POLL_MS / 1000 })}
+                    {t('deploymentDetail.coldStart.desc')}
                   </p>
                 </div>
               </div>

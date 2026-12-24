@@ -21,8 +21,12 @@ import {
 
 export type { ClosedLoopStrings } from './dom'
 
+export type ClosedLoopStageKey = 'train' | 'eval' | 'deploy'
+
 export type ClosedLoopHandle = {
   setSeconds: (sec: number) => void
+  focusStage: (stage: ClosedLoopStageKey) => void
+  resume: () => void
   destroy: () => void
 }
 
@@ -46,10 +50,14 @@ function geometrySupported(): boolean {
 
 export function mountClosedLoop(
   root: SVGSVGElement,
-  opts: { reducedMotion?: boolean; strings: ClosedLoopStrings } = { strings: emptyStrings() },
+  opts: {
+    reducedMotion?: boolean
+    strings: ClosedLoopStrings
+    onStageChange?: (stage: ClosedLoopStageKey) => void
+  } = { strings: emptyStrings() },
 ): ClosedLoopHandle {
   if (!geometrySupported()) {
-    return { setSeconds: () => {}, destroy: () => {} }
+    return { setSeconds: () => {}, focusStage: () => {}, resume: () => {}, destroy: () => {} }
   }
   const geo = buildGeometry(root)
   const tl = buildTimeline(geo)
@@ -65,11 +73,6 @@ export function mountClosedLoop(
     packet: need<SVGGElement>('#closedLoopPacket'),
     pkShell: need<SVGGElement>('#closedLoopPkShell'),
     pkPays: qa<SVGGElement>('.cl-pk-pay'),
-    tiles: [
-      need<SVGGElement>('#closedLoopTile0'),
-      need<SVGGElement>('#closedLoopTile1'),
-      need<SVGGElement>('#closedLoopTile2'),
-    ],
     gate: need<SVGGElement>('#closedLoopGate'),
     gateRotor: need<SVGGElement>('#closedLoopGateRotor'),
     gateCard: need<SVGRectElement>('#closedLoopGateCard'),
@@ -82,7 +85,6 @@ export function mountClosedLoop(
     ringE: need<SVGCircleElement>('#closedLoopRingE'),
     ringD: need<SVGCircleElement>('#closedLoopRingD'),
     ringG: need<SVGCircleElement>('#closedLoopRingG'),
-    arrivalRing: need<SVGCircleElement>('#closedLoopArrivalRing'),
     trailA: need<SVGPathElement>('#closedLoopTrailA'),
     trailC: need<SVGPathElement>('#closedLoopTrailC'),
     trailE: need<SVGPathElement>('#closedLoopTrailE'),
@@ -95,7 +97,6 @@ export function mountClosedLoop(
     trainCard: need<SVGRectElement>('#closedLoopTrainCard'),
     trainGlow: need<SVGRectElement>('#closedLoopTrainGlow'),
     trainTicks: need<SVGGElement>('#closedLoopTrainTicks'),
-    trainArrival: need<SVGGElement>('#closedLoopTrainArrival'),
     evalCard: need<SVGRectElement>('#closedLoopEvalCard'),
     evalGlow: need<SVGRectElement>('#closedLoopEvalGlow'),
     evalOld: [
@@ -120,9 +121,6 @@ export function mountClosedLoop(
     live1: need<SVGTextElement>('#closedLoopLive1'),
     live2: need<SVGTextElement>('#closedLoopLive2'),
     live3: need<SVGTextElement>('#closedLoopLive3'),
-    trainArr1: need<SVGTextElement>('#closedLoopTrainArr1'),
-    trainArr2: need<SVGTextElement>('#closedLoopTrainArr2'),
-    trainArr3: need<SVGTextElement>('#closedLoopTrainArr3'),
     rdStage: need<SVGTextElement>('#closedLoopRdStage'),
     rdDetail: need<SVGTextElement>('#closedLoopRdDetail'),
     rdMetric: need<SVGTextElement>('#closedLoopRdMetric'),
@@ -139,9 +137,6 @@ export function mountClosedLoop(
       live1: need<SVGRectElement>('#closedLoopWipeLive1'),
       live2: need<SVGRectElement>('#closedLoopWipeLive2'),
       live3: need<SVGRectElement>('#closedLoopWipeLive3'),
-      arr1: need<SVGRectElement>('#closedLoopWipeArr1'),
-      arr2: need<SVGRectElement>('#closedLoopWipeArr2'),
-      arr3: need<SVGRectElement>('#closedLoopWipeArr3'),
     },
   }
 
@@ -153,7 +148,7 @@ export function mountClosedLoop(
       const spec: [('A' | 'C' | 'E'), number[]][] = [
         ['A', [0.16, 0.32, 0.48, 0.64, 0.8, 0.93]],
         ['C', [0.1, 0.22, 0.34, 0.46, 0.58, 0.7, 0.82, 0.93]],
-        ['E', [0.08, 0.18, 0.28, 0.38, 0.62, 0.72, 0.82, 0.9]],
+        ['E', [0.08, 0.18, 0.28]],
       ]
       for (const [k, us] of spec) {
         for (const u of us) {
@@ -178,13 +173,11 @@ export function mountClosedLoop(
   }
 
   const tickRects: SVGElement[] = []
-  const claimRects: SVGElement[] = []
   {
     const X0 = 38
     const STEP = 7.9
     const W = 5
     const tickGroup = els.trainTicks
-    const claimGroup = root.querySelector<SVGGElement>('#closedLoopTrainClaims')
     for (let i = 0; i < 12; i++) {
       const r = document.createElementNS(SVG_NS, 'rect')
       r.setAttribute('x', String(X0 + i * STEP))
@@ -196,19 +189,6 @@ export function mountClosedLoop(
       tickGroup.appendChild(r)
       created.push(r)
       tickRects.push(r)
-    }
-    for (let j = 0; j < 3; j++) {
-      const r = document.createElementNS(SVG_NS, 'rect')
-      r.setAttribute('x', String(X0 + (9 + j) * STEP))
-      r.setAttribute('y', '110')
-      r.setAttribute('width', String(W))
-      r.setAttribute('height', '4.4')
-      r.setAttribute('rx', '1.5')
-      r.setAttribute('class', 'cl-node-sq')
-      r.setAttribute('opacity', '0')
-      claimGroup?.appendChild(r)
-      created.push(r)
-      claimRects.push(r)
     }
   }
 
@@ -237,14 +217,15 @@ export function mountClosedLoop(
     wipes,
     pins,
     tickRects,
-    claimRects,
     strings: opts.strings,
   }
+
+  let activeStage: ClosedLoopStageKey | null = null
 
   const renderGn = (gn: number): void => {
     const g = gn * geo.total
     const depT = wrap(gn - tl.depStart, 1)
-    renderRails(scene, gn, g)
+    renderRails(scene, g)
     const p = renderPackage(scene, depT, g)
     const done = renderChips(scene, depT, p)
     renderGate(scene, depT)
@@ -252,6 +233,12 @@ export function mountClosedLoop(
     const eRel =
       depT < tl.trainStartT ? 1 : Math.min(1, Math.max(0, (depT - tl.evalStartT) / (tl.evalEndT - tl.evalStartT)))
     renderReadout(scene, depT, done, Math.min(1, Math.max(0, (eRel - 0.34) / 0.1)), Math.min(1, Math.max(0, (eRel - 0.48) / 0.1)))
+    const nextStage: ClosedLoopStageKey =
+      depT < tl.trainStartT ? 'deploy' : depT < tl.evalStartT ? 'train' : 'eval'
+    if (nextStage !== activeStage) {
+      activeStage = nextStage
+      opts.onStageChange?.(nextStage)
+    }
   }
 
   const renderSec = (sec: number): void => {
@@ -281,19 +268,37 @@ export function mountClosedLoop(
     for (const el of Array.from(root.querySelectorAll('[id^="closedLoopGeom"]'))) el.remove()
   }
 
+  const stageSec = (stage: ClosedLoopStageKey): number => {
+    if (stage === 'train') return geo.timeOfGn(wrap(tl.trainStart + wrap(tl.trainEnd - tl.trainStart, 1) * 0.72, 1))
+    if (stage === 'eval') return geo.timeOfGn(wrap(tl.evalStart + wrap(tl.evalEnd - tl.evalStart, 1) * 0.76, 1))
+    return geo.timeOfGn(wrap(tl.depStart + wrap(tl.depEnd - tl.depStart, 1) * 0.85, 1))
+  }
+
   if (opts.reducedMotion) {
-    renderGn(wrap(tl.land[2] + 0.012, 1))
+    renderSec(stageSec('deploy'))
     root.dataset.loopSec = 'static'
-    return { setSeconds: () => {}, destroy: cleanupDom }
+    return {
+      setSeconds: (sec: number) => {
+        renderSec(sec)
+      },
+      focusStage: (stage: ClosedLoopStageKey) => {
+        renderSec(stageSec(stage))
+      },
+      resume: () => {},
+      destroy: cleanupDom,
+    }
   }
 
   let raf = 0
   let t0: number | null = null
+  let currentSec = 0
+  let manualPaused = false
   let visible = true
 
   const loop = (ts: number): void => {
-    if (t0 === null) t0 = ts
+    if (t0 === null) t0 = ts - currentSec * 1000
     const sec = ((ts - t0) / 1000) % CYCLE_SEC
+    currentSec = sec
     if (cssAnims.length === 0) cssAnims = cssAnimations()
     syncCssAnims(sec)
     renderSec(sec)
@@ -301,7 +306,8 @@ export function mountClosedLoop(
   }
 
   const start = (): void => {
-    if (raf) return
+    if (raf || manualPaused) return
+    t0 = null
     raf = requestAnimationFrame(loop)
   }
   const stop = (): void => {
@@ -327,9 +333,22 @@ export function mountClosedLoop(
 
   return {
     setSeconds: (sec: number) => {
+      manualPaused = true
       stop()
-      syncCssAnims(sec)
-      renderSec(sec)
+      currentSec = wrap(sec, CYCLE_SEC)
+      syncCssAnims(currentSec)
+      renderSec(currentSec)
+    },
+    focusStage: (stage: ClosedLoopStageKey) => {
+      manualPaused = true
+      stop()
+      currentSec = stageSec(stage)
+      syncCssAnims(currentSec)
+      renderSec(currentSec)
+    },
+    resume: () => {
+      manualPaused = false
+      if (visible) start()
     },
     destroy: () => {
       stop()
@@ -352,9 +371,6 @@ function buildWipes(els: ClosedLoopEls): Record<WipeKey, Wipe> {
     live1: { x: 384, y: 234, w: 38, h: 16, anchor: 'l' },
     live2: { x: 426, y: 234, w: 32, h: 16, anchor: 'l' },
     live3: { x: 460, y: 234, w: 12, h: 16, anchor: 'l' },
-    arr1: { x: 38, y: 142, w: 34, h: 20, anchor: 'l' },
-    arr2: { x: 74, y: 142, w: 30, h: 20, anchor: 'l' },
-    arr3: { x: 106, y: 142, w: 14, h: 20, anchor: 'l' },
   }
   const fit: Record<WipeKey, SVGGraphicsElement | null> = {
     rdStage: els.rdStage,
@@ -367,9 +383,6 @@ function buildWipes(els: ClosedLoopEls): Record<WipeKey, Wipe> {
     live1: els.live1,
     live2: els.live2,
     live3: els.live3,
-    arr1: els.trainArr1,
-    arr2: els.trainArr2,
-    arr3: els.trainArr3,
   }
   const out = {} as Record<WipeKey, Wipe>
   for (const key of Object.keys(table) as WipeKey[]) {

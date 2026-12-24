@@ -6,12 +6,14 @@ import i18n from '@/i18n'
 import { flush, flushTask, makeQueryClient, withQueryClient } from '@/test/testkit'
 import { formatCnyWhole } from '@/lib/format'
 import {
+  PUBLIC_TABLE_ASSUMPTION,
   publicSizeIntervals,
   publicPriceCents,
   publicTableStartingRow,
   PUBLIC_RATE_CARD_PUBLISHED_AT,
 } from '@/lib/publicRateCard'
 import { PricingSection } from './landing/pricing'
+import { DeliverySection } from './landing/delivery'
 
 const mounted: Array<() => void> = []
 
@@ -25,6 +27,31 @@ async function mountPricing(onOpenContact: () => void = () => {}) {
       withQueryClient(makeQueryClient())(
         <MemoryRouter initialEntries={['/']}>
           <PricingSection onOpenContact={onOpenContact} />
+        </MemoryRouter>,
+      ),
+    )
+  })
+  await flush()
+  await flushTask()
+  mounted.push(() =>
+    act(() => {
+      root.unmount()
+      container.remove()
+    }),
+  )
+  return container
+}
+
+async function mountDelivery(onOpenContact: () => void = () => {}) {
+  await i18n.changeLanguage('zh')
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+  act(() => {
+    root.render(
+      withQueryClient(makeQueryClient())(
+        <MemoryRouter initialEntries={['/']}>
+          <DeliverySection onOpenContact={onOpenContact} />
         </MemoryRouter>,
       ),
     )
@@ -73,9 +100,9 @@ describe('落地页价目表的形状', () => {
     const container = await mountPricing()
     const rows = rowsOf(container)
 
-    expect(rows.map((row) => row.firstElementChild?.textContent?.trim())).toEqual(['≤3B', '≤7B', '≤13B', '≤30B', '≤40B', '≤60B'])
+    expect(rows.map((row) => row.firstElementChild?.textContent?.trim())).toEqual(['≤3B', '≤13B', '≤30B', '≤40B', '≤60B'])
     const quoteLinks = [...container.querySelectorAll<HTMLAnchorElement>('#pricing [role="tabpanel"] a')]
-    expect(quoteLinks).toHaveLength(5)
+    expect(quoteLinks).toHaveLength(2)
     expect(quoteLinks.every((link) => link.textContent?.trim() === '按需报价')).toBe(true)
     expect(quoteLinks.every((link) => link.getAttribute('href') === '/calculator')).toBe(true)
   })
@@ -121,24 +148,26 @@ describe('落地页价目表的形状', () => {
     expect(rowsOf(container)[0]!.lastElementChild?.textContent?.trim()).toBe(formatCnyWhole(dayPrice.cents / 100))
   })
 
-  it('假设负载写在表头（价目行之前），并说清首屏起价对应第一行', async () => {
+  it('假设负载写在表头（价目行之前），并说清第一行对应起价负载', async () => {
     const container = await mountPricing()
-    const note = [...container.querySelectorAll('#pricing p')].find((p) => p.textContent?.includes('32K'))
+    const assumptionLabel = `${PUBLIC_TABLE_ASSUMPTION.contextTokens / 1024}K`
+    const note = [...container.querySelectorAll('#pricing p')].find((p) => p.textContent?.includes(assumptionLabel))
     expect(note).toBeDefined()
 
     const firstRow = rowsOf(container)[0]!
     expect(note!.compareDocumentPosition(firstRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
-    expect(note!.textContent).toContain('首屏起价对应下面第一行')
+    expect(note!.textContent).toContain('表格第一行对应起价负载')
   })
 
-  it('表头点名首屏起价对应的第一行负载', async () => {
+  it('表头点名第一行对应的起价负载', async () => {
     const start = publicTableStartingRow()
     expect(start).not.toBeNull()
     expect(start!.maxSizeB).toBe(publicSizeIntervals()[0]!.maxSizeB)
 
     const container = await mountPricing()
-    const note = [...container.querySelectorAll('#pricing p')].find((p) => p.textContent?.includes('32K'))
+    const assumptionLabel = `${PUBLIC_TABLE_ASSUMPTION.contextTokens / 1024}K`
+    const note = [...container.querySelectorAll('#pricing p')].find((p) => p.textContent?.includes(assumptionLabel))
     expect(note).toBeDefined()
     expect(note!.textContent).toContain(`${start!.workload.modelSizeB}B 模型`)
     expect(note!.textContent).toContain(`${start!.workload.contextTokens / 1024}K 上下文`)
@@ -168,10 +197,37 @@ describe('落地页价目表的形状', () => {
     setSelect('quick-model-size', '40')
     setSelect('quick-context', '1048576')
     setSelect('quick-concurrency', '64')
-    expect(container.textContent).toContain('这个负载还没有发布价')
+    expect(container.textContent).toContain('该负载暂无发布价')
     const contact = [...container.querySelectorAll<HTMLButtonElement>('#pricing button')].find((button) => button.textContent?.includes('询价'))
     expect(contact).toBeDefined()
     act(() => contact!.click())
     expect(onOpenContact).toHaveBeenCalledTimes(1)
+  })
+
+  it('透明定价区并列展示专享推理、微调训练与同题评测，并导向独立企业交付分节', async () => {
+    const container = await mountPricing()
+    expect(container.querySelector('#cloud-pricing')).not.toBeNull()
+    expect(container.querySelector('#delivery-matrix')).toBeNull()
+    expect(container.textContent).toContain('专享推理')
+    expect(container.textContent).toContain('微调训练')
+    expect(container.textContent).toContain('按作业结算')
+    expect(container.textContent).toContain('同题评测')
+    expect(container.textContent).toContain('按次结算')
+    expect(container.querySelector('a[href="#delivery"]')).not.toBeNull()
+  })
+
+  it('独立企业项目制交付分节展示双主推方案并支持按轨预约', async () => {
+    const onOpenContact = vi.fn()
+    const container = await mountDelivery(onOpenContact)
+    expect(container.querySelector('#delivery')).not.toBeNull()
+    expect(container.querySelector('#delivery-matrix')).not.toBeNull()
+    expect(container.textContent).toContain('云端独占隔离服务')
+    expect(container.textContent).toContain('云端代训与验收打包移交')
+    const cta = [...container.querySelectorAll<HTMLButtonElement>('#delivery-matrix button')].find((b) =>
+      b.textContent?.includes('预约云端独占方案'),
+    )
+    expect(cta).toBeDefined()
+    act(() => cta!.click())
+    expect(onOpenContact).toHaveBeenCalledWith({ track: 'cloudDedicated' })
   })
 })

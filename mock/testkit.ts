@@ -63,7 +63,7 @@ export function makeDb(nowMs = Date.now()): { db: Db; setNow: (t: number) => voi
   return { db, setNow: (n: number) => (t = n) }
 }
 
-export function call(
+function call(
   db: Db,
   method: string,
   path: string,

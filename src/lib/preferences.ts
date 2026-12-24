@@ -1,5 +1,5 @@
 
-export type PreferenceStorageOperation = 'read' | 'write'
+type PreferenceStorageOperation = 'read' | 'write'
 
 export interface PreferenceStorageFailure {
   operation: PreferenceStorageOperation

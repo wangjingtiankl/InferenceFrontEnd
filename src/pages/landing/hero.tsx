@@ -1,113 +1,155 @@
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Play } from 'lucide-react'
+import { motion, useScroll, useTransform } from 'motion/react'
 import { PublicLink } from '@/components/PublicLink'
-import { formatCnyWhole } from '@/lib/format'
-import { publicTableStartingRow } from '@/lib/publicRateCard'
-import { HEAD_FONT } from './content'
-import { ClosedLoopFigure } from '@/components/ClosedLoopFigure'
-import { primaryBtn, secondaryBtn, usePrimaryCta, blueprintLabel } from './shared'
+import { prefersReducedMotion } from '@/lib/motion'
+import type { ContactInquiry } from './content'
+import { HeroLightField } from './fx/HeroLightField'
+import { EASE_EDITORIAL, MagneticWrap } from './fx/primitives'
+import { ModelFamilyGrid } from './ModelFamilyGrid'
+import { heroPrimaryBtn, sectionInner, usePrimaryCta } from './shared'
 
-export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () => void; onOpenContact: () => void }) {
-  const { t, i18n } = useTranslation()
-  const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
+function splitTrailingPunctuation(text: string): { body: string; mark: string } {
+  const match = text.match(/^(.*?)([。.])$/)
+  if (!match) return { body: text, mark: '' }
+  return { body: match[1] ?? text, mark: match[2] ?? '' }
+}
+
+export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () => void; onOpenContact: (inquiry?: ContactInquiry) => void }) {
+  const { t } = useTranslation()
   const cta = usePrimaryCta()
-  const starting = publicTableStartingRow()
-  const day = starting?.prices.find((price) => price.tier === 'day')?.cents
-  const month = starting?.prices.find((price) => price.tier === 'month')?.cents
-  const yuan = (cny: number) => formatCnyWhole(cny, { locale })
-  const heroRef = useRef<HTMLElement | null>(null)
-  const crossRef = useRef<HTMLDivElement | null>(null)
-  const coordRef = useRef<HTMLSpanElement | null>(null)
-  const onHeroMouseMove = (e: React.MouseEvent) => {
-    const host = heroRef.current
-    const cross = crossRef.current
-    if (!host || !cross) return
-    const r = host.getBoundingClientRect()
-    const x = Math.round(e.clientX - r.left)
-    const y = Math.round(e.clientY - r.top)
-    cross.style.opacity = '1'
-    cross.style.setProperty('--cx', `${x}px`)
-    cross.style.setProperty('--cy', `${y}px`)
-    if (coordRef.current) {
-      coordRef.current.textContent = `X ${String(x).padStart(4, '0')} · Y ${String(y).padStart(4, '0')}`
-    }
-  }
-  const onHeroMouseLeave = () => {
-    if (crossRef.current) crossRef.current.style.opacity = '0'
-  }
+  const sectionRef = useRef<HTMLElement | null>(null)
+  const reduced = prefersReducedMotion()
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end start'],
+  })
+  const contentY = useTransform(scrollYProgress, [0, 1], [0, -34])
+  const contentOpacity = useTransform(scrollYProgress, [0, 0.85], [1, 0.35])
+
+  const title1 = String(t('landing.hero.title1'))
+  const title2Raw = String(t('landing.hero.title2'))
+  const title2 = splitTrailingPunctuation(title2Raw)
 
   return (
     <section
       id="hero"
-      ref={heroRef}
-      onMouseMove={onHeroMouseMove}
-      onMouseLeave={onHeroMouseLeave}
-      className="relative isolate grid items-start gap-8 border-b border-enterprise-border px-4 pt-16 sm:px-6 sm:pt-24 lg:grid-cols-[minmax(0,1fr)_52%] lg:items-center lg:gap-6 lg:pt-28"
+      ref={sectionRef}
+      className="landing-cinema relative isolate flex min-h-[min(calc(100svh-64px),860px)] flex-col justify-center overflow-hidden border-b border-enterprise-border"
     >
-      <div className="landing-paper landing-hero-grid landing-grid-reveal" aria-hidden="true" />
-      <div className="landing-hero-stagger min-w-0 max-w-[720px]">
-        <h1
-          className="landing-hero-title font-serif font-bold leading-[1.06] tracking-[-0.03em] text-enterprise-text [overflow-wrap:anywhere]"
-        >
-          <span className="landing-hero-title-lead">{t('landing.hero.title1')}</span>
-          <br />
-          <span className="bg-gradient-to-r from-[rgb(var(--enterprise-hero-grad-a))] via-[rgb(var(--enterprise-hero-grad-b))] to-[rgb(var(--enterprise-hero-grad-c))] bg-clip-text text-transparent">{t('landing.hero.title2')}</span>
-        </h1>
-        <p className="mt-4 max-w-[60ch] text-base leading-7 text-enterprise-muted" style={{ fontFamily: HEAD_FONT }}>
-          {t('landing.hero.subtitle')}
-        </p>
+      <HeroLightField variant="hero" />
+      <div className="landing-cinema-rails" aria-hidden="true" />
+      <div className="landing-cinema-grain" aria-hidden="true" />
 
-        <div className="mt-8 flex flex-wrap items-center gap-3">
-          {!cta.closed ? (
-            <PublicLink to={cta.to} onClick={cta.onClick} className={primaryBtn}>
-              {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-            </PublicLink>
-          ) : (
-            <button type="button" onClick={onOpenContact} className={primaryBtn}>
-              {t('landing.contactCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-            </button>
-          )}
-          {onWatchDemo ? (
-            <button type="button" onClick={onWatchDemo} className={secondaryBtn}>
-              <Play className="mr-1.5 h-3.5 w-3.5 fill-current" aria-hidden="true" />
-              {t('landing.hero.watchDemo')}
-            </button>
-          ) : null}
-        </div>
-        {starting && day !== undefined && month !== undefined ? (
-          <p className="mt-4 font-mono text-sm text-enterprise-muted">
-            {t('landing.hero.priceFrom', { size: starting.maxSizeB, day: yuan(day / 100), month: yuan(month / 100) })}
-          </p>
-        ) : null}
-      </div>
-
-      <ClosedLoopFigure />
-
-      <div className="landing-hero-reveal-ruler -mx-4 grid grid-cols-1 gap-px border-t border-enterprise-border bg-enterprise-border font-sans text-sm sm:-mx-6 sm:grid-cols-2 lg:col-span-2 lg:grid-cols-[auto_minmax(0,1fr)]">
-        <div className="flex min-w-0 items-center gap-2 bg-enterprise-bg px-4 py-2.5">
-          <span aria-hidden="true" className={blueprintLabel}>API</span>
-          <span className="truncate text-enterprise-text">OpenAI · Anthropic</span>
-        </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 bg-enterprise-bg px-4 py-2.5">
-          <span aria-hidden="true" className={blueprintLabel}>NOTES</span>
-          {(t('landing.hero.authBadges', { returnObjects: true }) as unknown as string[]).map((label, i) => (
-            <span key={label} className="inline-flex items-center gap-1.5 text-enterprise-muted">
-              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${i === 0 ? 'bg-enterprise-indigo' : 'bg-enterprise-muted'}`} aria-hidden="true" />
-              {label}
+      <motion.div
+        style={reduced ? undefined : { y: contentY, opacity: contentOpacity }}
+        className={`${sectionInner} relative z-10 flex flex-1 flex-col items-center justify-center py-16 text-center sm:py-20 lg:py-24`}
+      >
+        <div className="landing-hero-stagger flex w-full flex-col items-center">
+          <p className="mb-7 inline-flex max-w-full items-center justify-center gap-3.5 text-xs tracking-wider text-enterprise-muted sm:text-sm">
+            <motion.span
+              aria-hidden="true"
+              initial={reduced ? false : { scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={{ duration: 0.55, delay: 0.12, ease: EASE_EDITORIAL }}
+              style={{ transformOrigin: 'right' }}
+              className="landing-hero-hairline hidden sm:inline-block"
+            />
+            <span className="inline-flex items-center gap-2.5 font-medium text-enterprise-text/90">
+              <span aria-hidden="true" className="landing-hero-eyebrow-sq" />
+              <span>{t('landing.hero.eyebrow')}</span>
             </span>
-          ))}
+            <motion.span
+              aria-hidden="true"
+              initial={reduced ? false : { scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={{ duration: 0.55, delay: 0.12, ease: EASE_EDITORIAL }}
+              style={{ transformOrigin: 'left' }}
+              className="landing-hero-hairline landing-hero-hairline--right hidden sm:inline-block"
+            />
+          </p>
+
+          <h1 className="landing-cinema-title font-serif font-bold leading-[1.06] tracking-[-0.04em] text-enterprise-text [overflow-wrap:anywhere]">
+            <span className="inline-block overflow-hidden pb-[0.06em] align-top">
+              <motion.span
+                className="inline-block"
+                initial={{ y: '105%', opacity: 0 }}
+                animate={{ y: '0%', opacity: 1 }}
+                transition={{ duration: 0.72, ease: EASE_EDITORIAL }}
+              >
+                {title1}
+              </motion.span>
+            </span>
+            <br />
+            <span className="inline-block overflow-hidden pb-[0.06em] align-top">
+              <motion.span
+                className="inline-block"
+                initial={{ y: '105%', opacity: 0 }}
+                animate={{ y: '0%', opacity: 1 }}
+                transition={{ duration: 0.76, delay: 0.1, ease: EASE_EDITORIAL }}
+              >
+                <span>{title2.body}</span>
+                {title2.mark ? (
+                  <>
+                    <motion.span
+                      aria-hidden="true"
+                      className="landing-hero-cube"
+                      initial={{ scale: 0, rotate: -45 }}
+                      animate={{ scale: 1, rotate: 0 }}
+                      transition={{ duration: 0.45, delay: 0.46, ease: EASE_EDITORIAL }}
+                    />
+                    <span className="sr-only">{title2.mark}</span>
+                  </>
+                ) : null}
+              </motion.span>
+            </span>
+          </h1>
+
+          <p className="mt-6 max-w-[48ch] font-sans text-base leading-7 text-enterprise-muted sm:mt-7 sm:text-lg sm:leading-8">
+            <span className="text-enterprise-text/90">{t('landing.hero.subtitle')}</span>
+            <br className="hidden sm:inline" />{' '}
+            <span>{t('landing.hero.subtitleNote')}</span>
+          </p>
+
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5 sm:mt-9">
+            {!cta.closed ? (
+              <>
+                <MagneticWrap>
+                  <PublicLink to={cta.to} onClick={cta.onClick} className={heroPrimaryBtn}>
+                    {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1.5">→</span>
+                  </PublicLink>
+                </MagneticWrap>
+                <button
+                  type="button"
+                  onClick={() => onOpenContact({ track: 'cloudDedicated' })}
+                  className="inline-flex h-12 min-h-[44px] items-center justify-center rounded-none border border-enterprise-border-strong bg-enterprise-bg/60 px-6 text-sm font-medium text-enterprise-text backdrop-blur-sm transition-all duration-fast hover:-translate-y-px hover:border-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transform-none sm:min-h-0"
+                >
+                  {t('landing.hero.enterpriseCta')}
+                </button>
+              </>
+            ) : (
+              <MagneticWrap>
+                <button type="button" onClick={() => onOpenContact({ track: 'cloudDedicated' })} className={heroPrimaryBtn}>
+                  {t('landing.contactCta')} <span aria-hidden="true" className="landing-chev ml-1.5">→</span>
+                </button>
+              </MagneticWrap>
+            )}
+            {onWatchDemo ? (
+              <button
+                type="button"
+                onClick={onWatchDemo}
+                className="group inline-flex h-12 min-h-[44px] items-center justify-center px-3 text-sm font-medium text-enterprise-muted transition-colors duration-fast hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:min-h-0"
+              >
+                <Play className="mr-2 h-3.5 w-3.5 fill-current text-enterprise-indigo transition-transform duration-fast group-hover:scale-110 motion-reduce:transform-none" aria-hidden="true" />
+                {t('landing.hero.watchDemo')}
+              </button>
+            ) : null}
+          </div>
+
+          <ModelFamilyGrid />
         </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-enterprise-border px-4 py-3 font-sans text-sm text-enterprise-muted sm:px-6 lg:col-span-2">
-        <span className="text-eyebrow uppercase text-enterprise-subtle">{t('landing.hero.supportedModelsLabel')}</span>
-        {(t('landing.hero.supportedModels', { returnObjects: true }) as unknown as string[]).map((model) => (
-          <span key={model} className="rounded-pill border border-enterprise-border px-2.5 py-1 text-enterprise-text">{model}</span>
-        ))}
-      </div>
-      <div ref={crossRef} className="landing-crosshair hidden lg:block" aria-hidden="true">
-        <span ref={coordRef} className="landing-crosshair-tag" />
-      </div>
+      </motion.div>
     </section>
   )
 }

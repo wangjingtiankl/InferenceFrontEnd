@@ -60,7 +60,7 @@ describe('i18n locales', () => {
   })
 
   it('the HTML entries mirror landing.meta.title while OG cards keep the hero title', () => {
-    const squeeze = (s: string) => s.replace(/\s+/g, '')
+    const squeeze = (s: string) => s.replace(/&amp;/g, '&').replace(/\s+/g, '')
     const entries: Array<
       [string, string, { landing: { meta: { title: string }; hero: { title1: string; title2: string } } }]
     > = [

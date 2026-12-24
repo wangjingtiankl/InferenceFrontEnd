@@ -25,7 +25,7 @@ function walk(dir, files = []) {
 }
 
 function targets() {
-  const rootDocs = ['AGENTS.md', 'README.md', 'PRODUCT.md', 'DESIGN.md', 'GLOSSARY.md', 'frontend-contract.md', 'mock/README.md', 'demo/README.md']
+  const rootDocs = ['AGENTS.md', 'README.md', 'frontend-contract.md', 'mock/README.md', 'demo/README.md']
   const docs = walk(path.join(ROOT, 'docs')).filter((file) => {
     const rel = path.relative(ROOT, file).replaceAll('\\', '/')
     return rel.endsWith('.md') && !rel.startsWith('docs/adr/') && !rel.startsWith('docs/archive/')

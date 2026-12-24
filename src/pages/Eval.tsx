@@ -93,7 +93,7 @@ export function Eval() {
                   <span className="min-w-[3ch] text-center">{isPolling ? t('common.live') : t('common.idle')}</span>
                 </span>
                 <span className="sr-only" aria-live="polite" aria-atomic="true">
-                  {isPolling ? t('eval.polling', { s: EVAL_POLL_MS / 1000 }) : t('eval.pollingPaused')}
+                  {isPolling ? t('eval.polling') : t('eval.pollingPaused')}
                 </span>
                 <Button
                   type="button"

@@ -2,8 +2,8 @@
 doc-type: guide
 status: living
 owner: package.json
-last-verified: 2026-12-04
-verified-against: 4826d178902f72e7adf5748340186991140c628a
+last-verified: 2026-12-17
+verified-against: b5f0f16f29ff124376fba2543148261d3a21fa2f
 verified-worktree: true
 watch-paths:
   - package.json
@@ -40,7 +40,7 @@ Backend-less mode: set `VITE_MOCK=true` in `.env` → the in-process `mock/` ser
 | `AGENTS.md` | canonical agent guide — commands, architecture, irreducible traps |
 | `docs/agents/` | scoped transport, product-surface, and testing priors |
 | `frontend-contract.md` | wire semantics — envelopes, auth, SSE, upload, state machines |
-| `DESIGN.md` | design-system tokens and named rules |
+| `docs/public-rules.md` | public landing & `/calculator` business/compliance red lines |
 | `docs/deploy.md` | ops runbook — docker/nginx topology, env vars, gotchas |
 | `docs/adr/` | frontend decision records |
 | `.claude/skills/delete-comment/SKILL.md` | repeatable `/delete-comment` audit workflow |

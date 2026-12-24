@@ -16,11 +16,11 @@ function createSession(ctx: Ctx, user: UserRow): void {
   setSessionCookie(ctx, token, SESSION_TTL_MS / 1000)
 }
 
-export function normalizeMockPhone(raw: string): string {
+function normalizeMockPhone(raw: string): string {
   return raw.startsWith('+') ? raw : raw.length === 11 && raw.startsWith('1') ? `+86${raw}` : raw
 }
 
-export function consumePhoneOtp(ctx: Ctx, rawPhone: string, code: string): boolean {
+function consumePhoneOtp(ctx: Ctx, rawPhone: string, code: string): boolean {
   const phone = rawPhone.startsWith('+') ? rawPhone : rawPhone.length === 11 && rawPhone.startsWith('1') ? `+86${rawPhone}` : rawPhone
   const otp = ctx.db.phoneOtps.get(phone)
   if (!otp || otp.consumed) {
@@ -45,7 +45,7 @@ export function consumePhoneOtp(ctx: Ctx, rawPhone: string, code: string): boole
   return true
 }
 
-export function withPhone(u: UserRow): Record<string, unknown> {
+function withPhone(u: UserRow): Record<string, unknown> {
   return { ...publicUser(u), phone: u.phone ?? null, phoneVerified: true }
 }
 

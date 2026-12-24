@@ -37,7 +37,7 @@ export interface CalculatorInput {
   tier: PublicTier
 }
 
-export interface SelfHostLine {
+interface SelfHostLine {
   key: string
   cny: number | null
   derived: boolean
@@ -139,7 +139,7 @@ export function monthlyComparison(
   }
 }
 
-export interface MigrationLeg {
+interface MigrationLeg {
   key: string
   minDays: number
   maxDays: number

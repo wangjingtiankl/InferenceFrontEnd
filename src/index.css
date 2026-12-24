@@ -332,11 +332,6 @@
 }
 
 
-:lang(zh) .landing-shell h1:not(.font-mono) {
-  font-family: "Source Serif 4","Noto Serif SC","Songti SC","Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;
-}
-
-
 @layer base {
   :root {
 

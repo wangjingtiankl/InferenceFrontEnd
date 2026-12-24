@@ -34,7 +34,7 @@ export const DEPLOYMENT_STATES = [
   'failed',
 ] as const satisfies readonly DeploymentState[]
 
-export const DEPLOYMENT_POLLABLE_STATES: ReadonlySet<DeploymentState> = new Set<DeploymentState>([
+const DEPLOYMENT_POLLABLE_STATES: ReadonlySet<DeploymentState> = new Set<DeploymentState>([
   'creating',
   'provisioning',
   'loading',
@@ -46,7 +46,7 @@ export function isDeploymentPollable(state: DeploymentState): boolean {
   return DEPLOYMENT_POLLABLE_STATES.has(state)
 }
 
-export const DEPLOYMENT_PRE_DELIVERY_STATES: ReadonlySet<DeploymentState> = new Set<DeploymentState>([
+const DEPLOYMENT_PRE_DELIVERY_STATES: ReadonlySet<DeploymentState> = new Set<DeploymentState>([
   'creating',
   'provisioning',
   'loading',
@@ -100,7 +100,7 @@ export function isTrainingTerminal(state: TrainingState): boolean {
 }
 
 
-export const EVAL_ACTIVE_STATES: ReadonlySet<EvalRunState> = new Set<EvalRunState>(['queued', 'running'])
+const EVAL_ACTIVE_STATES: ReadonlySet<EvalRunState> = new Set<EvalRunState>(['queued', 'running'])
 
 export function isEvalActive(state: EvalRunState): boolean {
   return EVAL_ACTIVE_STATES.has(state)
@@ -109,7 +109,7 @@ export function isEvalActive(state: EvalRunState): boolean {
 
 export const ORDER_ACTIONABLE_STATES: ReadonlySet<ContractOrderState> = new Set<ContractOrderState>(['draft', 'confirmed'])
 
-export const ORDER_TERMINAL_STATES: ReadonlySet<ContractOrderState> = new Set<ContractOrderState>(['settled', 'cancelled'])
+const ORDER_TERMINAL_STATES: ReadonlySet<ContractOrderState> = new Set<ContractOrderState>(['settled', 'cancelled'])
 
 export function isOrderTerminal(state: ContractOrderState): boolean {
   return ORDER_TERMINAL_STATES.has(state)

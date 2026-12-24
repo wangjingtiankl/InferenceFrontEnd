@@ -1,187 +1,229 @@
-import { Fragment, useRef, useState } from 'react'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { GraduationCap, Layers, Rocket, ScanSearch, Upload, X, ZoomIn } from 'lucide-react'
-import { IconButton } from '@/components/ui/icon-button'
-import { Modal } from '@/components/ui/modal'
+import { Rocket, ScanSearch, SlidersHorizontal, Upload } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
+import { ClosedLoopFigure } from '@/components/ClosedLoopFigure'
+import type { ClosedLoopStageKey } from '@/components/closedLoop/engine'
+import { BenchmarkChart } from './BenchmarkChart'
 import { RevealGrid, SectionHeader } from './chrome'
-import { UseCaseDirectory } from './UseCaseDirectory'
-import { sectionIndex } from './content'
-import { cardCls, sectionShell, tileIcon } from './shared'
+import { BENCHMARK_PROOFS, sectionIndex } from './content'
+import { EASE_EDITORIAL, SPRING_SNAPPY, SpotlightFrame } from './fx/primitives'
+import { landingFrame, landingSection, segmentedTrack } from './shared'
 
-const STEPS: ReadonlyArray<{ icon: LucideIcon; titleKey: string; descKey: string }> = [
-  { icon: Upload, titleKey: 'stepImport.title', descKey: 'stepImport.desc' },
-  { icon: ScanSearch, titleKey: 'stepSizing.title', descKey: 'stepSizing.desc' },
-  { icon: Rocket, titleKey: 'stepDeploy.title', descKey: 'stepDeploy.desc' },
+const STEPS: ReadonlyArray<{
+  icon: LucideIcon
+  titleKey: string
+  descKey: string
+  stage: ClosedLoopStageKey
+}> = [
+  { icon: Upload, titleKey: 'stepImport.title', descKey: 'stepImport.desc', stage: 'train' },
+  { icon: SlidersHorizontal, titleKey: 'stepTrainEval.title', descKey: 'stepTrainEval.desc', stage: 'eval' },
+  { icon: ScanSearch, titleKey: 'stepSizing.title', descKey: 'stepSizing.desc', stage: 'deploy' },
+  { icon: Rocket, titleKey: 'stepDeploy.title', descKey: 'stepDeploy.desc', stage: 'deploy' },
+]
+
+const SCENARIO_BARS: ReadonlyArray<ReadonlyArray<{ base: number; tuned: number }>> = [
+  [
+    { base: 68.0, tuned: 89.3 },
+    { base: 58, tuned: 93 },
+  ],
+  [
+    { base: 61.0, tuned: 88.5 },
+    { base: 66, tuned: 94 },
+  ],
+  [
+    { base: 64.5, tuned: 91.0 },
+    { base: 71, tuned: 98 },
+  ],
 ]
 
 export function MechanismSection() {
-  const { t, i18n } = useTranslation()
-  const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
-  const proofItems = [
-    {
-      key: 'deploy',
-      src: `/media/console-deploy-quote.${locale}.png`,
-      width: 975,
-      height: locale === 'zh' ? 726 : 774,
-    },
-    {
-      key: 'eval',
-      src: `/media/console-eval-report.${locale}.png`,
-      width: 1150,
-      height: 700,
-    },
-  ] as const
-  const [preview, setPreview] = useState<(typeof proofItems)[number] | null>(null)
-  const closePreviewRef = useRef<HTMLButtonElement>(null)
+  const { t } = useTranslation()
+  const [activeScenario, setActiveScenario] = useState(0)
+  const [hoveredStep, setHoveredStep] = useState<number | null>(null)
+  const scenarioTabRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const currentProof = BENCHMARK_PROOFS[activeScenario] ?? BENCHMARK_PROOFS[0]!
+  const currentMetricText = String(t(`landing.mechanism.benchmark.${currentProof.metricKey}`))
+  const currentMetricParts = currentMetricText.split(' · ')
+  const currentBars = SCENARIO_BARS[activeScenario] ?? SCENARIO_BARS[0]!
+
+  const highlightStage: ClosedLoopStageKey | null =
+    hoveredStep !== null ? (STEPS[hoveredStep]?.stage ?? null) : null
+
+  const chartMetrics = currentMetricParts.map((part, i) => {
+    const bar = currentBars[i] ?? { base: 60, tuned: 90 }
+    const metricName = part.replace(/\s*\d+(?:\.\d+)?%\s*→\s*\d+(?:\.\d+)?%\s*$/, '').trim()
+    return {
+      name: metricName || part,
+      base: bar.base,
+      tuned: bar.tuned,
+    }
+  })
+
+  const onScenarioKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const last = BENCHMARK_PROOFS.length - 1
+    let next: number | null = null
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = index === last ? 0 : index + 1
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = index === 0 ? last : index - 1
+    else if (event.key === 'Home') next = 0
+    else if (event.key === 'End') next = last
+    if (next === null) return
+    event.preventDefault()
+    setActiveScenario(next)
+    scenarioTabRefs.current[next]?.focus()
+  }
+
   return (
-    <section id="mechanism" aria-labelledby="mechanism-title" className={sectionShell}>
-      <div className="px-4 sm:px-6">
-        <SectionHeader
-          eyebrow={String(t('landing.mechanism.eyebrow'))}
-          index={sectionIndex('mechanism')}
-          title={String(t('landing.mechanism.title'))}
-          subtitle={String(t('landing.mechanism.subtitle'))}
-          titleId="mechanism-title"
-        />
-      </div>
-      <RevealGrid className="mt-16 flex flex-col gap-3 px-4 sm:px-6 lg:flex-row lg:items-stretch lg:gap-0">
-        {STEPS.map((s, i) => {
-          const Icon = s.icon
-          return (
-            <Fragment key={s.titleKey}>
-              <div className={`${cardCls} min-w-0 flex-1 p-6`}>
-                <div className="flex items-center justify-between">
-                  <span className={tileIcon}>
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <span className="font-mono text-xs tabular-nums text-enterprise-indigo">{String(i + 1).padStart(2, '0')}</span>
-                </div>
-                <h3 className="mt-4 font-serif text-lg leading-tight tracking-tight text-enterprise-text">
-                  {t(`landing.mechanism.${s.titleKey}`)}
-                </h3>
-                <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t(`landing.mechanism.${s.descKey}`)}</p>
-              </div>
-              {i < STEPS.length - 1 ? (
-                <div aria-hidden="true" className="group flex items-center justify-center px-1 text-enterprise-indigo lg:px-2">
-                  <span className="hidden lg:inline"><span className="landing-chev text-lg leading-none">→</span></span>
-                  <span className="text-lg leading-none lg:hidden">↓</span>
-                </div>
-              ) : null}
-            </Fragment>
-          )
-        })}
-      </RevealGrid>
+    <section id="mechanism" aria-labelledby="mechanism-title" className={landingSection}>
+      <div className={landingFrame}>
+        <div className="grid items-start gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
+          <div className="min-w-0 lg:col-span-6">
+            <SectionHeader
+              eyebrow={String(t('landing.mechanism.eyebrow'))}
+              index={sectionIndex('mechanism')}
+              title={String(t('landing.mechanism.title'))}
+              subtitle={String(t('landing.mechanism.subtitle'))}
+              titleId="mechanism-title"
+            />
 
-      <div className="mx-auto mt-16 grid max-w-5xl gap-4 px-4 sm:px-6 lg:grid-cols-2">
-        {proofItems.map((item) => (
-          <figure key={item.key} className={`${cardCls} overflow-hidden`}>
-            <button
-              type="button"
-              onClick={() => setPreview(item)}
-              aria-label={String(t(`landing.mechanism.proof.${item.key}.alt`))}
-              className="group relative block aspect-[16/10] w-full overflow-hidden bg-black text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-enterprise-indigo"
-            >
-              <img
-                src={item.src}
-                alt={String(t(`landing.mechanism.proof.${item.key}.alt`))}
-                width={item.width}
-                height={item.height}
-                loading="lazy"
-                decoding="async"
-                className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02] motion-reduce:transition-none"
-              />
-              <span className="absolute left-3 top-3 rounded-pill border border-white/20 bg-black/70 px-2.5 py-1 font-sans text-xs text-white">
-                {t(`landing.mechanism.proof.${item.key}.annotation`)}
+            <RevealGrid className="mt-8 grid gap-x-4 gap-y-4 sm:grid-cols-2">
+              {STEPS.map((s, i) => {
+                const Icon = s.icon
+                const isHovered = hoveredStep === i
+                return (
+                  <div
+                    key={s.titleKey}
+                    onMouseEnter={() => setHoveredStep(i)}
+                    onMouseLeave={() => setHoveredStep(null)}
+                    className={`ldg-brackets group relative min-w-0 border-t-2 px-3 pt-3.5 pb-3 transition-colors duration-fast ${
+                      isHovered
+                        ? 'border-enterprise-indigo bg-enterprise-indigo/[0.05]'
+                        : 'border-enterprise-border bg-transparent hover:border-enterprise-indigo/60 hover:bg-enterprise-raised/30'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
+                      <Icon
+                        className="h-3.5 w-3.5 shrink-0 text-enterprise-indigo transition-transform duration-fast group-hover:scale-110 motion-reduce:transform-none"
+                        aria-hidden="true"
+                      />
+                      <span className="font-medium text-enterprise-indigo">
+                        {String(i + 1).padStart(2, '0')}
+                      </span>
+                    </div>
+                    <h3 className="mt-2 font-sans text-base font-semibold leading-snug tracking-tight text-enterprise-text">
+                      {t(`landing.mechanism.${s.titleKey}`)}
+                    </h3>
+                    <p className="mt-1 text-sm leading-6 text-enterprise-muted">{t(`landing.mechanism.${s.descKey}`)}</p>
+                  </div>
+                )
+              })}
+            </RevealGrid>
+          </div>
+
+          <div className="min-w-0 lg:col-span-6">
+            <SpotlightFrame>
+              <ClosedLoopFigure highlightStage={highlightStage} />
+            </SpotlightFrame>
+          </div>
+        </div>
+
+        <SpotlightFrame id="mechanism-benchmarks" className="landing-panel mt-14 scroll-mt-24 border border-enterprise-border bg-enterprise-surface">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-bg px-5 py-3 sm:px-6">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="font-mono text-xs font-medium text-enterprise-indigo">
+                {t('landing.mechanism.benchmark.badge')}
               </span>
-              <span className="absolute bottom-3 right-3 inline-flex h-8 w-8 items-center justify-center rounded-pill border border-white/20 bg-black/70 text-white">
-                <ZoomIn className="h-4 w-4" aria-hidden="true" />
-              </span>
-            </button>
-            <figcaption className="p-5">
-              <h3 className="font-serif text-lg leading-tight tracking-tight text-enterprise-text">
-                {t(`landing.mechanism.proof.${item.key}.title`)}
+              <h3 className="font-sans text-sm font-semibold text-enterprise-text">
+                {t('landing.mechanism.benchmark.title')}
               </h3>
-              <p className="mt-2 text-sm leading-6 text-enterprise-muted">
-                {t(`landing.mechanism.proof.${item.key}.desc`)}
-              </p>
-            </figcaption>
-          </figure>
-        ))}
-      </div>
+            </div>
 
-      <div className="mx-auto mt-16 grid max-w-4xl gap-3 px-4 sm:px-6 lg:grid-cols-2">
-        <div className={cardCls + ' flex flex-col p-6'}>
-          <div className="flex items-center gap-3">
-            <span className={tileIcon}>
-              <Layers className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <h3 className="font-serif text-lg leading-tight tracking-tight text-enterprise-text">
-              {t('landing.mechanism.scaleLimits.title')}
-            </h3>
+            <div
+              role="tablist"
+              aria-label={String(t('landing.mechanism.benchmark.tabLabel'))}
+              className={`${segmentedTrack} flex-wrap`}
+            >
+              {BENCHMARK_PROOFS.map((row, idx) => {
+                const selected = idx === activeScenario
+                return (
+                  <button
+                    key={row.scenarioKey}
+                    ref={(node) => {
+                      scenarioTabRefs.current[idx] = node
+                    }}
+                    type="button"
+                    role="tab"
+                    id={`scenario-tab-${idx}`}
+                    aria-selected={selected}
+                    aria-controls={`scenario-panel-${idx}`}
+                    tabIndex={selected ? 0 : -1}
+                    onClick={() => setActiveScenario(idx)}
+                    onKeyDown={(event) => onScenarioKeyDown(event, idx)}
+                    className={`relative inline-flex h-7 min-h-[36px] items-center justify-center gap-1.5 rounded-none px-2.5 font-sans text-xs tracking-wide transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none sm:min-h-0 ${
+                      selected
+                        ? 'font-semibold text-enterprise-text'
+                        : 'font-medium text-enterprise-muted hover:text-enterprise-text'
+                    }`}
+                  >
+                    {selected ? (
+                      <motion.span
+                        layoutId="benchmark-tab-pill"
+                        transition={SPRING_SNAPPY}
+                        aria-hidden="true"
+                        className="absolute inset-0 border-b-2 border-b-enterprise-indigo bg-enterprise-raised"
+                      />
+                    ) : null}
+                    <span className="relative z-10 font-mono text-[11px] tabular-nums opacity-75">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <span className="relative z-10 font-sans text-xs">{t(`landing.mechanism.benchmark.${row.tabKey}`)}</span>
+                  </button>
+                )
+              })}
+            </div>
           </div>
-          <p className="mt-4 text-sm leading-7 text-enterprise-muted">{t('landing.mechanism.scaleLimits.families')}</p>
-          <p className="mt-2 text-sm leading-7 text-enterprise-muted">{t('landing.mechanism.scaleLimits.fineTuneBase')}</p>
-        </div>
-        <div className={cardCls + ' flex flex-col p-6'}>
-          <div className="flex items-center gap-3">
-            <span className={tileIcon}>
-              <GraduationCap className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <h3 className="font-serif text-lg leading-tight tracking-tight text-enterprise-text">
-              {t('landing.mechanism.evalGate.title')}
-            </h3>
-          </div>
-          <p className="mt-4 text-sm leading-7 text-enterprise-muted">{t('landing.mechanism.evalGate.desc')}</p>
-          <p className="mt-auto pt-4 font-sans text-sm leading-6 text-enterprise-subtle">{t('landing.mechanism.evalGate.foot')}</p>
-        </div>
-      </div>
 
-      <div className="mt-16">
-        <div className="px-4 sm:px-6">
-          <SectionHeader
-            eyebrow={String(t('landing.mechanism.useCase.eyebrow'))}
-            title={String(t('landing.mechanism.useCase.title'))}
-            subtitle={String(t('landing.mechanism.useCase.subtitle'))}
-            align="left"
-          />
-        </div>
-        <div className="px-4 sm:px-6">
-          <UseCaseDirectory />
-        </div>
-      </div>
-      <Modal
-        open={preview !== null}
-        onClose={() => setPreview(null)}
-        label={preview ? String(t(`landing.mechanism.proof.${preview.key}.title`)) : ''}
-        initialFocusRef={closePreviewRef}
-        backdropClassName="bg-black/80"
-        className="w-full max-w-6xl border border-enterprise-border bg-black"
-      >
-        <div className="flex h-11 items-center justify-between gap-2 border-b border-white/10 px-4">
-          <h2 className="truncate font-sans text-sm font-semibold text-white">
-            {preview ? t(`landing.mechanism.proof.${preview.key}.title`) : ''}
-          </h2>
-          <IconButton
-            ref={closePreviewRef}
-            type="button"
-            onClick={() => setPreview(null)}
-            aria-label={t('common.close')}
-            className="text-white/70 hover:text-white focus-visible:ring-white/40"
+          <div
+            role="tabpanel"
+            id={`scenario-panel-${activeScenario}`}
+            aria-labelledby={`scenario-tab-${activeScenario}`}
+            className="grid gap-6 px-5 py-6 sm:px-6 lg:grid-cols-12 lg:items-center lg:gap-8"
           >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </IconButton>
-        </div>
-        {preview ? (
-          <img
-            src={preview.src}
-            alt={String(t(`landing.mechanism.proof.${preview.key}.alt`))}
-            width={preview.width}
-            height={preview.height}
-            className="block h-auto max-h-[80vh] w-full object-contain"
-          />
-        ) : null}
-      </Modal>
+            <div className="min-w-0 lg:col-span-4">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={activeScenario}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
+                >
+                  <h4 className="font-serif text-xl font-semibold leading-snug tracking-tight text-enterprise-text">
+                    {t(`landing.mechanism.benchmark.${currentProof.scenarioKey}`)}
+                  </h4>
+                  <p className="mt-2 font-mono text-xs leading-5 text-enterprise-subtle">
+                    {t(`landing.mechanism.benchmark.${currentProof.modelKey}`)}
+                  </p>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            <div className="min-w-0 lg:col-span-8">
+              <BenchmarkChart
+                metrics={chartMetrics}
+                baseLabel={String(t('landing.mechanism.benchmark.baseLabel'))}
+                tunedLabel={String(t('landing.mechanism.benchmark.tunedLabel'))}
+                chartAria={String(t('landing.mechanism.benchmark.chartAria'))}
+              />
+            </div>
+          </div>
+
+          <div className="border-t border-enterprise-border bg-enterprise-bg px-5 py-2.5 sm:px-6">
+            <p className="text-xs text-enterprise-subtle">{t('landing.mechanism.benchmark.note')}</p>
+          </div>
+        </SpotlightFrame>
+      </div>
     </section>
   )
 }

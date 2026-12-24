@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 
-export type FilterOption<T extends string = string> = {
+type FilterOption<T extends string = string> = {
   value: T
   label: string
   count?: number
