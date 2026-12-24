@@ -593,7 +593,7 @@
       "durationWeek": "1 week",
       "durationMonth": "1 month",
       "durationQuarter": "1 quarter",
-      "reservedHint": "Prepaid for the selected term (includes first load and storage). Releases at expiry; weights stay 7 days.",
+      "reservedHint": "Prepaid for the selected term (includes first load and storage). Released at expiry; this deployment's version weights are kept 7 more days, then deleted—please export beforehand.",
       "packagePrice": "Package {{price}}",
       "quoteRequired": "Priced for the selected specs; updates automatically when specs change.",
       "promised": "Promised spec",
@@ -2036,10 +2036,10 @@
       "pillarAuditKicker": "AUDIT LINEAGE",
       "pillarBoundaryTitle": "Zero retention, never trained on",
       "pillarOwnershipTitle": "Org-owned adapters & versions",
-      "pillarAuditTitle": "No base copies, full audit lineage",
-      "retrieval": "LoRA adapters and versions belong to your org—download anytime and run independently on your own vLLM with zero lock-in.",
-      "noStore": "Base weights pull read-only from ModelScope without copies; every release, eval, and statement stays hash-verifiable.",
-      "boundary": "Inference payloads live only in request memory—never stored or logged, leaving metering metrics only.",
+      "pillarAuditTitle": "Read-only base references, full audit lineage",
+      "retrieval": "Fine-tuned adapters (raw LoRA files) and versions are org-isolated and exportable anytime to your own environment; merged base weights are not part of the export. No lock-in.",
+      "noStore": "Base weights pull read-only from upstream links and are cached on nodes for speed—never stored in our object storage; every release, eval, and statement stays hash-verifiable.",
+      "boundary": "Inference requests and responses live only in request memory—never stored, logged, or trained on; only metering data (tokens, latency, status) is kept.",
       "motif": {
         "ram": "In-Memory",
         "disk": "Disk / Logs",
@@ -2057,7 +2057,7 @@
         "a1Desc": "Base vs. tuned scores and per-case diffs.",
         "a2Role": "Ownership",
         "a2File": "adapter_model.safetensors",
-        "a2Desc": "Raw LoRA weights with sha256 snapshot.",
+        "a2Desc": "Raw LoRA weights with sha256 snapshot (merged base weights not included).",
         "a3Role": "Production",
         "a3File": "POST /v1/chat/completions",
         "a3Desc": "OpenAI / Anthropic drop-in; swap base_url.",
@@ -2355,7 +2355,7 @@
         },
         {
           "q": "Who owns the model and data, and how does sign-off work?",
-          "a": "Base weights stay on ModelScope. Fine-tuned adapters and stored versions belong to your organization and can be downloaded anytime alongside paired eval reports and billing statements. Prompts and answers are used only for the current request and are neither stored nor logged."
+          "a": "Base weights remain authoritative on ModelScope and are never kept in our object storage (nodes cache them only for speed). Fine-tuned adapters and versions are org-isolated and downloadable anytime. Prompts and responses are used only for the current request—never stored, logged, or trained on (generated-media deliverables excepted)."
         },
         {
           "q": "How is pricing calculated?",
