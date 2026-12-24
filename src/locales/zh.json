@@ -215,7 +215,7 @@
   "acquisition": {
     "referral": {
       "bound": "邀请已绑定",
-      "boundNote": "首次充值到账满 7 天且无退款后，双方各得 ¥20 赠送额度（90 天有效）。",
+      "boundNote": "邀请奖励筹备中，暂缓开放；首充赠金正常生效。",
       "selfReferral": "不能使用自己的邀请码",
       "unknownInviter": "邀请码无效或已失效"
     }
@@ -1559,14 +1559,14 @@
     },
     "referral": {
       "title": "邀请奖励",
-      "description": "邀请好友注册：对方首次充值到账满 7 天且无退款后，双方各得 ¥{{amount}} 赠送额度（90 天有效）。",
+      "description": "邀请奖励筹备中，暂缓开放；首充赠金正常生效。",
       "copy": "复制邀请链接",
       "copied": "已复制",
       "earned": "已通过 {{count}} 位好友获得 ¥{{amount}} 邀请赠送额度。",
       "rewardPending": "邀请奖励观察中：{{date}} 后若首充未退款，双方各得 ¥{{amount}}。",
       "rewardIssued": "邀请奖励已到账：¥{{amount}} 赠送额度。",
       "rewardVoided": "邀请奖励已作废 — 触发充值已退款。",
-      "boundNote": "已绑定邀请 — 首次充值到账并满 7 天无退款后，双方各得 ¥{{amount}}。",
+      "boundNote": "已绑定邀请 — 邀请奖励筹备中，暂缓开放；首充赠金正常生效。",
       "firstTopupNote": "首次充值等额赠送（上限 ¥50，90 天有效）；赠送额度不可退款、不可开票，按量消费时先于充值余额抵扣，不可用于预付包期。"
     }
   },

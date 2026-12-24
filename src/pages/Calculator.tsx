@@ -29,7 +29,7 @@ import {
   type StackOption,
 } from '@/lib/tcoCalculator'
 import { SectionHeader } from './landing/chrome'
-import { type CalculatorEntryState, primaryBtn, sectionShellPapered, eyebrowLabel, footerLink, navPill } from './landing/shared'
+import { type CalculatorEntryState, primaryBtn, sectionShellPapered, eyebrowLabel, footerLink, beianLink, navPill } from './landing/shared'
 import { cn } from '@/lib/utils'
 
 export function Calculator() {
@@ -427,6 +427,8 @@ export function Calculator() {
           <a href={`mailto:${String(t('landing.contact.email'))}`} className={footerLink}>
             {t('landing.footer.email')}
           </a>
+          <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer" className={beianLink}>{t('landing.footer.icp')}</a>
+          <a href="http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=51015602002020" target="_blank" rel="noreferrer" className={beianLink}>{t('landing.footer.gongan')}</a>
           <span className="ml-auto">{t('landing.footer.copy')}</span>
         </footer>
       </div>

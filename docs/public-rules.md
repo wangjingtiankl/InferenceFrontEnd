@@ -3,7 +3,7 @@ doc-type: guide
 status: living
 owner: src/pages/landing/
 last-verified: 2026-12-24
-verified-against: 546955437c39a2ec0098fb9ee8df8ccb0daba703
+verified-against: 377b9c2fe22f875c21d4a4a1e83331eb8a8f8107
 verified-worktree: true
 watch-paths:
   - openapi.yaml
@@ -24,7 +24,7 @@ Only durable business and compliance rules that tests cannot infer on their own.
 
 ## Ownership, claims & copy
 
-- Base weights stay on ModelScope (read-only pull, no platform copy). Use “导入” for base weights and “上传” only for LoRA adapters and datasets.
+- Base weights stay on ModelScope (read-only pull from upstream, cached on nodes, never stored in platform object storage). Use “导入” for base weights and “上传” only for LoRA adapters and datasets.
 - Promise only provable sovereignty: requests/responses are not persisted to disk or fed back into training; only metering and error codes are retained. Any network-isolation claim must name the delivery form (annual private deployment license).
 - Model-family counts follow the enum in `openapi.yaml`, not hardcoded historical numbers.
 
