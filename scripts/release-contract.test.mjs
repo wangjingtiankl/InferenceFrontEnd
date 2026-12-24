@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 
 const release = readFileSync(new URL('./release-console.mjs', import.meta.url), 'utf8')
 const dockerfile = readFileSync(new URL('../Dockerfile', import.meta.url), 'utf8')
+const viteConfig = readFileSync(new URL('../vite.config.ts', import.meta.url), 'utf8')
 
 describe('release console regressions', () => {
   it('uses a shell for pnpm on Windows so .cmd shims resolve', () => {
@@ -37,6 +38,24 @@ describe('release console regressions', () => {
   it('keeps the release dry run as the default', () => {
     assert.match(release, /apply: false/)
     assert.match(release, /if \(!APPLY\) \{/)
+  })
+
+  it('never publishes source maps in the release bundle', () => {
+    assert.match(
+      viteConfig,
+      /sourcemap:\s*false/,
+      'vite.config.ts must set build.sourcemap to false so the dist/ copied into the public Caddy image contains no .js.map files.',
+    )
+    assert.doesNotMatch(
+      viteConfig,
+      /sourcemap:\s*(true|'hidden')/,
+      'build.sourcemap must not be true or hidden again; hidden still emits .map files into dist/.',
+    )
+    assert.match(
+      release,
+      /endsWith\('\.map'\)/,
+      'release-console.mjs must fail closed when dist/ contains .map files instead of packaging them into the public image.',
+    )
   })
 
   it('copies pnpm build policy before installation in the builder', () => {

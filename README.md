@@ -2,8 +2,8 @@
 doc-type: guide
 status: living
 owner: package.json
-last-verified: 2026-12-17
-verified-against: b5f0f16f29ff124376fba2543148261d3a21fa2f
+last-verified: 2026-12-24
+verified-against: 546955437c39a2ec0098fb9ee8df8ccb0daba703
 verified-worktree: true
 watch-paths:
   - package.json
@@ -31,7 +31,7 @@ pnpm check:docs                                     # required after substantive
 pnpm check:docs:report                              # list governance violations without failing
 ```
 
-Backend-less mode: set `VITE_MOCK=true` in `.env` → the in-process `mock/` serves `/api`; the console signs in with phone `13900139000` and the mock's `devCode` hint. See `.env.example` for all env vars.
+Backend-less mode: set `VITE_MOCK=true` in `.env` → the in-process `mock/` serves `/api`; the console signs in with phone `13900139000` and the mock's `devCode` hint. See `.env.example` for `VITE_API_BASE` / `VITE_MOCK`; other `VITE_*` flags are named in `vite.config.ts` and `docs/deploy.md`.
 
 ## Docs
 

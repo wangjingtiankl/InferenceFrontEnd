@@ -2,8 +2,8 @@
 doc-type: runbook
 status: living
 owner: scripts/release-console.mjs
-last-verified: 2026-12-04
-verified-against: 4826d178902f72e7adf5748340186991140c628a
+last-verified: 2026-12-24
+verified-against: 546955437c39a2ec0098fb9ee8df8ccb0daba703
 watch-paths:
   - Dockerfile
   - docker-compose.yml
@@ -72,7 +72,7 @@ node scripts/release-console.mjs --apply
 node scripts/release-console.mjs --apply --flag VITE_REGISTRATION_CLOSED=false
 ```
 
-The applied sequence is: clean tree at the intended commit → `pnpm verify` → production build → verify `dist/version.json` and absence of the mock demo key → copy assets → tag the current Caddy image for rollback → replace `/console/*` → restart only Caddy → verify the live version.json and `/ready`.
+The applied sequence is: clean tree at the intended commit → `pnpm verify` → production build → verify `dist/version.json`, absence of the mock demo key, and absence of `*.map` files → copy assets → tag the current Caddy image for rollback → replace `/console/*` → restart only Caddy → verify the live version.json and `/ready`.
 
 Production flags live in the script: `VITE_MOCK=false`, `VITE_AUTH_CLOSED=false`, `VITE_REGISTRATION_CLOSED=true`. Change and commit them there rather than relying on an ad-hoc CLI flag.
 
@@ -111,7 +111,7 @@ The frontend sends CSP, `nosniff`, Referrer-Policy, Permissions-Policy, and `X-F
 
 - `CSP_CONNECT_SRC` is a space-separated runtime list for cross-origin API and presigned upload endpoints.
 - Keep the anti-FOUC theme bootstrap external (`public/theme-init.js`); moving it inline requires a CSP hash.
-- Source maps remain in the image for debugging but nginx returns 404 for `*.map`.
+- The build emits no source maps (sourcemap disabled in `vite.config.ts`), so no `*.map` is packaged into the public image; nginx also returns 404 for `*.map` as defence in depth. `scripts/release-console.mjs` fails the release if `dist/` contains any `.map` file.
 - HSTS belongs at the TLS terminator; enable it there, not on an HTTP-only nginx.
 
 ## 7. Environment reference
@@ -149,7 +149,7 @@ curl -s http://127.0.0.1:4173/version.json
 docker compose ps
 ```
 
-Also verify CSP headers, English login fallback, the English share card, and that emitted `.map` URLs return 404. A browser login exercises cookie, proxy, OTP, org creation, and scoped API calls in one path.
+Also verify CSP headers, English login fallback, the English share card, and that `/assets/*.js.map` returns 404. A browser login exercises cookie, proxy, OTP, org creation, and scoped API calls in one path.
 
 ## 9. Load-bearing gotchas
 

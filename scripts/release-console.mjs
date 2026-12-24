@@ -167,7 +167,7 @@ function cut() {
 
 if (!APPLY) {
   cut()
-  console.log(`[dry-run] 核验：dist/version.json 自称 ${sha}、bundle 无 sk-demo-；线上 curl ${opts.url}/version.json 与 ${opts.url}/ready`)
+  console.log(`[dry-run] 核验：dist/version.json 自称 ${sha}、bundle 无 sk-demo-、无 .map；线上 curl ${opts.url}/version.json 与 ${opts.url}/ready`)
   console.log(`[release-console] 回滚命令：${rollback}`)
   console.log('[release-console] dry run 结束 —— 加 --apply 才真的切')
   process.exit(0)
@@ -193,6 +193,19 @@ if (existsSync(assetsDir)) {
 }
 if (leak.length) {
   console.error(`[release-console] bundle 里带 mock 演示 key：${leak.join(', ')} —— VITE_MOCK 必须是 false`)
+  process.exit(1)
+}
+const mapLeak = []
+const walkDist = (dir) => {
+  for (const ent of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, ent.name)
+    if (ent.isDirectory()) walkDist(p)
+    else if (ent.name.endsWith('.map')) mapLeak.push(p)
+  }
+}
+if (existsSync(dist)) walkDist(dist)
+if (mapLeak.length) {
+  console.error(`[release-console] dist 里带 .map 文件：${mapLeak.join(', ')} —— vite.config.ts 的 sourcemap 必须是 false，发布产物不公开源映射`)
   process.exit(1)
 }
 
