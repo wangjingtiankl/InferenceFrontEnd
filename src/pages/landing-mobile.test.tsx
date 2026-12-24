@@ -142,7 +142,7 @@ describe('Landing 手机端纯展示与营销视图', () => {
     }
     const bridgeImg = container.querySelector('img[src="/media/logos/modelscope-color.svg"]')
     expect(bridgeImg).not.toBeNull()
-    expect(container.textContent).toContain('POST /v1/chat/completions')
+    expect(container.textContent).toContain('POST /api/v1/chat/completions')
     expect(container.textContent).toContain('data: [DONE]')
 
     const anthropicTab = [...container.querySelectorAll<HTMLButtonElement>('button[role="tab"]')].find(
@@ -153,7 +153,7 @@ describe('Landing 手机端纯展示与营销视图', () => {
       anthropicTab!.click()
     })
     await flush()
-    expect(container.textContent).toContain('POST /v1/messages')
+    expect(container.textContent).toContain('POST /api/v1/messages')
     expect(container.textContent).toContain('event: content_block_delta')
 
     const replayBtn = [...container.querySelectorAll<HTMLButtonElement>('button')].find((b) =>

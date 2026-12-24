@@ -36,11 +36,11 @@ describe('provisioning 的跨域分词', () => {
 
     await i18n.changeLanguage('zh')
     expect(humanStateLabel('provisioning', { t, domain: 'training' }).label).toBe('资源准备中…')
-    expect(humanStateLabel('provisioning', { t, domain: 'deployment' }).label).toBe('正在准备端点…')
+    expect(humanStateLabel('provisioning', { t, domain: 'deployment' }).label).toBe('正在准备部署…')
 
     await i18n.changeLanguage('en')
     expect(humanStateLabel('provisioning', { t, domain: 'training' }).label).toBe('Provisioning…')
-    expect(humanStateLabel('provisioning', { t, domain: 'deployment' }).label).toBe('Preparing your endpoint…')
+    expect(humanStateLabel('provisioning', { t, domain: 'deployment' }).label).toBe('Preparing your deployment…')
   })
 
   it('两域共用同一套配色（info）—— 分词变的是措辞，不是色板', () => {

@@ -191,9 +191,9 @@
       "rateLimitedRetry_one": "Too many attempts. Try again in {{count}} second.",
       "rateLimitedRetry_other": "Too many attempts. Try again in {{count}} seconds.",
       "rateLimited": "Too many attempts. Please wait a moment and try again.",
-      "invalidCredentials": "Email or password is incorrect. Try again or create an account.",
-      "alreadyExists": "An account with that email already exists. Try signing in instead.",
-      "checkEmailPassword": "Please check your email and password and try again.",
+      "invalidCredentials": "Account credentials are incorrect. Try again or create an account.",
+      "alreadyExists": "An account with these credentials already exists. Try signing in instead.",
+      "checkEmailPassword": "Please check your details and try again.",
       "checkDetails": "Please check your details and try again.",
       "serverError": "Something went wrong on our side. Please try again in a moment.",
       "networkError": "Cannot reach the console. Check your connection and try again.",
@@ -296,7 +296,7 @@
     "models": {
       "value": "Import a base model from ModelScope",
       "action": "Import model",
-      "example": "e.g. Qwen/Qwen3.8-0.6B-Instruct"
+      "example": "e.g. Qwen/Qwen2.5-7B-Instruct"
     },
     "datasets": {
       "value": "Upload a dataset for tuning and evaluation",
@@ -306,7 +306,7 @@
     "training": {
       "value": "Fine-tune a model on your dataset",
       "action": "Tune",
-      "example": "e.g. Qwen3.8-0.6B + 1k samples → loss 0.82→0.31"
+      "example": "e.g. Qwen2.5-7B + 1k samples → loss 0.82→0.31"
     },
     "evals": {
       "value": "Compare tuned vs base on the same dataset",
@@ -321,7 +321,7 @@
     "playground": {
       "value": "Test inference in Playground before integrating",
       "action": "Try",
-      "example": "e.g. curl -H 'Authorization: Bearer sk_xxx' /v1/chat/completions"
+      "example": "e.g. curl -H 'Authorization: Bearer sk_xxx' /api/v1/chat/completions"
     }
   },
   "models": {
@@ -334,7 +334,7 @@
       "title": "Import from ModelScope",
       "desc": "Paste a ModelScope URL or repo ID to import metadata; weights stay on the hub.",
       "sourceLabel": "ModelScope URL or repo id",
-      "sourcePlaceholder": "Qwen/Qwen3.8-0.6B-Instruct",
+      "sourcePlaceholder": "Qwen/Qwen2.5-7B-Instruct",
       "sourceHint": "Full URL or repo id both work",
       "nameLabel": "Model name",
       "namePlaceholder": "Defaults to the hub repo name",
@@ -504,10 +504,10 @@
   },
   "deployments": {
     "title": "Deployments",
-    "desc": "Publish a model version as a dedicated endpoint.",
+    "desc": "Publish a model version as a dedicated deployment.",
     "selectModel": "Select model",
     "noDeployments": "No deployments yet",
-    "noDeploymentsDesc": "Pick a model and version to publish a dedicated endpoint.",
+    "noDeploymentsDesc": "Pick a model and version to publish a dedicated deployment.",
     "goSizing": "Sizing & Deploy",
     "count": "{{count}} deployments",
     "noOrg": {
@@ -533,7 +533,7 @@
     },
     "stateDescriptions": {
       "creating": "Creating",
-      "provisioning": "Provisioning endpoint",
+      "provisioning": "Provisioning deployment",
       "loading": "Loading model",
       "ready": "Ready to serve",
       "idle": "Idle",
@@ -585,7 +585,7 @@
       "pickFirst": "Pick a model and version to preview cost."
     },
     "deployConfig": {
-      "desc": "Name this endpoint for inference requests.",
+      "desc": "Name this deployment for inference requests.",
       "nameLabel": "Deployment name",
       "namePlaceholder": "my-deployment",
       "nameHint": "Used as the model field in API requests",
@@ -635,9 +635,9 @@
       "loadVersionsFailed": "Failed to load versions",
       "loadDeployments": "Failed to load deployments",
       "upstreamUnreachable": "Model link is unreachable. Fix the repo on ModelScope or re-import.",
-      "operatorOnly": "Please purchase a prepaid dedicated endpoint.",
-      "noMeasurement": "Cannot renew this configuration without current observed data. The endpoint continues serving until expiry.",
-      "balanceNotFound": "Top up your balance before purchasing a dedicated endpoint.",
+      "operatorOnly": "Please purchase a prepaid dedicated deployment.",
+      "noMeasurement": "Cannot renew this configuration without current observed data. The deployment continues serving until expiry.",
+      "balanceNotFound": "Top up your balance before purchasing a dedicated deployment.",
       "balanceInsufficient": "Insufficient balance. Top up and try again.",
       "noCapacity": "Insufficient capacity right now. Try again shortly.",
       "providerUnavailable": "Model service unavailable. Try again shortly or contact support.",
@@ -744,25 +744,25 @@
       "modelId": "Model",
       "versionId": "Version",
       "declaredSpec": "Declared spec",
-      "reservedDuration": "Reserved term",
-      "endpointUrl": "Endpoint",
+      "reservedDuration": "Dedicated term",
+      "endpointUrl": "Endpoint URL",
       "createdAt": "Created",
       "billingMode": "Billing mode",
-      "reservedUntil": "Reserved until",
+      "reservedUntil": "Term expires",
       "availableWhenReady": "Available when ready",
       "unavailable": "Unavailable"
     },
     "reserved": {
-      "prepaid": "Dedicated endpoint (prepaid)",
+      "prepaid": "Dedicated deployment (prepaid)",
       "renew": "Renew",
       "renewDuration": "Renewal duration",
-      "renewTitle": "Renew dedicated endpoint",
+      "renewTitle": "Renew dedicated deployment",
       "renewDescription": "The wallet is charged now for {{duration}}; the expiry moves out accordingly.",
       "renewDescriptionWithPrice": "The wallet is charged now for {{duration}} ({{price}}); the expiry moves out accordingly.",
       "renewPrice": "Renewal price {{price}}",
       "renewHint": "Extends from current expiry; early renewal is supported.",
       "renewedTitle": "Renewed",
-      "renewedDesc": "The reservation expiry moved out.",
+      "renewedDesc": "The term expiry moved out.",
       "renewFailed": "Renewal failed",
       "durationDay": "1 day",
       "durationWeek": "1 week",
@@ -787,14 +787,14 @@
     },
     "playground": "Playground",
     "refresh": "Refresh",
-    "release": "Release endpoint",
-    "releaseTitle": "Release this endpoint?",
+    "release": "Release deployment",
+    "releaseTitle": "Release this deployment?",
     "releaseDesc": "Releasing “{{name}}” stops serving immediately and cannot be undone.",
-    "releaseFailed": "Failed to release the endpoint",
-    "releaseRefundPending": "This endpoint was never ready; your prepaid fee returns to your balance.",
-    "releaseRefundServed": "This endpoint has served traffic; remaining time is non-refundable.",
-    "releasedTitle": "Endpoint released",
-    "releasedDesc": "Calls to this endpoint will fail immediately.",
+    "releaseFailed": "Failed to release the deployment",
+    "releaseRefundPending": "This deployment was never ready; your prepaid fee returns to your balance.",
+    "releaseRefundServed": "This deployment has served traffic; remaining time is non-refundable.",
+    "releasedTitle": "Deployment released",
+    "releasedDesc": "Calls to this deployment will fail immediately.",
     "progress": {
       "title": "Progress",
       "desc": "Deployment status updates automatically",
@@ -1101,15 +1101,15 @@
     "trainingJob": "Training job",
     "viewModelLineage": "See version history",
     "label": {
-      "datasetId": "Dataset Id",
-      "outputVersionId": "Output Version Id",
+      "datasetId": "Dataset ID",
+      "outputVersionId": "Output Version ID",
       "error": "Error",
-      "created___updated": "Created   updated",
-      "baseModelId": "Base Model Id",
+      "created___updated": "Created / Updated",
+      "baseModelId": "Base Model ID",
       "resumeCount": "Resume Count",
-      "baseVersionId": "Base Version Id",
-      "sourceJobId": "Source Job Id",
-      "method": "method"
+      "baseVersionId": "Base Version ID",
+      "sourceJobId": "Source Job ID",
+      "method": "Method"
     },
     "nullUntilCompleted": "Appears when finished",
     "breadcrumbTraining": "Training",
@@ -1422,7 +1422,7 @@
     "cost": "Cost",
     "billingCurrency": "Billed in CNY (¥) · {{footnote}}",
     "viewByDeployment": "View by deployment → Observability",
-    "priceFootnote": "1 CNY ≈ $0.14",
+    "priceFootnote": "Settled in CNY",
     "pricing": {
       "storage": "Storage",
       "storageDesc": "per GB per month",
@@ -1502,7 +1502,7 @@
       "forwardPass": "fwd {{seconds}}s",
       "cycleBreakdown": "cold {{cold}}s · idle {{idle}}s",
       "grantRetired": "grant −{{amount}} ({{reasons}})",
-      "windowCovered": "Included in your dedicated endpoint term.",
+      "windowCovered": "Included in your dedicated deployment term.",
       "windowCoveredShort": "included in package",
       "grantReasons": {
         "launch": "launch grant",
@@ -1589,7 +1589,7 @@
     "titleLabel": "Invoice title",
     "titlePlaceholderPersonal": "Your name",
     "titlePlaceholderCompany": "Registered company name",
-    "taxIdLabel": "Tax id (税号)",
+    "taxIdLabel": "Tax ID",
     "taxIdPlaceholder": "Unified social credit code",
     "submit": "Request invoice",
     "submitting": "Submitting…",
@@ -1921,11 +1921,11 @@
     "coldStart": "Dedicated cloud delivery & enterprise project delivery",
     "nav": {
       "mechanism": "Lifecycle",
-      "compare": "Paradigm",
+      "compare": "Compare",
       "pricing": "Pricing",
       "delivery": "Enterprise",
       "docs": "Docs",
-      "sovereignty": "Sign-Off",
+      "sovereignty": "Ownership",
       "console": "Console",
       "register": "Sign up",
       "deploy": "Deploy",
@@ -1958,10 +1958,13 @@
         "Kimi",
         "Hunyuan",
         "MiniMax",
+        "Llama",
+        "Mistral",
+        "Gemma",
+        "Phi",
         "InternLM",
         "Yi",
-        "Baichuan",
-        "Llama"
+        "Baichuan"
       ],
       "watchDemo": "35s demo",
       "enterpriseCta": "Enterprise Delivery",
@@ -2060,7 +2063,7 @@
         "a2File": "adapter_model.safetensors",
         "a2Desc": "Raw LoRA weights with sha256 snapshot (merged base weights not included).",
         "a3Role": "Production",
-        "a3File": "POST /v1/chat/completions",
+        "a3File": "POST /api/v1/chat/completions",
         "a3Desc": "OpenAI / Anthropic drop-in; swap base_url.",
         "a4Role": "Finance",
         "a4File": "statement-audit.csv",
@@ -2090,7 +2093,7 @@
       "benchmark": {
         "badge": "Reproducible benchmarks",
         "title": "Fine-tuning benchmarks",
-        "note": "Run on public bases and eval sets; reproducible in console.",
+        "note": "Run on public base models and representative vertical datasets; the paired eval flow is reproducible in the console.",
         "tabLabel": "Production scenarios",
         "baseLabel": "Base model",
         "tunedLabel": "Fine-tuned",
@@ -2268,7 +2271,7 @@
           "tag": "OPTION 02 · MANAGED FINE-TUNE + HANDOVER",
           "scope": "Weights + eval sign-off pack",
           "title": "Managed Fine-Tune & Handover",
-          "desc": "Our engineers fine-tune ≤16B vertical models on your desensitized datasets, run paired evaluations, and deliver the complete portable sign-off bundle.",
+          "desc": "Our engineers fine-tune ≤16B vertical models on your anonymized datasets, run paired evaluations, and deliver the complete portable sign-off bundle.",
           "b1": "Complete transfer: base model manifest + raw LoRA adapter (safetensors)",
           "b2": "Includes 200–300 case paired eval sign-off report and sha256 lineage",
           "b3": "Org-owned weights with zero lock-in—run on Togence cloud or your own vLLM",
@@ -2341,7 +2344,7 @@
         "finance": "Finance / Quant",
         "legal": "LegalTech / Law Firm",
         "medical": "Healthcare / HIS",
-        "ecommerce": "Cross-border / Agile Dev"
+        "ecommerce": "E-commerce & Internet Apps"
       }
     },
     "faq": {
@@ -2352,7 +2355,7 @@
       "items": [
         {
           "q": "Which models are supported?",
-          "a": "Supports mainstream model families including Qwen, DeepSeek, Llama and GLM. Fine-tuning bases are limited to 16B. Unrecognized architectures report the reason on import."
+          "a": "Native support for 13 open-weight model families including Qwen, DeepSeek, Llama, and GLM. Fine-tuning bases are limited to 16B. Unsupported architectures report the reason on import."
         },
         {
           "q": "Who owns the model and data, and how does sign-off work?",
@@ -2364,7 +2367,7 @@
         },
         {
           "q": "How do the first wake-up and peak concurrency limits work?",
-          "a": "After an idle period, the first wake-up typically completes within tens of seconds with live status in the console. When requests reach your declared peak concurrency, excess traffic queues or receives an explicit rate-limit code with Retry-After."
+          "a": "When a dedicated deployment launches, the first wake-up typically completes within tens of seconds with live status in the console; the instance remains warm for the full term and does not sleep when idle. When requests reach your declared peak concurrency, excess traffic queues or receives an explicit rate-limit code with Retry-After."
         },
         {
           "q": "What options does enterprise project delivery include?",
@@ -2422,7 +2425,7 @@
       "stepTagDeploy": "Dedicated live",
       "terminalGateDrop": "Disk blocked",
       "artifactVerified": "SHA-256",
-      "tierBaseTag": "Flexible",
+      "tierBaseTag": "Flexible daily",
       "onDemandGroup": "Larger custom scales",
       "stageImportMeta": "Read-only pull · 0 B copy",
       "stageEvalMeta": "Base vs tuned paired eval",
@@ -2437,7 +2440,7 @@
   "state": {
     "deployment": {
       "creating": "Creating…",
-      "provisioning": "Preparing your endpoint…",
+      "provisioning": "Preparing your deployment…",
       "loading": "Loading model…",
       "ready": "Ready",
       "idle": "Ready · idle",
@@ -2508,13 +2511,13 @@
     "sloTtft": "Low-latency (ttft-sensitive)",
     "estimate": "Refresh estimate",
     "deploy": "Deploy serverless",
-    "deployOperatorOnly": "Please purchase a prepaid dedicated endpoint.",
+    "deployOperatorOnly": "Please purchase a prepaid dedicated deployment.",
     "fields": {
       "tps": "Est. TPS",
       "tier": "TTFT tier",
       "status": "Status"
     },
-    "endpointReady": "Endpoint ready",
+    "endpointReady": "Deployment ready",
     "openDetail": "Open deployment",
     "toast": {
       "deployedTitle": "Serverless deploy submitted",
@@ -2664,11 +2667,11 @@
     },
     "usage": {
       "title": "Project bill",
-      "subtitle": "Metered usage and dedicated endpoint charges for this project (excludes storage).",
+      "subtitle": "Metered usage and dedicated deployment charges for this project (excludes storage).",
       "inference": "Inference",
       "training": "Training",
       "eval": "Eval",
-      "reserved": "Reserved endpoints",
+      "reserved": "Dedicated deployments",
       "total": "Total",
       "exportStatement": "Export statement",
       "statementExporting": "Exporting…",
@@ -2682,7 +2685,7 @@
         "inference_gpu_seconds": "Inference",
         "training_gpu_seconds": "Training",
         "eval_gpu_seconds": "Eval",
-        "reserved_endpoint": "Reserved endpoint"
+        "reserved_endpoint": "Dedicated deployment"
       }
     },
     "deliveries": {
@@ -2694,7 +2697,7 @@
       "packSubmit": "Package manifest",
       "packHint": "Bundle this project’s deployments, eval reports, and model versions into a client-ready Markdown document.",
       "formTitleLabel": "Manifest title",
-      "formTitlePlaceholder": "e.g. Phase 1 handover: fine-tuned model + eval report + dedicated endpoint",
+      "formTitlePlaceholder": "e.g. Phase 1 handover: fine-tuned model + eval report + dedicated deployment",
       "itemKind": "Item kind",
       "itemRef": "Reference",
       "refPlaceholder": "Select",
@@ -2708,7 +2711,7 @@
       "toastPackagedTitle": "Delivery packaged",
       "toastPackagedDesc": "Ready to export as Markdown for the client.",
       "kind": {
-        "endpoint": "Dedicated endpoint",
+        "endpoint": "Dedicated deployment",
         "report": "Eval report",
         "version": "Model version",
         "adapter": "Fine-tuned adapter"
@@ -2851,7 +2854,7 @@
       "step1Title": "Create an API key",
       "step1Body": "Issue an sk_* key under Console → API Keys. Keys are org-scoped — they only work for the org that owns them, and orgId is never sent to the gateway.",
       "step2Title": "Pick a model",
-      "step2Body": "The model field takes a deployment name (dedicated endpoints — the name, not the id or versionId).",
+      "step2Body": "The model field takes a deployment name (dedicated deployments — the name, not the id or versionId).",
       "step3Title": "Send your first request",
       "step3Body": "Every /api/v1/* call carries an Authorization: Bearer sk_* header and no cookies. Production base URL is https://togence.com; paths already include the /api prefix.",
       "requestLabel": "First request"
@@ -2866,15 +2869,15 @@
       "title": "Concepts",
       "authTitle": "Auth & model addressing",
       "authP1": "All /api/v1/* calls authenticate with Authorization: Bearer sk_* and send no cookies (credentials: 'omit' semantics). Keys are created in Console → API Keys and are org-scoped.",
-      "authP2": "The model field is a deployment name (dedicated endpoint). For the OpenAI SDK set base_url / baseURL to https://togence.com/api/v1; Anthropic-compatible calls go to /api/v1/messages.",
+      "authP2": "The model field is a deployment name (dedicated deployment). For the OpenAI SDK set base_url / baseURL to https://togence.com/api/v1; Anthropic-compatible calls go to /api/v1/messages.",
       "streamTitle": "Streaming",
       "streamP1": "With stream:true the response is text/event-stream (SSE): frames look like {event, data, id?} and the stream ends with data: [DONE].",
       "streamP2": "Mid-stream failures arrive as data: {\"error\":…} on an HTTP 200 stream — readers must branch on frame content, not just the status code.",
       "errorsTitle": "Errors & retries",
       "errorsP1": "Errors share one envelope: {error:{type,message,code,param,retry_after,request_id}} where type ∈ invalid_request_error | authentication_error | not_found_error | overloaded_error | rate_limit_error | api_error. Every response carries x-request-id (a ULID) — include it when reporting issues.",
-      "errorsP2": "503 means cold start — retry after Retry-After (5s). 429 means rate-limited or quota refused — honor Retry-After as well. Calls debit the org's prepaid wallet; an empty wallet is refused with 429.",
+      "errorsP2": "503 means the instance is waking up — retry after Retry-After (5s). 429 means rate-limited or quota refused — honor Retry-After as well. Dedicated deployments are billed per term rather than per request; metered usage (where enabled) debits the org balance and returns 429 when exhausted.",
       "asyncTitle": "Async jobs",
-      "asyncP1": "Video generation is asynchronous: POST /api/v1/video/generations returns 202 {id, status:'queued'}; poll GET /api/v1/video/generations/{jobId}?model=<deploymentName> until status reaches a terminal state, then fetch the result from result_url."
+      "asyncP1": "Async generation endpoints (such as video generation extensions): POST /api/v1/video/generations returns 202 {id, status:'queued'}; poll GET /api/v1/video/generations/{jobId}?model=<deploymentName> until status reaches a terminal state, then fetch the result from result_url."
     },
     "reference": {
       "title": "Endpoint reference",
@@ -2913,17 +2916,17 @@
           "items": [
             "Account information: the mobile phone number you give at registration (for verification) and your username.",
             "Transaction and billing information: top-up and consumption records, invoice details (an individual's name or a company name and tax ID) and the transaction serial numbers returned by the payment channel.",
-            "Usage and log information: API call records, resource usage (GPU hours, storage usage), access logs and security logs.",
+            "Usage and log information: API call records, resource usage (dedicated terms and storage usage), access logs and security logs. Inference prompts and responses exist only in request memory and are neither persisted to disk, logged, nor fed back into training.",
             "Crash and error diagnostic information: the error type, the page path and the browser identifier when the application errors. It does not include the content you entered, nor request or response data.",
             "Page usage events: anonymous clicks and view counts on public pages (only the event name, the page path, the browser identifier and the timestamp are recorded). They exclude the content you entered, are not linked to an account, an organization or any unique device identifier, and are used only to evaluate how the pages perform.",
             "Channel attribution identifier: the channel marker that brought you into the sign-up flow (such as a source link or a campaign parameter). It is used only for campaign attribution and benefit distribution.",
-            "Content you upload: model weights, datasets and deployment configurations. Such content is used only to provide the service to you; we do not use it for any other purpose."
+            "Content you upload: fine-tuned adapters (LoRA), datasets and deployment configurations (base model weights remain on ModelScope and are pulled read-only). Such content is used only to provide the service to you; we do not use it for any other purpose."
           ]
         },
         {
           "heading": "2. How we use information",
           "items": [
-            "To provide, maintain and improve the platform's services (compute scheduling, model deployment, training jobs);",
+            "To provide, maintain and improve the platform's services (model deployment, dedicated serving, fine-tuning and evaluation);",
             "To meter and settle fees, issue invoices, prevent fraud and reconcile accounts;",
             "To protect the security of your account and of the platform (identity verification, abuse detection, security audits);",
             "To send you service notices, with your consent."
@@ -2933,7 +2936,7 @@
           "heading": "3. Sharing and entrusting information",
           "items": [
             "Payment service provider (Alipay): used only to complete payments and reconcile transactions; its processing is subject to its own privacy policy;",
-            "Cloud resource and compute suppliers: to provide you with GPU resources, the necessary instance identification information is passed to the upstream supplier;",
+            "Underlying cloud infrastructure providers: to provide compute and network hosting environments, necessary instance identification information is passed to upstream infrastructure providers;",
             "Except in the cases above or as required by law, we do not sell or share your personal information with any third party."
           ]
         },
@@ -2950,7 +2953,7 @@
             "To view and correct your account information;",
             "To delete your models, datasets and deployments;",
             "To close your account (after closure we handle your data as set out in section 4 of this policy);",
-            "To withdraw consent, or if you have questions about exercising any of the above rights, to contact us through the in-platform support channel; we will respond within 15 business days."
+            "To withdraw consent, or if you have questions about exercising any of the above rights, to contact us through the in-platform support channel or at contact@togence.com; we will respond within 15 business days."
           ]
         },
         {
@@ -2963,7 +2966,7 @@
           "heading": "7. Updates to this policy",
           "paragraphs": [
             "This policy may be updated from time to time. Material changes are announced on this page and you are notified of them. Continuing to use the platform means that you accept the updated policy.",
-            "If you have any questions, comments or requests about this policy, please contact us through the in-platform support channel."
+            "If you have any questions, comments or requests about this policy, please contact us through the in-platform support channel or by email at contact@togence.com."
           ]
         }
       ]
@@ -2971,7 +2974,7 @@
     "terms": {
       "title": "Terms of Service",
       "updated": "Effective date: October 10, 2026",
-      "intro": "Welcome to the Togence platform (\"the platform\"). The platform serves AI inference and training scenarios, providing model deployment, GPU compute scheduling and model service APIs. By registering an account or using any service on the platform, you are deemed to have read, understood and agreed to all of these terms. Please pay particular attention to the clauses on limitation of liability, billing and disclaimers.",
+      "intro": "Welcome to the Togence platform (\"the platform\"). The platform serves AI inference and fine-tuning scenarios, providing model import, private fine-tuning, paired evaluation and dedicated serving APIs. By registering an account or using any service on the platform, you are deemed to have read, understood and agreed to all of these terms. Please pay particular attention to the clauses on limitation of liability, billing and disclaimers.",
       "sections": [
         {
           "heading": "1. Accounts and acceptable use",
@@ -2984,7 +2987,7 @@
         {
           "heading": "2. Billing and fees",
           "items": [
-            "The platform bills dedicated endpoints by time package: you choose a day, week, month or quarter package for a deployment and are charged once for the selected package and term. The fee is all-inclusive (listing, cold start and storage), the endpoint stays warm for the whole term, and nothing is settled separately as the request volume rises or falls. Please renew before the term ends and release deployments you no longer use.",
+            "Dedicated serving is billed per declared workload and term: you choose a day, week, month or quarter term and are charged once for the selected specification and term. The fee covers launch, initial loading and storage; dedicated capacity remains reserved for the full term and is not billed separately as request volume changes (idle periods remain part of the term). Training is billed per job and evaluation per run from your organization balance. Please renew before the term ends and release deployments you no longer use.",
             "The platform uses a prepaid model: the balance you top up offsets actual usage. Top-up credit is not refundable without reason, except where the platform cannot continue to provide the service for its own reasons or where mandatory provisions of law require otherwise.",
             "Prices may change as upstream compute costs change; deployments created before a change keep the price locked in at creation until the end of that deployment's lifetime.",
             "If the prepaid balance runs short, or the service term expires without renewal, the platform may stop the affected services."
@@ -2993,7 +2996,7 @@
         {
           "heading": "3. Service availability and disclaimers",
           "items": [
-            "The platform is provided \"as is\" and \"as available\": it makes best efforts to stay available but makes no service level (SLA) commitment. The platform is not liable, to the extent permitted by law, for service interruption or data loss caused by upstream cloud providers, compute suppliers, power, networks, force majeure or similar causes.",
+            "The platform is provided \"as is\" and \"as available\": it makes best efforts to stay available but makes no service level (SLA) commitment. The platform is not liable, to the extent permitted by law, for service interruption or data loss caused by upstream cloud providers, infrastructure providers, power, networks, force majeure or similar causes.",
             "You understand and agree that AI model output is inherently uncertain, that you review the generated content yourself and bear responsibility for using it, and that the platform gives no warranty as to the accuracy or legality of model output."
           ]
         },
@@ -3026,7 +3029,7 @@
         {
           "heading": "Contact us",
           "paragraphs": [
-            "If you have any questions about these terms, please contact us through the in-platform support channel."
+            "If you have any questions about these terms, please contact us through the in-platform support channel or by email at contact@togence.com."
           ]
         }
       ]

@@ -40,7 +40,7 @@
   "layout": {
     "skipToContent": "跳至主内容",
     "backToHome": "返回首页",
-    "backToHomeTitle": "返回首页 Landing",
+    "backToHomeTitle": "返回官网首页",
     "brandCaption": "企业级 LLM 平台",
     "selectOrg": "选择组织",
     "selectOrgPlaceholder": "选择组织…",
@@ -62,7 +62,7 @@
     "mockMode": "MOCK 模式（使用内置模拟数据）",
     "notificationsAria": "通知，{{count}} 条未读",
     "userMenu": {
-      "label": "账户菜单"
+      "label": "账号菜单"
     }
   },
   "notFound": {
@@ -160,13 +160,13 @@
   },
   "auth": {
     "login": "登录",
-    "register": "创建账户",
+    "register": "创建账号",
     "name": "姓名",
     "nameSub": "工作区显示名（可选）",
     "namePlaceholder": "可选",
-    "noAccount": "还没有账户？",
-    "hasAccount": "已有账户？",
-    "goRegister": "创建账户",
+    "noAccount": "还没有账号？",
+    "hasAccount": "已有账号？",
+    "goRegister": "创建账号",
     "goLogin": "去登录",
     "phone": "手机号",
     "phoneSub": "含国家码",
@@ -180,20 +180,20 @@
     "mockCodeHint": "Mock 模式验证码：{{code}}",
     "needHelp": "需要帮助？联系组织管理员",
     "loginTitle": "登录",
-    "registerTitle": "创建账户",
+    "registerTitle": "创建账号",
     "closedTitle": "注册与登录暂时关闭",
     "closedBody": "系统维护中，暂停登录与注册，已登录用户可正常使用控制台。",
     "closedBackHome": "返回首页",
     "registrationClosedTitle": "注册暂未开放",
-    "registrationClosedBody": "当前暂未开放自助注册，实行邀请制开通。已有账户可直接登录；新账户请通过微信或邮箱预约开通。",
-    "registrationClosedHint": "注册暂未开放，实行邀请制开通；已有账户可直接登录。",
+    "registrationClosedBody": "当前暂未开放自助注册，实行邀请制开通。已有账号可直接登录；新账号请通过微信或邮箱预约开通。",
+    "registrationClosedHint": "注册暂未开放，实行邀请制开通；已有账号可直接登录。",
     "errors": {
       "rateLimitedRetry_one": "尝试过于频繁，请在 {{count}} 秒后重试。",
       "rateLimitedRetry_other": "尝试过于频繁，请在 {{count}} 秒后重试。",
       "rateLimited": "尝试过于频繁，请稍后重试。",
-      "invalidCredentials": "邮箱或密码错误，请重试或创建账户。",
-      "alreadyExists": "该邮箱已存在，请直接登录。",
-      "checkEmailPassword": "请检查邮箱和密码后重试。",
+      "invalidCredentials": "账号凭证有误，请检查后重试或创建账号。",
+      "alreadyExists": "该账号已存在，请直接登录。",
+      "checkEmailPassword": "请检查输入信息后重试。",
       "checkDetails": "请检查输入后重试。",
       "serverError": "服务端异常，请稍后重试。",
       "networkError": "无法连接控制台，请检查网络后重试。",
@@ -209,7 +209,7 @@
       "accountLockedRetry_one": "登录失败次数过多，请在 {{count}} 秒后重试。",
       "accountLockedRetry_other": "登录失败次数过多，请在 {{count}} 秒后重试。",
       "accountLocked": "登录失败次数过多，账号已临时锁定，请稍后重试。",
-      "registrationClosed": "注册暂未开放，实行邀请制开通；已有账户可直接登录。"
+      "registrationClosed": "注册暂未开放，实行邀请制开通；已有账号可直接登录。"
     }
   },
   "acquisition": {
@@ -256,7 +256,7 @@
       "evalTitle": "效果评测",
       "evalDesc": "对比微调前后效果",
       "deployTitle": "模型上线",
-      "deployDesc": "发布为可调用的专属 API",
+      "deployDesc": "发布为可调用的专享 API",
       "integrationTitle": "应用集成",
       "integrationDesc": "在演练场调试并接入生产",
       "modelsSummary": "共 {{count}} 个模型",
@@ -294,9 +294,9 @@
   },
   "empty": {
     "models": {
-      "value": "从 ModelScope 导入底座模型",
+      "value": "从 ModelScope 导入基座模型",
       "action": "导入模型",
-      "example": "示例：Qwen/Qwen3.8-0.6B-Instruct"
+      "example": "示例：Qwen/Qwen2.5-7B-Instruct"
     },
     "datasets": {
       "value": "上传用于微调与评测的数据集",
@@ -306,7 +306,7 @@
     "training": {
       "value": "使用业务数据微调模型",
       "action": "去调优",
-      "example": "示例：Qwen3.8-0.6B · 1k 样本 → loss 0.82→0.31"
+      "example": "示例：Qwen2.5-7B · 1k 样本 → loss 0.82→0.31"
     },
     "evals": {
       "value": "用同一份数据集对比微调前后效果",
@@ -314,14 +314,14 @@
       "example": "示例：tuned vs base · acc 0.71 → 0.83"
     },
     "deployments": {
-      "value": "将模型发布为专属 API",
+      "value": "将模型发布为专享 API",
       "action": "去上线",
       "example": "示例：qwen-7b"
     },
     "playground": {
       "value": "在演练场调试推理输出",
       "action": "去体验",
-      "example": "示例：curl -H 'Authorization: Bearer sk_xxx' /v1/chat/completions"
+      "example": "示例：curl -H 'Authorization: Bearer sk_xxx' /api/v1/chat/completions"
     }
   },
   "models": {
@@ -334,7 +334,7 @@
       "title": "从 ModelScope 导入",
       "desc": "输入 ModelScope 链接或仓库 ID 读取元数据，权重保留在 ModelScope。",
       "sourceLabel": "ModelScope 链接或仓库 id",
-      "sourcePlaceholder": "Qwen/Qwen3.8-0.6B-Instruct",
+      "sourcePlaceholder": "Qwen/Qwen2.5-7B-Instruct",
       "sourceHint": "支持完整链接或仓库 id",
       "nameLabel": "模型名称",
       "namePlaceholder": "默认使用 hub 仓库名",
@@ -504,10 +504,10 @@
   },
   "deployments": {
     "title": "部署",
-    "desc": "把模型版本发布为专属端点。",
+    "desc": "把模型版本发布为专享部署。",
     "selectModel": "选择此模型",
     "noDeployments": "暂无部署",
-    "noDeploymentsDesc": "选择模型与版本，发布为专属端点。",
+    "noDeploymentsDesc": "选择模型与版本，发布为专享部署。",
     "goSizing": "去预估并部署",
     "count": "{{count}} 个部署",
     "noOrg": {
@@ -585,7 +585,7 @@
       "pickFirst": "选择模型与版本以预览花费。"
     },
     "deployConfig": {
-      "desc": "为端点命名，请求时将其作为 model 参数。",
+      "desc": "为部署命名，请求时将其作为 model 参数。",
       "nameLabel": "部署名称",
       "namePlaceholder": "my-deployment",
       "nameHint": "调用 API 时传入的 model 名称",
@@ -625,7 +625,7 @@
     },
     "toast": {
       "deployCreatedTitle": "部署已创建",
-      "deployCreatedDesc": "端点正在准备中，状态将自动更新。",
+      "deployCreatedDesc": "部署正在准备中，状态将自动更新。",
       "deployFailedTitle": "部署失败"
     },
     "error": {
@@ -635,9 +635,9 @@
       "loadVersionsFailed": "加载版本失败",
       "loadDeployments": "加载部署失败",
       "upstreamUnreachable": "模型链接已失效，请在 ModelScope 修复仓库或重新导入。",
-      "operatorOnly": "当前仅支持购买预付专属端点。",
-      "noMeasurement": "该规格暂无实测数据，暂不支持续费；当前端点仍可运行至到期。",
-      "balanceNotFound": "尚未开通预付余额，充值后可购买专属端点。",
+      "operatorOnly": "当前仅支持购买预付专享部署。",
+      "noMeasurement": "该规格暂无实测数据，暂不支持续费；当前部署仍可运行至到期。",
+      "balanceNotFound": "尚未开通预付余额，充值后可购买专享部署。",
       "balanceInsufficient": "余额不足，充值后可重新购买。",
       "noCapacity": "当前可用容量不足，请稍后重试。",
       "providerUnavailable": "模型服务暂时不可用，请稍后重试或联系支持。",
@@ -748,21 +748,21 @@
       "endpointUrl": "访问地址",
       "createdAt": "创建时间",
       "billingMode": "计费方式",
-      "reservedUntil": "预留到期",
+      "reservedUntil": "包期到期",
       "availableWhenReady": "就绪后可用",
       "unavailable": "不可用"
     },
     "reserved": {
-      "prepaid": "专属端点（预付）",
+      "prepaid": "专享部署（预付）",
       "renew": "续费",
       "renewDuration": "续费时长",
-      "renewTitle": "续费专属端点",
+      "renewTitle": "续费专享部署",
       "renewDescription": "立即从钱包扣除 {{duration}} 费用，到期时间相应顺延。",
       "renewDescriptionWithPrice": "立即从钱包扣除 {{duration}} 费用（{{price}}），到期时间相应顺延。",
       "renewPrice": "续费价 {{price}}",
       "renewHint": "从当前到期时间顺延，未到期也可提前续期。",
       "renewedTitle": "续费成功",
-      "renewedDesc": "预留到期时间已顺延。",
+      "renewedDesc": "包期到期时间已顺延。",
       "renewFailed": "续费失败",
       "durationDay": "包天",
       "durationWeek": "包周",
@@ -776,7 +776,7 @@
     },
     "coldStart": {
       "title": "正在唤醒",
-      "desc": "端点已从休眠唤醒，正在加载中。",
+      "desc": "部署已触发唤醒，正在加载中。",
       "estimate": {
         "label": "唤醒用时",
         "percentile": "近 30 天这个规格 {{samples}} 次唤醒里，90% 在 {{p90}} 秒内完成",
@@ -787,14 +787,14 @@
     },
     "playground": "演练场",
     "refresh": "刷新",
-    "release": "释放端点",
-    "releaseTitle": "释放这个端点？",
+    "release": "释放部署",
+    "releaseTitle": "释放这个部署？",
     "releaseDesc": "释放「{{name}}」后将立即停止服务，且无法恢复。",
-    "releaseFailed": "释放端点失败",
-    "releaseRefundPending": "端点尚未就绪，已付费用将退回余额。",
-    "releaseRefundServed": "端点已提供服务，剩余时长费用不予退还。",
-    "releasedTitle": "端点已释放",
-    "releasedDesc": "使用该端点的请求将立即失败。",
+    "releaseFailed": "释放部署失败",
+    "releaseRefundPending": "部署尚未就绪，已付费用将退回余额。",
+    "releaseRefundServed": "部署已提供服务，剩余时长费用不予退还。",
+    "releasedTitle": "部署已释放",
+    "releasedDesc": "使用该部署的请求将立即失败。",
     "progress": {
       "title": "进度",
       "desc": "部署状态将自动更新",
@@ -988,7 +988,7 @@
       "cancelTitle": "取消训练任务？",
       "cancelDesc": "取消任务 {{id}} 后未保存的进度将丢失，且不会生成新版本。",
       "confirmText": "取消任务 {{id}}",
-      "cancelText": "继续跑"
+      "cancelText": "继续训练"
     },
     "quotaHint": "当前训练队列已满，请稍后再试",
     "jobStatusDesc": "状态自动更新，完成后将生成新版本。",
@@ -1182,7 +1182,7 @@
       "collapse": "收起",
       "limitInvalid": "请输入 1–{{max}} 的整数",
       "requiredHint": "请先完成候选版本、基座版本和数据集选择",
-      "judgeRequiredHint": "judge 需要选好评审版本并填写评分准则"
+      "judgeRequiredHint": "LLM 评审模式需选择评审版本并填写评分准则"
     },
     "list": {
       "runTitle": "{{candidate}} vs {{base}}",
@@ -1331,12 +1331,12 @@
     "rawResponse": "原始响应",
     "requiresCheckbox": "请先勾选确认已保存。",
     "revoke": "撤销",
-    "revokeDesc": "撤销后，使用该密钥的调用会立即失败，且无法恢复。",
+    "revokeDesc": "撤销「{{name}}」（{{prefix}}）后，使用该密钥的调用会立即失败，且无法恢复。",
     "revokeFailedTitle": "撤销失败",
     "revokeKey": "撤销「{{name}}」",
     "revokeTitle": "撤销这把密钥？",
     "rotate": "轮换",
-    "rotateDesc": "轮换后旧密钥立即失效，新密钥仅显示一次。",
+    "rotateDesc": "轮换「{{name}}」（{{prefix}}）后，旧密钥立即失效，新密钥仅显示一次。",
     "rotateFailedTitle": "轮换失败",
     "rotateKey": "轮换「{{name}}」",
     "rotateTitle": "轮换这把密钥？",
@@ -1422,7 +1422,7 @@
     "cost": "费用",
     "billingCurrency": "以 CNY（¥）计 · {{footnote}}",
     "viewByDeployment": "按部署查看 → 观测",
-    "priceFootnote": "1 CNY ≈ $0.14",
+    "priceFootnote": "所有费用以人民币结算",
     "pricing": {
       "storage": "存储",
       "storageDesc": "每 GB 每月",
@@ -1464,7 +1464,7 @@
     "last30Days": "近 30 天",
     "last7Days": "近 7 天",
     "noOrgDescription": "选择组织以查看账单。",
-    "noStorageUsage": "这段没有存储",
+    "noStorageUsage": "所选时段内无存储用量",
     "pricingTiersTitle": "按档计价",
     "selectBothDates": "请选择起止日期",
     "storageLabel": "存储",
@@ -1472,7 +1472,7 @@
     "storageUsageTitle": "存储费用",
     "tiersNote": "以下为参考价目，实际以结算明细为准。",
     "toDate": "结束日期",
-    "tryWiderDateRange": "把日期拉大一点",
+    "tryWiderDateRange": "可尝试扩大日期范围",
     "updatedAt": "已更新 · {{time}}",
     "usageTitle": "费用",
     "currencyCny": "CNY",
@@ -1502,7 +1502,7 @@
       "forwardPass": "前向 {{seconds}} 秒",
       "cycleBreakdown": "冷启动 {{cold}} 秒 · 空闲 {{idle}} 秒",
       "grantRetired": "赠金抵扣 {{amount}}（{{reasons}}）",
-      "windowCovered": "已包含在专属端点包期内。",
+      "windowCovered": "已包含在专享部署包期内。",
       "windowCoveredShort": "已含在包期",
       "grantReasons": {
         "launch": "启动赠金",
@@ -1958,10 +1958,13 @@
         "Kimi",
         "腾讯混元",
         "MiniMax",
+        "Llama",
+        "Mistral",
+        "Gemma",
+        "Phi",
         "书生·浦语",
         "零一万物 Yi",
-        "百川",
-        "Llama"
+        "百川"
       ],
       "watchDemo": "35s 演示",
       "enterpriseCta": "企业项目制咨询",
@@ -2037,10 +2040,10 @@
       "pillarAuditKicker": "全链溯源",
       "pillarBoundaryTitle": "请求不落盘、不回流训练",
       "pillarOwnershipTitle": "微调资产归属本组织",
-      "pillarAuditTitle": "底座只读引用、全程可审计",
-      "retrieval": "微调适配器（LoRA 原文件）与版本按组织隔离托管，随时下载导出至自有环境运行；合并底座不在导出范围，无平台锁定。",
-      "noStore": "底座按上游链接只读拉取并在节点缓存加速，不入我方对象存储；每次发布、评测与账单均按内容哈希核验。",
-      "boundary": "推理请求与回答仅在当次调用内存中流转，不落盘、不回流训练；平台仅保留 tokens、耗时、状态码等计量信息。",
+      "pillarAuditTitle": "基座只读引用、全程可审计",
+      "retrieval": "微调适配器（LoRA 原文件）与版本按组织隔离托管，随时下载导出至自有环境运行；合并基座不在导出范围，无平台锁定。",
+      "noStore": "基座按上游链接只读拉取并在节点缓存加速，不入我方对象存储；每次发布、评测与账单均按内容哈希核验。",
+      "boundary": "推理请求与回答仅在当次调用内存中流转，不落盘、不写日志、不回流训练；平台仅保留 tokens、耗时、状态码等计量信息。",
       "motif": {
         "ram": "内存推理",
         "disk": "磁盘 / 日志",
@@ -2058,9 +2061,9 @@
         "a1Desc": "基座与微调提分对照、逐例差异表。",
         "a2Role": "资产确权",
         "a2File": "adapter_model.safetensors",
-        "a2Desc": "LoRA 原始权重与 sha256 内容哈希（不含合并底座权重）。",
+        "a2Desc": "LoRA 原始权重与 sha256 内容哈希（不含合并基座权重）。",
         "a3Role": "生产接入",
-        "a3File": "POST /v1/chat/completions",
+        "a3File": "POST /api/v1/chat/completions",
         "a3Desc": "OpenAI / Anthropic 兼容，换 base_url 即接。",
         "a4Role": "财务审计",
         "a4File": "statement-audit.csv",
@@ -2073,7 +2076,7 @@
       "subtitle": "专注 ≤16B 垂直领域模型：小参数跑出业务达标效果，部署成本清晰可控。",
       "stepImport": {
         "title": "导入与识别",
-        "desc": "贴链接自动识别架构，底座保留原仓库。"
+        "desc": "贴链接自动识别架构，基座保留原仓库。"
       },
       "stepTrainEval": {
         "title": "微调与同题评测",
@@ -2090,12 +2093,12 @@
       "benchmark": {
         "badge": "可复现基准",
         "title": "典型业务微调基准",
-        "note": "基于公开基座与公开评测集，控制台内可复现。",
+        "note": "基于公开基座模型与典型行业样本集对照，同题评测流程可在控制台内复现。",
         "tabLabel": "典型业务场景",
         "baseLabel": "基座模型",
         "tunedLabel": "微调版本",
         "chartAria": "基座模型与微调版本得分对比图",
-        "colScenario": "业务场景与模型底座",
+        "colScenario": "业务场景与基座模型",
         "colMetric": "基座 → 微调后",
         "colDeliverable": "交付物",
         "b1Tab": "合同风控",
@@ -2180,7 +2183,7 @@
         "kicker": "为什么不用公有 Token API？",
         "title": "通用 API 适合探索，专享微调适合生产交付",
         "p1Title": "口径可控，不随上游漂移",
-        "p1Desc": "私有数据微调 ≤16B 专属模型，同题评测锁定验收基线，避免公有模型静默升级导致业务口径失真。",
+        "p1Desc": "私有数据微调 ≤16B 专享模型，同题评测锁定验收基线，避免公有模型静默升级导致业务口径失真。",
         "p2Title": "请求零落盘，满足合规边界",
         "p2Desc": "业务正文仅在当次调用内存中处理、不写日志不入训练，规避公有 API 的数据外传与审计顾虑。",
         "p3Title": "专享并发，高峰不排队限流",
@@ -2260,7 +2263,7 @@
           "desc": "免硬件采购与底层运维，直接获得组织级独占并发容量、零落盘推理边界与双协议专享接口，按项目或年度稳定运行。",
           "b1": "零硬件采购与零底层运维，分钟级交付独占业务容量",
           "b2": "请求仅在内存流转、不落盘不回流训练，附组织级对账明细",
-          "b3": "支持对公合同、增值税发票与项目级技术对接",
+          "b3": "支持对公合同、增值税发票与架构师 1 对 1 技术对接",
           "cta": "预约云端独占方案",
           "meta": "适合 ISV 集成、金融风控、医疗与法律线上生产"
         },
@@ -2269,7 +2272,7 @@
           "scope": "交付权重 + 验收报告",
           "title": "云端代训与验收打包移交",
           "desc": "由 Togence 工程团队基于客户脱敏数据完成 ≤16B 垂直模型微调与同题评测，达标后完整移交可迁移资产。",
-          "b1": "完整移交：底座模型来源清单 + LoRA 行业适配器权重（safetensors）",
+          "b1": "完整移交：基座模型来源清单 + LoRA 行业适配器权重（safetensors）",
           "b2": "随包附带 200–300 例基座对照评测验收报告与 sha256 哈希血缘",
           "b3": "权重归属客户且无平台锁定，可部署在 Togence 云端或自有环境 vLLM",
           "cta": "咨询代训打包移交",
@@ -2341,7 +2344,7 @@
         "finance": "金融风控 / 量化",
         "legal": "法律科技 / 律所",
         "medical": "医疗健康 / HIS",
-        "ecommerce": "跨境电商 / 敏捷开发"
+        "ecommerce": "电商与互联网应用"
       }
     },
     "faq": {
@@ -2352,19 +2355,19 @@
       "items": [
         {
           "q": "支持哪些模型？",
-          "a": "原生支持 Qwen、DeepSeek、Llama、GLM 等主流模型家族；微调底座上限为 16B。未识别的架构会在导入时提示原因。"
+          "a": "原生支持 Qwen、DeepSeek、Llama、GLM 等 13 个主流开源模型家族；微调基座上限为 16B。未识别架构在导入时提示原因。"
         },
         {
           "q": "模型和数据归谁？如何通过项目验收？",
-          "a": "底座权重权威副本留在 ModelScope，平台对象存储不保存底座（节点仅缓存加速）；微调适配器与版本按组织隔离托管、可随时下载导出。请求与回答仅用于当次调用，不落盘、不写日志、不回流训练（视频生成等产物型任务除外）。"
+          "a": "基座权重权威副本留在 ModelScope，平台对象存储不保存基座（节点仅缓存加速）；微调适配器与版本按组织隔离托管、可随时下载导出。请求与回答仅用于当次调用，不落盘、不写日志、不回流训练（视频生成等产物型任务除外）。"
         },
         {
           "q": "价格怎么计算？",
           "a": "页面价格为发布起价，控制台按模型规模、上下文、并发和时长给出最终报价。训练按作业、评测按次结算。"
         },
         {
-          "q": "空闲后的第一次唤醒与并发打满如何处理？",
-          "a": "包期专享实例在闲置后的第一次唤醒通常在数十秒内完成，控制台实时展示唤醒进度。当请求达到声明的峰值并发上限时，超额请求按队列等待或返回明确限流状态码与重试提示。"
+          "q": "专享部署上线唤醒与并发打满如何处理？",
+          "a": "专享部署下单上线时的第一次唤醒通常在数十秒内完成，控制台实时展示就绪进度；包期内实例持续常驻，不因闲置休眠。当请求达到声明的峰值并发上限时，超额请求按队列等待或返回明确限流状态码与重试提示。"
         },
         {
           "q": "企业项目制交付包含哪些方式？",
@@ -2422,7 +2425,7 @@
       "stepTagDeploy": "专享上线",
       "terminalGateDrop": "落盘拦截",
       "artifactVerified": "SHA-256 可验",
-      "tierBaseTag": "灵活起跑",
+      "tierBaseTag": "按天灵活",
       "onDemandGroup": "大参数定制规模",
       "stageImportMeta": "只读拉取 · 0 B 副本",
       "stageEvalMeta": "基座 vs 微调同题对照",
@@ -2437,7 +2440,7 @@
   "state": {
     "deployment": {
       "creating": "正在创建…",
-      "provisioning": "正在准备端点…",
+      "provisioning": "正在准备部署…",
       "loading": "正在加载模型…",
       "ready": "已就绪",
       "idle": "已就绪 · 空闲",
@@ -2508,13 +2511,13 @@
     "sloTtft": "低延迟优先（ttft-sensitive）",
     "estimate": "刷新估价",
     "deploy": "部署 Serverless",
-    "deployOperatorOnly": "按量端点暂仅限平台开通，请使用预付专属端点。",
+    "deployOperatorOnly": "按量部署暂仅限平台开通，请使用预付专享部署。",
     "fields": {
       "tps": "预估 TPS",
       "tier": "TTFT 档位",
       "status": "状态"
     },
-    "endpointReady": "端点已就绪",
+    "endpointReady": "部署已就绪",
     "openDetail": "查看部署",
     "toast": {
       "deployedTitle": "Serverless 部署已提交",
@@ -2664,11 +2667,11 @@
     },
     "usage": {
       "title": "项目账单",
-      "subtitle": "归属本项目的计量消耗与专属端点费用（不含存储）。",
+      "subtitle": "归属本项目的计量消耗与专享部署费用（不含存储）。",
       "inference": "推理",
       "training": "训练",
       "eval": "评测",
-      "reserved": "专属端点",
+      "reserved": "专享部署",
       "total": "合计",
       "exportStatement": "导出对账单",
       "statementExporting": "导出中…",
@@ -2682,7 +2685,7 @@
         "inference_gpu_seconds": "推理",
         "training_gpu_seconds": "训练",
         "eval_gpu_seconds": "评测",
-        "reserved_endpoint": "专属端点"
+        "reserved_endpoint": "专享部署"
       }
     },
     "deliveries": {
@@ -2694,7 +2697,7 @@
       "packSubmit": "打包清单",
       "packHint": "选择归属本项目的部署、评测报告与模型版本，导出为可直接交付的 Markdown 文档。",
       "formTitleLabel": "清单标题",
-      "formTitlePlaceholder": "如：首阶段交付：微调模型 + 评测报告 + 专属端点",
+      "formTitlePlaceholder": "如：首阶段交付：微调模型 + 评测报告 + 专享部署",
       "itemKind": "条目类型",
       "itemRef": "引用实体",
       "refPlaceholder": "请选择",
@@ -2708,7 +2711,7 @@
       "toastPackagedTitle": "交付清单已打包",
       "toastPackagedDesc": "可导出为 Markdown 文档交付客户。",
       "kind": {
-        "endpoint": "专属端点",
+        "endpoint": "专享部署",
         "report": "评测报告",
         "version": "模型版本",
         "adapter": "微调适配器"
@@ -2851,7 +2854,7 @@
       "step1Title": "创建 API 密钥",
       "step1Body": "控制台 → API 密钥页创建 sk_* 密钥。密钥按组织（org）隔离，只对它所属的组织生效；orgId 永远不传给网关。",
       "step2Title": "选择模型",
-      "step2Body": "model 字段填部署名（专属部署，不是 id 也不是 versionId）。",
+      "step2Body": "model 字段填部署名（专享部署名称，不是 id 也不是 versionId）。",
       "step3Title": "发出第一个请求",
       "step3Body": "每个 /api/v1/* 调用带 Authorization: Bearer sk_* 头，不发送 Cookie。生产基础地址为 https://togence.com，路径自带 /api 前缀。",
       "requestLabel": "首发请求"
@@ -2866,15 +2869,15 @@
       "title": "核心概念",
       "authTitle": "认证与模型寻址",
       "authP1": "所有 /api/v1/* 调用使用 Authorization: Bearer sk_* 鉴权，不携带 Cookie（credentials: 'omit' 语义）。密钥在控制台 → API 密钥页创建，按组织隔离。",
-      "authP2": "model 字段 = 部署名（专属端点）。OpenAI SDK 的 base_url / baseURL 填 https://togence.com/api/v1；Anthropic 兼容调用走 /api/v1/messages。",
+      "authP2": "model 字段 = 部署名（专享部署）。OpenAI SDK 的 base_url / baseURL 填 https://togence.com/api/v1；Anthropic 兼容调用走 /api/v1/messages。",
       "streamTitle": "流式响应",
       "streamP1": "请求带 stream:true 时响应为 text/event-stream（SSE），帧形如 {event, data, id?}，以 data: [DONE] 结束。",
       "streamP2": "流中途的失败会以 data: {\"error\":…} 出现在 HTTP 200 的流上 —— 读取端必须按帧内容分支，不能只看状态码。",
       "errorsTitle": "错误与重试",
       "errorsP1": "错误响应是统一信封 {error:{type,message,code,param,retry_after,request_id}}；type ∈ invalid_request_error | authentication_error | not_found_error | overloaded_error | rate_limit_error | api_error。每个响应都携带 x-request-id（ULID）—— 报障时附上它。",
-      "errorsP2": "503 = 冷启动，按 Retry-After（5s）重试即可；429 = 限流或额度拒绝，同样遵守 Retry-After。调用从组织预付钱包扣费，余额耗尽会被 429 拒绝。",
+      "errorsP2": "503 = 实例唤醒中，按 Retry-After（5s）重试即可；429 = 达到并发限流或配额限制，同样遵守 Retry-After。专享部署按包期结算，不按单次调用扣费；按量模式（如适用）从组织余额扣费，余额不足时返回 429。",
       "asyncTitle": "异步任务",
-      "asyncP1": "视频生成是异步的：POST /api/v1/video/generations 返回 202 {id, status:'queued'}，随后轮询 GET /api/v1/video/generations/{jobId}?model=<部署名> 直至 status 到达终态，从 result_url 取结果。"
+      "asyncP1": "异步生成接口（如视频生成等扩展能力）：POST /api/v1/video/generations 返回 202 {id, status:'queued'}，随后轮询 GET /api/v1/video/generations/{jobId}?model=<部署名> 直至 status 到达终态，从 result_url 取结果。"
     },
     "reference": {
       "title": "端点参考",
@@ -2913,17 +2916,17 @@
           "items": [
             "账号信息：注册时提供的手机号码（用于验证）及用户名。",
             "交易与账单信息：充值与消费记录、发票抬头（个人姓名或企业名称、税号）、支付渠道返回的交易流水号。",
-            "使用与日志信息：API 调用记录、资源用量（GPU 时长、存储用量）、访问日志与安全日志。",
+            "使用与日志信息：API 调用记录、资源用量（专享包期与存储用量）、访问日志与安全日志。推理请求与回答正文仅在当次调用内存中流转，不落盘、不写日志、不回流训练。",
             "崩溃与错误诊断信息：应用发生错误时的错误类型、页面路径与浏览器标识，不包含您输入的内容、请求或响应数据。",
             "页面使用事件：公开页面上的匿名点击与浏览计数（仅记录事件名称、页面路径、浏览器标识与时间），不包含您输入的内容，也不关联账号、组织或任何设备唯一标识，仅用于评估页面效果。",
             "渠道来源标识：您进入注册流程的渠道标记（如来源链接或推广参数），仅用于活动归因与权益发放。",
-            "您上传的内容：模型权重、数据集及部署配置。此类内容仅用于向您提供服务，我们不将其用于其他目的。"
+            "您上传的内容：微调适配器（LoRA）、数据集及部署配置（基座模型权重保留在 ModelScope，仅作只读拉取）。此类内容仅用于向您提供服务，我们不将其用于其他目的。"
           ]
         },
         {
           "heading": "二、我们如何使用信息",
           "items": [
-            "提供、维护和改进平台服务（算力调度、模型部署、训练任务）；",
+            "提供、维护和改进平台服务（模型部署、专享推理、微调训练与评测）；",
             "计量与结算费用、开具发票、防欺诈与对账；",
             "保障账号与平台安全（身份验证、滥用检测、安全审计）；",
             "在获得您同意的前提下向您发送服务通知。"
@@ -2933,7 +2936,7 @@
           "heading": "三、信息的共享与委托",
           "items": [
             "支付服务商（支付宝）：仅用于完成支付与对账，其处理受其自身隐私政策约束；",
-            "云资源与算力供应商：为向您提供 GPU 资源，必要的实例标识信息会传递给上游供应商；",
+            "底层云基础设施服务商：为向您提供计算与网络托管环境，必要的实例标识信息会传递给上游基础设施服务商；",
             "除上述情形及法律法规要求外，我们不会向任何第三方出售或共享您的个人信息。"
           ]
         },
@@ -2950,7 +2953,7 @@
             "查询、更正您的账号信息；",
             "删除您的模型、数据集与部署；",
             "注销账号（注销后我们将按本政策第四节处理您的数据）；",
-            "撤回同意或对以上权利行使有疑问的，可通过站内支持渠道联系我们，我们将在 15 个工作日内响应。"
+            "撤回同意或对以上权利行使有疑问的，可通过站内支持渠道或联系邮箱 contact@togence.com 与我们联系，我们将在 15 个工作日内响应。"
           ]
         },
         {
@@ -2963,7 +2966,7 @@
           "heading": "七、政策更新",
           "paragraphs": [
             "本政策可能适时更新，重大变更将在本页面公告并通知您。继续使用本平台即视为接受更新后的政策。",
-            "如对本政策有任何疑问、意见或请求，请通过站内支持渠道与我们联系。"
+            "如对本政策有任何疑问、意见或请求，请通过站内支持渠道或发送邮件至 contact@togence.com 与我们联系。"
           ]
         }
       ]
@@ -2971,7 +2974,7 @@
     "terms": {
       "title": "服务条款",
       "updated": "生效日期：2026 年 10 月 10 日",
-      "intro": "欢迎使用 Togence 平台（以下简称“本平台”）。本平台面向 AI 推理与训练场景，提供模型部署、GPU 算力调度与模型服务接口。您注册账号或使用本平台任一服务，即视为已阅读、理解并同意本条款全部内容。请您特别关注涉及责任限制、计费与免责的条款。",
+      "intro": "欢迎使用 Togence 平台（以下简称“本平台”）。本平台面向 AI 推理与微调场景，提供模型导入、私有微调、同题评测与专享推理服务接口。您注册账号或使用本平台任一服务，即视为已阅读、理解并同意本条款全部内容。请您特别关注涉及责任限制、计费与免责的条款。",
       "sections": [
         {
           "heading": "一、账号与使用规范",
@@ -2984,7 +2987,7 @@
         {
           "heading": "二、计费与费用",
           "items": [
-            "本平台按专属端点包时计费：您为部署选择包天 / 包周 / 包月 / 包季档位，按所选档位与时长一次性计费；费用一价全含（上架、冷启动、存储），计费期内端点常驻保温，不因请求量增减另行结算。请在到期前及时续费，并在不再使用时及时释放部署。",
+            "本平台专享推理按声明负载包期计费：您可选择包天 / 包周 / 包月 / 包季时长，按所选规格与时长一次性结算；费用涵盖模型上线、首次加载与存储，包期内专享容量持续为您保留，不因请求量增减另行结算（闲置时段照常计入包期）。训练按作业、评测按次从组织余额扣费。请在到期前及时续费，并在不再使用时及时释放部署。",
             "本平台采用预付费模式：您充值获得的额度用于抵扣实际用量。充值额度不支持无理由退款；因本平台原因无法继续提供服务、或法律法规另有强制性规定的情形除外。",
             "价格可能随上游算力成本调整，调整前已创建的部署按其创建时锁定的价格执行至该部署生命周期结束。",
             "预付费额度不足或服务期届满且未续费的，本平台有权停止相关服务。"
@@ -2993,7 +2996,7 @@
         {
           "heading": "三、服务可用性与免责",
           "items": [
-            "本平台按\"现状\"与\"现有\"水平提供服务，尽力保障可用性，但不作出任何可用性等级（SLA）承诺。因上游云服务商、算力供应商、电力、网络、不可抗力等导致的服务中断或数据丢失，本平台在法律允许范围内不承担责任。",
+            "本平台按“现状”与“现有”水平提供服务，尽力保障可用性，但不作出任何可用性等级（SLA）承诺。因上游云服务商、基础设施服务商、电力、网络、不可抗力等导致的服务中断或数据丢失，本平台在法律允许范围内不承担责任。",
             "您理解并同意：AI 模型的输出具有不确定性，模型生成内容由您自行审核并承担使用责任，本平台对模型输出的准确性、合法性不作担保。"
           ]
         },
@@ -3026,7 +3029,7 @@
         {
           "heading": "联系我们",
           "paragraphs": [
-            "如对本条款有任何疑问，请通过站内支持渠道与我们联系。"
+            "如对本条款有任何疑问，请通过站内支持渠道或发送邮件至 contact@togence.com 与我们联系。"
           ]
         }
       ]

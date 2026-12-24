@@ -14,10 +14,13 @@ const FAMILY_LOGOS: ReadonlyArray<string> = [
   '/media/logos/kimi-color.svg',
   '/media/logos/hunyuan-color.svg',
   '/media/logos/minimax-color.svg',
+  '/media/logos/meta-color.svg',
+  '/media/logos/mistral-color.svg',
+  '/media/logos/gemma-color.svg',
+  '/media/logos/phi-color.svg',
   '/media/logos/internlm-color.svg',
   '/media/logos/yi-color.svg',
   '/media/logos/baichuan-color.svg',
-  '/media/logos/meta-color.svg',
 ]
 
 function splitTrailingPunctuation(text: string): { body: string; mark: string } {
@@ -150,7 +153,10 @@ export function MobileHero({
           transition={{ duration: 0.56, delay: 0.22, ease: EASE_EDITORIAL }}
           className="ldg-m-hero-sub mt-5 max-w-[34ch] font-sans text-[15px] leading-7 text-enterprise-muted md:text-base"
         >
-          {t('landing.hero.subtitle')}
+          <span className="text-enterprise-text/90">{t('landing.hero.subtitle')}</span>
+          <span className="mt-1 block text-xs leading-6 text-enterprise-subtle md:text-sm">
+            {t('landing.hero.subtitleNote')}
+          </span>
         </motion.p>
 
         <motion.div

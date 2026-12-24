@@ -105,7 +105,7 @@
       "quickActions": "Quick actions",
       "attentionTitle": "Needs attention",
       "activeQueueTitle": "Active queue",
-      "expiringSoon": "Reserved deployment {{name}} expires within 72h",
+      "expiringSoon": "Dedicated deployment {{name}} expires within 72h",
       "renewAction": "Renew",
       "failedDeployment": "Deployment {{name}} failed",
       "failedTraining": "Training job {{id}} failed",
@@ -169,14 +169,14 @@
     "projects": {
       "searchPlaceholder": "Search project name, client label, or ID…",
       "exportBrief": "Export brief",
-      "attributedEndpoints": "Attributed endpoints",
+      "attributedEndpoints": "Attributed deployments",
       "noAttributedEndpoints": "No deployments attributed to this project yet.",
       "attributedEvals": "Attributed evaluations",
       "noAttributedEvals": "No completed evaluations attributed to this project yet."
     },
     "observability": {
-      "readyEndpoints": "Ready endpoints",
-      "failedEndpoints": "Failed endpoints",
+      "readyEndpoints": "Ready deployments",
+      "failedEndpoints": "Failed deployments",
       "trackedJobs": "Recent training jobs",
       "openInspect": "Inspect"
     },
