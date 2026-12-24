@@ -63,7 +63,7 @@ describe('公开面不出现推销措辞与机器词', () => {
   it('扫描真的读到了两个公开命名空间（防改名后空转）', () => {
     const landing = flatten(load('zh').landing, 'landing').map(([key]) => key)
     const calculator = flatten(load('zh').calculator, 'calculator').map(([key]) => key)
-    expect(landing).toContain('landing.mechanism.uc1Foot')
+    expect(landing).toContain('landing.mechanism.stepImport.desc')
     expect(landing).toContain('landing.pricing.tableNote')
     expect(calculator).toContain('calculator.priceLabel')
     expect(calculator).toContain('calculator.machineCostLabel')

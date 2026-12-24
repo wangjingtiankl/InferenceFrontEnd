@@ -2,7 +2,7 @@ import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 
-export type Density = 'comfortable' | 'compact'
+type Density = 'comfortable' | 'compact'
 export type Column<T> = { id: string; header: string; cell: (row: T, idx: number) => React.ReactNode; headerClassName?: string; cellClassName?: string }
 export type TableProps<T> = {
   caption: string; columns: Column<T>[]; data: T[]; density?: Density

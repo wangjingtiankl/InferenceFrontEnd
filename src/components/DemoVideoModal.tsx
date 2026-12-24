@@ -3,10 +3,16 @@ import { useTranslation } from 'react-i18next'
 import { X } from 'lucide-react'
 import { IconButton } from '@/components/ui/icon-button'
 import { Modal } from '@/components/ui/modal'
+import { useEffectiveTheme } from '@/lib/theme'
 
 export function DemoVideoModal({ open, onClose, lang }: { open: boolean; onClose: () => void; lang: 'zh' | 'en' }) {
   const { t } = useTranslation()
   const closeRef = useRef<HTMLButtonElement>(null)
+  const effectiveTheme = useEffectiveTheme()
+  const poster =
+    effectiveTheme === 'dark'
+      ? `/media/console-deploy-quote.dark.${lang}.png`
+      : `/media/console-deploy-quote.${lang}.png`
 
   return (
     <Modal
@@ -15,8 +21,8 @@ export function DemoVideoModal({ open, onClose, lang }: { open: boolean; onClose
       labelledBy="demo-video-title"
       initialFocusRef={closeRef}
       overlayClassName="motion-reduce:transition-none"
-      backdropClassName="bg-black/70"
-      className="w-full max-w-4xl border border-enterprise-border bg-enterprise-bg"
+      backdropClassName="ldg-modal-backdrop bg-black/70"
+      className="ldg-modal-panel w-full max-w-4xl border border-enterprise-border bg-enterprise-bg"
     >
       <div className="flex h-11 items-center justify-between gap-2 border-b border-enterprise-border px-4">
         <h2 id="demo-video-title" className="truncate font-mono text-sm font-semibold text-enterprise-text">
@@ -38,7 +44,7 @@ export function DemoVideoModal({ open, onClose, lang }: { open: boolean; onClose
         muted
         playsInline
         preload="metadata"
-        poster={lang === 'zh' ? '/media/console-deploy-quote.zh.png' : '/media/console-deploy-quote.en.png'}
+        poster={poster}
         src={`/media/demo.${lang}.mp4`}
         className="block aspect-video w-full bg-black"
       >

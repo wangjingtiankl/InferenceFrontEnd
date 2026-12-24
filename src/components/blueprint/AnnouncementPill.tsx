@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 
-export type AnnouncementPillVariant = 'default' | 'warning' | 'danger'
+type AnnouncementPillVariant = 'default' | 'warning' | 'danger'
 
 const variantClasses: Record<AnnouncementPillVariant, string> = {
   default: 'border-enterprise-border bg-enterprise-surface text-enterprise-text hover:bg-enterprise-raised',

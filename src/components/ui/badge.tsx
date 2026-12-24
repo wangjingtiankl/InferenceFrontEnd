@@ -30,11 +30,11 @@ export function Badge({
   )
 }
 
-export function normalizeState(label: string): string {
+function normalizeState(label: string): string {
   return label.toLowerCase().trim().replace(/[-_\s]+/g, '_').replace(/^_+|_+$/g, '')
 }
 
-export const STATE_COLOR: Record<BadgeVariant, string> = {
+const STATE_COLOR: Record<BadgeVariant, string> = {
   success: 'rgb(var(--enterprise-success-solid))',
   danger: 'rgb(var(--enterprise-danger-solid))',
   warning: 'rgb(var(--enterprise-warning-solid))',
@@ -44,7 +44,7 @@ export const STATE_COLOR: Record<BadgeVariant, string> = {
   outline: 'var(--enterprise-muted)',
 }
 
-export const STATE_PILL_TEXT: Record<BadgeVariant, string> = {
+const STATE_PILL_TEXT: Record<BadgeVariant, string> = {
   default: 'text-enterprise-indigo',
   secondary: '',
   success: 'text-enterprise-success',

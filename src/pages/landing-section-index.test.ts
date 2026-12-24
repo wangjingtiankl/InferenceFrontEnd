@@ -8,6 +8,7 @@ const SECTION_FILES: ReadonlyArray<{ file: string; id: string }> = [
   { file: 'landing/mechanism.tsx', id: 'mechanism' },
   { file: 'landing/compare.tsx', id: 'compare' },
   { file: 'landing/pricing.tsx', id: 'pricing' },
+  { file: 'landing/delivery.tsx', id: 'delivery' },
   { file: 'landing/faq.tsx', id: 'faq' },
 ]
 
@@ -15,7 +16,7 @@ const read = (rel: string) => readFileSync(join(import.meta.dirname, rel), 'utf8
 
 describe('落地页图号单源', () => {
   it('图号 = 数组下标 +1，连续且不重复', () => {
-    expect(LANDING_SECTIONS.length).toBe(5)
+    expect(LANDING_SECTIONS.length).toBe(6)
     LANDING_SECTIONS.forEach((id, i) => {
       expect(sectionIndex(id)).toBe(String(i + 1).padStart(2, '0'))
     })

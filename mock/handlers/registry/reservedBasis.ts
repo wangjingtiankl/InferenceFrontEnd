@@ -35,9 +35,9 @@ const RESERVED_CENTS_PER_WEIGHT_DAY = 76
 
 export const RESERVED_QUOTE_TTL_MS = 30 * 60 * 1000
 
-export type StartupClass = 'hot' | 'cold'
+type StartupClass = 'hot' | 'cold'
 
-export type StartupEstimate = {
+type StartupEstimate = {
   samples: number
   p90Ms: number | null
   observedMinMs: number | null
@@ -100,7 +100,7 @@ export function rowTierPrice(db: Db, row: DeploymentRow, duration: ReservedDurat
   return row.declaredSpec ? reservedPriceCents(row.declaredSpec, duration) : 0
 }
 
-export type ReservedLlmDeclaration = {
+type ReservedLlmDeclaration = {
   modelId: string
   versionId: string
   speedTps: number
@@ -108,7 +108,7 @@ export type ReservedLlmDeclaration = {
   peakConcurrency: number
 }
 
-export type ReservedSpeechDeclaration = {
+type ReservedSpeechDeclaration = {
   modelId: string
   versionId: string
   speedRtf: number
@@ -117,7 +117,7 @@ export type ReservedSpeechDeclaration = {
 
 export type ReservedDeclaration = ReservedLlmDeclaration | ReservedSpeechDeclaration
 
-export function declarationArm(decl: ReservedDeclaration): ReservedArm {
+function declarationArm(decl: ReservedDeclaration): ReservedArm {
   return 'speedRtf' in decl ? 'speech' : 'llm'
 }
 

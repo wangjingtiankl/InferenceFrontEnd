@@ -20,7 +20,7 @@ const STALE_COMMITS = Number(process.env.DOC_STALE_COMMITS || 5);
 const STRICT = process.env.DOC_STRICT === '1';
 const REPORT_ONLY = process.argv.includes('--report-only');
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '.tmp', 'coverage']);
-const ROOT_DOCS = ['AGENTS.md', 'README.md', 'PRODUCT.md', 'DESIGN.md', 'GLOSSARY.md', 'frontend-contract.md'];
+const ROOT_DOCS = ['AGENTS.md', 'README.md', 'frontend-contract.md'];
 const EXTRA_DOCS = [path.join(ROOT, 'docs', 'deploy.md'), path.join(ROOT, 'mock', 'README.md'), path.join(ROOT, 'demo', 'README.md')];
 const AGENTS_DIR = path.join(ROOT, 'docs', 'agents');
 const ADR_DIR = path.join(ROOT, 'docs', 'adr');
@@ -179,8 +179,6 @@ export function budgetLimits(file) {
   if (rel.startsWith('docs/agents/')) return { lines: 120, bytes: 8192 };
   if (rel === 'frontend-contract.md') return { lines: Infinity, bytes: 12288 };
   if (rel === 'docs/deploy.md' || rel === 'mock/README.md' || rel === 'demo/README.md') return { lines: Infinity, bytes: 16384 };
-  if (rel === 'PRODUCT.md' || rel === 'DESIGN.md') return { lines: Infinity, bytes: 16384 };
-  if (rel === 'GLOSSARY.md') return { lines: Infinity, bytes: 8192 };
   if (rel === 'docs/adr/README.md') return { lines: Infinity, bytes: 16384 };
   if (isAdrFile(file)) return { lines: 120, bytes: 8192 };
   return { lines: 500, bytes: 16384 };

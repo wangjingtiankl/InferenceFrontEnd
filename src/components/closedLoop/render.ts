@@ -1,11 +1,12 @@
 
 import { clamp, lerp, phaseT, ramp, smooth, wrap, winBox, type Sample } from './geometry'
+import { GATE_U } from './timeline'
 import { at, cssVar, mixVar, sty, txt, type ClosedLoopScene, type Wipe, type WipeKey } from './dom'
 
 
 let bbCache: Record<string, { x: number; w: number; r: number }> = {}
 
-export function clearTextBoxCache(): void {
+function clearTextBoxCache(): void {
   bbCache = {}
 }
 
@@ -63,7 +64,7 @@ function countUp(p: number, target: number): string {
   return (target * p).toFixed(1)
 }
 
-export function renderRails(scene: ClosedLoopScene, gn: number, g: number): void {
+export function renderRails(scene: ClosedLoopScene, g: number): void {
   const { geo, els, pins } = scene
   const lightOffset = (k: 'A' | 'C' | 'E'): number => {
     const local = wrap(geo.cum[k] - g, scene.flight)
@@ -96,88 +97,38 @@ function paysOf(scene: ClosedLoopScene, kind: string): SVGGElement[] {
   return scene.els.pkPays.filter((el) => el.getAttribute('data-kind') === kind)
 }
 
-function fanGap(scene: ClosedLoopScene): number {
-  const r = scene.els.tiles[0]?.querySelector('rect')
-  if (!r) return 19
-  let h = 0
-  try {
-    h = r.getBBox().height
-  } catch {
-    h = 14
-  }
-  return Math.max(14, h + 5)
-}
-
 export function renderPackage(scene: ClosedLoopScene, depT: number, g: number): Sample {
   const { geo, tl, els } = scene
   const ev = tl
   const p = geo.sample(g)
   at(els.packet, 'transform', `translate(${p.x.toFixed(2)},${p.y.toFixed(2)})`)
 
-  const comp =
-    ramp(depT, ev.gateT + 0.004, ev.gateT + 0.014, 0, 1) *
-    (1 - ramp(depT, ev.trainStartT - 0.01, ev.trainStartT + 0.002, 0, 1))
-  at(els.pkShell, 'transform', `scale(${lerp(1, 0.35, comp).toFixed(4)})`)
-  setPay(scene, 'mint', comp)
+  const blocked =
+    ramp(depT, ev.gateT - 0.004, ev.gateT + 0.014, 0, 1) *
+    (1 - ramp(depT, ev.trainStartT - 0.016, ev.trainStartT - 0.002, 0, 1))
+  sty(els.packet, 'opacity', (1 - blocked).toFixed(3))
+  at(els.pkShell, 'transform', `scale(${lerp(1, 0.5, blocked).toFixed(4)})`)
 
   const pData =
-    ramp(depT, ev.trainStartT, ev.trainStartT + 0.06, 0, 1) *
+    ramp(depT, ev.trainStartT - 0.012, ev.trainStartT + 0.04, 0, 1) *
     (1 - ramp(depT, ev.evalStartT - 0.032, ev.evalStartT - 0.012, 0, 1))
   const pTwo =
     ramp(depT, ev.evalStartT - 0.014, ev.evalStartT + 0.016, 0, 1) *
     (1 - ramp(depT, 1 - 0.032, 1 - 0.012, 0, 1))
   const pNode =
     ramp(depT, -0.014, 0.016, 0, 1) * (1 - ramp(depT, ev.gateT + 0.002, ev.gateT + 0.014, 0, 1))
-  const pMintFade = 1 - comp
-  setPay(scene, 'data', pData * pMintFade)
-  setPay(scene, 'two', pTwo * pMintFade)
-  setPay(scene, 'node', pNode * pMintFade)
+  const vis = 1 - blocked
+  setPay(scene, 'data', pData * vis)
+  setPay(scene, 'two', pTwo * vis)
+  setPay(scene, 'node', pNode * vis)
 
-  const tileIn = ramp(depT, ev.tick, ev.tick + 0.026, 0, 1)
-  const leadMid = lerp(0, ev.lead[1], smooth(clamp(tileIn / 0.72, 0, 1)))
-  const qm = geo.sample(g + leadMid)
-  const nl = Math.hypot(qm.tx, qm.ty) || 1
-  const nx = -qm.ty / nl
-  const ny = qm.tx / nl
-  let qa = (Math.atan2(qm.ty, qm.tx) * 180) / Math.PI
-  if (qa > 90) qa -= 180
-  else if (qa < -90) qa += 180
-  for (let i = 0; i < 3; i++) {
-    const el = els.tiles[i]
-    if (!el) continue
-    const em = clamp((tileIn - i * 0.15) / 0.72, 0, 1)
-    if (em <= 0 || p.k !== 'E') {
-      sty(el, 'opacity', '0')
-      continue
-    }
-    const lead = lerp(0, ev.lead[i] ?? 0, smooth(em))
-    const q = geo.sample(g + lead)
-    const fan = (i - 1) * fanGap(scene)
-    at(el, 'transform', `translate(${(q.x + nx * fan).toFixed(2)},${(q.y + ny * fan).toFixed(2)}) rotate(${qa.toFixed(1)})`)
-    const landed = ramp(depT, ev.landT[i] ?? 0, (ev.landT[i] ?? 0) + 0.012, 0, 1)
-    sty(el, 'opacity', (tileIn * (1 - i * 0.1) * (1 - landed)).toFixed(3))
-  }
-
-  const rowSince = wrap(depT - ev.rowOpenT, 1)
-  const a = ev.landOff.map((off) => ramp(rowSince, off, off + 0.01, 0, 1))
-  wipe(scene, wipeOf(scene, 'arr1'), a[0] ?? 0)
-  wipe(scene, wipeOf(scene, 'arr2'), a[1] ?? 0)
-  wipe(scene, wipeOf(scene, 'arr3'), a[2] ?? 0)
-  const arrVis =
-    Math.max(a[0] ?? 0, a[1] ?? 0, a[2] ?? 0) * (1 - ramp(rowSince, ev.arrFadeA, ev.arrFadeB, 0, 1))
-  sty(els.trainArrival, 'opacity', arrVis.toFixed(3))
-  const lp = geo.segPt('F', 0)
-  const ringOp = 0.55 * Math.max(0, 1 - Math.abs(rowSince - (ev.landOff[2] ?? 0)) / 0.01)
-  cssVar(els.arrivalRing, '--ringOp', ringOp.toFixed(3))
-  at(els.arrivalRing, 'cx', lp.x.toFixed(1))
-  at(els.arrivalRing, 'cy', lp.y.toFixed(1))
   return p
 }
 
 export function renderChips(scene: ClosedLoopScene, depT: number, p: Sample): number {
   const { tl, els } = scene
   const ev = tl
-  const aT = winBox(depT, ev.rowOpenT - 0.006, ev.trainEndT + 0.02, 0.012)
+  const aT = winBox(depT, ev.trainStartT - 0.01, ev.trainEndT + 0.02, 0.012)
   const aE =
     ramp(depT, ev.evalStartT, ev.evalStartT + 0.02, 0, 1) *
     (1 - ramp(depT, ev.evalEndT, ev.evalEndT + 0.02, 0, 1))
@@ -198,21 +149,17 @@ export function renderChips(scene: ClosedLoopScene, depT: number, p: Sample): nu
     cssVar(card, '--cFilter', a > 0.05 ? 'url(#closedLoopFCardHot)' : 'url(#closedLoopFCard)')
   }
 
-  const arrived = depT >= ev.gateT && depT < ev.trainStartT
   for (const sg of els.slotGroups) {
     const winEl = sg.querySelector('.cl-slot-win')
     const edgeEl = sg.querySelector('.cl-slot-edge')
-    const isF = sg.getAttribute('data-slot') === 'F'
     const on = sg.getAttribute('data-slot') === p.k
-    at(sg, 'opacity', on || (isF && arrived) ? '1' : '0')
-    cssVar(winEl as SVGElement | null, '--slotFill', arrived && isF ? 'var(--cl-slot-arr)' : 'var(--cl-slot-fill)')
-    cssVar(edgeEl as SVGElement | null, '--slotEdge', arrived && isF ? 'var(--cl-slot-edge-arr)' : 'var(--cl-slot-edge)')
+    at(sg, 'opacity', on ? '1' : '0')
+    cssVar(winEl as SVGElement | null, '--slotFill', 'var(--cl-slot-fill)')
+    cssVar(edgeEl as SVGElement | null, '--slotEdge', 'var(--cl-slot-edge)')
   }
 
   const uT = phaseT(depT, ev.trainStartT, ev.trainEndT)
   let lit = 0
-  const rowSinceC = wrap(depT - ev.rowOpenT, 1)
-  const claim = ev.landOff.map((off) => ramp(rowSinceC, off, off + 0.01, 0, 1))
   for (let ic = 0; ic < 12; ic++) {
     const tick = scene.tickRects[ic]
     if (!tick) continue
@@ -226,16 +173,11 @@ export function renderChips(scene: ClosedLoopScene, depT: number, p: Sample): nu
     cssVar(tick, '--sqFill', mixVar('var(--cl-core)', 'var(--cl-glow)', frac))
     at(tick, 'opacity', '1')
   }
-  for (let icc = 0; icc < 3; icc++) {
-    const c = scene.claimRects[icc]
-    if (!c) continue
-    cssVar(c, '--sqFill', mixVar('var(--cl-claim-start)', 'var(--cl-tick-claim)', claim[icc] ?? 0))
-    at(c, 'opacity', (claim[icc] ?? 0).toFixed(3))
-  }
-  const claimAll = Math.max(claim[0] ?? 0, claim[1] ?? 0, claim[2] ?? 0)
-  let tickFade = 1 - clamp((rowSinceC - ev.arrFadeA) / (ev.arrFadeB - ev.arrFadeA), 0, 1)
-  if (claimAll < 1) tickFade = Math.max(tickFade, 0.35)
-  at(els.trainTicks, 'opacity', tickFade.toFixed(3))
+  const rowSinceT = wrap(depT - ev.trainStartT, 1)
+  const evalStartRel = wrap(ev.evalStartT - ev.trainStartT, 1)
+  const evalEndRel = wrap(ev.evalEndT - ev.trainStartT, 1)
+  const tickFade = 1 - clamp((rowSinceT - evalStartRel) / (evalEndRel - evalStartRel), 0, 1)
+  at(els.trainTicks, 'opacity', Math.max(0.28, tickFade).toFixed(3))
   const done = clamp(lit, 0, 12)
 
   const eRel =
@@ -312,19 +254,26 @@ export function renderGate(scene: ClosedLoopScene, depT: number): void {
 
 export function renderTrail(scene: ClosedLoopScene, gn: number, depT: number, g: number): void {
   const { els } = scene
-  trail(scene, els.trailA, gn, 'A', g)
-  trail(scene, els.trailC, gn, 'C', g)
-  trail(scene, els.trailE, gn, 'E', g)
+  trail(scene, els.trailA, gn, 'A', g, 1)
+  trail(scene, els.trailC, gn, 'C', g, 1)
+  trail(scene, els.trailE, gn, 'E', g, GATE_U)
   ring(scene, els.ringT, depT, scene.tl.trainStartT, 'F')
   ring(scene, els.ringE, depT, scene.tl.evalStartT, 'B')
   ring(scene, els.ringD, depT, 0, 'D')
   ring(scene, els.ringG, depT, scene.tl.gateT, scene.gatePos.x, scene.gatePos.y)
 }
 
-function trail(scene: ClosedLoopScene, el: SVGPathElement, gn: number, k: 'A' | 'C' | 'E', g: number): void {
+function trail(
+  scene: ClosedLoopScene,
+  el: SVGPathElement,
+  gn: number,
+  k: 'A' | 'C' | 'E',
+  g: number,
+  maxFrac: number,
+): void {
   const { geo } = scene
   const c = geo.cum[k]
-  const L = geo.len[k]
+  const L = geo.len[k] * maxFrac
   const g0 = c / geo.total
   const g1 = (c + L) / geo.total
   if (gn < g0 || gn > g1 + 0.02) {
@@ -478,7 +427,6 @@ export function renderReadout(
 
 export function layoutNumbers(scene: ClosedLoopScene): void {
   const rows: { ids: SVGTextElement[]; x0: number; x1: number; gap: number }[] = [
-    { ids: [scene.els.trainArr1, scene.els.trainArr2, scene.els.trainArr3], x0: 38, x1: 133, gap: 6 },
     { ids: [scene.els.live1, scene.els.live2, scene.els.live3], x0: 384, x1: 490, gap: 7 },
   ]
   for (const row of rows) {

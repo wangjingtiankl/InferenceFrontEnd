@@ -1,8 +1,8 @@
 
-export const SEG_KEYS = ['E', 'F', 'A', 'B', 'C', 'D'] as const
-export type SegKey = (typeof SEG_KEYS)[number]
+const SEG_KEYS = ['E', 'F', 'A', 'B', 'C', 'D'] as const
+type SegKey = (typeof SEG_KEYS)[number]
 
-export const SEG_PATHS: Record<SegKey, string> = {
+const SEG_PATHS: Record<SegKey, string> = {
   F: 'M160 76 L 160 176',
   A: 'M160 176 L 160 250',
   B: 'M160 250 L 160 368',
@@ -37,7 +37,7 @@ export function winBox(t: number, a: number, b: number, soft: number): number {
   return Math.min(ramp(d, 0, soft, 0, 1), 1 - ramp(d, len - soft, len, 0, 1))
 }
 
-export type Pt = { x: number; y: number }
+type Pt = { x: number; y: number }
 export type Sample = Pt & { tx: number; ty: number; k: SegKey; u: number }
 
 export type Geometry = {

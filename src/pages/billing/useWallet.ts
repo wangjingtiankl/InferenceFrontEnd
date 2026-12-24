@@ -22,7 +22,7 @@ export interface TopupPrefill {
   clamped: boolean
 }
 
-export function parseTopupPrefill(raw: string | null): TopupPrefill | null {
+function parseTopupPrefill(raw: string | null): TopupPrefill | null {
   if (raw == null || !/^\d+(\.\d+)?$/.test(raw)) return null
   const yuan = Number(raw)
   if (!Number.isFinite(yuan) || yuan <= 0) return null

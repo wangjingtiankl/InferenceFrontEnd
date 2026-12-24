@@ -92,17 +92,6 @@
   .landing-fade-once { animation: none !important; }
 }
 
-@keyframes route-progress { 0% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
-.route-progress-bar {
-  position: fixed; top: 0; left: 0; right: 0; height: 2px; background: var(--clay);
-  transform-origin: left; animation: route-progress var(--motion-duration-slow) var(--motion-ease-enter);
-  z-index: 60;
-}
-@media (prefers-reduced-motion: reduce) { .route-progress-bar { animation: none !important; } }
-
-
-
-
 @keyframes fade-in { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
 @keyframes stagger-fade { 0% { opacity: 0; transform: translateX(-8px); } 100% { opacity: 1; transform: translateX(0); } }
 @keyframes typewriter { 0% { width: 0; } 100% { width: 100%; } }

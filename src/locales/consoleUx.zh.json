@@ -9,7 +9,7 @@
   },
   "modelDetail": {
     "validation": {
-      "availableReady": "自动检测已完成，可直接部署",
+      "availableReady": "检测通过，可直接部署",
       "failedCheck": "校验失败，请检查适配器文件"
     }
   },
@@ -181,7 +181,7 @@
       "openInspect": "进入排查"
     },
     "billing": {
-      "lowBalanceAlert": "当前可用余额较低（{{balance}}），建议及时充值以免影响预留续费或评测。",
+      "lowBalanceAlert": "可用余额较低（{{balance}}），请及时充值以免影响续费或评测。",
       "topUpNow": "前往充值"
     },
     "members": {

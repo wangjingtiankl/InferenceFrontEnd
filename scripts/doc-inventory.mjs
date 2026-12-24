@@ -30,11 +30,8 @@ function disposition(file) {
   if (file.startsWith('docs/agents/')) return ['keep-rewrite', 'Keep non-derivable context; point code facts to tests']
   if (file === 'docs/key-files.md') return ['delete-or-generate', 'Code-derived reference index']
   if (file === 'docs/landing-rewrite-brief.md' || file.startsWith('docs/research/')) return ['archive', 'Point-in-time brief or research']
-  if (file === 'docs/landing-copy.md' || file === 'docs/landing-calculator.md') return ['split-current-history', 'Separate current policy from revision history']
+  if (file === 'docs/public-rules.md') return ['keep-watch', 'Minimal public-face business and compliance red lines']
   if (file === 'frontend-contract.md') return ['compress', 'Keep only semantics OpenAPI cannot express']
-  if (file === 'PRODUCT.md') return ['rewrite-product', 'Keep product why; remove code mechanics and stale counts']
-  if (file === 'DESIGN.md') return ['split-generated-rationale', 'Keep rationale; token mirror stays machine-checked']
-  if (file === 'GLOSSARY.md') return ['keep-watch', 'Stable terminology; add watched product paths']
   if (file === 'docs/deploy.md' || file === 'mock/README.md' || file === 'demo/README.md') return ['keep-runbook-watch', 'Operational guide; add watch-paths and compress seed details']
   return ['review', 'Needs manual classification']
 }

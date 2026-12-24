@@ -4,9 +4,9 @@ export type ErrorKind = 'quota' | 'cold-start' | 'rate-limit' | 'auth' | 'forbid
 
 export type ErrorAction = 'focus-model-field' | 'focus-api-key' | 'select-org'
 
-export type ErrorScope = 'auth' | 'members' | 'models' | 'contracts' | 'invoices' | 'deployments' | 'projects' | 'training' | 'observability' | 'dedicatedProfiles'
+type ErrorScope = 'auth' | 'members' | 'models' | 'contracts' | 'invoices' | 'deployments' | 'projects' | 'training' | 'observability' | 'dedicatedProfiles'
 
-export type FieldHint = 'email' | 'password' | 'phone'
+type FieldHint = 'email' | 'password' | 'phone'
 
 export type ExplainedError = {
   message: string
@@ -250,7 +250,6 @@ const SCOPE_RULES: Record<ErrorScope, readonly MessageRule[]> = {
     { codes: ['GPU_TYPE_UNAVAILABLE'], copy: { key: 'deployments.error.gpuTypeUnavailable' } },
     { codes: ['UPSTREAM_MODEL_UNREACHABLE'], copy: { key: 'deployments.error.upstreamUnreachable' } },
     { codes: ['RESERVED_NO_MEASUREMENT'], copy: { key: 'deployments.error.noMeasurement' } },
-    { codes: ['RESERVED_MODEL_OUT_OF_SCOPE'], copy: { key: 'deployments.error.modelOutOfScope' } },
     { codes: ['BALANCE_NOT_FOUND'], copy: { key: 'deployments.error.balanceNotFound' } },
     { codes: ['BALANCE_INSUFFICIENT'], copy: { key: 'deployments.error.balanceInsufficient' } },
     { codes: ['DEPLOYMENT_FAILED'], copy: { key: 'deploymentDetail.timeline.deploymentFailed' } },

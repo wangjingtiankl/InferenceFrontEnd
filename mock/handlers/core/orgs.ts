@@ -3,7 +3,7 @@ import { fail, ok, json, type Ctx, type Route } from '../../router'
 import { newOrgId, isoNow } from '../../db'
 import { bodyObject, requireFields, requireOrgAdmin, requirePathOrgMembership, slugify } from '../util'
 
-export function memberToWire(
+function memberToWire(
   ctx: Ctx,
   orgCreatedAt: string,
   m: { userId: string; role: 'owner' | 'admin' | 'member'; joinedAt?: string },

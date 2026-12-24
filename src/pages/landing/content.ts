@@ -1,15 +1,35 @@
-export const USE_CASES: ReadonlyArray<{ tagKey: string; titleKey: string; descKey: string; footKey: string; inKey: string; outKey: string }> = [
-  { tagKey: 'uc5Tag', titleKey: 'uc5Title', descKey: 'uc5Desc', footKey: 'uc5Foot', inKey: 'uc5In', outKey: 'uc5Out' },
-  { tagKey: 'uc1Tag', titleKey: 'uc1Title', descKey: 'uc1Desc', footKey: 'uc1Foot', inKey: 'uc1In', outKey: 'uc1Out' },
-  { tagKey: 'uc2Tag', titleKey: 'uc2Title', descKey: 'uc2Desc', footKey: 'uc2Foot', inKey: 'uc2In', outKey: 'uc2Out' },
-  { tagKey: 'uc3Tag', titleKey: 'uc3Title', descKey: 'uc3Desc', footKey: 'uc3Foot', inKey: 'uc3In', outKey: 'uc3Out' },
-  { tagKey: 'uc4Tag', titleKey: 'uc4Title', descKey: 'uc4Desc', footKey: 'uc4Foot', inKey: 'uc4In', outKey: 'uc4Out' },
-  { tagKey: 'uc6Tag', titleKey: 'uc6Title', descKey: 'uc6Desc', footKey: 'uc6Foot', inKey: 'uc6In', outKey: 'uc6Out' },
+import type { PublicTier } from '@/lib/publicRateCard'
+
+export type DeliveryTrack = 'cloudDedicated' | 'managedHandover' | 'selfServe' | 'privateLicense'
+
+export type ContactInquiry = {
+  modelSizeB?: number
+  contextTokens?: number
+  peakConcurrency?: number
+  tier?: PublicTier
+  track?: DeliveryTrack
+}
+
+export const BENCHMARK_PROOFS: ReadonlyArray<{
+  tabKey: string
+  scenarioKey: string
+  modelKey: string
+  metricKey: string
+  deliverableKey: string
+}> = [
+  { tabKey: 'b1Tab', scenarioKey: 'b1Scenario', modelKey: 'b1Model', metricKey: 'b1Metric', deliverableKey: 'b1Deliverable' },
+  { tabKey: 'b2Tab', scenarioKey: 'b2Scenario', modelKey: 'b2Model', metricKey: 'b2Metric', deliverableKey: 'b2Deliverable' },
+  { tabKey: 'b3Tab', scenarioKey: 'b3Scenario', modelKey: 'b3Model', metricKey: 'b3Metric', deliverableKey: 'b3Deliverable' },
 ]
 
-export const HEAD_FONT = 'var(--font-head)'
+export const DELIVERABLE_ARTIFACTS: ReadonlyArray<{ roleKey: string; fileKey: string; descKey: string }> = [
+  { roleKey: 'a2Role', fileKey: 'a2File', descKey: 'a2Desc' },
+  { roleKey: 'a1Role', fileKey: 'a1File', descKey: 'a1Desc' },
+  { roleKey: 'a3Role', fileKey: 'a3File', descKey: 'a3Desc' },
+  { roleKey: 'a4Role', fileKey: 'a4File', descKey: 'a4Desc' },
+]
 
-export const LANDING_SECTIONS = ['sovereignty', 'mechanism', 'compare', 'pricing', 'faq'] as const
+export const LANDING_SECTIONS = ['mechanism', 'sovereignty', 'compare', 'pricing', 'delivery', 'faq'] as const
 
 export type LandingSectionId = (typeof LANDING_SECTIONS)[number]
 

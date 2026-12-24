@@ -64,9 +64,6 @@ export type WipeKey =
   | 'live1'
   | 'live2'
   | 'live3'
-  | 'arr1'
-  | 'arr2'
-  | 'arr3'
 
 export type Wipe = {
   key: WipeKey
@@ -82,7 +79,6 @@ export type ClosedLoopEls = {
   packet: SVGGElement
   pkShell: SVGGElement
   pkPays: SVGGElement[]
-  tiles: SVGGElement[]
   gate: SVGGElement
   gateRotor: SVGGElement
   gateCard: SVGRectElement
@@ -95,7 +91,6 @@ export type ClosedLoopEls = {
   ringE: SVGCircleElement
   ringD: SVGCircleElement
   ringG: SVGCircleElement
-  arrivalRing: SVGCircleElement
   trailA: SVGPathElement
   trailC: SVGPathElement
   trailE: SVGPathElement
@@ -108,7 +103,6 @@ export type ClosedLoopEls = {
   trainCard: SVGRectElement
   trainGlow: SVGRectElement
   trainTicks: SVGGElement
-  trainArrival: SVGGElement
   evalCard: SVGRectElement
   evalGlow: SVGRectElement
   evalOld: SVGRectElement[]
@@ -125,9 +119,6 @@ export type ClosedLoopEls = {
   live1: SVGTextElement
   live2: SVGTextElement
   live3: SVGTextElement
-  trainArr1: SVGTextElement
-  trainArr2: SVGTextElement
-  trainArr3: SVGTextElement
   rdStage: SVGTextElement
   rdDetail: SVGTextElement
   rdMetric: SVGTextElement
@@ -136,7 +127,7 @@ export type ClosedLoopEls = {
   wipes: Record<WipeKey, SVGRectElement>
 }
 
-export type ClosedLoopReadoutText = { stage: string; detail: string; label: string }
+type ClosedLoopReadoutText = { stage: string; detail: string; label: string }
 
 export type ClosedLoopStrings = {
   gateFront: string
@@ -166,6 +157,5 @@ export type ClosedLoopScene = {
   wipes: Record<WipeKey, Wipe>
   pins: Pin[]
   tickRects: SVGElement[]
-  claimRects: SVGElement[]
   strings: ClosedLoopStrings
 }
