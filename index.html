@@ -2,7 +2,7 @@
 <html lang="zh">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Togence — 开源大模型企业级微调与专享推理平台</title>
     <link rel="canonical" href="https://togence.com/" />
     <meta name="description" content="开源大模型企业级微调与专享推理平台。导入 ModelScope 模型，私有数据微调并同题评测，按负载发布为 OpenAI / Anthropic 兼容接口，支持公有专享、云端代训移交与私有化交付。" />
@@ -51,12 +51,12 @@
               {
                 "@type": "Question",
                 "name": "支持哪些模型？",
-                "acceptedAnswer": { "@type": "Answer", "text": "原生支持 Qwen、DeepSeek、Llama、GLM 等主流模型家族；微调底座上限为 16B。未识别的架构会在导入时提示原因。" }
+                "acceptedAnswer": { "@type": "Answer", "text": "原生支持 Qwen、DeepSeek、Llama、GLM 等 13 个主流开源模型家族；微调基座上限为 16B。未识别架构在导入时提示原因。" }
               },
               {
                 "@type": "Question",
                 "name": "模型和数据归谁？如何通过项目验收？",
-                "acceptedAnswer": { "@type": "Answer", "text": "底座权重权威副本留在 ModelScope，平台对象存储不保存底座（节点仅缓存加速）；微调适配器与版本按组织隔离托管、可随时下载导出。请求与回答仅用于当次调用，不落盘、不写日志、不回流训练（视频生成等产物型任务除外）。" }
+                "acceptedAnswer": { "@type": "Answer", "text": "基座权重权威副本留在 ModelScope，平台对象存储不保存基座（节点仅缓存加速）；微调适配器与版本按组织隔离托管、可随时下载导出。请求与回答仅用于当次调用，不落盘、不写日志、不回流训练（视频生成等产物型任务除外）。" }
               },
               {
                 "@type": "Question",
@@ -65,8 +65,8 @@
               },
               {
                 "@type": "Question",
-                "name": "空闲后的第一次唤醒与并发打满如何处理？",
-                "acceptedAnswer": { "@type": "Answer", "text": "包期专享实例在闲置后的第一次唤醒通常在数十秒内完成，控制台实时展示唤醒进度。当请求达到声明的峰值并发上限时，超额请求按队列等待或返回明确限流状态码与重试提示。" }
+                "name": "专享部署上线唤醒与并发打满如何处理？",
+                "acceptedAnswer": { "@type": "Answer", "text": "专享部署下单上线时的第一次唤醒通常在数十秒内完成，控制台实时展示就绪进度；包期内实例持续常驻，不因闲置休眠。当请求达到声明的峰值并发上限时，超额请求按队列等待或返回明确限流状态码与重试提示。" }
               },
               {
                 "@type": "Question",

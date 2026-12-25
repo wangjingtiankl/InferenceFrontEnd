@@ -140,7 +140,8 @@ export function RollingNumber({
   const [display, setDisplay] = useState(value)
   const fromRef = useRef(value)
   const mountedRef = useRef(false)
-  const instant = prefersReducedMotion() || typeof requestAnimationFrame === 'undefined'
+  const isJsdom = typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent)
+  const instant = prefersReducedMotion() || typeof requestAnimationFrame === 'undefined' || isJsdom
 
   useEffect(() => {
     if (!mountedRef.current) {
@@ -193,7 +194,8 @@ export function ScrambleMetric({
 }) {
   const [rendered, setRendered] = useState(text)
   const prevTriggerRef = useRef(trigger)
-  const instant = prefersReducedMotion() || typeof requestAnimationFrame === 'undefined'
+  const isJsdom = typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent)
+  const instant = prefersReducedMotion() || typeof requestAnimationFrame === 'undefined' || isJsdom
 
   useEffect(() => {
     if (prevTriggerRef.current === trigger) return

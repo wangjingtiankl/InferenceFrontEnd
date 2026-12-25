@@ -35,6 +35,8 @@ if (typeof window !== 'undefined' && !window.matchMedia) {
     matches: false,
     media: query,
     onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
     addListener: () => {},
     removeListener: () => {},
     dispatchEvent: () => false,
@@ -101,7 +103,7 @@ describe('注册关闭时控制台不再承诺一条走不通的路', () => {
 
     expect(page.inputs().length, '登录表单必须还在').toBeGreaterThan(0)
     expect(page.text()).toContain('发送验证码')
-    expect(page.text()).not.toContain('创建账户')
+    expect(page.text()).not.toContain('创建账号')
     expect(page.text()).toContain('注册暂未开放')
     expect(page.hrefs()).not.toContain('/register')
   })

@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Togence — Enterprise Open-Weight LLM Fine-Tuning &amp; Dedicated Serving</title>
     <link rel="canonical" href="https://togence.com/en/" />
     <meta name="description" content="Enterprise fine-tuning, evaluation, and dedicated serving for open-weight LLMs. Import from ModelScope, fine-tune, benchmark, and deploy OpenAI / Anthropic-compatible APIs across dedicated cloud, managed handover, or private deployment." />
@@ -51,7 +51,7 @@
               {
                 "@type": "Question",
                 "name": "Which models are supported?",
-                "acceptedAnswer": { "@type": "Answer", "text": "Supports mainstream model families including Qwen, DeepSeek, Llama and GLM. Fine-tuning bases are limited to 16B. Unrecognized architectures report the reason on import." }
+                "acceptedAnswer": { "@type": "Answer", "text": "Native support for 13 open-weight model families including Qwen, DeepSeek, Llama, and GLM. Fine-tuning bases are limited to 16B. Unsupported architectures report the reason on import." }
               },
               {
                 "@type": "Question",
@@ -66,7 +66,7 @@
               {
                 "@type": "Question",
                 "name": "How do the first wake-up and peak concurrency limits work?",
-                "acceptedAnswer": { "@type": "Answer", "text": "After an idle period, the first wake-up typically completes within tens of seconds with live status in the console. When requests reach your declared peak concurrency, excess traffic queues or receives an explicit rate-limit code with Retry-After." }
+                "acceptedAnswer": { "@type": "Answer", "text": "When a dedicated deployment launches, the first wake-up typically completes within tens of seconds with live status in the console; the instance remains warm for the full term and does not sleep when idle. When requests reach your declared peak concurrency, excess traffic queues or receives an explicit rate-limit code with Retry-After." }
               },
               {
                 "@type": "Question",
