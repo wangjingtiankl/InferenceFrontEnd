@@ -5,7 +5,6 @@ import { useOrgQuery } from '@/lib/queries'
 import { trainingKeys, fetchTrainingJob } from '@/lib/resources/training'
 import { modelsKeys, fetchModels } from '@/lib/resources/models'
 import { useVersionModelDisplay } from '@/lib/modelDisplay'
-import { errorTextFromUnknown } from '@/lib/errorText'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog, CONFIRM_TOKEN } from '@/components/ui/confirm-dialog'
@@ -211,15 +210,10 @@ export function TrainingDetail() {
     },
   ]
   if (job.error) {
-    const errorText = errorTextFromUnknown(job.error)
     metaItems.push({
       key: 'error',
       label: t('trainingDetail.label.error'),
-      value: (
-        <span className="break-all text-enterprise-danger" title={errorText ?? undefined}>
-          {errorText ?? t('trainingDetail.unknownFailure')}
-        </span>
-      ),
+      value: <span className="break-all text-enterprise-danger">{t('trainingDetail.unknownFailure')}</span>,
     })
   }
 

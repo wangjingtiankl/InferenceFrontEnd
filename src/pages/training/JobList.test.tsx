@@ -97,7 +97,7 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-describe('JobList — readable titles and real failure reasons', () => {
+describe('JobList — readable titles and masked failure reasons', () => {
   it('titles rows with the readable base model name plus method, not the method alone', async () => {
     const { root, container } = await renderJobList([
       job({ id: 'job-1', baseModelId: 'mdl-llama', baseVersionId: 'ver-llama' }),
@@ -109,24 +109,22 @@ describe('JobList — readable titles and real failure reasons', () => {
     await act(async () => root.unmount())
   })
 
-  it('shows the real stored failure reason instead of the unknown-failure copy', async () => {
+  it('never prints the raw stored failure reason on the row', async () => {
     const { root, container } = await renderJobList([job()])
 
-    expect(container.textContent).toContain('loss exploded at step 40')
-    expect(container.textContent).not.toContain('«trainingDetail.unknownFailure»')
+    expect(container.textContent).toContain('«trainingDetail.unknownFailure»')
+    expect(container.textContent).not.toContain('loss exploded at step 40')
     await act(async () => root.unmount())
   })
 
-  it('truncates a very long failure reason and falls back when no error text exists', async () => {
+  it('never prints a long raw failure reason either', async () => {
     const { root, container } = await renderJobList([
       job({ id: 'job-long', error: `${'boom '.repeat(120)}TAILMARKER` }),
-      job({ id: 'job-blank', error: '   ' }),
     ])
 
-    expect(container.textContent).toContain('boom boom boom')
-    expect(container.textContent).toContain('…')
-    expect(container.textContent).not.toContain('TAILMARKER')
     expect(container.textContent).toContain('«trainingDetail.unknownFailure»')
+    expect(container.textContent).not.toContain('TAILMARKER')
+    expect(container.textContent).not.toContain('boom boom boom')
     await act(async () => root.unmount())
   })
 

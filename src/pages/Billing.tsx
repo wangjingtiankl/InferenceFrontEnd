@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { handleTablistKeyDown } from '@/lib/tablist'
 import { useOrgGuard } from '@/components/OrgGuard'
@@ -78,14 +78,21 @@ export function Billing() {
   const balanceCents = balanceQ.data?.balance?.balanceCents
   const isLowBalance = isLowBalanceCents(balanceCents)
 
+  const [pendingWalletFocus, setPendingWalletFocus] = useState(false)
+
+  useEffect(() => {
+    if (!pendingWalletFocus || activeTab !== 'overview') return
+    const el = document.getElementById('billing-wallet-topup')
+    if (!el) return
+    // oxlint-disable-next-line react/set-state-in-effect -- clearing the pending focus request once applied
+    setPendingWalletFocus(false)
+    el.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+    el.focus?.({ preventScroll: true })
+  }, [pendingWalletFocus, activeTab])
+
   const goToWalletTopup = () => {
+    setPendingWalletFocus(true)
     setActiveTab('overview')
-    window.requestAnimationFrame(() => {
-      const el = document.getElementById('billing-wallet-topup')
-      if (!el) return
-      el.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
-      el.focus?.({ preventScroll: true })
-    })
   }
 
   if (orgGuard.state !== 'ready')

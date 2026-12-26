@@ -111,6 +111,24 @@ describe('hub import — advanced includePaths stays collapsed by default', () =
     expect(toggle?.getAttribute('aria-expanded')).toBe('true')
     expect(container.querySelector('#hub-include-paths-wrap')?.hasAttribute('hidden')).toBe(false)
   })
+
+  it('collapses the advanced section again when the import source changes', async () => {
+    const container = await mount()
+    const toggle = Array.from(container.querySelectorAll('button')).find((b) => (b.textContent ?? '').includes('models.hubImport.advancedOptions'))
+    await act(async () => {
+      toggle?.click()
+    })
+    await flush()
+    expect(container.querySelector('#hub-include-paths-wrap')?.hasAttribute('hidden')).toBe(false)
+
+    const source = container.querySelector<HTMLInputElement>('#hub-source')!
+    setInputValue(source, 'OwnerA/RepoA')
+    await flush()
+
+    expect(container.querySelector('#hub-include-paths-wrap')?.hasAttribute('hidden')).toBe(true)
+    const toggleAfter = Array.from(container.querySelectorAll('button')).find((b) => (b.textContent ?? '').includes('models.hubImport.advancedOptions'))
+    expect(toggleAfter?.getAttribute('aria-expanded')).toBe('false')
+  })
 })
 
 describe('hub import — source change invalidation', () => {

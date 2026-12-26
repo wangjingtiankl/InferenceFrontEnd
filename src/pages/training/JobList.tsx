@@ -15,7 +15,6 @@ import { isTrainingActive, isTrainingTerminal, TRAINING_ACTIVE_STATES, TRAINING_
 import { Input, Select } from '@/components/ui/input'
 import { useTranslation } from 'react-i18next'
 import { useVersionModelDisplay } from '@/lib/modelDisplay'
-import { errorTextFromUnknown } from '@/lib/errorText'
 import type { useJobsList } from './useJobsList'
 import type { useJobActions } from './useJobActions'
 
@@ -179,7 +178,6 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
             const baseDisplay = baseVersionId ? versionDisplayMap.get(baseVersionId) : undefined
             const title = baseDisplay ? `${baseDisplay} · ${methodLabel}` : methodLabel
             const num = String(idx + 1).padStart(2, '0')
-            const jobErrorText = errorTextFromUnknown(jr.error)
             return (
               <NumberedRow key={jId} num={num} title={title} description={priceText ? `${methodLabel} · ${priceText}` : methodLabel} href={`/training/${jId}`}>
                 <span className="flex flex-wrap items-center gap-1.5">
@@ -244,11 +242,7 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
                       <span aria-hidden="true">→</span> <span>{t('training.list.output')}</span> <CopyableId id={jr.outputVersionId} />
                     </>
                   ) : null}
-                  {jr.error ? (
-                    <span className="break-all font-mono text-enterprise-danger" title={jobErrorText ?? undefined}>
-                      {t('common.error')}: {jobErrorText ?? t('trainingDetail.unknownFailure')}
-                    </span>
-                  ) : null}
+                  {jr.error ? <span className="break-all font-mono text-enterprise-danger">{t('common.error')}: {t('trainingDetail.unknownFailure')}</span> : null}
                 </span>
               </NumberedRow>
             )

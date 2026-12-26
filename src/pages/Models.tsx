@@ -58,6 +58,7 @@ export function Models() {
     hubSourceRef.current = value.trim()
     setVariantChoices(null)
     setHubIncludePaths('')
+    setHubAdvancedOpen(false)
     setHubErr(null)
   }
   const hubFlightStale = () => hubFlightSourceRef.current !== hubSourceRef.current
@@ -97,6 +98,7 @@ export function Models() {
         setHubName('')
         setHubTag('')
         setHubIncludePaths('')
+        setHubAdvancedOpen(false)
         setHubErr(null)
         setVariantChoices(null)
         hubSourceRef.current = ''
@@ -350,8 +352,7 @@ export function Models() {
                   aria-controls="hub-include-paths-wrap"
                   className="inline-flex items-center gap-1.5 text-xs font-medium text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                 >
-                  {t('models.hubImport.advancedOptions')}
-                  <ChevronDown className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${hubAdvancedOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                  {t('models.hubImport.advancedOptions')} <ChevronDown className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${hubAdvancedOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
                 </button>
                 <div id="hub-include-paths-wrap" hidden={!hubAdvancedOpen} className="space-y-1.5">
                   <Label htmlFor="hub-include-paths">{t('models.hubImport.includePathsLabel')}</Label>
@@ -363,9 +364,7 @@ export function Models() {
                     rows={3}
                     className="rounded-none font-mono text-xs"
                   />
-                  <span className="block text-xs tabular-nums leading-none text-enterprise-muted">
-                    {t('models.hubImport.includePathsHint')}
-                  </span>
+                  <span className="block text-xs tabular-nums leading-none text-enterprise-muted">{t('models.hubImport.includePathsHint')}</span>
                 </div>
               </div>
               {variantChoices?.length ? (
