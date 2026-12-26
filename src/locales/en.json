@@ -837,6 +837,24 @@
       }
     }
   },
+  "coldStartProgress": {
+    "label": "Startup progress",
+    "phases": {
+      "provisioning": "Provisioning",
+      "downloading": "Downloading",
+      "downloading_weights": "Downloading weights",
+      "loading_engine": "Loading engine"
+    },
+    "sources": {
+      "local_cache": "Local cache",
+      "internal_fast": "Fast transfer",
+      "network": "Network download"
+    },
+    "downloadedOf": "{{done}} / {{total}}",
+    "downloaded": "{{done}} downloaded",
+    "rate": "{{rate}}/s",
+    "percent": "{{percent}}%"
+  },
   "datasets": {
     "title": "Datasets",
     "noOrgTitle": "No organization selected",

@@ -61,6 +61,19 @@ type SpeechDeclaredSpec = {
 
 export type DeclaredSpec = LlmDeclaredSpec | SpeechDeclaredSpec
 
+export type ColdStartPhase = 'provisioning' | 'downloading' | 'downloading_weights' | 'loading_engine'
+
+export type ColdStartSourceClass = 'local_cache' | 'internal_fast' | 'network'
+
+export type ColdStartProgress = {
+  phase: ColdStartPhase
+  bytesDone: number
+  bytesTotal: number | null
+  bytesPerSec: number | null
+  sourceClass: ColdStartSourceClass | null
+  updatedAt: string
+}
+
 type GenDeployment = components['schemas']['Deployment']
 export type Deployment = Omit<
   GenDeployment,
@@ -75,6 +88,7 @@ export type Deployment = Omit<
 > & {
   declaredSpec?: DeclaredSpec | null
   reservedDuration?: 'day' | 'week' | 'month' | 'quarter' | null
+  coldStartProgress?: ColdStartProgress | null
 }
 
 export type DeploymentTimeline = components['schemas']['DeploymentTimeline']

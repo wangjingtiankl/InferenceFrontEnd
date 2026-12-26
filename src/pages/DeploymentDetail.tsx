@@ -26,7 +26,8 @@ import { CopyableId } from '@/components/CopyableId'
 import { DetailList } from '@/components/DetailList'
 import { formatDateLocale } from '@/lib/unwrap'
 import { formatDeclaredSpec } from '@/lib/declaredSpec'
-import { toDeploymentView, resolveColdStartWait } from '@/lib/deploymentView'
+import { resolveColdStartDisplay, toDeploymentView } from '@/lib/deploymentView'
+import { ColdStartProgress } from '@/components/ColdStartProgress'
 import { formatPrice } from '@/lib/format'
 import { safeHttpUrl } from '@/lib/utils'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
@@ -191,7 +192,9 @@ export function DeploymentDetail() {
 
   const isPolling = isDeploymentPollable(d.state)
   const activeState = d.state
-  const coldStartWait = resolveColdStartWait(d)
+  const coldStartDisplay = resolveColdStartDisplay(d)
+  const coldStartProgress = coldStartDisplay?.kind === 'progress' ? coldStartDisplay.progress : null
+  const coldStartWait = coldStartDisplay?.kind === 'estimate' ? coldStartDisplay.wait : null
 
   const failure = timelineQ.data?.failure
   const failureText = failure
@@ -316,7 +319,11 @@ export function DeploymentDetail() {
                 </Link>
               </div>
             )}
-            {coldStartWait ? (
+            {coldStartProgress ? (
+              <div className="mt-3">
+                <ColdStartProgress progress={coldStartProgress} />
+              </div>
+            ) : coldStartWait ? (
               <div className="mt-3">
                 <div className="rounded-none border border-enterprise-border bg-enterprise-bg p-3" role="status" aria-live="polite">
                   <p className="text-xs font-medium text-enterprise-text">{t('deploymentDetail.coldStart.estimate.label')}</p>
@@ -342,7 +349,7 @@ export function DeploymentDetail() {
                 </div>
               </div>
             ) : null}
-            {d.state === 'cold_starting' && (
+            {d.state === 'cold_starting' && !coldStartProgress && (
               <div className="mt-3">
                 <div className="rounded-none border border-enterprise-indigo/20 bg-enterprise-indigo/10 p-3" role="status" aria-live="polite">
                   <div className="flex items-center gap-2 text-xs font-medium text-enterprise-indigo">

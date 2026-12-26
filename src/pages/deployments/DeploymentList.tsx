@@ -10,7 +10,8 @@ import { NumberedRow } from '@/components/blueprint/NumberedRow'
 import { formatApiError } from '@/lib/api'
 import { isDeploymentPollable } from '@/lib/states'
 import { formatDeclaredSpec } from '@/lib/declaredSpec'
-import { toDeploymentView } from '@/lib/deploymentView'
+import { resolveColdStartProgress, toDeploymentView } from '@/lib/deploymentView'
+import { ColdStartProgress } from '@/components/ColdStartProgress'
 import { formatCount } from '@/lib/format'
 import { formatDateLocale } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
@@ -134,6 +135,7 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
             const description = [promise, polling ? t('deployments.list.polling') : undefined]
               .filter(Boolean)
               .join(' · ')
+            const coldStartProgress = resolveColdStartProgress(d)
             return (
               <NumberedRow
                 key={idStr || nameStr}
@@ -172,6 +174,7 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
                       {t('deployments.list.reservedWindow', { date: formatDateLocale(view.reservedUntil, locale) })}
                     </span>
                   ) : null}
+                  {coldStartProgress ? <ColdStartProgress progress={coldStartProgress} variant="inline" /> : null}
                   {d.endpointUrl ? (
                     <span className="inline-flex items-center gap-1">
                       <span className="font-sans">{t('deploymentDetail.details.endpointUrl')}</span>
