@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 
-const controlText = '[font-size:1rem] sm:text-sm leading-6 text-enterprise-text'
+const controlText = 'text-base sm:text-sm leading-6 text-enterprise-text'
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   ({ className, type, ...props }, ref) => (

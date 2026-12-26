@@ -1354,6 +1354,7 @@
     "rotateTitle": "轮换这把密钥？",
     "savedDismiss": "已保存，关闭",
     "scope": {
+      "all": "全部权限",
       "inference": "推理"
     },
     "secretMissingDesc": "完整密钥未随响应返回，请撤销此密钥并重新创建。",

@@ -8,6 +8,7 @@ import { ToastProvider } from '@/components/ui/toast'
 import { makeQueryClient, seedOrg, resetOrg, flush, flushTask, ORG } from '@/test/testkit'
 import type { Dataset } from '@/types/api'
 import { Datasets } from './Datasets'
+import { datasetsKeys } from '@/lib/resources/datasets'
 
 const state = vi.hoisted(() => ({
   rows: [] as Dataset[],
@@ -49,12 +50,17 @@ function dataset(): Dataset {
   } as unknown as Dataset
 }
 
-async function mountPage(): Promise<{ container: HTMLElement; unmount: () => void }> {
+async function mountPage(): Promise<{
+  container: HTMLElement
+  unmount: () => void
+  queryClient: ReturnType<typeof makeQueryClient>
+}> {
   const container = document.createElement('div')
   document.body.appendChild(container)
   const root = createRoot(container)
+  const queryClient = makeQueryClient()
   const tree: ReactElement = (
-    <QueryClientProvider client={makeQueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <ToastProvider>
         <MemoryRouter>
           <Datasets />
@@ -67,7 +73,18 @@ async function mountPage(): Promise<{ container: HTMLElement; unmount: () => voi
   })
   await flush()
   await flushTask()
-  return { container, unmount: () => act(() => root.unmount()) }
+  return { container, unmount: () => act(() => root.unmount()), queryClient }
+}
+
+async function typeSearch(container: HTMLElement, value: string) {
+  const input = container.querySelector<HTMLInputElement>('input[aria-label="«datasets.search.ariaLabel»"]')
+  expect(input).not.toBeNull()
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set
+    setter?.call(input, value)
+    input?.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await flush()
 }
 
 function buttonByText(scope: ParentNode, text: string): HTMLButtonElement | undefined {
@@ -186,6 +203,24 @@ describe('Datasets — soft-deleting a dataset (gh #80)', () => {
     unmount = unmountPage
 
     expect(container.querySelector('input[aria-label="«datasets.search.ariaLabel»"]')).toBeNull()
+    expect(container.textContent).toContain('«datasets.empty.noDatasets»')
+  })
+
+  it('keeps the filter toolbar when the list empties but a search filter is still active', async () => {
+    const { container, unmount: unmountPage, queryClient } = await mountPage()
+    unmount = unmountPage
+
+    await typeSearch(container, 'eval')
+    expect(container.querySelector('input[aria-label="«datasets.search.ariaLabel»"]')).not.toBeNull()
+
+    state.rows = []
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: datasetsKeys.all(ORG.id) })
+    })
+    await flush()
+    await flushTask()
+
+    expect(container.querySelector('input[aria-label="«datasets.search.ariaLabel»"]')).not.toBeNull()
     expect(container.textContent).toContain('«datasets.empty.noDatasets»')
   })
 

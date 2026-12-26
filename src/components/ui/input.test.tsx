@@ -37,8 +37,9 @@ describe('form controls keep 16px on mobile and text-sm on desktop', () => {
     const input = container.querySelector('input')!
     const textarea = container.querySelector('textarea')!
     for (const el of [input, textarea]) {
-      expect(el.className).toContain('[font-size:1rem]')
+      expect(el.className).toContain('text-base')
       expect(el.className).toContain('sm:text-sm')
+      expect(el.className).not.toContain('[font-size:1rem]')
     }
   })
 
@@ -49,8 +50,9 @@ describe('form controls keep 16px on mobile and text-sm on desktop', () => {
       </Select>,
     )
     const select = container.querySelector('select')!
-    expect(select.className).toContain('[font-size:1rem]')
+    expect(select.className).toContain('text-base')
     expect(select.className).toContain('sm:text-sm')
+    expect(select.className).not.toContain('[font-size:1rem]')
     expect(select.className).toContain('pl-3')
     expect(select.className).toContain('pr-8')
     expect(select.className).not.toContain('px-3')

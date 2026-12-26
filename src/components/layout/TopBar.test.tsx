@@ -96,8 +96,14 @@ describe('maskPhoneLabel', () => {
     expect(maskPhoneLabel('Tester')).toBe('Tester')
     expect(maskPhoneLabel('a@b.c')).toBe('a@b.c')
     expect(maskPhoneLabel('1391234900')).toBe('1391234900')
-    expect(maskPhoneLabel('+8613912349000')).toBe('+8613912349000')
     expect(maskPhoneLabel(undefined)).toBeUndefined()
+  })
+
+  it('masks E.164 +86 numbers, with or without space/hyphen separators', () => {
+    expect(maskPhoneLabel('+8613912349000')).toBe('+86 139****9000')
+    expect(maskPhoneLabel('+86 13912349000')).toBe('+86 139****9000')
+    expect(maskPhoneLabel('+86-139-1234-9000')).toBe('+86 139****9000')
+    expect(maskPhoneLabel('+44 20 7946 0958')).toBe('+44 20 7946 0958')
   })
 })
 
@@ -113,6 +119,30 @@ describe('TopBar account label', () => {
     const trigger = userTrigger(container)
     expect(trigger.getAttribute('title')).not.toContain('@phone.local')
     expect(trigger.getAttribute('title')).not.toContain('13912349000')
+  })
+
+  it('masks an E.164 phone from a synthetic @phone.local email everywhere it shows', async () => {
+    act(() => {
+      useAuth.setState({ user: { id: 'u1', email: '+8613912349000@phone.local' }, loading: false })
+    })
+    const container = await mount()
+
+    expect(container.textContent).toContain('+86 139****9000')
+    expect(container.textContent).not.toContain('13912349000')
+    const trigger = userTrigger(container)
+    expect(trigger.getAttribute('title')).not.toContain('@phone.local')
+    expect(trigger.getAttribute('title')).not.toContain('13912349000')
+  })
+
+  it('masks an E.164 phone carried as the account name', async () => {
+    act(() => {
+      useAuth.setState({ user: { id: 'u1', email: 'a@b.c', name: '+8613912349000' }, loading: false })
+    })
+    const container = await mount()
+
+    expect(container.textContent).toContain('+86 139****9000')
+    expect(container.textContent).not.toContain('13912349000')
+    expect(userTrigger(container).getAttribute('title')).toBe('a@b.c')
   })
 
   it('keeps a real email in the tooltip when the account has one', async () => {
@@ -132,8 +162,9 @@ describe('TopBar account label', () => {
     const container = await mount()
     const select = container.querySelector<HTMLSelectElement>(`select[aria-label="${i18n.t('layout.selectOrg')}"]`)
     expect(select).not.toBeNull()
-    expect(select!.className).toContain('[font-size:1rem]')
+    expect(select!.className).toContain('text-base')
     expect(select!.className).toContain('sm:text-sm')
+    expect(select!.className).not.toContain('[font-size:1rem]')
     expect(select!.className).toContain('pr-8')
   })
 })

@@ -20,13 +20,13 @@ const KEY: ApiKey = {
 
 const mounted: Array<() => void> = []
 
-async function mount() {
+async function mount(rows: ApiKey[] = [KEY]) {
   await i18n.changeLanguage('zh')
   const container = document.createElement('div')
   document.body.appendChild(container)
   const root = createRoot(container)
   const list = {
-    data: [KEY],
+    data: rows,
     isLoading: false,
     isError: false,
     refetch: vi.fn(async () => undefined),
@@ -37,7 +37,7 @@ async function mount() {
         <ToastProvider>
           <MemoryRouter>
             <KeyListSection
-              keys={[KEY]}
+              keys={rows}
               list={list}
               storedKey={null}
               onStoredKeyRevoked={() => {}}
@@ -90,6 +90,28 @@ describe('ApiKeys row actions', () => {
     expect(hide).not.toBeNull()
     expect(hide!.getAttribute('title')).toBe(i18n.t('keys.hide'))
     expect(hide!.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('default key scope ** renders the localized full-access label, never a bare ** badge', async () => {
+    const scoped: ApiKey = { ...KEY, scopes: ['**'] } as unknown as ApiKey
+    const container = await mount([scoped])
+
+    expect(container.textContent).toContain(i18n.t('keys.scope.all'))
+    const bareStars = Array.from(container.querySelectorAll('*')).filter(
+      (el) => el.children.length === 0 && el.textContent?.trim() === '**',
+    )
+    expect(bareStars).toHaveLength(0)
+  })
+
+  it('single-star scope also renders the localized full-access label', async () => {
+    const scoped: ApiKey = { ...KEY, scopes: ['*'] } as unknown as ApiKey
+    const container = await mount([scoped])
+
+    expect(container.textContent).toContain(i18n.t('keys.scope.all'))
+    const bareStars = Array.from(container.querySelectorAll('*')).filter(
+      (el) => el.children.length === 0 && el.textContent?.trim() === '*',
+    )
+    expect(bareStars).toHaveLength(0)
   })
 
   it('revoke trigger is the weak red outline, quieter than the solid confirm fill', async () => {

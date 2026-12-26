@@ -22,6 +22,8 @@ import type { ApiKey } from '@/types/api'
 
 const SCOPE_LABEL_KEYS: Record<string, string> = {
   inference: 'keys.scope.inference',
+  '**': 'keys.scope.all',
+  '*': 'keys.scope.all',
 }
 
 export function KeyListSection({
