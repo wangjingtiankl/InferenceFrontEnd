@@ -28,6 +28,15 @@ vi.mock('@/lib/resources/training', async (importOriginal) => {
   }
 })
 
+vi.mock('@/lib/resources/models', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/resources/models')>()
+  return {
+    ...actual,
+    fetchModels: vi.fn(async () => ({ models: [], total: 0 })),
+    fetchModelVersions: vi.fn(async () => []),
+  }
+})
+
 if (typeof window !== 'undefined' && !window.matchMedia) {
   window.matchMedia = ((query: string) => ({
     matches: false,
@@ -148,6 +157,16 @@ describe('TrainingDetail — the resume budget comes off the wire', () => {
 
     expect(container.textContent).toContain('«trainingDetail.unknownFailure»')
     expect(container.textContent).not.toContain('private runner diagnostic')
+    await act(async () => root.unmount())
+  })
+
+  it('never prints a raw OOM diagnostic that can carry hardware capacity facts', async () => {
+    failedJob({ count: 0, limit: 3, resumedFrom: null }, { error: 'torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.00 GiB' })
+    const { root, container } = await renderDetail()
+
+    expect(container.textContent).toContain('«trainingDetail.unknownFailure»')
+    expect(container.textContent).not.toContain('OutOfMemoryError')
+    expect(container.textContent).not.toContain('2.00 GiB')
     await act(async () => root.unmount())
   })
 

@@ -340,6 +340,7 @@
       "namePlaceholder": "默认使用 hub 仓库名",
       "tagLabel": "版本标签",
       "tagPlaceholder": "v1.0",
+      "advancedOptions": "高级选项（指定文件/目录）",
       "includePathsLabel": "指定文件/目录",
       "includePathsPlaceholder": "每行一个仓库相对路径，留空则自动识别一个完整变体",
       "includePathsHint": "可选：选择一个变体",
@@ -1578,8 +1579,6 @@
     "referral": {
       "title": "邀请奖励",
       "description": "邀请奖励筹备中，暂缓开放；首充赠金正常生效。",
-      "copy": "复制邀请链接",
-      "copied": "已复制",
       "earned": "已通过 {{count}} 位好友获得 ¥{{amount}} 邀请赠送额度。",
       "rewardPending": "邀请奖励观察中：{{date}} 后若首充未退款，双方各得 ¥{{amount}}。",
       "rewardIssued": "邀请奖励已到账：¥{{amount}} 赠送额度。",
@@ -2529,7 +2528,9 @@
     "sloTtft": "低延迟优先（ttft-sensitive）",
     "estimate": "刷新估价",
     "deploy": "部署 Serverless",
-    "deployOperatorOnly": "按量部署暂仅限平台开通，请使用预付专享部署。",
+    "dedicatedTitle": "专享部署",
+    "dedicatedDesc": "按量部署仅向已开通的组织开放。您可以使用预付专享部署，继续部署此模型版本。",
+    "dedicatedCta": "新建专享部署",
     "fields": {
       "tps": "预估 TPS",
       "tier": "TTFT 档位",

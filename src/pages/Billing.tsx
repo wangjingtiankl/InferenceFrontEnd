@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { handleTablistKeyDown } from '@/lib/tablist'
 import { useOrgGuard } from '@/components/OrgGuard'
@@ -26,6 +26,7 @@ import { InvoicesCard } from './billing/InvoicesCard'
 import { useUsageRange } from './billing/useUsageRange'
 import { useOrgQuery } from '@/lib/queries'
 import { deploymentsKeys, fetchMeteredEligibility } from '@/lib/resources/deployments'
+import { isLowBalanceCents } from '@/lib/lowBalance'
 import { contractsKeys, fetchBalance } from '@/lib/resources/contracts'
 import { AlertTriangle, ArrowRight } from 'lucide-react'
 import i18n from '@/i18n'
@@ -34,8 +35,6 @@ import operatorEn from '@/locales/operator.en.json'
 
 i18n.addResourceBundle('zh', 'pricing', operatorZh, true, true)
 i18n.addResourceBundle('en', 'pricing', operatorEn, true, true)
-
-const LOW_BALANCE_CENTS = 5_000
 
 export function Billing() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
@@ -77,7 +76,24 @@ export function Billing() {
   const meteredAllowed = meteredAllowedQ.data ?? false
   const balanceQ = useOrgQuery(contractsKeys.balance, (orgId) => fetchBalance(orgId), { retry: 1, refetchOnWindowFocus: false })
   const balanceCents = balanceQ.data?.balance?.balanceCents
-  const isLowBalance = typeof balanceCents === 'number' && balanceCents < LOW_BALANCE_CENTS
+  const isLowBalance = isLowBalanceCents(balanceCents)
+
+  const [pendingWalletFocus, setPendingWalletFocus] = useState(false)
+
+  useEffect(() => {
+    if (!pendingWalletFocus || activeTab !== 'overview') return
+    const el = document.getElementById('billing-wallet-topup')
+    if (!el) return
+    // oxlint-disable-next-line react/set-state-in-effect -- clearing the pending focus request once applied
+    setPendingWalletFocus(false)
+    el.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+    el.focus?.({ preventScroll: true })
+  }, [pendingWalletFocus, activeTab])
+
+  const goToWalletTopup = () => {
+    setPendingWalletFocus(true)
+    setActiveTab('overview')
+  }
 
   if (orgGuard.state !== 'ready')
     return (
@@ -127,18 +143,19 @@ export function Billing() {
           />
         </div>
 
-        {isLowBalance ? (
+        {isLowBalance && balanceCents != null ? (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-warning bg-enterprise-surface px-4 py-2.5 text-xs">
             <span className="inline-flex items-center gap-2 text-enterprise-warning">
               <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{t('consoleUx.billing.lowBalanceAlert', { balance: formatPrice(balanceCents / 100, { locale }) })}</span>
             </span>
-            <Link
-              to="/contracts"
+            <button
+              type="button"
+              onClick={goToWalletTopup}
               className="inline-flex h-7 items-center rounded-full border border-enterprise-warning px-3 font-medium text-enterprise-warning hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
             >
               {t('consoleUx.billing.topUpNow')}
-            </Link>
+            </button>
           </div>
         ) : null}
 
@@ -301,18 +318,6 @@ export function Billing() {
           <TerminalCard title={t('billing.estimate.title')} subtitle={t('billing.estimate.subtitle')} padded={true} className="border-0 border-b border-dashed border-enterprise-border bg-enterprise-raised">
             <EstimateBox />
           </TerminalCard>
-        </div>
-
-        <div
-          role="tabpanel"
-          id="billing-panel-invoices"
-          aria-labelledby="billing-tab-invoices"
-          hidden={activeTab !== 'invoices'}
-        >
-          <div className="border-b border-enterprise-border">
-            <InvoicesCard />
-          </div>
-
           <div className="border-b border-enterprise-border">
             <BlueprintGrid cols={1} className="gap-px border-0 bg-enterprise-border">
               <BlueprintGridCell className="border border-enterprise-border bg-enterprise-surface p-0">
@@ -338,6 +343,17 @@ export function Billing() {
                 </div>
               </BlueprintGridCell>
             </BlueprintGrid>
+          </div>
+        </div>
+
+        <div
+          role="tabpanel"
+          id="billing-panel-invoices"
+          aria-labelledby="billing-tab-invoices"
+          hidden={activeTab !== 'invoices'}
+        >
+          <div className="border-b border-enterprise-border">
+            <InvoicesCard />
           </div>
         </div>
       </div>

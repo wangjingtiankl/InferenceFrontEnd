@@ -92,6 +92,45 @@ afterEach(() => {
   for (const unmount of mounted.splice(0)) unmount()
 })
 
+describe('hub import — advanced includePaths stays collapsed by default', () => {
+  it('hides the includePaths textarea behind the advanced toggle until expanded', async () => {
+    const container = await mount()
+
+    const wrap = container.querySelector('#hub-include-paths-wrap')
+    expect(wrap?.hasAttribute('hidden')).toBe(true)
+    expect(container.querySelector('#hub-include-paths')).not.toBeNull()
+
+    const toggle = Array.from(container.querySelectorAll('button')).find((b) => (b.textContent ?? '').includes('models.hubImport.advancedOptions'))
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false')
+
+    await act(async () => {
+      toggle?.click()
+    })
+    await flush()
+
+    expect(toggle?.getAttribute('aria-expanded')).toBe('true')
+    expect(container.querySelector('#hub-include-paths-wrap')?.hasAttribute('hidden')).toBe(false)
+  })
+
+  it('collapses the advanced section again when the import source changes', async () => {
+    const container = await mount()
+    const toggle = Array.from(container.querySelectorAll('button')).find((b) => (b.textContent ?? '').includes('models.hubImport.advancedOptions'))
+    await act(async () => {
+      toggle?.click()
+    })
+    await flush()
+    expect(container.querySelector('#hub-include-paths-wrap')?.hasAttribute('hidden')).toBe(false)
+
+    const source = container.querySelector<HTMLInputElement>('#hub-source')!
+    setInputValue(source, 'OwnerA/RepoA')
+    await flush()
+
+    expect(container.querySelector('#hub-include-paths-wrap')?.hasAttribute('hidden')).toBe(true)
+    const toggleAfter = Array.from(container.querySelectorAll('button')).find((b) => (b.textContent ?? '').includes('models.hubImport.advancedOptions'))
+    expect(toggleAfter?.getAttribute('aria-expanded')).toBe('false')
+  })
+})
+
 describe('hub import — source change invalidation', () => {
   it('clears variant choices and includePaths when the source changes', async () => {
     vi.mocked(importFromHub).mockRejectedValueOnce(ambiguousError)

@@ -12,6 +12,7 @@ import { formatCount, formatPrice } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
 import { isEvalActive } from '@/lib/states'
 import { isPartiallyChargedEvalRun } from '@/lib/evalCharge'
+import { useVersionModelDisplay } from '@/lib/modelDisplay'
 import { Button } from '@/components/ui/button'
 import { ChevronDown } from 'lucide-react'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
@@ -46,6 +47,7 @@ export function Eval() {
   )
 
   const runs = runsQ.data?.runs ?? NO_RUNS
+  const versionDisplayMap = useVersionModelDisplay(runs.flatMap((r) => [r.candidateVersionId, r.baseVersionId]))
   const filteredRuns = useMemo(() => {
     const q = search.trim().toLowerCase()
     return runs.filter((r) => {
@@ -166,8 +168,10 @@ export function Eval() {
               const num = String(idx + 1).padStart(2, '0')
               const h = humanStateLabel(r.state, { t, domain: 'eval' })
               const showsOutcome = !!(r.candidateSummary || r.error || r.errorCode)
+              const candidateDisplay = versionDisplayMap.get(r.candidateVersionId) ?? shortId(r.candidateVersionId)
+              const baseDisplay = r.baseVersionId ? (versionDisplayMap.get(r.baseVersionId) ?? shortId(r.baseVersionId)) : null
               return (
-                <NumberedRow key={r.id} num={num} title={r.baseVersionId ? t('eval.list.runTitle', { candidate: shortId(r.candidateVersionId), base: shortId(r.baseVersionId) }) : t('eval.list.runTitleSingle', { candidate: shortId(r.candidateVersionId) })} description={`${r.scorer.type} · ${t('eval.examplesCount', { count: formatCount(r.examplesCount, locale) })}`} href={`/eval/${r.id}`}>
+                <NumberedRow key={r.id} num={num} title={baseDisplay ? t('eval.list.runTitle', { candidate: candidateDisplay, base: baseDisplay }) : t('eval.list.runTitleSingle', { candidate: candidateDisplay })} description={`${r.scorer.type} · ${t('eval.examplesCount', { count: formatCount(r.examplesCount, locale) })}`} href={`/eval/${r.id}`}>
                   <span className="flex flex-wrap items-center gap-1.5">
                     <Badge variant={stateBadge(r.state)} className="font-mono text-xs tabular-nums" title={r.state}>{h.label}</Badge>
                     {isPartiallyChargedEvalRun(r) ? (

@@ -3,6 +3,8 @@ import { useOrgGuard } from '@/components/OrgGuard'
 import { explainError } from '@/lib/error-taxonomy'
 import { useOrgQuery } from '@/lib/queries'
 import { trainingKeys, fetchTrainingJob } from '@/lib/resources/training'
+import { modelsKeys, fetchModels } from '@/lib/resources/models'
+import { useVersionModelDisplay } from '@/lib/modelDisplay'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog, CONFIRM_TOKEN } from '@/components/ui/confirm-dialog'
@@ -47,6 +49,9 @@ export function TrainingDetail() {
   )
 
   const { cancel, resume, err, isQuotaError, isUpstreamUnreachable, confirmCancelId, setConfirmCancelId } = useJobActions()
+
+  const versionDisplayMap = useVersionModelDisplay([q.data?.job?.baseVersionId])
+  const modelsQ = useOrgQuery(modelsKeys.list, (orgId) => fetchModels(orgId), { enabled: !!q.data?.job?.baseModelId })
 
   if (orgGuard.state !== 'ready')
     return (
@@ -146,9 +151,34 @@ export function TrainingDetail() {
     ? `/deployments?modelId=${encodeURIComponent(job.baseModelId)}&versionId=${encodeURIComponent(outputVersionIdStr)}`
     : null
 
+  const baseModelName = modelsQ.data?.models.find((m) => m.id === job.baseModelId)?.name?.trim()
+  const baseVersionDisplay = versionDisplayMap.get(String(job.baseVersionId))
+
   const metaItems: DetailItem[] = [
-    { key: 'baseModelId', label: t('trainingDetail.label.baseModelId'), value: <CopyableId id={job.baseModelId} len={12} /> },
-    { key: 'baseVersionId', label: t('trainingDetail.label.baseVersionId'), value: <CopyableId id={job.baseVersionId} len={12} /> },
+    {
+      key: 'baseModelId',
+      label: t('trainingDetail.label.baseModelId'),
+      value: baseModelName ? (
+        <span className="inline-flex flex-wrap items-center gap-2">
+          <span>{baseModelName}</span>
+          <CopyableId id={job.baseModelId} len={12} />
+        </span>
+      ) : (
+        <CopyableId id={job.baseModelId} len={12} />
+      ),
+    },
+    {
+      key: 'baseVersionId',
+      label: t('trainingDetail.label.baseVersionId'),
+      value: baseVersionDisplay ? (
+        <span className="inline-flex flex-wrap items-center gap-2">
+          <span>{baseVersionDisplay}</span>
+          <CopyableId id={job.baseVersionId} len={12} />
+        </span>
+      ) : (
+        <CopyableId id={job.baseVersionId} len={12} />
+      ),
+    },
     { key: 'datasetId', label: t('trainingDetail.label.datasetId'), value: <CopyableId id={job.datasetId} len={12} /> },
     { key: 'method', label: t('trainingDetail.label.method'), value: String(job.method) },
     { key: 'sourceJobId', label: t('trainingDetail.label.sourceJobId'), value: <CopyableId id={resumedFrom ?? ''} len={12} /> },

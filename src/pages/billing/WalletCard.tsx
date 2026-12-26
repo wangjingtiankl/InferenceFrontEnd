@@ -7,9 +7,9 @@ import { Input } from '@/components/ui/input'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { ListSkeleton, ListError } from '@/components/ui/list-row'
 import { useWallet, TOPUP_MIN_CENTS, TOPUP_MAX_CENTS } from './useWallet'
+import { isLowBalanceCents } from '@/lib/lowBalance'
 
 const TOPUP_TIERS = [50, 100, 500] as const
-const LOW_BALANCE_CENTS = 2_000
 
 export function WalletCard() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
@@ -20,7 +20,7 @@ export function WalletCard() {
 
   if (!activeOrgId) return null
 
-  const low = balanceCents != null && balanceCents < LOW_BALANCE_CENTS
+  const low = isLowBalanceCents(balanceCents)
   const crediting = topupFlow === 'success' && !pollExpired
 
   return (
@@ -98,7 +98,7 @@ export function WalletCard() {
                 ) : null}
               </div>
             ) : null}
-            <div className="mt-3 flex flex-wrap items-center gap-2">
+            <div id="billing-wallet-topup" tabIndex={-1} className="mt-3 flex scroll-mt-24 flex-wrap items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
               {TOPUP_TIERS.map((yuan) => (
                 <Button
                   key={yuan}

@@ -14,6 +14,7 @@ import { NumberedRow } from '@/components/blueprint/NumberedRow'
 import { isTrainingActive, isTrainingTerminal, TRAINING_ACTIVE_STATES, TRAINING_CANCELLABLE_STATES, TRAINING_TERMINAL_STATES, type TrainingState } from '@/lib/states'
 import { Input, Select } from '@/components/ui/input'
 import { useTranslation } from 'react-i18next'
+import { useVersionModelDisplay } from '@/lib/modelDisplay'
 import type { useJobsList } from './useJobsList'
 import type { useJobActions } from './useJobActions'
 
@@ -34,6 +35,8 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
   const { list, jobs, count, activeCount, terminalCount, stateCounts } = jobsQ
   const { cancel, resume, confirmCancelId, setConfirmCancelId } = actions
   const [search, setSearch] = useState('')
+
+  const versionDisplayMap = useVersionModelDisplay(jobs.map((j) => (typeof j.baseVersionId === 'string' ? j.baseVersionId : null)))
 
   const filteredJobs = useMemo(() => {
     const byGroup = groupFilter === 'active'
@@ -162,7 +165,7 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
             const jId = String(jr.id ?? `job-${idx}`)
             const jState = String(jr.state ?? 'unknown')
             const jMethod = String(jr.method ?? '—')
-            const title = t(`training.methods.${jMethod}`, { defaultValue: jMethod })
+            const methodLabel = t(`training.methods.${jMethod}`, { defaultValue: jMethod })
             const quote = jr.quote as { priceCents?: number } | null | undefined
             const priceText = quote && typeof quote.priceCents === 'number'
               ? formatPrice(quote.priceCents / 100, { locale })
@@ -172,9 +175,11 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
             const outputVersionId = typeof jr.outputVersionId === 'string' && jr.outputVersionId ? jr.outputVersionId : null
             const baseModelId = typeof jr.baseModelId === 'string' && jr.baseModelId ? jr.baseModelId : null
             const baseVersionId = typeof jr.baseVersionId === 'string' && jr.baseVersionId ? jr.baseVersionId : null
+            const baseDisplay = baseVersionId ? versionDisplayMap.get(baseVersionId) : undefined
+            const title = baseDisplay ? `${baseDisplay} · ${methodLabel}` : methodLabel
             const num = String(idx + 1).padStart(2, '0')
             return (
-              <NumberedRow key={jId} num={num} title={title} description={priceText ? `${jMethod} · ${priceText}` : jMethod} href={`/training/${jId}`}>
+              <NumberedRow key={jId} num={num} title={title} description={priceText ? `${methodLabel} · ${priceText}` : methodLabel} href={`/training/${jId}`}>
                 <span className="flex flex-wrap items-center gap-1.5">
                   {(() => {
                     const h = humanStateLabel(jState, { t, domain: 'training' })
