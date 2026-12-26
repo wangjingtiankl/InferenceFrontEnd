@@ -2,6 +2,7 @@ import { useEffect, useRef, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useScroll, useVelocity } from 'motion/react'
 import { prefersReducedMotion } from '@/lib/motion'
+import '../../styles/landing-marquee.css'
 
 const FAMILY_LOGOS: ReadonlyArray<string> = [
   '/media/logos/qwen-color.svg',
@@ -21,7 +22,7 @@ const FAMILY_LOGOS: ReadonlyArray<string> = [
 
 function MarqueeGroup({ models, hidden }: { models: ReadonlyArray<string>; hidden?: boolean }) {
   return (
-    <div className="landing-marquee-group" aria-hidden={hidden || undefined}>
+    <div className="landing-marquee-group landing-marquee-group--inset" aria-hidden={hidden || undefined}>
       {models.map((model, idx) => {
         const logoSrc = FAMILY_LOGOS[idx]
         return (
@@ -147,7 +148,7 @@ export function ModelFamilyGrid() {
         ref={viewportRef}
         onPointerMove={onViewportMove}
         onPointerLeave={onViewportLeave}
-        className="landing-marquee-viewport"
+        className="landing-marquee-viewport landing-marquee-viewport--inset"
       >
         <div ref={trackRef} className="landing-marquee-track">
           <MarqueeGroup models={supportedModels} />

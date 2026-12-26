@@ -2858,6 +2858,14 @@
   "docs": {
     "title": "API 文档",
     "intro": "面向开发者的调用指南：从创建密钥到发出第一个请求，理解流式响应与错误重试，以及完整的端点参考。",
+    "nav": {
+      "home": "返回首页",
+      "console": "进入控制台",
+      "login": "登录"
+    },
+    "toc": {
+      "title": "本页目录"
+    },
     "actions": {
       "createKey": "在控制台创建密钥",
       "downloadYaml": "下载 openapi.yaml",
@@ -2870,8 +2878,7 @@
       "step2Title": "选择模型",
       "step2Body": "model 字段填部署名（专享部署名称，不是 id 也不是 versionId）。",
       "step3Title": "发出第一个请求",
-      "step3Body": "每个 /api/v1/* 调用带 Authorization: Bearer sk_* 头，不发送 Cookie。生产基础地址为 https://togence.com，路径自带 /api 前缀。",
-      "requestLabel": "首发请求"
+      "step3Body": "每个 /api/v1/* 调用带 Authorization: Bearer sk_* 头，不发送 Cookie。生产基础地址为 https://togence.com，路径自带 /api 前缀。"
     },
     "examples": {
       "title": "代码示例",
@@ -2899,6 +2906,9 @@
       "loading": "正在加载接口文档…",
       "loadFailed": "接口文档加载失败 —— 可直接下载原始规范：",
       "empty": "规范中暂无端点。",
+      "filterLabel": "搜索端点",
+      "filterPlaceholder": "按路径、方法或说明筛选…",
+      "filterEmpty": "没有匹配的端点。",
       "parameters": "参数",
       "requestBody": "请求体",
       "responses": "响应",

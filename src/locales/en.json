@@ -2858,6 +2858,14 @@
   "docs": {
     "title": "API Documentation",
     "intro": "A developer's guide to calling the platform end to end: from issuing a key to your first request, streaming and retries, plus the full endpoint reference.",
+    "nav": {
+      "home": "Back to home",
+      "console": "Open console",
+      "login": "Log in"
+    },
+    "toc": {
+      "title": "On this page"
+    },
     "actions": {
       "createKey": "Create an API key in the console",
       "downloadYaml": "Download openapi.yaml",
@@ -2870,8 +2878,7 @@
       "step2Title": "Pick a model",
       "step2Body": "The model field takes a deployment name (dedicated deployments — the name, not the id or versionId).",
       "step3Title": "Send your first request",
-      "step3Body": "Every /api/v1/* call carries an Authorization: Bearer sk_* header and no cookies. Production base URL is https://togence.com; paths already include the /api prefix.",
-      "requestLabel": "First request"
+      "step3Body": "Every /api/v1/* call carries an Authorization: Bearer sk_* header and no cookies. Production base URL is https://togence.com; paths already include the /api prefix."
     },
     "examples": {
       "title": "Code examples",
@@ -2899,6 +2906,9 @@
       "loading": "Loading API specification…",
       "loadFailed": "Failed to load the API reference — download the raw spec instead:",
       "empty": "The spec declares no endpoints yet.",
+      "filterLabel": "Search endpoints",
+      "filterPlaceholder": "Filter by path, method, or description…",
+      "filterEmpty": "No matching endpoints.",
       "parameters": "Parameters",
       "requestBody": "Request body",
       "responses": "Responses",

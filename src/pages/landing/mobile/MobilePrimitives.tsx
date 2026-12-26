@@ -223,13 +223,13 @@ export function MobileHeader({
             key="mobile-nav-drawer"
             id="mobile-nav"
             aria-label={t('landing.nav.mobileNav')}
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
-            className="absolute inset-x-0 top-full z-40 max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-b border-enterprise-border-strong bg-enterprise-bg shadow-hairline"
+            className="absolute inset-x-0 top-full z-40 h-[calc(100dvh-3.5rem)] overflow-y-auto border-b border-enterprise-border-strong bg-enterprise-bg shadow-hairline"
           >
-            <div className="mx-auto max-w-[840px]">
+            <div className="mx-auto flex min-h-full max-w-[840px] flex-col">
               <div className="flex flex-col divide-y divide-enterprise-border/60 px-2 py-1 sm:px-4">
                 {drawerLinks.map((l, idx) => {
                   const targetId = l.href.replace(/^#/, '')
@@ -277,7 +277,7 @@ export function MobileHeader({
                 </PublicLink>
               </div>
 
-              <div className="space-y-3 border-t border-enterprise-border px-4 py-4 sm:px-6">
+              <div className="mt-auto shrink-0 space-y-3 border-t border-enterprise-border px-4 py-4 sm:px-6">
                 <button
                   type="button"
                   onClick={() => void copy()}

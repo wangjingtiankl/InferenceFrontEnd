@@ -6,6 +6,7 @@ import { prefersReducedMotion } from '@/lib/motion'
 import { EASE_EDITORIAL } from '../fx/primitives'
 import type { ContactInquiry } from '../content'
 import { MobileHorizonCanvas } from './MobileHorizonCanvas'
+import '../../../styles/landing-marquee.css'
 
 const FAMILY_LOGOS: ReadonlyArray<string> = [
   '/media/logos/qwen-color.svg',
@@ -31,7 +32,7 @@ function splitTrailingPunctuation(text: string): { body: string; mark: string } 
 
 function MarqueeStrip({ models, hidden }: { models: ReadonlyArray<string>; hidden?: boolean }) {
   return (
-    <div className="landing-marquee-group" aria-hidden={hidden || undefined}>
+    <div className="landing-marquee-group landing-marquee-group--inset" aria-hidden={hidden || undefined}>
       {models.map((model, idx) => {
         const logoSrc = FAMILY_LOGOS[idx]
         return (
@@ -151,7 +152,7 @@ export function MobileHero({
           initial={reduced ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.56, delay: 0.22, ease: EASE_EDITORIAL }}
-          className="ldg-m-hero-sub mt-5 max-w-[34ch] font-sans text-[15px] leading-7 text-enterprise-muted md:text-base"
+          className="ldg-m-hero-sub mt-5 max-w-[36ch] text-balance font-sans text-[15px] leading-7 text-enterprise-muted md:text-base"
         >
           <span className="text-enterprise-text/90">{t('landing.hero.subtitle')}</span>
           <span className="mt-1 block text-xs leading-6 text-enterprise-subtle md:text-sm">
@@ -207,7 +208,7 @@ export function MobileHero({
             aria-label={String(t('landing.hero.supportedModelsLabel'))}
             className="ldg-m-marquee-bar w-full border-t border-enterprise-border/70 backdrop-blur-[2px]"
           >
-            <div className="ldg-m-marquee">
+            <div className="ldg-m-marquee ldg-m-marquee--inset">
               <div className="landing-marquee-track">
                 <MarqueeStrip models={models} />
                 <MarqueeStrip models={models} hidden />

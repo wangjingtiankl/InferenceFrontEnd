@@ -340,6 +340,36 @@ describe('Landing 手机端纯展示与营销视图', () => {
     expect(container.querySelector('[data-testid="demo-modal"]')).not.toBeNull()
   })
 
+  it('首屏副标题平衡换行避免末行单字，模型栏遮罩内缩，菜单抽屉满高无底层穿帮且不加登录注册入口', async () => {
+    const container = await mountMobile('/', 'zh')
+
+    const heroSub = container.querySelector('#hero .ldg-m-hero-sub')!
+    expect(heroSub).not.toBeNull()
+    expect(heroSub.className).toContain('text-balance')
+    expect(heroSub.className).toContain('max-w-[36ch]')
+    expect(heroSub.className).not.toContain('max-w-[34ch]')
+
+    expect(container.querySelector('.ldg-m-marquee--inset')).not.toBeNull()
+    const marqueeGroups = container.querySelectorAll('#hero .landing-marquee-group--inset')
+    expect(marqueeGroups).toHaveLength(2)
+    expect(marqueeGroups[0]?.textContent).toContain('通义 Qwen')
+
+    const header = container.querySelector('header')!
+    const menuBtn = header.querySelector<HTMLButtonElement>('button[aria-controls="mobile-nav"]')!
+    await act(async () => {
+      menuBtn.click()
+    })
+    const mobileNav = header.querySelector('#mobile-nav')!
+    expect(mobileNav.className).toContain('h-[calc(100dvh-3.5rem)]')
+    expect(mobileNav.className).not.toContain('max-h-[calc(100dvh-3.5rem)]')
+    expect(mobileNav.querySelector('div[class*="mt-auto"]')).not.toBeNull()
+
+    const hrefs = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? '')
+    expect(hrefs.some((h) => /^\/(?:en\/)?dashboard$/.test(h))).toBe(false)
+    expect(hrefs.some((h) => /^\/(?:en\/)?register$/.test(h))).toBe(false)
+    expect(hrefs.some((h) => /^\/(?:en\/)?login$/.test(h))).toBe(false)
+  })
+
   it('手机端公告栏仅渲染公开动作链接，控制台深链被过滤', async () => {
     state.announcements = [
       {

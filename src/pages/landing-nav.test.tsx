@@ -15,7 +15,13 @@ vi.mock('react-i18next', async () => {
     ...actual,
     useTranslation: () => ({
       t: (k: string, o?: Record<string, unknown>) =>
-        o?.returnObjects ? [] : o ? `${k}(${Object.entries(o).map(([n, v]) => `${n}=${String(v)}`).join(',')})` : k,
+        o?.returnObjects
+          ? k === 'landing.hero.supportedModels'
+            ? ['Qwen', 'DeepSeek']
+            : []
+          : o
+            ? `${k}(${Object.entries(o).map(([n, v]) => `${n}=${String(v)}`).join(',')})`
+            : k,
       i18n: { language: 'en' },
     }),
   }
@@ -29,7 +35,9 @@ vi.mock('@/lib/resources/announcements', async (importOriginal) => {
 vi.mock('@/components/DemoVideoModal', () => ({ DemoVideoModal: () => null }))
 vi.mock('@/components/ContactModal', () => ({ ContactModal: () => null }))
 vi.mock('@/components/ui/theme-toggle', () => ({ ThemeToggle: () => null }))
-vi.mock('@/components/LanguageSwitch', () => ({ LanguageSwitch: () => null }))
+vi.mock('@/components/LanguageSwitch', () => ({
+  LanguageSwitch: () => <button type="button" data-testid="language-switch" aria-label="language-switch" />,
+}))
 
 if (typeof window !== 'undefined' && !window.matchMedia) {
   window.matchMedia = ((query: string) => ({
@@ -69,6 +77,7 @@ async function mountAt(path: string) {
     })
   mounted.push(unmount)
   return {
+    container,
     unmount,
     hrefs: () => [...container.querySelectorAll('a')].map((a) => a.getAttribute('href')),
   }
@@ -105,6 +114,19 @@ describe('Landing 导航路由入口', () => {
   it('分节锚点仍是裸 hash 链接 —— 交给浏览器原生滚动', async () => {
     const { hrefs } = await mountAt('/en')
     for (const id of ['#mechanism', '#compare', '#pricing', '#faq']) expect(hrefs()).toContain(id)
+  })
+
+  it('桌面端顶栏首屏就有语言切换，模型家族栏首尾品牌不被渐隐遮罩裁切', async () => {
+    const { container } = await mountAt('/')
+    const header = container.querySelector('header')!
+    expect(header.querySelector('[data-testid="language-switch"]')).not.toBeNull()
+
+    const viewport = container.querySelector('.landing-marquee-viewport--inset')
+    expect(viewport).not.toBeNull()
+    const groups = container.querySelectorAll('.landing-marquee-group--inset')
+    expect(groups).toHaveLength(2)
+    expect(groups[0]?.textContent).toContain('Qwen')
+    expect(groups[0]?.textContent).toContain('DeepSeek')
   })
 
   it('页脚产品列覆盖 LANDING_SECTIONS 的分节锚点', async () => {

@@ -1,0 +1,11 @@
+.landing-marquee-viewport.landing-marquee-viewport--inset {
+  mask-image: linear-gradient(to right, transparent 0, black 48px, black calc(100% - 48px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, black 48px, black calc(100% - 48px), transparent 100%);
+}
+.landing-marquee-group.landing-marquee-group--inset {
+  padding-left: 48px;
+}
+.ldg-m-marquee.ldg-m-marquee--inset {
+  mask-image: linear-gradient(to right, transparent 0, black 32px, black calc(100% - 32px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, black 32px, black calc(100% - 32px), transparent 100%);
+}
