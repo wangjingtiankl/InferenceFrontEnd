@@ -9,6 +9,7 @@ import { formatApiError } from '@/lib/api'
 import { explainEvalRunError } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { evalsKeys, fetchEvalRun, createEvalRun, exportEvalRun } from '@/lib/resources/evals'
+import { useModelIdByVersion } from '@/lib/useModelIdByVersion'
 import { formatDateLocale, shortId } from '@/lib/unwrap'
 import { formatCount, formatPrice } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
@@ -61,6 +62,15 @@ export function EvalDetail() {
     pollWhile: (data) => (data?.run.state ? isEvalActive(data.run.state) : false),
     pollMs: EVAL_POLL_MS,
   })
+
+  const snapshotRun = runQ.data?.run
+  const winningVersionId =
+    snapshotRun?.state === 'completed'
+      ? runQ.data?.report?.comparison?.winner === 'base' && snapshotRun.baseVersionId
+        ? snapshotRun.baseVersionId
+        : snapshotRun.candidateVersionId
+      : null
+  const winningModelId = useModelIdByVersion(winningVersionId)
 
   const rerun = useOrgMutation(
     (orgId, run: EvalRun) =>
@@ -193,12 +203,6 @@ export function EvalDetail() {
     { id: 'charged', header: t('common.labels.cost'), cell: (row) => <span className="font-mono tabular-nums">{formatPrice(row.chargedCny, { locale })}</span> },
   ]
 
-  const winningVersionId = run
-    ? cmp?.winner === 'base' && run.baseVersionId
-      ? run.baseVersionId
-      : run.candidateVersionId
-    : null
-
   return (
     <BlueprintShell className="2xl:max-w-none">
       <div className="space-y-0">
@@ -223,7 +227,11 @@ export function EvalDetail() {
             <span className="ml-auto inline-flex flex-wrap items-center gap-2">
               {run.state === 'completed' && winningVersionId ? (
                 <Link
-                  to={`/deployments?versionId=${encodeURIComponent(winningVersionId)}`}
+                  to={
+                    winningModelId
+                      ? `/deployments?modelId=${encodeURIComponent(winningModelId)}&versionId=${encodeURIComponent(winningVersionId)}`
+                      : `/deployments?versionId=${encodeURIComponent(winningVersionId)}`
+                  }
                   className="inline-flex h-8 items-center rounded-full bg-enterprise-indigo px-3.5 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                 >
                   {t('consoleUx.handoff.deployWinner')}

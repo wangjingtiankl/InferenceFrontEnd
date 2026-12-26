@@ -27,6 +27,7 @@ import {
   markNotificationRead,
   notificationActionPath,
   notificationsKeys,
+  parseInboxStatus,
   type InboxStatus,
   type Notification,
 } from '@/lib/resources/notifications'
@@ -57,15 +58,14 @@ export function Notifications() {
     return () => window.clearTimeout(timer)
   }, [actionMsg])
   const [searchParams, setSearchParams] = useSearchParams()
-  const rawStatus = searchParams.get('status')
-  const status: InboxStatus = rawStatus === 'unread' || rawStatus === 'archived' ? rawStatus : 'all'
+  const status: InboxStatus = parseInboxStatus(searchParams.get('status'))
   const setStatus = (nextStatus: InboxStatus) => {
     const next = new URLSearchParams(searchParams)
     if (nextStatus === 'all') next.delete('status')
     else next.set('status', nextStatus)
     setSearchParams(next, { replace: true })
   }
-  const inbox = useOrgQuery(notificationsKeys.inbox(status), (orgId) =>
+  const inbox = useOrgQuery(notificationsKeys.inbox(status, INBOX_PAGE_SIZE), (orgId) =>
     fetchInbox(orgId, { status, limit: INBOX_PAGE_SIZE }),
   )
 

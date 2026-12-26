@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { useOrgGuard } from '@/components/OrgGuard'
@@ -46,6 +46,7 @@ export function DeploymentDetail() {
   const { activeOrgId } = useOrg()
   const orgGuard = useOrgGuard({ titleKey: 'deploymentDetail.selectOrg', illustration: 'deployments' })
   const qc = useQueryClient()
+  const navigate = useNavigate()
   const { toast } = useToast()
   const [renewDuration, setRenewDuration] = useState<ReservedDuration>('week')
   const [renewConfirm, setRenewConfirm] = useState(false)
@@ -114,6 +115,7 @@ export function DeploymentDetail() {
         setReleaseConfirm(false)
         void qc.invalidateQueries({ queryKey: deploymentsKeys.all(activeOrgId) })
         toast({ variant: 'success', title: t('deploymentDetail.releasedTitle'), description: t('deploymentDetail.releasedDesc') })
+        navigate('/deployments')
       },
       onError: (e: unknown) => {
         setReleaseConfirm(false)

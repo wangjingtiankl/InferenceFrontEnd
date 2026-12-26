@@ -85,6 +85,7 @@ async function renderDetail(): Promise<{ root: { unmount: () => void }; containe
         <MemoryRouter initialEntries={['/deployments/dep-1']}>
           <Routes>
             <Route path="/deployments/:id" element={<DeploymentDetail />} />
+            <Route path="/deployments" element={<p>deployment-list-sentinel</p>} />
           </Routes>
         </MemoryRouter>
       </ToastProvider>
@@ -161,6 +162,28 @@ describe('DeploymentDetail — releasing an endpoint (gh #79)', () => {
     await flush()
     expect(state.del).toHaveBeenCalledTimes(1)
     expect(state.del).toHaveBeenCalledWith(ORG.id, 'dep-1')
+
+    await act(async () => {
+      root.unmount()
+    })
+  })
+
+  it('returns to the deployments list after a successful release', async () => {
+    state.deployment = row()
+    const { root, container } = await renderDetail()
+    const box = await openReleaseDialog(container)
+
+    await typePhrase('RELEASE')
+    const confirm = buttonByText(box, '«deploymentDetail.release»')
+    await act(async () => {
+      confirm?.click()
+    })
+    await flush()
+    await flushTask()
+
+    expect(state.del).toHaveBeenCalledWith(ORG.id, 'dep-1')
+    expect(container.textContent).toContain('deployment-list-sentinel')
+    expect(buttonByText(container, '«deploymentDetail.release»')).toBeUndefined()
 
     await act(async () => {
       root.unmount()

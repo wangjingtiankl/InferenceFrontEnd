@@ -6,6 +6,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, makeQueryClient, seedOrg, resetOrg, ORG, flush, flushTask } from '@/test/testkit'
 import { useDeployWizard } from './useDeployWizard'
 import { startDeployment } from '@/lib/resources/deployments'
+import { fetchModels, fetchModelVersions } from '@/lib/resources/models'
 import { fetchReservedOptions, purchaseReservedDeployment, quoteReservedEndpoint } from '@/lib/resources/reservedEndpoints'
 import { ApiError } from '@/lib/api'
 import { onPreferenceStorageFailure, type PreferenceStorageFailure } from '@/lib/preferences'
@@ -135,6 +136,47 @@ describe('useDeployWizard', () => {
     expect((await setup('/deployments?modelId=m1&versionId=v1')).result.current.step).toBe(3)
     expect((await setup('/deployments?modelId=m1')).result.current.step).toBe(2)
     expect((await setup('/deployments')).result.current.step).toBe(1)
+  })
+
+  it('seeds step 3 from a versionId-only deep link', async () => {
+    const { result } = await setup('/deployments?versionId=v1')
+    expect(result.current.step).toBe(3)
+    expect(result.current.versionId).toBe('v1')
+  })
+
+  it('resolves the model owning a preselected versionId without clearing it, and stays on step 3', async () => {
+    vi.mocked(fetchModels).mockResolvedValue({
+      models: [{ id: 'm1', defaultVersionId: 'v-other' }],
+      total: 1,
+    } as never)
+    vi.mocked(fetchModelVersions).mockResolvedValue([
+      { id: 'v1', modelId: 'm1', lifecycleState: 'available' },
+    ] as never)
+
+    const { result } = await setup('/deployments?versionId=v1')
+    await flush()
+    await flushTask()
+
+    expect(result.current.modelId).toBe('m1')
+    expect(result.current.versionId).toBe('v1')
+    expect(result.current.step).toBe(3)
+    expect(fetchModelVersions).toHaveBeenCalledWith(ORG.id, 'm1')
+  })
+
+  it('resolves a versionId that is a model defaultVersionId', async () => {
+    vi.mocked(fetchModels).mockResolvedValue({
+      models: [{ id: 'm2', defaultVersionId: 'v9' }],
+      total: 1,
+    } as never)
+    vi.mocked(fetchModelVersions).mockResolvedValue([] as never)
+
+    const { result } = await setup('/deployments?versionId=v9')
+    await flush()
+    await flushTask()
+
+    expect(result.current.modelId).toBe('m2')
+    expect(result.current.versionId).toBe('v9')
+    expect(result.current.step).toBe(3)
   })
 
   it('handleModelSelect advances to step 2 and resets downstream state', async () => {

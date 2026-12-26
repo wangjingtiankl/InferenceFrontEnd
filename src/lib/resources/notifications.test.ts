@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { notificationActionPath, type Notification } from './notifications'
+import { notificationActionPath, notificationsKeys, parseInboxStatus, type Notification } from './notifications'
 
 function item(data: Record<string, unknown> | null): Notification {
   return {
@@ -23,6 +23,47 @@ function item(data: Record<string, unknown> | null): Notification {
     createdAt: '2026-09-25T00:00:00.000Z',
   }
 }
+
+describe('parseInboxStatus', () => {
+  it('accepts every filter the page offers, read included', () => {
+    expect(parseInboxStatus('unread')).toBe('unread')
+    expect(parseInboxStatus('read')).toBe('read')
+    expect(parseInboxStatus('archived')).toBe('archived')
+    expect(parseInboxStatus('all')).toBe('all')
+  })
+
+  it('falls back to all for a missing or unknown status', () => {
+    expect(parseInboxStatus(null)).toBe('all')
+    expect(parseInboxStatus('')).toBe('all')
+    expect(parseInboxStatus('everything')).toBe('all')
+  })
+})
+
+describe('notificationsKeys.inbox', () => {
+  it('separates cache entries by limit so a limit=1 badge never truncates the page list', () => {
+    expect(notificationsKeys.inbox('unread', 1)('org-1')).not.toEqual(
+      notificationsKeys.inbox('unread', 50)('org-1'),
+    )
+    expect(notificationsKeys.inbox('unread', 50)('org-1')).toEqual(
+      notificationsKeys.inbox('unread', 50)('org-1'),
+    )
+    expect(notificationsKeys.inbox('read', 50)('org-1')).not.toEqual(
+      notificationsKeys.inbox('unread', 50)('org-1'),
+    )
+  })
+
+  it('stays under the org-wide prefix so invalidating all refreshes every inbox page', () => {
+    const all = notificationsKeys.all('org-1')
+    for (const key of [
+      notificationsKeys.inbox('unread', 1)('org-1'),
+      notificationsKeys.inbox('unread', 50)('org-1'),
+      notificationsKeys.inbox('read', 50)('org-1'),
+      notificationsKeys.inbox('archived', 50)('org-1'),
+    ]) {
+      expect(key.slice(0, all.length)).toEqual([...all])
+    }
+  })
+})
 
 describe('notificationActionPath', () => {
   it('passes a console-relative path through untouched (query pre-fill included)', () => {
