@@ -34,6 +34,8 @@ export type ConfigCardProps = {
   isAuthMissing: boolean
   isOrgMissing: boolean
   activeOrgId: string | null
+  orgName?: string | null
+  compareTargetMissing?: boolean
   keyField: ApiKeyField
   modelRoute: ModelRoute
   setModelRoute: Dispatch<SetStateAction<ModelRoute>>
@@ -71,6 +73,8 @@ export function ConfigCard({
   isAuthMissing,
   isOrgMissing,
   activeOrgId,
+  orgName,
+  compareTargetMissing,
   keyField,
   modelRoute,
   setModelRoute,
@@ -142,8 +146,8 @@ export function ConfigCard({
           : isDeploymentInvalid
             ? t('playground.notStreamable')
             : null
-  const runBlockHint = deploymentBlockReason ?? (!apiKey.trim() ? t('playground.enterApiKeyFirst') : null)
-  const runDisabled = loading || isStreaming || deploymentBlockReason !== null || !apiKey.trim()
+  const runBlockHint = deploymentBlockReason ?? (compareTargetMissing ? t('playground.compareTargetRequired') : null) ?? (!apiKey.trim() ? t('playground.enterApiKeyFirst') : null)
+  const runDisabled = loading || isStreaming || deploymentBlockReason !== null || !apiKey.trim() || !!compareTargetMissing
 
   return (
     <Card>
@@ -190,7 +194,7 @@ export function ConfigCard({
               {t('playground.afterCreateAuto')}
             </div>
           )}
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-3">
             <div className="space-y-1.5">
               <div className="flex min-h-6 items-center justify-between gap-2">
                 <Label htmlFor="deployment">{t('playground.deploymentLabel')}</Label>
@@ -292,7 +296,13 @@ export function ConfigCard({
                   aria-label={t('playground.aria.activeOrgContext')}
                 >
                   {t('playground.org')}
-                  {activeOrgId ? <CopyableId id={activeOrgId} len={8} /> : <span aria-hidden="true">—</span>}
+                  {orgName?.trim() ? (
+                    <span className="max-w-[14ch] truncate font-medium text-enterprise-text" title={orgName.trim()}>{orgName.trim()}</span>
+                  ) : activeOrgId ? (
+                    <CopyableId id={activeOrgId} len={8} />
+                  ) : (
+                    <span aria-hidden="true">—</span>
+                  )}
                 </span>
               </div>
               <div className="flex gap-2 items-start">
@@ -342,7 +352,7 @@ export function ConfigCard({
                 <Link to="/api-keys" className="underline hover:text-enterprise-text">{t('playground.createApiKeyHint')}</Link>{' '}
                 {t('playground.secureHint')}
                 {storedKey && activeOrgId && (
-                  <span className="ml-2 font-mono text-xs text-enterprise-indigo">{t('playground.savedFor', { id: activeOrgId.slice(0, 8) })}</span>
+                  <span className="ml-2 font-mono text-xs text-enterprise-indigo">{t('playground.savedFor', { id: orgName?.trim() || activeOrgId.slice(0, 8) })}</span>
                 )}
                 {!isValidSk && apiKey.length > 0 ? <span className="ml-2 text-enterprise-danger">{t('playground.apiKeyNeedPrefix')}</span> : null}
               </p>

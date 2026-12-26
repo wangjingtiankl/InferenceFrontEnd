@@ -30,6 +30,7 @@ export type OutputTerminalProps = {
   retryCountdown: number | null
   onRun: () => void
   onAbort: () => void
+  outputHidden?: boolean
 }
 
 export function OutputTerminal({
@@ -53,6 +54,7 @@ export function OutputTerminal({
   retryCountdown,
   onRun,
   onAbort,
+  outputHidden,
 }: OutputTerminalProps) {
   const { t } = useTranslation()
   const outputActive = output.length > 0 || isStreaming
@@ -105,6 +107,7 @@ export function OutputTerminal({
               </Button>
             </div>
           )}
+          {outputHidden ? null : (
           <div className="relative">
             <pre
               ref={outputRef}
@@ -131,6 +134,7 @@ export function OutputTerminal({
               </div>
             )}
           </div>
+          )}
           <div className="flex flex-wrap items-center gap-3 text-xs text-enterprise-muted">
             {ttfbMs !== null && (
               <span className="inline-flex items-center gap-1 font-mono" aria-label={t('playground.aria.timeToFirstByte', { ms: ttfbMs })}>
@@ -139,7 +143,7 @@ export function OutputTerminal({
               </span>
             )}
             {totalMs !== null && <span className="font-mono">{t('playground.totalMs', { ms: totalMs })}</span>}
-            {output && <span className="font-mono">{t('playground.chars', { count: output.length })}</span>}
+            {output && !outputHidden && <span className="font-mono">{t('playground.chars', { count: output.length })}</span>}
             {!autoFollow && output.length > 300 && <span className="text-enterprise-muted">{t('playground.paused')}</span>}
             {isStreaming && ttfbMs === null && <span className="inline-flex items-center gap-1 text-enterprise-indigo">{t('playground.waitingForFirstByte')}</span>}
           </div>

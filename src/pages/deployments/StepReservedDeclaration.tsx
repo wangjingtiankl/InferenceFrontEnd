@@ -17,6 +17,12 @@ import { reservedRefusalVerdict, resolveReservedStartupWait } from '@/lib/resour
 import type { ReservedAlternative, ReservedRefusal } from '@/lib/resources/reservedEndpoints'
 import type { DeployWizard } from './useDeployWizard'
 
+function formatContextOption(contextLength: number): string {
+  if (contextLength >= 1024 && contextLength % 1024 === 0) return `${contextLength / 1024}K`
+  if (contextLength >= 1024) return `${Number((contextLength / 1024).toFixed(1))}K`
+  return String(contextLength)
+}
+
 export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
   const { t } = useTranslation()
   const { locale } = useLocale()
@@ -125,7 +131,7 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
             >
               {contexts.map((context) => (
                 <option key={context} value={context}>
-                  {context}
+                  {formatContextOption(context)}
                 </option>
               ))}
             </Select>

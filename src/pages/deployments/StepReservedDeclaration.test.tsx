@@ -155,6 +155,12 @@ function optionsOf(container: HTMLElement, id: string): string[] {
   return Array.from(select.options).map((option) => option.value)
 }
 
+function optionLabelsOf(container: HTMLElement, id: string): string[] {
+  const select = container.querySelector(`#${id}`) as HTMLSelectElement | null
+  if (!select) return []
+  return Array.from(select.options).map((option) => option.textContent ?? '')
+}
+
 function pick(container: HTMLElement, id: string, value: string) {
   const select = container.querySelector(`#${id}`) as HTMLSelectElement | null
   if (!select) throw new Error(`no select #${id}`)
@@ -182,6 +188,7 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     const step = mountStep(hook.result.current)
     expect(optionsOf(step.container, 'res-speed')).toEqual(['32', '64', '128'])
     expect(optionsOf(step.container, 'res-context')).toEqual(['4096'])
+    expect(optionLabelsOf(step.container, 'res-context')).toEqual(['4K'])
     expect(optionsOf(step.container, 'res-concurrency')).toEqual(['2', '4'])
     step.unmount()
   })
@@ -199,6 +206,8 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     step.rerender(hook.result.current)
 
     expect(optionsOf(step.container, 'res-concurrency')).toEqual(['8', '16'])
+    expect(optionsOf(step.container, 'res-context')).toEqual(['8192'])
+    expect(optionLabelsOf(step.container, 'res-context')).toEqual(['8K'])
     expect(hook.result.current.reservedConcurrency).toBe(8)
     step.unmount()
   })

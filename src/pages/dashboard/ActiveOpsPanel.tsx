@@ -5,7 +5,7 @@ import { AlertTriangle, Box, GraduationCap, Play, Rocket, Scale } from 'lucide-r
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { toDeploymentView } from '@/lib/deploymentView'
-import { isEvalActive, isTrainingActive } from '@/lib/states'
+import { isDeploymentPollable, isEvalActive, isTrainingActive } from '@/lib/states'
 import { shortId } from '@/lib/unwrap'
 import type { Deployment, EvalRun, TrainingJob } from '@/types/api'
 
@@ -36,6 +36,8 @@ export function ActiveOpsPanel({
 
   const activeJobs = jobs.filter((j) => isTrainingActive(j.state))
   const activeEvals = evalRuns.filter((r) => isEvalActive(r.state))
+  const activeDeployments = deployments.filter((d) => isDeploymentPollable(d.state))
+  const hasActiveQueue = activeJobs.length > 0 || activeEvals.length > 0 || activeDeployments.length > 0
 
   const alertItems: Array<{ id: string; label: string; badge: string; variant: 'warning' | 'danger'; to: string }> = [
     ...expiringDeployments.map((d) => ({
@@ -67,6 +69,8 @@ export function ActiveOpsPanel({
       to: `/eval/${r.id}`,
     })),
   ]
+
+  const panelCount = (alertItems.length > 0 ? 1 : 0) + (hasActiveQueue ? 1 : 0)
 
   const quickActions = [
     { to: '/models?new=1', label: t('models.importModel'), icon: Box, primary: false },
@@ -101,8 +105,8 @@ export function ActiveOpsPanel({
         })}
       </div>
 
-      {alertItems.length > 0 || activeJobs.length > 0 || activeEvals.length > 0 ? (
-        <BlueprintGrid cols={2} className="border-0 gap-px bg-enterprise-border">
+      {alertItems.length > 0 || hasActiveQueue ? (
+        <BlueprintGrid cols={panelCount === 2 ? 2 : 1} className="border-0 gap-px bg-enterprise-border">
           {alertItems.length > 0 ? (
             <BlueprintGridCell className="bg-enterprise-surface p-4">
               <div className="flex items-center gap-2">
@@ -126,16 +130,29 @@ export function ActiveOpsPanel({
             </BlueprintGridCell>
           ) : null}
 
-          {activeJobs.length > 0 || activeEvals.length > 0 ? (
+          {hasActiveQueue ? (
             <BlueprintGridCell className="bg-enterprise-surface p-4">
               <div className="flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full bg-enterprise-indigo landing-status-pulse" aria-hidden="true" />
                 <h2 className="text-section text-enterprise-text">{t('consoleUx.dashboard.activeQueueTitle')}</h2>
                 <Badge variant="outline" className="font-mono text-xs tabular-nums">
-                  {activeJobs.length + activeEvals.length}
+                  {activeJobs.length + activeEvals.length + activeDeployments.length}
                 </Badge>
               </div>
               <ul className="mt-2 divide-y divide-enterprise-border">
+                {activeDeployments.slice(0, 4).map((d) => (
+                  <li key={d.id}>
+                    <Link
+                      to={`/deployments/${d.id}`}
+                      className="flex items-center justify-between gap-2 py-2 text-xs text-enterprise-text hover:text-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                    >
+                      <span className="min-w-0 truncate">{d.name}</span>
+                      <Badge variant={stateBadge(d.state)} className="shrink-0 whitespace-nowrap font-mono text-xs">
+                        {humanStateLabel(d.state, { t, domain: 'deployment' }).label}
+                      </Badge>
+                    </Link>
+                  </li>
+                ))}
                 {activeJobs.slice(0, 4).map((j) => (
                   <li key={j.id}>
                     <Link
