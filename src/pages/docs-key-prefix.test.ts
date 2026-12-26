@@ -5,7 +5,7 @@ import zh from '@/locales/zh.json'
 import en from '@/locales/en.json'
 
 const SOURCE_FILES = [
-  '../../src/pages/Docs.tsx',
+  '../../src/pages/docs/examples.tsx',
   '../../src/pages/dashboard/WorkflowGrid.tsx',
   '../../src/pages/api-keys/KeyListSection.tsx',
   '../../mock/seed/identity.ts',
