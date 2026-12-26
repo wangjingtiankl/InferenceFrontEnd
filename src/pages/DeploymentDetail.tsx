@@ -477,7 +477,7 @@ export function DeploymentDetail() {
               {d.state !== 'failed' ? (
                 <Button
                   type="button"
-                  variant="destructive"
+                  variant="destructive-outline"
                   size="sm"
                   onClick={() => setReleaseConfirm(true)}
                   className="min-h-9 px-4 text-xs tabular-nums"

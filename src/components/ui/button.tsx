@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'default' | 'secondary' | 'outline' | 'ghost' | 'destructive'
+  variant?: 'default' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'destructive-outline'
   size?: 'sm' | 'default'
   loading?: boolean
 }
@@ -19,6 +19,8 @@ const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
     'border border-transparent enabled:hover:bg-enterprise-surface text-enterprise-muted enabled:hover:text-enterprise-text disabled:text-enterprise-subtle disabled:bg-transparent motion-reduce:transition-none',
   destructive:
     'bg-enterprise-danger text-enterprise-on-accent enabled:hover:bg-enterprise-danger-strong border border-transparent shadow-none disabled:bg-enterprise-raised disabled:text-enterprise-subtle disabled:border-enterprise-border motion-reduce:transition-none',
+  'destructive-outline':
+    'border border-enterprise-danger/50 bg-transparent text-enterprise-danger enabled:hover:bg-enterprise-danger/10 enabled:hover:border-enterprise-danger disabled:bg-enterprise-raised disabled:text-enterprise-subtle disabled:border-enterprise-border motion-reduce:transition-none',
 }
 
 const sizes: Record<NonNullable<ButtonProps['size']>, string> = {

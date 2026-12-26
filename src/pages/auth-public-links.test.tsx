@@ -8,6 +8,7 @@ import i18n from '@/i18n'
 import { flush, makeQueryClient, resetOrg, seedOrg } from '@/test/testkit'
 import { AuthClosedNotice } from '@/components/AuthClosedNotice'
 import { Register } from './Register'
+import { Login } from './Login'
 
 vi.mock('@/components/PhoneAuthForm', () => ({ PhoneAuthForm: () => null }))
 
@@ -74,6 +75,20 @@ describe('auth public links keep the URL locale', () => {
   it('chinese auth-closed page links home to /', async () => {
     const { container } = await mountAt('/login', <AuthClosedNotice />)
     expect(backHomeHref(container)).toBe('/')
+  })
+
+  it('login page has exactly one h1, the form title', async () => {
+    const { container } = await mountAt('/login', <Login />)
+    const headings = [...container.querySelectorAll('h1')]
+    expect(headings).toHaveLength(1)
+    expect(headings[0]?.textContent?.trim()).toBe(i18n.t('auth.loginTitle'))
+  })
+
+  it('register page has exactly one h1, the form title', async () => {
+    const { container } = await mountAt('/register', <Register />)
+    const headings = [...container.querySelectorAll('h1')]
+    expect(headings).toHaveLength(1)
+    expect(headings[0]?.textContent?.trim()).toBe(i18n.t('auth.registerTitle'))
   })
 
   it('register need-help is a button that opens the contact modal', async () => {

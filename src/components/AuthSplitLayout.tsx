@@ -46,14 +46,14 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
 
           <div className="flex flex-1 flex-col justify-center">
             <div className="landing-fade-in">
-              <h1
+              <p
                 className="font-semibold leading-[1.05] tracking-[-0.03em] text-enterprise-text text-balance [overflow-wrap:anywhere]"
                 style={{ fontFamily: 'Geist, "Public Sans", system-ui, sans-serif', fontSize: 'clamp(30px, 2.8vw, 42px)' }}
               >
                 {t('landing.hero.title1')}
                 <br />
                 <span className="text-enterprise-indigo">{t('landing.hero.title2')}</span>
-              </h1>
+              </p>
               <p className="mt-4 max-w-[48ch] text-balance text-sm leading-7 text-enterprise-muted" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>
                 {t('landing.hero.subtitle')}
               </p>

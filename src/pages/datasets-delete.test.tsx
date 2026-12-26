@@ -8,6 +8,7 @@ import { ToastProvider } from '@/components/ui/toast'
 import { makeQueryClient, seedOrg, resetOrg, flush, flushTask, ORG } from '@/test/testkit'
 import type { Dataset } from '@/types/api'
 import { Datasets } from './Datasets'
+import { datasetsKeys } from '@/lib/resources/datasets'
 
 const state = vi.hoisted(() => ({
   rows: [] as Dataset[],
@@ -49,12 +50,17 @@ function dataset(): Dataset {
   } as unknown as Dataset
 }
 
-async function mountPage(): Promise<{ container: HTMLElement; unmount: () => void }> {
+async function mountPage(): Promise<{
+  container: HTMLElement
+  unmount: () => void
+  queryClient: ReturnType<typeof makeQueryClient>
+}> {
   const container = document.createElement('div')
   document.body.appendChild(container)
   const root = createRoot(container)
+  const queryClient = makeQueryClient()
   const tree: ReactElement = (
-    <QueryClientProvider client={makeQueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <ToastProvider>
         <MemoryRouter>
           <Datasets />
@@ -67,7 +73,18 @@ async function mountPage(): Promise<{ container: HTMLElement; unmount: () => voi
   })
   await flush()
   await flushTask()
-  return { container, unmount: () => act(() => root.unmount()) }
+  return { container, unmount: () => act(() => root.unmount()), queryClient }
+}
+
+async function typeSearch(container: HTMLElement, value: string) {
+  const input = container.querySelector<HTMLInputElement>('input[aria-label="«datasets.search.ariaLabel»"]')
+  expect(input).not.toBeNull()
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set
+    setter?.call(input, value)
+    input?.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await flush()
 }
 
 function buttonByText(scope: ParentNode, text: string): HTMLButtonElement | undefined {
@@ -155,6 +172,56 @@ describe('Datasets — soft-deleting a dataset (gh #80)', () => {
     const box = await openDeleteDialog(container)
     expect(box.querySelector('#confirm-desc')?.textContent).toContain('«datasets.delete.description(name=eval-dataset)»')
     expect(box.textContent).toContain('DELETE')
+  })
+
+  it('row delete trigger is a weak red outline, quieter than the solid confirm', async () => {
+    const { container, unmount: unmountPage } = await mountPage()
+    unmount = unmountPage
+
+    const trigger = container.querySelector<HTMLButtonElement>('button[aria-label="«datasets.delete.button(name=eval-dataset)»"]')
+    expect(trigger).not.toBeNull()
+    expect(trigger!.className).toContain('border-enterprise-danger')
+    expect(trigger!.className).toContain('text-enterprise-danger')
+    expect(trigger!.className).not.toContain('bg-enterprise-danger text-enterprise-on-accent')
+
+    const box = await openDeleteDialog(container)
+    const confirm = buttonByText(box, '«datasets.delete.action»')
+    expect(confirm!.className).toContain('bg-enterprise-danger')
+    expect(confirm!.className).toContain('text-enterprise-on-accent')
+  })
+
+  it('shows the filter toolbar when datasets exist', async () => {
+    const { container, unmount: unmountPage } = await mountPage()
+    unmount = unmountPage
+
+    expect(container.querySelector('input[aria-label="«datasets.search.ariaLabel»"]')).not.toBeNull()
+  })
+
+  it('hides the filter toolbar when the list itself is empty and no filter is active', async () => {
+    state.rows = []
+    const { container, unmount: unmountPage } = await mountPage()
+    unmount = unmountPage
+
+    expect(container.querySelector('input[aria-label="«datasets.search.ariaLabel»"]')).toBeNull()
+    expect(container.textContent).toContain('«datasets.empty.noDatasets»')
+  })
+
+  it('keeps the filter toolbar when the list empties but a search filter is still active', async () => {
+    const { container, unmount: unmountPage, queryClient } = await mountPage()
+    unmount = unmountPage
+
+    await typeSearch(container, 'eval')
+    expect(container.querySelector('input[aria-label="«datasets.search.ariaLabel»"]')).not.toBeNull()
+
+    state.rows = []
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: datasetsKeys.all(ORG.id) })
+    })
+    await flush()
+    await flushTask()
+
+    expect(container.querySelector('input[aria-label="«datasets.search.ariaLabel»"]')).not.toBeNull()
+    expect(container.textContent).toContain('«datasets.empty.noDatasets»')
   })
 
   it('keeps the row and reports the API failure when deletion is refused', async () => {

@@ -1354,6 +1354,7 @@
     "rotateTitle": "Rotate this key?",
     "savedDismiss": "Saved, dismiss",
     "scope": {
+      "all": "Full access",
       "inference": "Inference"
     },
     "secretMissingDesc": "Full key did not arrive in the response. Revoke this key and create a new one.",

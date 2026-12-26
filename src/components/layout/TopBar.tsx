@@ -26,6 +26,17 @@ import { Bell, ChevronDown, ExternalLink, LogOut, Wallet } from 'lucide-react'
 
 const NOTIFICATIONS_POLL_MS = 30_000
 
+export function maskPhoneLabel(label: string | null | undefined): string | null | undefined {
+  if (!label) return label
+  const compact = label.replace(/[\s-]/g, '')
+  if (/^1\d{10}$/.test(compact)) return `${compact.slice(0, 3)}****${compact.slice(-4)}`
+  if (/^\+861\d{10}$/.test(compact)) {
+    const national = compact.slice(3)
+    return `+86 ${national.slice(0, 3)}****${national.slice(-4)}`
+  }
+  return label
+}
+
 export function TopBar() {
   const { t } = useTranslation()
   const tr = t as unknown as (k: string, o?: Record<string, unknown>) => string
@@ -82,9 +93,11 @@ export function TopBar() {
   const balanceCents = balanceQ.data?.balance?.balanceCents
   const isLowBalance = isLowBalanceCents(balanceCents)
 
-  const userLabel =
-    user?.name ||
-    (user?.email?.endsWith('@phone.local') ? user.email.slice(0, -'@phone.local'.length) : user?.email)
+  const isPhoneLocalEmail = user?.email?.endsWith('@phone.local') ?? false
+  const userLabel = maskPhoneLabel(
+    user?.name || (isPhoneLocalEmail ? user!.email!.slice(0, -'@phone.local'.length) : user?.email),
+  )
+  const userTooltip = !isPhoneLocalEmail && user?.email ? user.email : userLabel
 
   return (
     <header className="sticky top-0 z-40 flex min-h-[55px] items-center border-b border-enterprise-border bg-enterprise-bg">
@@ -129,7 +142,7 @@ export function TopBar() {
             value={activeOrgId ?? ''}
             onChange={(e) => switchOrg(e.target.value)}
             className={cn(
-              'h-10 w-[104px] min-w-0 shrink truncate rounded-control border border-enterprise-border bg-enterprise-surface pl-2 pr-7 font-mono text-sm [font-size:1rem] text-enterprise-text hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:w-auto sm:min-w-[150px] xl:min-w-[160px] 2xl:min-w-[170px]',
+              'h-10 w-[104px] min-w-0 shrink truncate rounded-control border border-enterprise-border bg-enterprise-surface pl-2 pr-8 font-mono text-base sm:text-sm text-enterprise-text hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:w-auto sm:min-w-[150px] xl:min-w-[160px] 2xl:min-w-[170px]',
               orgs.length === 0 && 'hidden sm:flex',
             )}
             aria-label={t('layout.selectOrg')}
@@ -244,7 +257,7 @@ export function TopBar() {
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label={t('layout.userMenu.label')}
-              title={user?.email ?? undefined}
+              title={userTooltip ?? undefined}
               className="shrink-0 gap-2 px-2 font-mono text-xs"
             >
               <span aria-hidden="true" className="inline-flex h-5 w-5 shrink-0 items-center justify-center bg-enterprise-indigo font-mono text-eyebrow font-bold tracking-normal text-white">

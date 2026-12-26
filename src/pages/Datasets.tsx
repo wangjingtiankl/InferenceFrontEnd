@@ -200,6 +200,8 @@ export function Datasets() {
 
   const datasets = list.data?.datasets ?? []
   const count = list.data?.total ?? datasets.length
+  const hasActiveFilter = q.trim() !== '' || formatFilter !== 'all'
+  const showDataToolbar = !(list.isSuccess && datasets.length === 0 && !hasActiveFilter)
 
   const filteredDatasets = [...datasets]
     .filter((d) => {
@@ -380,19 +382,21 @@ export function Datasets() {
           </BlueprintGrid>
         ) : null}
 
-        <DataToolbar
-          search={q}
-          onSearchChange={setQ}
-          searchPlaceholder={t('datasets.search.placeholder')}
-          searchAriaLabel={t('datasets.search.ariaLabel')}
-          activeFilter={formatFilter}
-          onFilterChange={setFormatFilter}
-          filters={[
-            { value: 'all', label: t('datasets.filter.all') },
-            ...formats.map((f) => ({ value: f, label: f })),
-          ]}
-          countLabel={`${formatCount(filteredDatasets.length, locale)} / ${formatCount(count, locale)}`}
-        />
+        {showDataToolbar ? (
+          <DataToolbar
+            search={q}
+            onSearchChange={setQ}
+            searchPlaceholder={t('datasets.search.placeholder')}
+            searchAriaLabel={t('datasets.search.ariaLabel')}
+            activeFilter={formatFilter}
+            onFilterChange={setFormatFilter}
+            filters={[
+              { value: 'all', label: t('datasets.filter.all') },
+              ...formats.map((f) => ({ value: f, label: f })),
+            ]}
+            countLabel={`${formatCount(filteredDatasets.length, locale)} / ${formatCount(count, locale)}`}
+          />
+        ) : null}
 
         {list.isLoading ? (
           <ListSkeleton count={3} className="m-4" />
@@ -468,7 +472,7 @@ export function Datasets() {
                         {t('consoleUx.handoff.useInEval')}
                       </Link>
                     ) : null}
-                    <Button type="button" variant="destructive" size="sm" className="gap-1.5"
+                    <Button type="button" variant="destructive-outline" size="sm" className="gap-1.5"
                       aria-label={t('datasets.delete.button', { name: nameStr })} onClick={() => setDeleteTarget(d)}>
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />{t('datasets.delete.action')}
                     </Button>
