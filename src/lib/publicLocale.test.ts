@@ -37,6 +37,20 @@ describe('isPublicPath / isEnPublicPath', () => {
     expect(isPublicPath('/dashboard')).toBe(false)
     expect(isPublicPath('/models')).toBe(false)
   })
+
+  it('每个公开路径的 /en 变体都是公开页（含裸 /en 与 /en/）', () => {
+    for (const p of PUBLIC_PATHS) expect(isPublicPath(toEnPath(p))).toBe(true)
+    expect(isPublicPath('/en')).toBe(true)
+    expect(isPublicPath('/en/')).toBe(true)
+  })
+
+  it('/en 前缀的控制台与未知路径不是公开页', () => {
+    expect(isPublicPath('/en/dashboard')).toBe(false)
+    expect(isPublicPath('/en/deployments')).toBe(false)
+    expect(isPublicPath('/en/training/abc')).toBe(false)
+    expect(isPublicPath('/en/no-such-page')).toBe(false)
+    expect(isPublicPath('/en-x')).toBe(false)
+  })
 })
 
 describe('urlLocale', () => {

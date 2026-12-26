@@ -8,7 +8,7 @@ import { resolveInitialLocale } from '@/i18n/config'
 import { Layout } from '@/components/Layout'
 import { RouteErrorBoundary } from '@/components/ErrorBoundary'
 import { ROUTE_MANIFEST } from '@/lib/nav'
-import { isPublicPath, urlLocale } from '@/lib/publicLocale'
+import { isPublicPath, toZhPath, urlLocale } from '@/lib/publicLocale'
 import { reportPageView } from '@/lib/report'
 import type { NavPath } from '@/lib/nav'
 import { Landing } from '@/pages/Landing'
@@ -81,6 +81,11 @@ function Protected({ children }: { children: React.ReactNode }) {
     )
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
   return <>{children}</>
+}
+
+function EnPrefixRedirect() {
+  const location = useLocation()
+  return <Navigate to={`${toZhPath(location.pathname)}${location.search}${location.hash}`} replace />
 }
 
 function AuthGate({ children }: { children: React.ReactNode }) {
@@ -176,6 +181,7 @@ export function App() {
             <Route path="projects/:projectId" element={withSuspense(<ProjectDetail />)} />
             <Route path="admin/announcements" element={withSuspense(<AdminAnnouncements />)} />
             <Route path="admin/dedicated-profiles" element={withSuspense(<AdminDedicatedProfiles />)} />
+            <Route path="en/*" element={<EnPrefixRedirect />} />
             <Route path="*" element={withSuspense(<NotFound />)} />
           </Route>
         </Routes>

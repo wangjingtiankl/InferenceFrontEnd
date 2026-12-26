@@ -9,7 +9,8 @@ export function isEnPublicPath(pathname: string): boolean {
 }
 
 export function isPublicPath(pathname: string): boolean {
-  return (PUBLIC_PATHS as readonly string[]).includes(pathname) || isEnPublicPath(pathname)
+  const path = isEnPublicPath(pathname) ? toZhPath(pathname) : pathname
+  return (PUBLIC_PATHS as readonly string[]).includes(path)
 }
 
 export function urlLocale(pathname: string): Locale | null {
