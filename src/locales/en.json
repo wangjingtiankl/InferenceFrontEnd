@@ -1579,8 +1579,6 @@
     "referral": {
       "title": "Referral rewards",
       "description": "Referral rewards are being prepared and are not available yet; the first top-up bonus is still active.",
-      "copy": "Copy invite link",
-      "copied": "Copied",
       "earned": "Earned ¥{{amount}} in referral credit from {{count}} invitees.",
       "rewardPending": "Pending review: after {{date}}, both sides receive ¥{{amount}} if the top-up stands.",
       "rewardIssued": "Referral reward landed: ¥{{amount}} in grant credit.",
@@ -2530,7 +2528,6 @@
     "sloTtft": "Low-latency (ttft-sensitive)",
     "estimate": "Refresh estimate",
     "deploy": "Deploy serverless",
-    "deployOperatorOnly": "Please purchase a prepaid dedicated deployment.",
     "dedicatedTitle": "Dedicated deployment",
     "dedicatedDesc": "Metered deployments are only available to enabled organizations. Use a prepaid dedicated deployment to deploy this model version.",
     "dedicatedCta": "New dedicated deployment",
