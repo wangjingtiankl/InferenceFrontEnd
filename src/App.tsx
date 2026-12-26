@@ -8,7 +8,7 @@ import { resolveInitialLocale } from '@/i18n/config'
 import { Layout } from '@/components/Layout'
 import { RouteErrorBoundary } from '@/components/ErrorBoundary'
 import { ROUTE_MANIFEST } from '@/lib/nav'
-import { isPublicPath, toZhPath, urlLocale } from '@/lib/publicLocale'
+import { enRedirectTarget, isPublicPath, urlLocale } from '@/lib/publicLocale'
 import { reportPageView } from '@/lib/report'
 import type { NavPath } from '@/lib/nav'
 import { Landing } from '@/pages/Landing'
@@ -85,7 +85,8 @@ function Protected({ children }: { children: React.ReactNode }) {
 
 function EnPrefixRedirect() {
   const location = useLocation()
-  return <Navigate to={`${toZhPath(location.pathname)}${location.search}${location.hash}`} replace />
+  const target = enRedirectTarget(location.pathname, location.search, location.hash)
+  return <Navigate to={target ?? '/__en_redirect_invalid__'} replace />
 }
 
 function AuthGate({ children }: { children: React.ReactNode }) {

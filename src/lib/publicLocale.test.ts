@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   EN_PREFIX,
   PUBLIC_PATHS,
+  enRedirectTarget,
   isEnPublicPath,
   isPublicPath,
   localizedPublicPath,
@@ -60,6 +61,56 @@ describe('urlLocale', () => {
     expect(urlLocale('/')).toBeNull()
     expect(urlLocale('/login')).toBeNull()
     expect(urlLocale('/dashboard')).toBeNull()
+  })
+})
+
+describe('enRedirectTarget', () => {
+  it('去一段 /en 前缀并保留 search 与 hash', () => {
+    expect(enRedirectTarget('/en/dashboard', '?a=1', '#h')).toBe('/dashboard?a=1#h')
+    expect(enRedirectTarget('/en/dashboard')).toBe('/dashboard')
+    expect(enRedirectTarget('/en')).toBe('/')
+    expect(enRedirectTarget('/en/')).toBe('/')
+    expect(enRedirectTarget('/en/', '?a=1', '#h')).toBe('/?a=1#h')
+  })
+
+  it('/en/en/models 一次去一段、两跳收敛到 /models', () => {
+    const first = enRedirectTarget('/en/en/models')
+    expect(first).toBe('/en/models')
+    expect(first === null ? null : enRedirectTarget(first)).toBe('/models')
+  })
+
+  it('协议相对、反斜杠、空白与编码前导斜杠目标一律拒绝', () => {
+    expect(enRedirectTarget('/en//evil.com')).toBeNull()
+    expect(enRedirectTarget('/en///x')).toBeNull()
+    expect(enRedirectTarget('/en/\\x')).toBeNull()
+    expect(enRedirectTarget('/en/\\evil.com')).toBeNull()
+    expect(enRedirectTarget('/en/%2f%2fevil.com')).toBeNull()
+    expect(enRedirectTarget('/en/%2F%2Fevil.com')).toBeNull()
+    expect(enRedirectTarget('/en/%5cevil.com')).toBeNull()
+    expect(enRedirectTarget('/en/dash board')).toBeNull()
+    expect(enRedirectTarget('/en/dashboard', '?next=\\evil')).toBeNull()
+  })
+
+  it('深层编码斜杠保留，非 /en 输入拒绝', () => {
+    expect(enRedirectTarget('/en/models/a%2fb')).toBe('/models/a%2fb')
+    expect(enRedirectTarget('/dashboard')).toBeNull()
+    expect(enRedirectTarget('/enterprise/dashboard')).toBeNull()
+    expect(enRedirectTarget('//evil.com')).toBeNull()
+    expect(enRedirectTarget('')).toBeNull()
+  })
+
+  it('所有放行目标都是单斜杠开头且不含反斜杠或空白', () => {
+    const allowed = [
+      enRedirectTarget('/en/dashboard', '?a=1', '#h'),
+      enRedirectTarget('/en/en/models'),
+      enRedirectTarget('/en/models/a%2fb'),
+      enRedirectTarget('/en'),
+    ]
+    for (const target of allowed) {
+      expect(target).not.toBeNull()
+      expect(target?.startsWith('//')).toBe(false)
+      expect(target).toMatch(/^\/[^\s\\]*$/)
+    }
   })
 })
 
