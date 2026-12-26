@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   announcementActionPath,
   announcementBody,
+  announcementPublicActionPath,
   announcementTitle,
   announcementsKeys,
   type PublicAnnouncement,
@@ -35,6 +36,18 @@ describe('announcementActionPath', () => {
     expect(announcementActionPath(item({ actionUrl: 'billing' }))).toBeNull()
     expect(announcementActionPath(item({ actionUrl: '/bill\ning' }))).toBeNull()
     expect(announcementActionPath(item())).toBeNull()
+  })
+})
+
+describe('announcementPublicActionPath', () => {
+  it('accepts only real public paths, zh and /en variants', () => {
+    expect(announcementPublicActionPath(item({ actionUrl: '/login' }))).toBe('/login')
+    expect(announcementPublicActionPath(item({ actionUrl: '/en/login' }))).toBe('/en/login')
+    expect(announcementPublicActionPath(item({ actionUrl: '/en' }))).toBe('/en')
+    expect(announcementPublicActionPath(item({ actionUrl: '/calculator?from=ann' }))).toBe('/calculator?from=ann')
+    expect(announcementPublicActionPath(item({ actionUrl: '/en/deployments' }))).toBeNull()
+    expect(announcementPublicActionPath(item({ actionUrl: '/deployments' }))).toBeNull()
+    expect(announcementPublicActionPath(item({ actionUrl: 'https://evil.example/steal' }))).toBeNull()
   })
 })
 

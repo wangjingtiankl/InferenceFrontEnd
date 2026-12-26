@@ -10,6 +10,8 @@ import { PhoneAuthForm } from '@/components/PhoneAuthForm'
 import { AuthClosedNotice } from '@/components/AuthClosedNotice'
 import { ContactModal } from '@/components/ContactModal'
 import { AUTH_CLOSED, REGISTRATION_CLOSED } from '@/lib/constants'
+import { toConsolePath } from '@/lib/consolePath'
+import { enRedirectTarget, isEnPublicPath } from '@/lib/publicLocale'
 
 export function Login() {
   const { t } = useTranslation()
@@ -19,7 +21,13 @@ export function Login() {
 
   function navigateAfterAuth() {
     const candidate = (location.state as { from?: string } | null)?.from || ''
-    const target = candidate.startsWith('/') && !candidate.startsWith('//') && !candidate.includes('\\') ? candidate : '/dashboard'
+    const safeCandidate = toConsolePath(candidate)
+    let target = '/dashboard'
+    if (safeCandidate !== null) {
+      const candidatePathname = safeCandidate.split(/[?#]/, 1)[0] ?? '/'
+      if (!isEnPublicPath(candidatePathname) || enRedirectTarget(candidatePathname) !== null)
+        target = safeCandidate
+    }
     nav(target, { replace: true })
   }
 
