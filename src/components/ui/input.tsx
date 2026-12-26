@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 
-const controlText = '[font-size:1rem] leading-6 text-enterprise-text'
+const controlText = '[font-size:1rem] sm:text-sm leading-6 text-enterprise-text'
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   ({ className, type, ...props }, ref) => (
@@ -36,7 +36,7 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
   ({ className, children, ...props }, ref) => (
     <select
       className={cn(
-        `flex h-[var(--control-h)] w-full rounded-control border border-enterprise-border bg-enterprise-surface px-3 py-1 ${controlText} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:border-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg disabled:opacity-50 motion-reduce:transition-none`,
+        `flex h-[var(--control-h)] w-full rounded-control border border-enterprise-border bg-enterprise-surface pl-3 pr-8 py-1 ${controlText} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:border-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg disabled:opacity-50 motion-reduce:transition-none`,
         className,
       )}
       ref={ref}

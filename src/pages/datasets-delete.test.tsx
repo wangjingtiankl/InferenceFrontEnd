@@ -157,6 +157,38 @@ describe('Datasets — soft-deleting a dataset (gh #80)', () => {
     expect(box.textContent).toContain('DELETE')
   })
 
+  it('row delete trigger is a weak red outline, quieter than the solid confirm', async () => {
+    const { container, unmount: unmountPage } = await mountPage()
+    unmount = unmountPage
+
+    const trigger = container.querySelector<HTMLButtonElement>('button[aria-label="«datasets.delete.button(name=eval-dataset)»"]')
+    expect(trigger).not.toBeNull()
+    expect(trigger!.className).toContain('border-enterprise-danger')
+    expect(trigger!.className).toContain('text-enterprise-danger')
+    expect(trigger!.className).not.toContain('bg-enterprise-danger text-enterprise-on-accent')
+
+    const box = await openDeleteDialog(container)
+    const confirm = buttonByText(box, '«datasets.delete.action»')
+    expect(confirm!.className).toContain('bg-enterprise-danger')
+    expect(confirm!.className).toContain('text-enterprise-on-accent')
+  })
+
+  it('shows the filter toolbar when datasets exist', async () => {
+    const { container, unmount: unmountPage } = await mountPage()
+    unmount = unmountPage
+
+    expect(container.querySelector('input[aria-label="«datasets.search.ariaLabel»"]')).not.toBeNull()
+  })
+
+  it('hides the filter toolbar when the list itself is empty and no filter is active', async () => {
+    state.rows = []
+    const { container, unmount: unmountPage } = await mountPage()
+    unmount = unmountPage
+
+    expect(container.querySelector('input[aria-label="«datasets.search.ariaLabel»"]')).toBeNull()
+    expect(container.textContent).toContain('«datasets.empty.noDatasets»')
+  })
+
   it('keeps the row and reports the API failure when deletion is refused', async () => {
     state.del.mockImplementation(async () => {
       throw new Error('delete refused')

@@ -233,6 +233,26 @@ describe('DeploymentDetail — releasing an endpoint (gh #79)', () => {
     })
   })
 
+  it('release trigger is a weak red outline while the dialog confirm stays solid', async () => {
+    state.deployment = row()
+    const { root, container } = await renderDetail()
+
+    const trigger = buttonByText(container, '«deploymentDetail.release»')
+    expect(trigger).toBeDefined()
+    expect(trigger!.className).toContain('border-enterprise-danger')
+    expect(trigger!.className).toContain('text-enterprise-danger')
+    expect(trigger!.className).not.toContain('bg-enterprise-danger text-enterprise-on-accent')
+
+    const box = await openReleaseDialog(container)
+    const confirm = buttonByText(box, '«deploymentDetail.release»')
+    expect(confirm!.className).toContain('bg-enterprise-danger')
+    expect(confirm!.className).toContain('text-enterprise-on-accent')
+
+    await act(async () => {
+      root.unmount()
+    })
+  })
+
   it('offers no release on a row that already ended', async () => {
     state.deployment = row({ state: 'failed', endpointUrl: null })
     const { root, container } = await renderDetail()

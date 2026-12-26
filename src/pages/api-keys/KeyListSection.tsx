@@ -205,6 +205,7 @@ export function KeyListSection({
                     variant="ghost"
                     size="sm"
                     aria-label={isVisible ? t('keys.hideKeyAria') : t('keys.showKeyAria')}
+                    aria-pressed={isVisible}
                     title={isVisible ? t('keys.hide') : t('keys.show')}
                     onClick={() => setVisible((prev) => ({ ...prev, [k.id]: !prev[k.id] }))}
                     className="h-7 w-7 p-0 text-xs tabular-nums"
@@ -233,7 +234,7 @@ export function KeyListSection({
                   <Button variant="outline" size="sm" onClick={() => setConfirmRotate(k)} className="text-xs tabular-nums">
                     {t('keys.rotate')}
                   </Button>
-                  <Button variant="destructive" size="sm" onClick={() => { setRevokeId(k.id); setRevokeErr(null); setConfirmRevoke(k) }} className="text-xs tabular-nums">
+                  <Button variant="destructive-outline" size="sm" onClick={() => { setRevokeId(k.id); setRevokeErr(null); setConfirmRevoke(k) }} className="text-xs tabular-nums">
                     {t('keys.revoke')}
                   </Button>
                 </div>
