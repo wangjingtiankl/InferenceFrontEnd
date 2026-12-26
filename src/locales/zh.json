@@ -837,6 +837,24 @@
       }
     }
   },
+  "coldStartProgress": {
+    "label": "启动进度",
+    "phases": {
+      "provisioning": "正在准备资源",
+      "downloading": "正在下载",
+      "downloading_weights": "正在下载模型权重",
+      "loading_engine": "正在加载引擎"
+    },
+    "sources": {
+      "local_cache": "本地缓存",
+      "internal_fast": "高速传输",
+      "network": "网络下载"
+    },
+    "downloadedOf": "{{done}} / {{total}}",
+    "downloaded": "已下载 {{done}}",
+    "rate": "{{rate}}/s",
+    "percent": "{{percent}}%"
+  },
   "datasets": {
     "title": "数据集",
     "noOrgTitle": "未选择组织",
