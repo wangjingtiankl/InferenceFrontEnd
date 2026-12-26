@@ -8,7 +8,6 @@ import { IconButton } from '@/components/ui/icon-button'
 import { Input, Label, Select, Textarea } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge, humanStateLabel } from '@/components/ui/badge'
-import { CopyableId } from '@/components/CopyableId'
 import { ListError } from '@/components/ui/list-row'
 import { cn } from '@/lib/utils'
 import { SK } from '@/lib/storageKeys'
@@ -298,8 +297,6 @@ export function ConfigCard({
                   {t('playground.org')}
                   {orgName?.trim() ? (
                     <span className="max-w-[14ch] truncate font-medium text-enterprise-text" title={orgName.trim()}>{orgName.trim()}</span>
-                  ) : activeOrgId ? (
-                    <CopyableId id={activeOrgId} len={8} />
                   ) : (
                     <span aria-hidden="true">—</span>
                   )}
@@ -351,8 +348,8 @@ export function ConfigCard({
               <p id="apikey-hint" className="text-xs leading-4 text-enterprise-muted">
                 <Link to="/api-keys" className="underline hover:text-enterprise-text">{t('playground.createApiKeyHint')}</Link>{' '}
                 {t('playground.secureHint')}
-                {storedKey && activeOrgId && (
-                  <span className="ml-2 font-mono text-xs text-enterprise-indigo">{t('playground.savedFor', { id: orgName?.trim() || activeOrgId.slice(0, 8) })}</span>
+                {storedKey && activeOrgId && orgName?.trim() && (
+                  <span className="ml-2 font-mono text-xs text-enterprise-indigo">{t('playground.savedFor', { id: orgName.trim() })}</span>
                 )}
                 {!isValidSk && apiKey.length > 0 ? <span className="ml-2 text-enterprise-danger">{t('playground.apiKeyNeedPrefix')}</span> : null}
               </p>

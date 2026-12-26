@@ -71,7 +71,7 @@ vi.mock('@/lib/resources/reservedEndpoints', async (importOriginal) => {
     ...actual,
     fetchReservedPrice: vi.fn(async () => ({
       tiers: [
-        { duration: 'day' as const, priceCents: 100, availability: 'unavailable' as const },
+        { duration: 'day' as const, priceCents: 1200, availability: 'available' as const },
         { duration: 'week' as const, priceCents: 200, availability: 'unavailable' as const },
         { duration: 'month' as const, priceCents: 99900, availability: 'available' as const },
       ],
@@ -123,6 +123,7 @@ describe('DeploymentDetail — readable model/version, endpoint copy, cURL, rene
   beforeEach(() => {
     seedOrg()
     state.renew.mockClear()
+    state.deployment = { ...state.deployment, name: 'reserved-ep', endpointUrl: 'https://togence.com/api/v1' }
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText: vi.fn(async () => {}) },
       configurable: true,
@@ -149,7 +150,8 @@ describe('DeploymentDetail — readable model/version, endpoint copy, cURL, rene
     const { root, container } = await renderDetail()
 
     expect(container.textContent).toContain('curl -X POST')
-    expect(container.textContent).toContain('/v1/chat/completions')
+    expect(container.textContent).toContain('/api/v1/chat/completions')
+    expect(container.textContent).not.toContain('"/v1/chat/completions"')
     expect(container.textContent).toContain('"reserved-ep"')
 
     const copyButtons = Array.from(container.querySelectorAll('button')).filter((b) => b.textContent === '«common.copy»')
@@ -165,6 +167,7 @@ describe('DeploymentDetail — readable model/version, endpoint copy, cURL, rene
     })
     await flush()
     const curlText = vi.mocked(navigator.clipboard.writeText).mock.calls[1]?.[0] as string
+    expect(curlText).toContain('curl -X POST "https://togence.com/api/v1/chat/completions"')
     expect(curlText).toContain('"model": "reserved-ep"')
 
     await act(async () => {
@@ -172,11 +175,35 @@ describe('DeploymentDetail — readable model/version, endpoint copy, cURL, rene
     })
   })
 
-  it('defaults renewal to the first available tier instead of the unavailable week', async () => {
+  it('escapes single quotes in the shell-quoted cURL payload', async () => {
+    state.deployment = { ...state.deployment, name: "o'brien-ep" }
+    const { root, container } = await renderDetail()
+
+    const copyButtons = Array.from(container.querySelectorAll('button')).filter((b) => b.textContent === '«common.copy»')
+    await act(async () => {
+      copyButtons[1]?.click()
+    })
+    await flush()
+    const curlText = vi.mocked(navigator.clipboard.writeText).mock.calls.at(-1)?.[0] as string
+    expect(curlText).toContain(`"model": "o'\\''brien-ep"`)
+
+    await act(async () => {
+      root.unmount()
+    })
+  })
+
+  it('defaults renewal to the first available tier and keeps a manual switch', async () => {
     const { root, container } = await renderDetail()
 
     const select = container.querySelector<HTMLSelectElement>('#dep-renew-duration')
-    expect(select?.value).toBe('month')
+    expect(select?.value).toBe('day')
+
+    await act(async () => {
+      select!.value = 'month'
+      select!.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    await flush()
+    expect(container.querySelector<HTMLSelectElement>('#dep-renew-duration')?.value).toBe('month')
 
     const renewButton = buttonByText(container, '«deploymentDetail.reserved.renew»')
     expect(renewButton?.disabled).toBe(false)

@@ -236,7 +236,14 @@ export function DeploymentDetail() {
         : null)
     : null
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://togence.com'
-  const curlExample = `curl -X POST "${origin}/v1/chat/completions" \\\n  -H "Authorization: Bearer $TOGENCE_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '${formatJsonPretty({ model: d.name, messages: [{ role: 'user', content: t('deploymentDetail.curlExample.prompt') }], stream: true })}'`
+  const endpointBase = endpointHref ? (d.endpointUrl ?? '').trim().replace(/\/+$/, '') : ''
+  const curlUrl = endpointBase.endsWith('/api/v1/chat/completions')
+    ? endpointBase
+    : endpointBase.endsWith('/api/v1')
+      ? `${endpointBase}/chat/completions`
+      : `${origin}/api/v1/chat/completions`
+  const curlPayload = `'${formatJsonPretty({ model: d.name, messages: [{ role: 'user', content: t('deploymentDetail.curlExample.prompt') }], stream: true }).replace(/'/g, "'\\''")}'`
+  const curlExample = `curl -X POST "${curlUrl}" \\\n  -H "Authorization: Bearer $TOGENCE_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d ${curlPayload}`
   const handleCopyEndpoint = async () => {
     if (!d.endpointUrl || !(await copyText(d.endpointUrl))) return
     setEndpointCopied(true)
