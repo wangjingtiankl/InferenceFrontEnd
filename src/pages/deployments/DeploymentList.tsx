@@ -145,7 +145,7 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
                 href={`/deployments/${idStr}`}
               >
                 <span className="flex flex-wrap items-center gap-1.5">
-                  <Badge variant={stateBadge(dState)} className="font-mono text-xs tabular-nums" title={h.hint ? `${h.label} · ${h.hint}` : dState}>{h.label}</Badge>
+                  <Badge variant={stateBadge(dState)} className="shrink-0 whitespace-nowrap font-mono text-xs tabular-nums" title={h.hint ? `${h.label} · ${h.hint}` : dState}>{h.label}</Badge>
                   {legacy ? <Badge variant="secondary">{t('deployments.legacyPackage')}</Badge> : null}
                   <CopyableId id={idStr} len={8} />
                   {servable ? (

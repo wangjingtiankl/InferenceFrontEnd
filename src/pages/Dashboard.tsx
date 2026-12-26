@@ -15,7 +15,6 @@ import { contractsKeys, fetchBalance, fetchBalanceEntries } from '@/lib/resource
 import { announcementsKeys, fetchPublicAnnouncements } from '@/lib/resources/announcements'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { PageHeader } from '@/components/PageHeader'
-import { TuningIncrementCard } from './dashboard/cards'
 import { GlanceGrid } from './dashboard/GlanceGrid'
 import { UpdatesSection } from './dashboard/UpdatesSection'
 import { WorkflowGrid } from './dashboard/WorkflowGrid'
@@ -106,9 +105,6 @@ export function Dashboard() {
   const isActiveOrg = deploymentsList.length > 0 || jobs.length > 0
   const showWorkflowGrid = workflowOverride ?? !isActiveOrg
 
-  const completedJob = jobs.find((j) => j.state === 'completed')
-  const incrementVisible = !!completedJob
-
   return (
     <BlueprintShell>
       <div className="space-y-0">
@@ -156,11 +152,6 @@ export function Dashboard() {
           />
         ) : null}
 
-        {incrementVisible ? (
-          <div className="border-b border-enterprise-border">
-            <TuningIncrementCard jobId={completedJob?.id} metrics={null} />
-          </div>
-        ) : null}
       </div>
     </BlueprintShell>
   )

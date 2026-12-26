@@ -265,16 +265,6 @@
       "evalsSummary": "{{count}} runs total",
       "deploymentsSummary": "{{count}} deployments total"
     },
-    "increment": {
-      "title": "Tuning lift",
-      "before": "Before",
-      "after": "After",
-      "delta": "+{{n}}%",
-      "lossFallback": "loss ↓ {{before}}→{{after}}",
-      "completed": "Completed",
-      "basedOn": "Based on latest completed job",
-      "noMetrics": "No results yet — they appear when training completes"
-    },
     "workflowHint": "Use independently or as an end-to-end workflow.",
     "datasets": {
       "ready": "ready"
@@ -614,8 +604,7 @@
       "collapse": "Collapse",
       "open": "Open",
       "filterAria": "Filter deployments by state group",
-      "noMatch": "No deployments match",
-      "moreActions": "More actions"
+      "noMatch": "No deployments match"
     },
     "filter": {
       "all": "All",
@@ -805,6 +794,10 @@
       "autoScaleHint": "Sleeps when idle, wakes on next call"
     },
     "rawPayloadCollapsed": "Raw payload (JSON)",
+    "curlExample": {
+      "title": "cURL example",
+      "prompt": "Hello"
+    },
     "deletedFailure": {
       "title": "Deleted deployment",
       "desc": "Deployment deleted; retained failure details below.",
@@ -1858,6 +1851,8 @@
     "sseStreaming": "Word by word",
     "singleJson": "Whole reply at once",
     "promptLabel": "Prompt",
+    "defaultPrompt": "Hello, who are you?",
+    "compareTargetRequired": "Select comparison deployment B before sending",
     "promptPlaceholder": "Ask something…",
     "runStream": "Run stream",
     "run": "Run",

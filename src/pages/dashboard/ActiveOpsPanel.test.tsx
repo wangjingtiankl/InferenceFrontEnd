@@ -1,0 +1,93 @@
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { afterEach, describe, expect, it } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
+import i18n from '@/i18n'
+import { flush } from '@/test/testkit'
+import type { Deployment, TrainingJob } from '@/types/api'
+import { ActiveOpsPanel } from './ActiveOpsPanel'
+
+const mounted: Array<() => void> = []
+
+function deployment(overrides: Partial<Deployment>): Deployment {
+  return {
+    id: 'dep-1',
+    orgId: 'org-1',
+    modelId: 'model-1',
+    versionId: 'ver-1',
+    name: 'ep-1',
+    state: 'ready',
+    endpointUrl: null,
+    createdAt: '2026-12-01T00:00:00.000Z',
+    updatedAt: '2026-12-01T00:00:00.000Z',
+    ...overrides,
+  } as Deployment
+}
+
+async function mount(props: { deployments: Deployment[]; jobs: TrainingJob[]; evalRuns: never[] }) {
+  await i18n.changeLanguage('zh')
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+  act(() => {
+    root.render(
+      <MemoryRouter>
+        <ActiveOpsPanel deployments={props.deployments} jobs={props.jobs} evalRuns={props.evalRuns} />
+      </MemoryRouter>,
+    )
+  })
+  await flush()
+  mounted.push(() =>
+    act(() => {
+      root.unmount()
+      container.remove()
+    }),
+  )
+  return container
+}
+
+function gridClass(container: HTMLElement): string {
+  return container.querySelector('.grid')?.className ?? ''
+}
+
+describe('ActiveOpsPanel', () => {
+  afterEach(() => {
+    while (mounted.length) mounted.pop()!()
+  })
+
+  it('includes a cold-starting deployment in the active queue and links to its detail', async () => {
+    const container = await mount({
+      deployments: [deployment({ id: 'dep-cold', name: 'cold-ep', state: 'provisioning' })],
+      jobs: [],
+      evalRuns: [],
+    })
+
+    const link = Array.from(container.querySelectorAll('a')).find((a) => a.getAttribute('href') === '/deployments/dep-cold')
+    expect(link).toBeDefined()
+    expect(link?.textContent).toContain('cold-ep')
+    expect(link?.textContent).toContain('正在准备部署…')
+    expect(gridClass(container)).not.toContain('md:grid-cols-2')
+    expect(gridClass(container)).toContain('grid-cols-1')
+  })
+
+  it('uses one column when only the attention panel renders', async () => {
+    const container = await mount({
+      deployments: [deployment({ id: 'dep-fail', name: 'bad-ep', state: 'failed' })],
+      jobs: [],
+      evalRuns: [],
+    })
+
+    expect(container.textContent).toContain('bad-ep')
+    expect(gridClass(container)).not.toContain('md:grid-cols-2')
+  })
+
+  it('uses two columns when both panels render', async () => {
+    const container = await mount({
+      deployments: [deployment({ id: 'dep-fail', name: 'bad-ep', state: 'failed' })],
+      jobs: [{ id: 'job-1', state: 'running', method: 'lora' } as TrainingJob],
+      evalRuns: [],
+    })
+
+    expect(gridClass(container)).toContain('md:grid-cols-2')
+  })
+})

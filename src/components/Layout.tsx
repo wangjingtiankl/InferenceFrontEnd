@@ -28,7 +28,7 @@ const byTo: Record<string, (typeof nav)[number]> = Object.fromEntries(nav.map((n
 const pillLinkBase =
   'inline-flex h-10 items-center border border-transparent px-3 text-sm font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
 const pillRailBase =
-  'flex h-10 items-center justify-between border border-transparent px-3 text-sm font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
+  'flex h-9 items-center justify-between border border-transparent px-2.5 text-sm font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
 
 export function Layout() {
   const { t, i18n } = useTranslation()
@@ -184,9 +184,9 @@ export function Layout() {
 
       <div className="mx-auto flex w-full max-w-[1920px] gap-px border-b border-enterprise-border bg-enterprise-border max-lg:border-b-0 2xl:border-x">
         <aside className="hidden w-[224px] shrink-0 border-r border-enterprise-border bg-enterprise-bg lg:block" aria-label={t('layout.sidebar')}>
-          <nav className="sticky top-[55px] max-h-[calc(100vh-55px)] overflow-y-auto p-3" aria-label={t('layout.desktopNav')}>
-            <div className="space-y-4">
-              <div className="mb-2 space-y-1 border-b border-enterprise-border-subtle pb-2">
+          <nav className="sticky top-[55px] max-h-[calc(100vh-55px)] overflow-y-auto px-3 py-2" aria-label={t('layout.desktopNav')}>
+            <div className="space-y-2.5">
+              <div className="mb-1 space-y-1 border-b border-enterprise-border-subtle pb-1.5">
                 <NavLink
                   to={dashboardNav.to}
                   end
@@ -211,12 +211,12 @@ export function Layout() {
               {NAV_GROUPS.map((group) => {
                 const isCollapsed = !!collapsed[group.headingKey]
                 return (
-                  <div key={group.headingKey} className="space-y-2">
+                  <div key={group.headingKey} className="space-y-1">
                     <button
                       type="button"
                       onClick={() => toggleGroup(group.headingKey)}
                       aria-expanded={!isCollapsed}
-                      className="flex w-full select-none items-center justify-between px-3 pb-1 pt-1.5 font-mono text-eyebrow uppercase leading-4 text-enterprise-subtle hover:text-enterprise-muted motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                      className="flex w-full select-none items-center justify-between px-3 pb-0.5 pt-1 font-mono text-eyebrow uppercase leading-4 text-enterprise-subtle hover:text-enterprise-muted motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                     >
                       {tr(group.headingKey)}
                       <ChevronRight
@@ -225,7 +225,7 @@ export function Layout() {
                       />
                     </button>
                     {isCollapsed ? null : (
-                      <div className="space-y-1">
+                      <div className="space-y-0.5">
                         {group.items.map((n) => {
                           const badgeCount = navBadgeCount(n.to)
                           return (

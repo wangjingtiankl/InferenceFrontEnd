@@ -265,16 +265,6 @@
       "evalsSummary": "共 {{count}} 次评测",
       "deploymentsSummary": "共 {{count}} 个部署"
     },
-    "increment": {
-      "title": "调优效果增量",
-      "before": "调优前",
-      "after": "调优后",
-      "delta": "+{{n}}%",
-      "lossFallback": "loss ↓ {{before}}→{{after}}",
-      "completed": "已完成",
-      "basedOn": "基于最新已完成任务",
-      "noMetrics": "暂无评测数据 · 完成后将展示准确率提升"
-    },
     "workflowHint": "各步骤可独立使用，也可串联完成交付。",
     "datasets": {
       "ready": "已就绪"
@@ -614,8 +604,7 @@
       "collapse": "收起",
       "open": "打开",
       "filterAria": "按状态分组筛选部署",
-      "noMatch": "没有匹配的部署",
-      "moreActions": "更多操作"
+      "noMatch": "没有匹配的部署"
     },
     "filter": {
       "all": "全部",
@@ -805,6 +794,10 @@
       "autoScaleHint": "闲时休眠，下次调用唤醒"
     },
     "rawPayloadCollapsed": "原始数据 (JSON)",
+    "curlExample": {
+      "title": "cURL 示例",
+      "prompt": "你好"
+    },
     "deletedFailure": {
       "title": "已删除部署",
       "desc": "部署已删除，以下为保留的失败记录。",
@@ -1858,6 +1851,8 @@
     "sseStreaming": "逐字输出",
     "singleJson": "一次给全文",
     "promptLabel": "提示词",
+    "defaultPrompt": "你好，你是谁？",
+    "compareTargetRequired": "请选择对比部署 B 后再发送",
     "promptPlaceholder": "输入点什么…",
     "runStream": "流式发送",
     "run": "运行",

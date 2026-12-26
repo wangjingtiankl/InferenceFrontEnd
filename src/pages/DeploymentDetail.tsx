@@ -16,7 +16,7 @@ import { ProgressGrid } from './deployment-detail/ProgressGrid'
 import { DeploymentFailureDetail } from './deployment-detail/DeploymentFailureDetail'
 import { TimelineGrid } from './deployment-detail/TimelineGrid'
 import { JsonViewer } from '@/components/JsonViewer'
-import { ChevronLeft } from 'lucide-react'
+import { Check, ChevronLeft, Copy } from 'lucide-react'
 import { ListError, ListSkeleton } from '@/components/ui/list-row'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -24,11 +24,12 @@ import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { CopyableId } from '@/components/CopyableId'
 import { DetailList } from '@/components/DetailList'
-import { formatDateLocale } from '@/lib/unwrap'
+import { fetchModel, fetchModelVersion, modelsKeys } from '@/lib/resources/models'
+import { copyText, formatDateLocale } from '@/lib/unwrap'
 import { formatDeclaredSpec } from '@/lib/declaredSpec'
 import { resolveColdStartDisplay, toDeploymentView } from '@/lib/deploymentView'
 import { ColdStartProgress } from '@/components/ColdStartProgress'
-import { formatPrice } from '@/lib/format'
+import { formatJsonPretty, formatPrice } from '@/lib/format'
 import { safeHttpUrl } from '@/lib/utils'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
@@ -49,6 +50,8 @@ export function DeploymentDetail() {
   const navigate = useNavigate()
   const { toast } = useToast()
   const [renewDuration, setRenewDuration] = useState<ReservedDuration>('week')
+  const [endpointCopied, setEndpointCopied] = useState(false)
+  const [curlCopied, setCurlCopied] = useState(false)
   const [renewConfirm, setRenewConfirm] = useState(false)
   const [releaseConfirm, setReleaseConfirm] = useState(false)
 
@@ -80,6 +83,17 @@ export function DeploymentDetail() {
     },
   )
 
+  const modelQ = useOrgQuery(
+    modelsKeys.detail(q.data?.modelId ?? ''),
+    (orgId) => fetchModel(orgId, q.data!.modelId),
+    { enabled: !!q.data?.modelId, retry: false, refetchOnWindowFocus: false },
+  )
+  const versionQ = useOrgQuery(
+    modelsKeys.version(q.data?.modelId ?? '', q.data?.versionId ?? ''),
+    (orgId) => fetchModelVersion(orgId, q.data!.modelId, q.data!.versionId),
+    { enabled: !!q.data?.modelId && !!q.data?.versionId, retry: false, refetchOnWindowFocus: false },
+  )
+
   const d: Deployment | undefined = q.data as Deployment | undefined
   const view = d ? toDeploymentView(d) : null
   const isPrepaid = view?.kind === 'reserved' && view.prepaid
@@ -89,8 +103,12 @@ export function DeploymentDetail() {
     { enabled: !!id && isPrepaid },
   )
   const renewTiers = reservedPriceQ.data?.tiers ?? []
-  const renewTier = renewTiers.find((tier) => tier.duration === renewDuration) ?? null
-  const renewUnavailable = renewTier?.availability === 'unavailable'
+  const firstAvailableRenew = renewTiers.find((tier) => tier.availability !== 'unavailable')
+  const preferredRenewAvailable = renewTiers.some((tier) => tier.duration === renewDuration && tier.availability !== 'unavailable')
+  const effectiveRenewDuration: ReservedDuration =
+    renewTiers.length > 0 && !preferredRenewAvailable && firstAvailableRenew ? firstAvailableRenew.duration : renewDuration
+  const renewTier = renewTiers.find((tier) => tier.duration === effectiveRenewDuration) ?? null
+  const renewUnavailable = renewTier?.availability === 'unavailable' || (renewTiers.length > 0 && !firstAvailableRenew)
   const renew = useOrgMutation(
     (orgId, duration: ReservedDuration) =>
       renewReservedDeployment(orgId, id ?? '', duration, view?.kind === 'reserved' ? (view.reservedUntil ?? '') : ''),
@@ -209,6 +227,33 @@ export function DeploymentDetail() {
     : '—'
 
   const endpointHref = d.endpointUrl ? safeHttpUrl(d.endpointUrl) : null
+  const modelLabel = modelQ.data?.name?.trim() ? modelQ.data.name.trim() : null
+  const versionLabel = versionQ.data
+    ? (typeof versionQ.data.tag === 'string' && versionQ.data.tag.trim()
+      ? versionQ.data.tag.trim()
+      : versionQ.data.versionNumber != null
+        ? `#${versionQ.data.versionNumber}`
+        : null)
+    : null
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://togence.com'
+  const endpointBase = endpointHref ? (d.endpointUrl ?? '').trim().replace(/\/+$/, '') : ''
+  const curlUrl = endpointBase.endsWith('/api/v1/chat/completions')
+    ? endpointBase
+    : endpointBase.endsWith('/api/v1')
+      ? `${endpointBase}/chat/completions`
+      : `${origin}/api/v1/chat/completions`
+  const curlPayload = `'${formatJsonPretty({ model: d.name, messages: [{ role: 'user', content: t('deploymentDetail.curlExample.prompt') }], stream: true }).replace(/'/g, "'\\''")}'`
+  const curlExample = `curl -X POST "${curlUrl}" \\\n  -H "Authorization: Bearer $TOGENCE_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d ${curlPayload}`
+  const handleCopyEndpoint = async () => {
+    if (!d.endpointUrl || !(await copyText(d.endpointUrl))) return
+    setEndpointCopied(true)
+    window.setTimeout(() => setEndpointCopied(false), 1800)
+  }
+  const handleCopyCurl = async () => {
+    if (!(await copyText(curlExample))) return
+    setCurlCopied(true)
+    window.setTimeout(() => setCurlCopied(false), 1800)
+  }
 
   const pollPill = (
     <span
@@ -236,7 +281,7 @@ export function DeploymentDetail() {
             {(() => {
               const h = humanStateLabel(d.state, { t, domain: 'deployment' })
               return (
-                <Badge variant={stateBadge(d.state)} title={h.hint ? `${h.label} · ${h.hint}` : d.state} className="font-mono text-xs">{h.label}</Badge>
+                <Badge variant={stateBadge(d.state)} title={h.hint ? `${h.label} · ${h.hint}` : d.state} className="shrink-0 whitespace-nowrap font-mono text-xs">{h.label}</Badge>
               )
             })()}
           </span>
@@ -258,8 +303,30 @@ export function DeploymentDetail() {
           <BlueprintGridCell className="bg-enterprise-surface p-4">
             <DetailList
               items={[
-                { key: 'modelId', label: t('deploymentDetail.details.modelId'), value: <CopyableId id={d.modelId} len={12} /> },
-                { key: 'versionId', label: t('deploymentDetail.details.versionId'), value: <CopyableId id={d.versionId} len={12} /> },
+                {
+                  key: 'modelId',
+                  label: t('deploymentDetail.details.modelId'),
+                  value: modelLabel ? (
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                      <span className="font-medium text-enterprise-text">{modelLabel}</span>
+                      <CopyableId id={d.modelId} len={12} />
+                    </span>
+                  ) : (
+                    <CopyableId id={d.modelId} len={12} />
+                  ),
+                },
+                {
+                  key: 'versionId',
+                  label: t('deploymentDetail.details.versionId'),
+                  value: versionLabel ? (
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                      <span className="break-all font-medium text-enterprise-text">{versionLabel}</span>
+                      <CopyableId id={d.versionId} len={12} />
+                    </span>
+                  ) : (
+                    <CopyableId id={d.versionId} len={12} />
+                  ),
+                },
                 {
                   key: 'declaredSpec',
                   label: t('deploymentDetail.details.declaredSpec'),
@@ -276,13 +343,21 @@ export function DeploymentDetail() {
                   key: 'endpointUrl',
                   label: t('deploymentDetail.details.endpointUrl'),
                   value: d.endpointUrl ? (
-                    endpointHref ? (
-                      <a href={endpointHref} target="_blank" rel="noreferrer" className="break-all underline decoration-enterprise-border underline-offset-4 hover:text-enterprise-text">
-                        {d.endpointUrl}
-                      </a>
-                    ) : (
-                      <span className="break-all text-enterprise-muted">{d.endpointUrl}</span>
-                    )
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                      {endpointHref ? (
+                        <a href={endpointHref} target="_blank" rel="noreferrer" className="break-all underline decoration-enterprise-border underline-offset-4 hover:text-enterprise-text">
+                          {d.endpointUrl}
+                        </a>
+                      ) : (
+                        <span className="break-all text-enterprise-muted">{d.endpointUrl}</span>
+                      )}
+                      {d.state === 'ready' ? (
+                        <Button type="button" size="sm" variant="outline" onClick={() => void handleCopyEndpoint()} className="h-7 shrink-0 gap-1 px-2.5 text-xs">
+                          {endpointCopied ? <Check className="h-3 w-3" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
+                          {endpointCopied ? t('common.copied') : t('common.copy')}
+                        </Button>
+                      ) : null}
+                    </span>
                   ) : (
                     <span className="text-enterprise-muted">
                       {d.state === 'failed'
@@ -310,6 +385,20 @@ export function DeploymentDetail() {
                   : []),
               ]}
             />
+            {d.state === 'ready' ? (
+              <div className="mt-3 space-y-2 rounded-none border border-enterprise-border bg-enterprise-bg p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-medium text-enterprise-text">{t('deploymentDetail.curlExample.title')}</p>
+                  <Button type="button" size="sm" variant="outline" onClick={() => void handleCopyCurl()} className="h-7 shrink-0 gap-1 px-2.5 text-xs">
+                    {curlCopied ? <Check className="h-3 w-3" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
+                    {curlCopied ? t('common.copied') : t('common.copy')}
+                  </Button>
+                </div>
+                <pre tabIndex={0} aria-label={t('deploymentDetail.curlExample.title')} className="overflow-x-auto whitespace-pre rounded-none bg-enterprise-terminal p-3 font-mono text-xs leading-5 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+                  {curlExample}
+                </pre>
+              </div>
+            ) : null}
             {d.state === 'failed' && (
               <div className="mt-3 space-y-2">
                 <ListError message={`${t('deploymentDetail.failed.title')} — ${t('deploymentDetail.failed.desc')}${failureText ? ` · ${failureText}` : ''}`} />
@@ -405,7 +494,7 @@ export function DeploymentDetail() {
                   </Label>
                   <Select
                     id="dep-renew-duration"
-                    value={renewDuration}
+                    value={effectiveRenewDuration}
                     onChange={(e) => setRenewDuration(e.target.value as ReservedDuration)}
                     className="w-auto min-w-[8rem]"
                   >
@@ -452,18 +541,18 @@ export function DeploymentDetail() {
         description={
           renewTier
             ? t('deploymentDetail.reserved.renewDescriptionWithPrice', {
-                duration: t(`deploymentDetail.reserved.duration${renewDuration === 'day' ? 'Day' : renewDuration === 'week' ? 'Week' : renewDuration === 'month' ? 'Month' : 'Quarter'}`),
+                duration: t(`deploymentDetail.reserved.duration${effectiveRenewDuration === 'day' ? 'Day' : effectiveRenewDuration === 'week' ? 'Week' : effectiveRenewDuration === 'month' ? 'Month' : 'Quarter'}`),
                 price: formatPrice(renewTier.priceCents / 100, { locale }),
               })
             : t('deploymentDetail.reserved.renewDescription', {
-                duration: t(`deploymentDetail.reserved.duration${renewDuration === 'day' ? 'Day' : renewDuration === 'week' ? 'Week' : renewDuration === 'month' ? 'Month' : 'Quarter'}`),
+                duration: t(`deploymentDetail.reserved.duration${effectiveRenewDuration === 'day' ? 'Day' : effectiveRenewDuration === 'week' ? 'Week' : effectiveRenewDuration === 'month' ? 'Month' : 'Quarter'}`),
               })
         }
         confirmText={t('deploymentDetail.reserved.renew')}
         cancelText={t('common.cancel')}
         variant="default"
         loading={renew.isPending}
-        onConfirm={() => renew.mutate(renewDuration)}
+        onConfirm={() => renew.mutate(effectiveRenewDuration)}
       />
 
       <ConfirmDialog

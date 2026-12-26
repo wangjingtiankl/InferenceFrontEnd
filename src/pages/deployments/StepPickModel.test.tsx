@@ -81,14 +81,14 @@ function wizard(): DeployWizard {
   } as unknown as DeployWizard
 }
 
-async function mount() {
+async function mount(wOverrides: Partial<DeployWizard> = {}) {
   const container = document.createElement('div')
   document.body.appendChild(container)
   const root = createRoot(container)
   const tree: ReactElement = (
     <QueryClientProvider client={makeQueryClient()}>
       <MemoryRouter>
-        <StepPickModel w={wizard()} />
+        <StepPickModel w={{ ...wizard(), ...wOverrides }} />
       </MemoryRouter>
     </QueryClientProvider>
   )
@@ -138,6 +138,34 @@ describe('StepPickModel', () => {
     })
     expect(container.textContent).toContain('deployments.pickModel.priceFromDay')
     expect(container.textContent).toContain('¥112.32')
+  })
+
+  it('shows a localized lifecycle label on the model card, not the raw state', async () => {
+    const container = await mount()
+
+    const badge = Array.from(container.querySelectorAll('span')).find((s) => s.textContent === 'state.model.active')
+    expect(badge).toBeDefined()
+    expect(Array.from(container.querySelectorAll('span')).some((s) => s.textContent === 'active')).toBe(false)
+  })
+
+  it('disables selection for a model whose default version is not sellable', async () => {
+    vi.mocked(quoteReservedEndpoint).mockResolvedValue({ ...QUOTE, sellable: false, tiers: [] } as never)
+    const container = await mount()
+
+    expect(container.textContent).toContain('deployments.pickModel.priceUnavailable')
+    const radio = container.querySelector<HTMLInputElement>('input[type="radio"]')
+    expect(radio?.disabled).toBe(true)
+    expect(container.querySelector('label')?.getAttribute('aria-disabled')).toBe('true')
+  })
+
+  it('hides the expert paste-ID block in guided mode and shows it in expert mode', async () => {
+    const guided = await mount()
+    expect(guided.querySelector('details')).toBeNull()
+    expect(guided.textContent).not.toContain('deployments.pickModel.expert')
+
+    const expert = await mount({ expertMode: true } as Partial<DeployWizard>)
+    expect(expert.querySelector('details')).not.toBeNull()
+    expect(expert.textContent).toContain('deployments.pickModel.expert')
   })
 
   it('shows the dedicated badge pill when the quote carries dedicated summary', async () => {

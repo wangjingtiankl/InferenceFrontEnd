@@ -14,6 +14,7 @@ import { Label, Select, Textarea } from '@/components/ui/input'
 import { PageHeader } from '@/components/PageHeader'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { STREAMABLE_STATES } from '@/lib/states'
+import { useOpenOn } from '@/lib/use-open-on'
 import { useTranslation } from 'react-i18next'
 import { useApiKeyField } from '@/pages/playground/useApiKeyField'
 import { useAutoFollow } from '@/pages/playground/useAutoFollow'
@@ -34,7 +35,7 @@ export function Playground() {
 
 function PlaygroundInner() {
   const { t } = useTranslation()
-  const { activeOrgId } = useOrg()
+  const { activeOrgId, orgs } = useOrg()
   const orgGuard = useOrgGuard({ titleKey: 'common.noOrgTitle', descKey: 'common.noOrgDesc' })
   const initialDep = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('deployment') ?? '') : ''
   const [deployment, setDeployment] = useState(initialDep)
@@ -42,7 +43,13 @@ function PlaygroundInner() {
   const [deploymentB, setDeploymentB] = useState('')
   const [modelRoute, setModelRoute] = useState<ModelRoute>('chat')
   const [systemPrompt, setSystemPrompt] = useState('')
-  const [prompt, setPrompt] = useState('Hello, who are you?')
+  const defaultPrompt = t('playground.defaultPrompt')
+  const [prompt, setPrompt] = useState(defaultPrompt)
+  const [prevDefaultPrompt, setPrevDefaultPrompt] = useState(defaultPrompt)
+  if (defaultPrompt !== prevDefaultPrompt) {
+    setPrevDefaultPrompt(defaultPrompt)
+    if (prompt === prevDefaultPrompt) setPrompt(defaultPrompt)
+  }
   const [stream, setStream] = useState(true)
   const [temperature, setTemperature] = useState(0.7)
   const [maxTokens, setMaxTokens] = useState(256)
@@ -98,6 +105,16 @@ function PlaygroundInner() {
 
   const allDeployments = deps.data?.deployments ?? []
   const streamableDeployments = allDeployments.filter((d) => STREAMABLE_STATES.has(d.state))
+  const firstReadyDeployment = allDeployments.find((d) => d.state === 'ready')
+  const [autoSelectDone, setAutoSelectDone] = useState(false)
+  useOpenOn(!initialDep && !deployment && !!firstReadyDeployment && !autoSelectDone, () => {
+    if (!firstReadyDeployment) return
+    setAutoSelectDone(true)
+    setDeployment(firstReadyDeployment.name)
+  })
+  const latestAssistantReply = [...chatHistory].reverse().find((m) => m.role === 'assistant')?.content
+  const outputDuplicatesChatHistory =
+    modelRoute === 'chat' && !compareMode && runner.output.length > 0 && latestAssistantReply === runner.output && !runner.isStreaming && !runner.loading
   const streamableNames = new Set(streamableDeployments.map((d) => d.name))
   const isDeploymentInvalid = deployment.trim().length > 0 && streamableDeployments.length > 0 && !streamableNames.has(deployment.trim())
   const canClear = runner.output.length > 0 || runner.rawEvents.length > 0 || runner.err !== null || runner.coldStart !== null || chatHistory.length > 0
@@ -125,6 +142,7 @@ function PlaygroundInner() {
               : ''
 
   const onRun = () => {
+    if (compareMode && !deploymentB.trim()) return
     const nextUserMsg: ChatMessage = { role: 'user', content: prompt }
     const messagesForRun = modelRoute === 'chat' && !compareMode ? [...chatHistory, nextUserMsg] : undefined
     const runParams: InferenceRunParams = {
@@ -143,6 +161,7 @@ function PlaygroundInner() {
         }
       },
     }
+    if (modelRoute === 'chat' && !compareMode) setPrompt('')
     void runner.run(runParams)
     if (compareMode && deploymentB.trim()) {
       void runnerB.run({
@@ -320,6 +339,8 @@ function PlaygroundInner() {
                 isAuthMissing={isAuthMissing}
                 isOrgMissing={isOrgMissing}
                 activeOrgId={activeOrgId}
+                orgName={orgs.find((o) => o.id === activeOrgId)?.name ?? null}
+                compareTargetMissing={compareMode && !deploymentB.trim()}
                 keyField={keyField}
                 modelRoute={modelRoute}
                 setModelRoute={setModelRoute}
@@ -460,6 +481,7 @@ function PlaygroundInner() {
                       retryCountdown={runner.retryCountdown}
                       onRun={onRun}
                       onAbort={runner.abort}
+                      outputHidden={outputDuplicatesChatHistory}
                     />
                     {compareMode ? (
                       <OutputTerminal

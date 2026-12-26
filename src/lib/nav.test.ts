@@ -47,6 +47,11 @@ describe('route manifest invariants', () => {
     ])
   })
 
+  it('exposes no operator/admin entry to tenant navigation', () => {
+    expect(tos(ROUTE_MANIFEST).some((to) => to.startsWith('/admin'))).toBe(false)
+    expect(tos(NAV_ITEMS).some((to) => to.startsWith('/admin'))).toBe(false)
+  })
+
   it('manifest paths are unique', () => {
     expect(new Set(tos(ROUTE_MANIFEST)).size).toBe(ROUTE_MANIFEST.length)
   })
