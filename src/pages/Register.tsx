@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PublicLink } from '@/components/PublicLink'
@@ -8,12 +8,14 @@ import { AuthSplitLayout } from '@/components/AuthSplitLayout'
 import { Logo } from '@/components/Logo'
 import { PhoneAuthForm } from '@/components/PhoneAuthForm'
 import { AuthClosedNotice } from '@/components/AuthClosedNotice'
+import { ContactModal } from '@/components/ContactModal'
 import { captureReferralCode, ensureAcquisitionEntry } from '@/lib/acquisition'
 import { AUTH_CLOSED, REGISTRATION_CLOSED } from '@/lib/constants'
 
 export function Register() {
   const { t } = useTranslation()
   const nav = useNavigate()
+  const [contactOpen, setContactOpen] = useState(false)
 
   useEffect(() => {
     if (AUTH_CLOSED || REGISTRATION_CLOSED) return
@@ -53,13 +55,18 @@ export function Register() {
                   {t('auth.goLogin')}
                 </PublicLink>
               </p>
-              <p className="text-xs text-enterprise-muted">
-                <span>{t('auth.needHelp')}</span>
-              </p>
+              <button
+                type="button"
+                onClick={() => setContactOpen(true)}
+                className="text-sm text-enterprise-muted underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg"
+              >
+                {t('auth.needHelp')}
+              </button>
             </div>
           </BlueprintGridCell>
         </BlueprintGrid>
       </BlueprintShell>
+      <ContactModal open={contactOpen} onClose={() => setContactOpen(false)} />
     </AuthSplitLayout>
   )
 }

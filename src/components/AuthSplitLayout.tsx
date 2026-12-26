@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { PublicLink } from '@/components/PublicLink'
 import { useTranslation } from 'react-i18next'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { Logo } from '@/components/Logo'
@@ -35,14 +35,14 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
       >
         <div className="landing-data-bar shrink-0" aria-hidden="true" />
         <div className="flex flex-1 flex-col px-10 pb-10 pt-8 xl:px-14">
-          <Link
+          <PublicLink
             to="/"
             className="flex items-center gap-3 self-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
           >
             <span className="flex items-center gap-2.5 font-mono text-xs tracking-wide text-enterprise-text">
               <Logo className="h-10 w-auto" />
             </span>
-          </Link>
+          </PublicLink>
 
           <div className="flex flex-1 flex-col justify-center">
             <div className="landing-fade-in">

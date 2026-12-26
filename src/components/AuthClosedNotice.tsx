@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { AuthSplitLayout } from '@/components/AuthSplitLayout'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
@@ -44,12 +43,12 @@ export function AuthClosedNotice({ scope = 'auth' }: { scope?: 'auth' | 'registr
                   </button>
                 </>
               ) : null}
-              <Link
+              <PublicLink
                 to="/"
                 className="inline-flex rounded-full text-sm text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
               >
                 {t('auth.closedBackHome')}
-              </Link>
+              </PublicLink>
             </div>
           </BlueprintGridCell>
         </BlueprintGrid>

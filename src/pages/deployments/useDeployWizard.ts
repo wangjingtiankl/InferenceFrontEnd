@@ -10,6 +10,7 @@ import {
 } from '@/lib/resources/reservedEndpoints'
 import { useReservedPath } from './useReservedPath'
 import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/models'
+import { useModelIdByVersion } from '@/lib/useModelIdByVersion'
 import { useToast } from '@/components/ui/toast'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import { readBooleanPreference, writeBooleanPreference } from '@/lib/preferences'
@@ -36,7 +37,7 @@ export function useDeployWizard() {
   const [step, setStep] = useState<number>(() => {
     const qm = searchParams.get('modelId')
     const qv = searchParams.get('versionId')
-    if (qm && qv) return 3
+    if (qv) return 3
     if (qm) return 2
     return 1
   })
@@ -54,7 +55,7 @@ export function useDeployWizard() {
     // oxlint-disable-next-line react/set-state-in-effect -- the URL is an external system; an effect is the documented way to sync it
     if (qm) setModelId(qm)
     if (qv) setVersionId(qv)
-    if (qm && qv) setStep((s) => (s < 3 ? 3 : s))
+    if (qv) setStep((s) => (s < 3 ? 3 : s))
     else if (qm) setStep((s) => (s < 2 ? 2 : s))
   }, [searchParams])
 
@@ -115,6 +116,14 @@ export function useDeployWizard() {
       return id.includes(q) || tag.includes(q)
     })
   }, [availableVersions, versionFilter])
+
+  const resolvedModelId = useModelIdByVersion(versionId, !!versionId.trim() && !modelId.trim())
+  const [resolvedFor, setResolvedFor] = useState<string | null>(null)
+  if (resolvedModelId && !modelId.trim() && resolvedFor !== resolvedModelId) {
+    setResolvedFor(resolvedModelId)
+    setModelId(resolvedModelId)
+    setStep((s) => (s < 3 ? 3 : s))
+  }
 
   const canShowStep2 = !!modelId.trim() && !!versionsQ.data
   const canShowStep3 = !!modelId.trim() && !!versionId.trim()

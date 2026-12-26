@@ -94,7 +94,7 @@ export function Layout() {
     refetchOnWindowFocus: false,
   })
   const unreadQ = useOrgQuery(
-    notificationsKeys.inbox('unread'),
+    notificationsKeys.inbox('unread', 1),
     (orgId) => fetchInbox(orgId, { status: 'unread', limit: 1 }),
     { staleTime: 30_000, retry: 0, refetchOnWindowFocus: false },
   )

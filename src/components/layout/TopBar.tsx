@@ -68,7 +68,7 @@ export function TopBar() {
   }, [orgs.length])
 
   const inboxQ = useOrgQuery(
-    notificationsKeys.inbox('unread'),
+    notificationsKeys.inbox('unread', 50),
     (orgId) => fetchInbox(orgId, { status: 'unread', limit: 50 }),
     { pollMs: NOTIFICATIONS_POLL_MS },
   )
