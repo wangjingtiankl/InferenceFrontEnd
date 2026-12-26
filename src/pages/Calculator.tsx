@@ -29,7 +29,7 @@ import {
   type StackOption,
 } from '@/lib/tcoCalculator'
 import { SectionHeader } from './landing/chrome'
-import { type CalculatorEntryState, primaryBtn, sectionShellPapered, eyebrowLabel, footerLink, beianLink, navPill } from './landing/shared'
+import { type CalculatorEntryState, primaryBtn, sectionShellPapered, eyebrowLabel, footerLink, beianLink, navPill, navLinkDesktop } from './landing/shared'
 import { cn } from '@/lib/utils'
 
 export function Calculator() {
@@ -127,7 +127,7 @@ export function Calculator() {
             <button
               type="button"
               onClick={() => setContactOpen(true)}
-              className="inline-flex h-9 items-center rounded-full border border-enterprise-border px-3 text-sm text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              className="inline-flex h-9 items-center rounded-none border border-enterprise-border bg-enterprise-surface px-3 text-sm text-enterprise-muted hover:border-enterprise-border-strong hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
             >
               {t('landing.nav.contact')}
             </button>
@@ -135,8 +135,13 @@ export function Calculator() {
             <ThemeToggle compact className="hidden sm:inline-flex" />
             {user ? (
               <PublicLink to="/dashboard" className={navPill}>{t('landing.nav.console')}</PublicLink>
-            ) : AUTH_CLOSED || REGISTRATION_CLOSED ? null : (
-              <PublicLink to="/register" onClick={onSignupCta} className={navPill}>{t('landing.nav.register')}</PublicLink>
+            ) : AUTH_CLOSED ? null : (
+              <>
+                <PublicLink to="/login" className={navLinkDesktop}>{t('auth.login')}</PublicLink>
+                {!REGISTRATION_CLOSED ? (
+                  <PublicLink to="/register" onClick={onSignupCta} className={navPill}>{t('landing.nav.register')}</PublicLink>
+                ) : null}
+              </>
             )}
           </div>
         </header>
@@ -160,6 +165,7 @@ export function Calculator() {
               title={String(t('calculator.title'))}
               subtitle={String(t('calculator.subtitle'))}
               titleId="calc-title"
+              titleLevel={1}
             />
           </div>
 
@@ -285,19 +291,34 @@ export function Calculator() {
                 </p>
 
                 {tierPrices.length > 0 ? (
-                  <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-enterprise-border pt-4 text-sm sm:grid-cols-4">
-                    {tierPrices.map((p) => (
-                      <div key={p.tier} aria-current={p.tier === tier ? 'true' : undefined}>
-                        <dt className="font-mono text-xs text-enterprise-subtle">{t(`calculator.tier.${p.tier}`)}</dt>
-                        <dd className="mt-0.5 tabular-nums text-enterprise-text">{yuan(p.cents / 100)}</dd>
-                        {p.tier === tier ? (
-                          <span className="mt-1 inline-block border border-enterprise-border px-1.5 py-0.5 font-mono text-xs text-enterprise-subtle">
-                            {t('calculator.tierPicked')}
-                          </span>
-                        ) : null}
-                      </div>
-                    ))}
-                  </dl>
+                  <div role="group" aria-label={String(t('calculator.tierLabel'))} className="mt-5 grid grid-cols-2 gap-3 border-t border-enterprise-border pt-4 text-sm sm:grid-cols-4">
+                    {tierPrices.map((p) => {
+                      const active = p.tier === tier
+                      return (
+                        <button
+                          key={p.tier}
+                          type="button"
+                          data-tier={p.tier}
+                          aria-pressed={active}
+                          onClick={() => setTier(p.tier)}
+                          className={cn(
+                            'rounded-none border px-3 py-2.5 text-left transition-colors duration-fast hover:border-enterprise-border-strong hover:bg-enterprise-raised/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none',
+                            active
+                              ? 'border-enterprise-indigo bg-enterprise-raised'
+                              : 'border-enterprise-border bg-enterprise-surface',
+                          )}
+                        >
+                          <span className="block font-mono text-xs text-enterprise-subtle">{t(`calculator.tier.${p.tier}`)}</span>
+                          <span className="mt-0.5 block tabular-nums text-enterprise-text">{yuan(p.cents / 100)}</span>
+                          {active ? (
+                            <span className="mt-1 inline-block border border-enterprise-border px-1.5 py-0.5 font-mono text-xs text-enterprise-subtle">
+                              {t('calculator.tierPicked')}
+                            </span>
+                          ) : null}
+                        </button>
+                      )
+                    })}
+                  </div>
                 ) : null}
               </div>
 

@@ -1,69 +1,19 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Check, Copy } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Logo } from '@/components/Logo'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { PublicLink } from '@/components/PublicLink'
-import { copyText } from '@/lib/unwrap'
 import { cn } from '@/lib/utils'
+import { useAuth } from '@/stores/auth'
+import { AUTH_CLOSED } from '@/lib/constants'
 
 import { SPEC_KEY, fetchSpec, deref, schemaTypeLabel, fieldRows, collectOperations, groupByTag, GROUP_LABEL_KEYS, METHOD_VARIANT } from './docs/spec'
 import type { OpenApiDoc, OpenApiParameter, OpenApiResponse, OperationEntry, FieldRow } from './docs/spec'
-
-const CURL_SNIPPET = `curl https://togence.com/api/v1/chat/completions \\
-  -H "Authorization: Bearer sk_..." \\
-  -H "Content-Type: application/json" \\
-  -d '{"model":"my-deployment","messages":[{"role":"user","content":"hi"}]}'`
-
-const PYTHON_SNIPPET = `from openai import OpenAI
-
-client = OpenAI(
-    base_url="https://togence.com/api/v1",
-    api_key="sk_...",
-)
-
-resp = client.chat.completions.create(
-    model="my-deployment",  # deployment name
-    messages=[{"role": "user", "content": "hi"}],
-)
-print(resp.choices[0].message.content)`
-
-const NODE_SNIPPET = `const res = await fetch("https://togence.com/api/v1/chat/completions", {
-  method: "POST",
-  headers: {
-    Authorization: "Bearer sk_...",
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify({
-    model: "my-deployment",
-    messages: [{ role: "user", content: "hi" }],
-    stream: true,
-  }),
-});
-
-// SSE frames: {event, data, id?}; terminal frame is data: [DONE].
-// Mid-stream failures arrive as data:{"error":...} on the 200 stream — branch on content.
-const reader = res.body.getReader();
-const decoder = new TextDecoder();
-let buf = "";
-while (true) {
-  const { done, value } = await reader.read();
-  if (done) break;
-  buf += decoder.decode(value, { stream: true });
-  const parts = buf.split("\\n\\n");
-  buf = parts.pop() ?? "";
-  for (const part of parts) {
-    const line = part.replace(/^data: ?/gm, "").trim();
-    if (!line || line === "[DONE]") continue;
-    const payload = JSON.parse(line);
-    if (payload.error) throw new Error(payload.error.message ?? "stream error");
-    const delta = payload.choices?.[0]?.delta?.content;
-    if (delta) process.stdout.write(delta);
-  }
-}`
+import { CodeBlock, CodeExamples, FOCUS_RING } from './docs/examples'
 
 const SSE_SNIPPET = `event: message
 data: {"choices":[{"delta":{"content":"你好"}}]}
@@ -81,44 +31,12 @@ Retry-After: 5
 const ASYNC_SNIPPET = `POST /api/v1/video/generations                    → 202 {"id":"job_…","status":"queued"}
 GET  /api/v1/video/generations/job_…?model=…    → {"status":"completed","result_url":"https://…"}`
 
-const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
-
-function CodeBlock({ title, code }: { title: string; code: string }) {
-  const { t } = useTranslation()
-  const [copied, setCopied] = useState(false)
-  const onCopy = async () => {
-    if (await copyText(code)) {
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1400)
-    }
-  }
-  return (
-    <div className="overflow-hidden rounded-card border border-enterprise-border bg-enterprise-surface">
-      <div className="flex items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-raised px-3 py-2">
-        <span className="font-mono text-xs text-enterprise-muted">{title}</span>
-        <button
-          type="button"
-          onClick={onCopy}
-          className={cn(
-            'inline-flex items-center gap-1.5 rounded-pill border border-enterprise-border bg-enterprise-surface px-2.5 py-1 font-mono text-xs text-enterprise-text hover:border-enterprise-border-strong',
-            FOCUS_RING,
-          )}
-        >
-          {copied ? <Check className="h-3 w-3" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
-          {copied ? t('common.copied') : t('common.copy')}
-        </button>
-      </div>
-      <pre className="scroll-hint-x overflow-x-auto px-4 py-3 font-mono text-xs leading-6 text-enterprise-text"><code>{code}</code></pre>
-    </div>
-  )
-}
-
 function FieldTable({ title, rows }: { title: string; rows: FieldRow[] }) {
   const { t } = useTranslation()
   return (
     <div>
       <h4 className="font-mono text-xs uppercase tracking-wide text-enterprise-subtle">{title}</h4>
-      <div className="mt-2 overflow-x-auto rounded-card border border-enterprise-border">
+      <div className="mt-2 overflow-x-auto rounded-none border border-enterprise-border">
         <table className="w-full text-left text-xs">
           <thead className="bg-enterprise-raised text-enterprise-muted">
             <tr>
@@ -153,7 +71,7 @@ function ParamTable({ params }: { params: OpenApiParameter[] }) {
   return (
     <div>
       <h4 className="font-mono text-xs uppercase tracking-wide text-enterprise-subtle">{t('docs.reference.parameters')}</h4>
-      <div className="mt-2 overflow-x-auto rounded-card border border-enterprise-border">
+      <div className="mt-2 overflow-x-auto rounded-none border border-enterprise-border">
         <table className="w-full text-left text-xs">
           <thead className="bg-enterprise-raised text-enterprise-muted">
             <tr>
@@ -199,7 +117,7 @@ function OperationCard({ doc, entry }: { doc: OpenApiDoc; entry: OperationEntry 
   const responses = Object.entries(op.responses ?? {})
 
   return (
-    <div className="rounded-card border border-enterprise-border bg-enterprise-surface">
+    <div className="rounded-none border border-enterprise-border bg-enterprise-surface">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-enterprise-border px-4 py-3">
         <Badge variant={METHOD_VARIANT[method] ?? 'secondary'}>{method.toUpperCase()}</Badge>
         <code className="font-mono text-sm font-medium text-enterprise-text">{path}</code>
@@ -231,53 +149,119 @@ function OperationCard({ doc, entry }: { doc: OpenApiDoc; entry: OperationEntry 
 
 function EndpointReference() {
   const { t } = useTranslation()
+  const [query, setQuery] = useState('')
   const spec = useQuery<OpenApiDoc>({ queryKey: SPEC_KEY, queryFn: fetchSpec, staleTime: Infinity })
-  const groups = useMemo(() => groupByTag(collectOperations(spec.data)), [spec.data])
+  const allGroups = useMemo(() => groupByTag(collectOperations(spec.data)), [spec.data])
+  const keyword = query.trim().toLowerCase()
+  const groups = useMemo(
+    () =>
+      allGroups
+        .map((g) => ({
+          ...g,
+          ops: g.ops.filter(
+            (e) =>
+              !keyword ||
+              `${e.method} ${e.path} ${e.op.summary ?? ''} ${g.tag}`.toLowerCase().includes(keyword),
+          ),
+        }))
+        .filter((g) => g.ops.length > 0),
+    [allGroups, keyword],
+  )
+
+  const searchField = (
+    <div className="mt-5 max-w-md">
+      <label htmlFor="docs-endpoint-filter" className="font-mono text-xs uppercase tracking-wide text-enterprise-subtle">
+        {t('docs.reference.filterLabel')}
+      </label>
+      <div className="relative mt-2">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-enterprise-subtle" aria-hidden="true" />
+        <input
+          id="docs-endpoint-filter"
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={String(t('docs.reference.filterPlaceholder'))}
+          className={cn(
+            'h-10 w-full rounded-none border border-enterprise-border bg-enterprise-surface py-2 pl-9 pr-3 text-sm text-enterprise-text placeholder:text-enterprise-subtle hover:border-enterprise-border-strong',
+            FOCUS_RING,
+          )}
+        />
+      </div>
+    </div>
+  )
 
   if (spec.isPending) {
-    return <p className="mt-6 text-sm text-enterprise-muted">{t('docs.reference.loading')}</p>
+    return (
+      <div className="mt-2">
+        {searchField}
+        <p className="mt-6 text-sm text-enterprise-muted">{t('docs.reference.loading')}</p>
+      </div>
+    )
   }
   if (spec.isError) {
     return (
-      <p className="mt-6 text-sm text-enterprise-muted">
-        {t('docs.reference.loadFailed')}{' '}
-        <a href="/openapi.yaml" className={cn('text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text', FOCUS_RING)}>
-          openapi.yaml
-        </a>
-      </p>
+      <div className="mt-2">
+        {searchField}
+        <p className="mt-6 text-sm text-enterprise-muted">
+          {t('docs.reference.loadFailed')}{' '}
+          <a href="/openapi.yaml" className={cn('text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text', FOCUS_RING)}>
+            openapi.yaml
+          </a>
+        </p>
+      </div>
     )
   }
-  if (!groups.length) {
-    return <p className="mt-6 text-sm text-enterprise-muted">{t('docs.reference.empty')}</p>
+  if (!allGroups.length) {
+    return (
+      <div className="mt-2">
+        {searchField}
+        <p className="mt-6 text-sm text-enterprise-muted">{t('docs.reference.empty')}</p>
+      </div>
+    )
   }
   return (
-    <div className="mt-6 flex flex-col gap-8">
-      {groups.map((g) => {
-        const labelKey = GROUP_LABEL_KEYS[g.tag.toLowerCase()]
-        return (
-          <section key={g.tag || 'other'} aria-label={labelKey ? String(t(labelKey)) : g.tag}>
-            <h3 className="text-sm font-semibold text-enterprise-text">
-              {labelKey ? t(labelKey) : g.tag || t('docs.reference.other')}
-            </h3>
-            <div className="mt-3 flex flex-col gap-4">
-              {g.ops.map((e) => (
-                <OperationCard key={`${e.method} ${e.path}`} doc={spec.data!} entry={e} />
-              ))}
-            </div>
-          </section>
-        )
-      })}
+    <div>
+      {searchField}
+      {groups.length ? (
+        <div className="mt-6 flex flex-col gap-8">
+          {groups.map((g) => {
+            const labelKey = GROUP_LABEL_KEYS[g.tag.toLowerCase()]
+            return (
+              <section key={g.tag || 'other'} aria-label={labelKey ? String(t(labelKey)) : g.tag}>
+                <h3 className="text-sm font-semibold text-enterprise-text">
+                  {labelKey ? t(labelKey) : g.tag || t('docs.reference.other')}
+                </h3>
+                <div className="mt-3 flex flex-col gap-4">
+                  {g.ops.map((e) => (
+                    <OperationCard key={`${e.method} ${e.path}`} doc={spec.data!} entry={e} />
+                  ))}
+                </div>
+              </section>
+            )
+          })}
+        </div>
+      ) : (
+        <p className="mt-6 text-sm text-enterprise-muted">{t('docs.reference.filterEmpty')}</p>
+      )}
     </div>
   )
 }
 
 export function Docs() {
   const { t } = useTranslation()
+  const { user } = useAuth()
+
+  const tocLinks = [
+    { href: '#docs-quickstart', label: String(t('docs.quickstart.title')) },
+    { href: '#docs-examples', label: String(t('docs.examples.title')) },
+    { href: '#docs-concepts', label: String(t('docs.concepts.title')) },
+    { href: '#docs-reference', label: String(t('docs.reference.title')) },
+  ]
 
   return (
     <div className="min-h-screen bg-enterprise-bg text-enterprise-text antialiased">
       <header className="border-b border-enterprise-dim bg-enterprise-raised">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <PublicLink
             to="/"
             aria-label="Togence"
@@ -285,21 +269,51 @@ export function Docs() {
           >
             <Logo className="h-8 w-auto" />
           </PublicLink>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <PublicLink
+              to="/"
+              className={cn(
+                'hidden h-9 items-center px-2 text-sm text-enterprise-muted hover:text-enterprise-text md:inline-flex',
+                FOCUS_RING,
+              )}
+            >
+              {t('docs.nav.home')}
+            </PublicLink>
+            {user ? (
+              <PublicLink
+                to="/dashboard"
+                className={cn(
+                  'inline-flex h-9 items-center rounded-none bg-enterprise-indigo px-3.5 text-sm font-medium text-white hover:bg-enterprise-strong sm:px-4',
+                  FOCUS_RING,
+                )}
+              >
+                {t('docs.nav.console')}
+              </PublicLink>
+            ) : AUTH_CLOSED ? null : (
+              <PublicLink
+                to="/login"
+                className={cn(
+                  'inline-flex h-9 items-center rounded-none px-2 text-sm text-enterprise-muted hover:text-enterprise-text',
+                  FOCUS_RING,
+                )}
+              >
+                {t('docs.nav.login')}
+              </PublicLink>
+            )}
             <LanguageSwitch compact />
             <ThemeToggle compact />
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-6 py-12">
+      <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <h1 className="text-2xl font-bold tracking-tight">{t('docs.title')}</h1>
         <p className="mt-3 max-w-[70ch] text-sm leading-7 text-enterprise-muted">{t('docs.intro')}</p>
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <PublicLink
             to="/api-keys"
             className={cn(
-              'inline-flex h-10 items-center rounded-full bg-enterprise-indigo px-5 text-sm font-medium text-white hover:bg-enterprise-strong',
+              'inline-flex h-10 items-center rounded-none bg-enterprise-indigo px-5 text-sm font-medium text-white hover:bg-enterprise-strong',
               FOCUS_RING,
             )}
           >
@@ -308,7 +322,7 @@ export function Docs() {
           <a
             href="/openapi.yaml"
             className={cn(
-              'inline-flex h-10 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 font-mono text-xs text-enterprise-text hover:border-enterprise-border-strong hover:bg-enterprise-raised',
+              'inline-flex h-10 items-center rounded-none border border-enterprise-border bg-enterprise-surface px-4 font-mono text-xs text-enterprise-text hover:border-enterprise-border-strong hover:bg-enterprise-raised',
               FOCUS_RING,
             )}
           >
@@ -317,7 +331,7 @@ export function Docs() {
           <a
             href="/openapi.json"
             className={cn(
-              'inline-flex h-10 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 font-mono text-xs text-enterprise-text hover:border-enterprise-border-strong hover:bg-enterprise-raised',
+              'inline-flex h-10 items-center rounded-none border border-enterprise-border bg-enterprise-surface px-4 font-mono text-xs text-enterprise-text hover:border-enterprise-border-strong hover:bg-enterprise-raised',
               FOCUS_RING,
             )}
           >
@@ -325,14 +339,37 @@ export function Docs() {
           </a>
         </div>
 
-        <section className="mt-14" aria-labelledby="docs-quickstart">
+        <div className="mt-12 lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10">
+          <aside className="hidden lg:block">
+            <nav aria-label={String(t('docs.toc.title'))} className="sticky top-24">
+              <p className="font-mono text-xs uppercase tracking-wide text-enterprise-subtle">{t('docs.toc.title')}</p>
+              <ul className="mt-3 flex flex-col border-l border-enterprise-border">
+                {tocLinks.map((link) => (
+                  <li key={link.href}>
+                    <a
+                      href={link.href}
+                      className={cn(
+                        '-ml-px block border-l-2 border-l-transparent px-3 py-2 text-sm text-enterprise-muted transition-colors hover:border-l-enterprise-indigo hover:text-enterprise-text',
+                        FOCUS_RING,
+                      )}
+                    >
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </aside>
+          <div className="min-w-0">
+
+        <section className="scroll-mt-24" aria-labelledby="docs-quickstart">
           <h2 id="docs-quickstart" className="text-base font-semibold text-enterprise-text">{t('docs.quickstart.title')}</h2>
           <ol className="mt-5 flex flex-col gap-5">
             {([1, 2, 3] as const).map((n) => (
               <li key={n} className="flex gap-3">
                 <span
                   aria-hidden="true"
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface font-mono text-xs text-enterprise-muted"
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-none border border-enterprise-border bg-enterprise-surface font-mono text-xs text-enterprise-muted"
                 >
                   {n}
                 </span>
@@ -343,21 +380,16 @@ export function Docs() {
               </li>
             ))}
           </ol>
-          <div className="mt-5">
-            <CodeBlock title={t('docs.quickstart.requestLabel')} code={CURL_SNIPPET} />
-          </div>
         </section>
 
-        <section className="mt-14" aria-labelledby="docs-examples">
+        <section className="mt-14 scroll-mt-24" aria-labelledby="docs-examples">
           <h2 id="docs-examples" className="text-base font-semibold text-enterprise-text">{t('docs.examples.title')}</h2>
-          <div className="mt-5 flex flex-col gap-4">
-            <CodeBlock title={t('docs.examples.curl')} code={CURL_SNIPPET} />
-            <CodeBlock title={t('docs.examples.python')} code={PYTHON_SNIPPET} />
-            <CodeBlock title={t('docs.examples.node')} code={NODE_SNIPPET} />
+          <div className="mt-5">
+            <CodeExamples />
           </div>
         </section>
 
-        <section className="mt-14" aria-labelledby="docs-concepts">
+        <section className="mt-14 scroll-mt-24" aria-labelledby="docs-concepts">
           <h2 id="docs-concepts" className="text-base font-semibold text-enterprise-text">{t('docs.concepts.title')}</h2>
           <div className="mt-5 flex flex-col gap-8">
             <div>
@@ -391,15 +423,17 @@ export function Docs() {
           </div>
         </section>
 
-        <section className="mt-14" aria-labelledby="docs-reference">
+        <section className="mt-14 scroll-mt-24" aria-labelledby="docs-reference">
           <h2 id="docs-reference" className="text-base font-semibold text-enterprise-text">{t('docs.reference.title')}</h2>
           <p className="mt-2 text-sm leading-7 text-enterprise-muted">{t('docs.reference.intro')}</p>
           <EndpointReference />
         </section>
+          </div>
+        </div>
       </main>
 
       <footer className="border-t border-enterprise-dim bg-enterprise-raised">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-1 px-6 py-4 font-mono text-xs text-enterprise-subtle">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-4 font-mono text-xs text-enterprise-subtle sm:px-6">
           <span>{t('docs.footer.rawSpec')}</span>
           <a href="/openapi.yaml" className={cn('text-enterprise-muted hover:text-enterprise-text', FOCUS_RING)}>openapi.yaml</a>
           <a href="/openapi.json" className={cn('text-enterprise-muted hover:text-enterprise-text', FOCUS_RING)}>openapi.json</a>

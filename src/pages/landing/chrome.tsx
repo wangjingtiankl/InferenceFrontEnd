@@ -162,6 +162,7 @@ export function SectionHeader({
   align = 'left',
   index,
   titleId,
+  titleLevel = 2,
 }: {
   eyebrow: string
   title: string
@@ -169,7 +170,9 @@ export function SectionHeader({
   align?: 'left' | 'center'
   index?: string
   titleId?: string
+  titleLevel?: 1 | 2
 }) {
+  const TitleTag = titleLevel === 1 ? motion.h1 : motion.h2
   const centered = align === 'center'
   const { ref, inView } = useHeadReveal()
   const instant = typeof IntersectionObserver === 'undefined' || prefersReducedMotion()
@@ -197,7 +200,7 @@ export function SectionHeader({
         ) : null}
         <span className="font-sans text-xs font-medium text-enterprise-muted">{eyebrow}</span>
       </motion.div>
-      <motion.h2
+      <TitleTag
         id={titleId}
         initial={instant ? false : { opacity: 0, y: 16, filter: 'blur(4px)' }}
         animate={inView ? { opacity: 1, y: 0, filter: 'blur(0px)' } : { opacity: 0, y: 16, filter: 'blur(4px)' }}
@@ -205,7 +208,7 @@ export function SectionHeader({
         className="mt-3.5 font-serif text-3xl font-semibold leading-[1.14] tracking-[-0.025em] text-enterprise-text text-balance break-words [word-break:keep-all] sm:text-5xl"
       >
         {title}
-      </motion.h2>
+      </TitleTag>
       {subtitle ? (
         <motion.p
           initial={instant ? false : { opacity: 0, y: 12 }}
