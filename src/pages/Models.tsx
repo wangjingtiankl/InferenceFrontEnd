@@ -47,6 +47,7 @@ export function Models() {
   const [hubName, setHubName] = useState('')
   const [hubTag, setHubTag] = useState('')
   const [hubIncludePaths, setHubIncludePaths] = useState('')
+  const [hubAdvancedOpen, setHubAdvancedOpen] = useState(false)
   const [hubResult, setHubResult] = useState<HubImportResult | null>(null)
   const [hubErr, setHubErr] = useState<string | null>(null)
   const [variantChoices, setVariantChoices] = useState<HubVariantSummary[] | null>(null)
@@ -106,6 +107,7 @@ export function Models() {
         const choices = hubVariantChoices(e)
         if (choices) {
           setVariantChoices(choices)
+          setHubAdvancedOpen(true)
           setHubErr(null)
           return
         }
@@ -341,18 +343,30 @@ export function Models() {
                 </div>
               </form>
               <div className="mt-3 space-y-1.5">
-                <Label htmlFor="hub-include-paths">{t('models.hubImport.includePathsLabel')}</Label>
-                <Textarea
-                  id="hub-include-paths"
-                  value={hubIncludePaths}
-                  onChange={(e) => setHubIncludePaths(e.target.value)}
-                  placeholder={t('models.hubImport.includePathsPlaceholder')}
-                  rows={3}
-                  className="rounded-none font-mono text-xs"
-                />
-                <span className="block text-xs tabular-nums leading-none text-enterprise-muted">
-                  {t('models.hubImport.includePathsHint')}
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setHubAdvancedOpen((v) => !v)}
+                  aria-expanded={hubAdvancedOpen}
+                  aria-controls="hub-include-paths-wrap"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                >
+                  {t('models.hubImport.advancedOptions')}
+                  <ChevronDown className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${hubAdvancedOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                </button>
+                <div id="hub-include-paths-wrap" hidden={!hubAdvancedOpen} className="space-y-1.5">
+                  <Label htmlFor="hub-include-paths">{t('models.hubImport.includePathsLabel')}</Label>
+                  <Textarea
+                    id="hub-include-paths"
+                    value={hubIncludePaths}
+                    onChange={(e) => setHubIncludePaths(e.target.value)}
+                    placeholder={t('models.hubImport.includePathsPlaceholder')}
+                    rows={3}
+                    className="rounded-none font-mono text-xs"
+                  />
+                  <span className="block text-xs tabular-nums leading-none text-enterprise-muted">
+                    {t('models.hubImport.includePathsHint')}
+                  </span>
+                </div>
               </div>
               {variantChoices?.length ? (
                 <div className="mt-3 space-y-2 rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3">

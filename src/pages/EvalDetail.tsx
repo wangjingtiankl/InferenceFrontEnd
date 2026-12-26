@@ -10,6 +10,7 @@ import { explainEvalRunError } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { evalsKeys, fetchEvalRun, createEvalRun, exportEvalRun } from '@/lib/resources/evals'
 import { useModelIdByVersion } from '@/lib/useModelIdByVersion'
+import { useVersionModelDisplay } from '@/lib/modelDisplay'
 import { formatDateLocale, shortId } from '@/lib/unwrap'
 import { formatCount, formatPrice } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
@@ -47,6 +48,17 @@ function pct(value: number | undefined): string {
   return value === undefined ? '—' : `${(value * 100).toFixed(1)}%`
 }
 
+function VersionIdValue({ display, id }: { display?: string; id?: string | null }) {
+  const copyable = <CopyableId id={id} len={12} />
+  if (!display) return copyable
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <span>{display}</span>
+      {copyable}
+    </span>
+  )
+}
+
 export function EvalDetail() {
   const { t } = useTranslation()
   const { locale } = useLocale()
@@ -71,6 +83,7 @@ export function EvalDetail() {
         : snapshotRun.candidateVersionId
       : null
   const winningModelId = useModelIdByVersion(winningVersionId)
+  const versionDisplayMap = useVersionModelDisplay([snapshotRun?.candidateVersionId, snapshotRun?.baseVersionId])
 
   const rerun = useOrgMutation(
     (orgId, run: EvalRun) =>
@@ -127,9 +140,11 @@ export function EvalDetail() {
 
   const metaItems: DetailItem[] = []
   if (run) {
+    const candidateDisplay = versionDisplayMap.get(run.candidateVersionId)
+    const baseDisplay = run.baseVersionId ? versionDisplayMap.get(run.baseVersionId) : undefined
     metaItems.push(
-      { key: 'candidate', label: t('eval.list.candidate'), value: <CopyableId id={run.candidateVersionId} len={12} /> },
-      { key: 'base', label: t('eval.list.base'), value: <CopyableId id={run.baseVersionId} len={12} /> },
+      { key: 'candidate', label: t('eval.list.candidate'), value: <VersionIdValue display={candidateDisplay} id={run.candidateVersionId} /> },
+      { key: 'base', label: t('eval.list.base'), value: <VersionIdValue display={baseDisplay} id={run.baseVersionId} /> },
       { key: 'dataset', label: t('eval.list.dataset'), value: <CopyableId id={run.datasetId} len={12} /> },
       { key: 'scorer', label: t('eval.scorerTypeLabel'), value: t(`eval.scorers.${run.scorer.type}`, { defaultValue: run.scorer.type }) },
     )

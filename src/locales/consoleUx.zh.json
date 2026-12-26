@@ -64,8 +64,8 @@
       "aria": "账单分区",
       "overview": "总览与钱包",
       "usage": "用量与明细",
-      "invoices": "发票与价目",
-      "estimate": "费用估算"
+      "invoices": "发票",
+      "estimate": "价目与估算"
     }
   },
   "observability": {

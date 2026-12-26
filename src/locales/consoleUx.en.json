@@ -64,8 +64,8 @@
       "aria": "Billing sections",
       "overview": "Overview & Wallet",
       "usage": "Usage & Line Items",
-      "invoices": "Invoices & Tiers",
-      "estimate": "Cost Estimate"
+      "invoices": "Invoices",
+      "estimate": "Pricing & Estimate"
     }
   },
   "observability": {

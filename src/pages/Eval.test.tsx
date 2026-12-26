@@ -8,16 +8,29 @@ import { flush, flushTask, makeQueryClient, resetOrg, seedOrg } from '@/test/tes
 import type { EvalRun } from '@/types/api'
 import { Eval } from './Eval'
 
-const mocks = vi.hoisted(() => ({ fetchEvalRuns: vi.fn() }))
+const mocks = vi.hoisted(() => ({ fetchEvalRuns: vi.fn(), fetchModels: vi.fn(), fetchModelVersions: vi.fn() }))
 
 vi.mock('react-i18next', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('react-i18next')
-  return { ...actual, useTranslation: () => ({ t: (key: string) => `«${key}»` }) }
+  return {
+    ...actual,
+    useTranslation: () => ({
+      t: (key: string, opts?: Record<string, unknown>) => {
+        const extra = opts ? Object.values(opts).filter((v) => typeof v === 'string').join(' ') : ''
+        return extra ? `«${key}» ${extra}` : `«${key}»`
+      },
+    }),
+  }
 })
 
 vi.mock('@/lib/resources/evals', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/resources/evals')>()
   return { ...actual, fetchEvalRuns: mocks.fetchEvalRuns }
+})
+
+vi.mock('@/lib/resources/models', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/resources/models')>()
+  return { ...actual, fetchModels: mocks.fetchModels, fetchModelVersions: mocks.fetchModelVersions }
 })
 
 vi.mock('./eval/useEvalCreate', () => ({
@@ -74,6 +87,8 @@ async function renderEval(): Promise<{ root: { unmount: () => void }; container:
 beforeEach(() => {
   seedOrg()
   mocks.fetchEvalRuns.mockResolvedValue({ runs: [failedRun()], total: 1 })
+  mocks.fetchModels.mockResolvedValue({ models: [], total: 0 })
+  mocks.fetchModelVersions.mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -108,6 +123,29 @@ describe('Eval list — failed run copy', () => {
 
     expect(container.textContent).toContain('«eval.runErrors.UNCODED_FAILURE»')
     expect(container.textContent).not.toContain('1024-token output cap')
+    await act(async () => root.unmount())
+  })
+
+  it('titles rows with readable model names when the version mapping is known', async () => {
+    mocks.fetchModels.mockResolvedValue({
+      models: [
+        { id: 'mdl-candidate', orgId: 'org-1', name: 'Candidate Model', defaultVersionId: 'ver-candidate', lifecycleState: 'active', createdAt: '', updatedAt: '' },
+        { id: 'mdl-base', orgId: 'org-1', name: 'Base Model', defaultVersionId: 'ver-base', lifecycleState: 'active', createdAt: '', updatedAt: '' },
+      ],
+      total: 2,
+    })
+    const { root, container } = await renderEval()
+
+    expect(container.textContent).toContain('Candidate Model')
+    expect(container.textContent).toContain('Base Model')
+    await act(async () => root.unmount())
+  })
+
+  it('falls back to short version ids when no model mapping is loaded', async () => {
+    const { root, container } = await renderEval()
+
+    expect(container.textContent).toContain('ver-cand')
+    expect(container.textContent).toContain('ver-base')
     await act(async () => root.unmount())
   })
 

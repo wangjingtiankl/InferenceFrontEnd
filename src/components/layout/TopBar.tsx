@@ -21,10 +21,10 @@ import { fetchInbox, notificationsKeys } from '@/lib/resources/notifications'
 import { contractsKeys, fetchBalance } from '@/lib/resources/contracts'
 import { cn } from '@/lib/utils'
 import { copyText } from '@/lib/unwrap'
+import { isLowBalanceCents } from '@/lib/lowBalance'
 import { Bell, ChevronDown, ExternalLink, LogOut, Wallet } from 'lucide-react'
 
 const NOTIFICATIONS_POLL_MS = 30_000
-const LOW_BALANCE_CENTS = 5_000
 
 export function TopBar() {
   const { t } = useTranslation()
@@ -80,7 +80,7 @@ export function TopBar() {
     { staleTime: 60_000, retry: 1, refetchOnWindowFocus: false },
   )
   const balanceCents = balanceQ.data?.balance?.balanceCents
-  const isLowBalance = typeof balanceCents === 'number' && balanceCents < LOW_BALANCE_CENTS
+  const isLowBalance = isLowBalanceCents(balanceCents)
 
   const userLabel =
     user?.name ||

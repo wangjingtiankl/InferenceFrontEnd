@@ -28,6 +28,15 @@ vi.mock('@/lib/resources/training', async (importOriginal) => {
   }
 })
 
+vi.mock('@/lib/resources/models', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/resources/models')>()
+  return {
+    ...actual,
+    fetchModels: vi.fn(async () => ({ models: [], total: 0 })),
+    fetchModelVersions: vi.fn(async () => []),
+  }
+})
+
 if (typeof window !== 'undefined' && !window.matchMedia) {
   window.matchMedia = ((query: string) => ({
     matches: false,
@@ -142,12 +151,31 @@ describe('TrainingDetail — the resume budget comes off the wire', () => {
     })
   })
 
-  it('never prints the stored backend error on the job summary', async () => {
-    failedJob({ count: 0, limit: 3, resumedFrom: null }, { error: 'private runner diagnostic: node x failed' })
+  it('shows the real stored failure reason on the job summary', async () => {
+    failedJob({ count: 0, limit: 3, resumedFrom: null }, { error: 'torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.00 GiB' })
+    const { root, container } = await renderDetail()
+
+    expect(container.textContent).toContain('torch.cuda.OutOfMemoryError: CUDA out of memory')
+    expect(container.textContent).not.toContain('«trainingDetail.unknownFailure»')
+    await act(async () => root.unmount())
+  })
+
+  it('truncates a very long stored failure reason', async () => {
+    const longError = `${'boom '.repeat(120)}TAILMARKER`
+    failedJob({ count: 0, limit: 3, resumedFrom: null }, { error: longError })
+    const { root, container } = await renderDetail()
+
+    expect(container.textContent).toContain('boom boom boom')
+    expect(container.textContent).toContain('…')
+    expect(container.textContent).not.toContain('TAILMARKER')
+    await act(async () => root.unmount())
+  })
+
+  it('falls back to the unknown-failure copy only when no error text is recorded', async () => {
+    failedJob({ count: 0, limit: 3, resumedFrom: null }, { error: '   ' })
     const { root, container } = await renderDetail()
 
     expect(container.textContent).toContain('«trainingDetail.unknownFailure»')
-    expect(container.textContent).not.toContain('private runner diagnostic')
     await act(async () => root.unmount())
   })
 

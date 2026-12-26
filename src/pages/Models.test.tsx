@@ -92,6 +92,27 @@ afterEach(() => {
   for (const unmount of mounted.splice(0)) unmount()
 })
 
+describe('hub import — advanced includePaths stays collapsed by default', () => {
+  it('hides the includePaths textarea behind the advanced toggle until expanded', async () => {
+    const container = await mount()
+
+    const wrap = container.querySelector('#hub-include-paths-wrap')
+    expect(wrap?.hasAttribute('hidden')).toBe(true)
+    expect(container.querySelector('#hub-include-paths')).not.toBeNull()
+
+    const toggle = Array.from(container.querySelectorAll('button')).find((b) => (b.textContent ?? '').includes('models.hubImport.advancedOptions'))
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false')
+
+    await act(async () => {
+      toggle?.click()
+    })
+    await flush()
+
+    expect(toggle?.getAttribute('aria-expanded')).toBe('true')
+    expect(container.querySelector('#hub-include-paths-wrap')?.hasAttribute('hidden')).toBe(false)
+  })
+})
+
 describe('hub import — source change invalidation', () => {
   it('clears variant choices and includePaths when the source changes', async () => {
     vi.mocked(importFromHub).mockRejectedValueOnce(ambiguousError)
