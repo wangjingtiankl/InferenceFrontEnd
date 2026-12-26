@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ColdStartProgress } from './ColdStartProgress'
-import type { ResolvedColdStartProgress } from '@/lib/deploymentView'
+import { resolveColdStartProgress, type ResolvedColdStartProgress } from '@/lib/deploymentView'
 
 vi.mock('react-i18next', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-i18next')>()
@@ -56,6 +56,34 @@ describe('ColdStartProgress', () => {
     expect(text).toContain('coldStartProgress.sources.network')
     const bar = container.querySelector('[role="progressbar"]')
     expect(bar?.getAttribute('aria-valuenow')).toBe('25')
+    expect(bar?.getAttribute('aria-valuetext')).toContain('25')
+    expect(container.querySelector('[aria-live]')).toBeNull()
+  })
+
+  it('clamps overshoot display text to the total like the bar and percent', async () => {
+    const resolved = resolveColdStartProgress({
+      state: 'loading',
+      coldStartProgress: {
+        phase: 'downloading_weights',
+        bytesDone: 3_000_000_000,
+        bytesTotal: 2_147_483_648,
+        bytesPerSec: 12_582_912,
+        sourceClass: 'network',
+        updatedAt: '2026-11-01T00:00:30Z',
+      },
+    })
+    expect(resolved).not.toBeNull()
+    const container = await mount(resolved!)
+    expect(container.textContent ?? '').toContain('coldStartProgress.downloadedOf(2.0 GB|2.0 GB)')
+    expect(container.textContent ?? '').toContain('coldStartProgress.percent(100)')
+  })
+
+  it('shows only the phase while provisioning before any byte is downloaded', async () => {
+    const container = await mount({ ...FULL, phase: 'provisioning', bytesDone: 0, bytesTotal: null, percent: null, bytesPerSec: null, sourceClass: null })
+    const text = container.textContent ?? ''
+    expect(text).toContain('coldStartProgress.phases.provisioning')
+    expect(text).not.toContain('coldStartProgress.downloaded')
+    expect(text).not.toContain('coldStartProgress.rate')
   })
 
   it('renders no bar, no percent and no invented total when bytesTotal is null', async () => {

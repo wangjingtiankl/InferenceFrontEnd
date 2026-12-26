@@ -71,8 +71,9 @@ export function resolveColdStartProgress(d: Pick<Deployment, 'coldStartProgress'
   if (!p || !COLD_START_PHASES.has(p.phase)) return null
   if (!Number.isFinite(p.bytesDone) || p.bytesDone < 0) return null
   const bytesTotal = typeof p.bytesTotal === 'number' && Number.isFinite(p.bytesTotal) && p.bytesTotal > 0 ? p.bytesTotal : null
-  const bytesPerSec = typeof p.bytesPerSec === 'number' && Number.isFinite(p.bytesPerSec) && p.bytesPerSec >= 0 ? p.bytesPerSec : null
-  const bytesDone = Math.round(p.bytesDone)
+  const bytesPerSec = typeof p.bytesPerSec === 'number' && Number.isFinite(p.bytesPerSec) && p.bytesPerSec > 0 ? p.bytesPerSec : null
+  const downloaded = Math.round(p.bytesDone)
+  const bytesDone = bytesTotal !== null ? Math.min(downloaded, bytesTotal) : downloaded
   return {
     phase: p.phase,
     bytesDone,

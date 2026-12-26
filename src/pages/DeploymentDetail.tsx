@@ -26,7 +26,7 @@ import { CopyableId } from '@/components/CopyableId'
 import { DetailList } from '@/components/DetailList'
 import { formatDateLocale } from '@/lib/unwrap'
 import { formatDeclaredSpec } from '@/lib/declaredSpec'
-import { toDeploymentView, resolveColdStartProgress, resolveColdStartWait } from '@/lib/deploymentView'
+import { resolveColdStartDisplay, toDeploymentView } from '@/lib/deploymentView'
 import { ColdStartProgress } from '@/components/ColdStartProgress'
 import { formatPrice } from '@/lib/format'
 import { safeHttpUrl } from '@/lib/utils'
@@ -192,8 +192,9 @@ export function DeploymentDetail() {
 
   const isPolling = isDeploymentPollable(d.state)
   const activeState = d.state
-  const coldStartProgress = resolveColdStartProgress(d)
-  const coldStartWait = coldStartProgress ? null : resolveColdStartWait(d)
+  const coldStartDisplay = resolveColdStartDisplay(d)
+  const coldStartProgress = coldStartDisplay?.kind === 'progress' ? coldStartDisplay.progress : null
+  const coldStartWait = coldStartDisplay?.kind === 'estimate' ? coldStartDisplay.wait : null
 
   const failure = timelineQ.data?.failure
   const failureText = failure

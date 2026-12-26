@@ -139,7 +139,27 @@ describe('resolveColdStartProgress', () => {
 
   it('computes a percent only from a numeric total and clamps overshoot', () => {
     expect(resolveColdStartProgress(warming(progress()))).toMatchObject({ percent: 25, bytesTotal: 2_147_483_648 })
-    expect(resolveColdStartProgress(warming(progress({ bytesDone: 3_000_000_000 })))).toMatchObject({ percent: 100 })
+    expect(resolveColdStartProgress(warming(progress({ bytesDone: 3_000_000_000 })))).toMatchObject({ percent: 100, bytesDone: 2_147_483_648, bytesTotal: 2_147_483_648 })
+  })
+
+  it('drops a zero or non-finite rate instead of rendering a fake 0 B/s', () => {
+    for (const bytesPerSec of [0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(resolveColdStartProgress(warming(progress({ bytesPerSec }))))?.toMatchObject({ bytesPerSec: null })
+    }
+    expect(resolveColdStartProgress(warming(progress({ bytesPerSec: 1 })))).toMatchObject({ bytesPerSec: 1 })
+  })
+
+  it('drops a non-finite total and rejects a non-finite byte count', () => {
+    for (const bytesTotal of [Number.NaN, Number.POSITIVE_INFINITY, -1]) {
+      expect(resolveColdStartProgress(warming(progress({ bytesTotal })))).toMatchObject({ bytesTotal: null, percent: null })
+    }
+    expect(resolveColdStartProgress(warming(progress({ bytesDone: Number.NaN })))).toBeNull()
+    expect(resolveColdStartProgress(warming(progress({ bytesDone: Number.POSITIVE_INFINITY })))).toBeNull()
+  })
+
+  it('falls an unknown source class back to null while keeping the progress', () => {
+    const unknown = { ...progress(), sourceClass: 'carrier_pigeon' } as unknown as ColdStartProgress
+    expect(resolveColdStartProgress(warming(unknown))).toMatchObject({ sourceClass: null, percent: 25 })
   })
 
   it('never invents a denominator or a rate from nulls', () => {

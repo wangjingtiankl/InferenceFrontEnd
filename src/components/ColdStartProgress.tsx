@@ -11,13 +11,18 @@ export function ColdStartProgress({ progress, variant = 'block' }: { progress: R
     : t('coldStartProgress.downloaded', { done: formatBytes(progress.bytesDone) })
   const rate = progress.bytesPerSec !== null ? t('coldStartProgress.rate', { rate: formatBytes(progress.bytesPerSec) }) : null
   const percentLabel = progress.percent !== null ? t('coldStartProgress.percent', { percent: progress.percent }) : null
+  const showDownloaded = !(progress.phase === 'provisioning' && progress.bytesDone === 0 && progress.bytesTotal === null)
 
   if (variant === 'inline') {
     return (
-      <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono text-xs tabular-nums text-enterprise-muted" role="status" aria-live="polite">
+      <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono text-xs tabular-nums text-enterprise-muted">
         <span className="font-sans font-medium text-enterprise-text">{phaseLabel}</span>
-        <span aria-hidden="true">·</span>
-        <span>{downloaded}</span>
+        {showDownloaded ? (
+          <>
+            <span aria-hidden="true">·</span>
+            <span>{downloaded}</span>
+          </>
+        ) : null}
         {percentLabel ? (
           <>
             <span aria-hidden="true">·</span>
@@ -41,7 +46,7 @@ export function ColdStartProgress({ progress, variant = 'block' }: { progress: R
   }
 
   return (
-    <div className="rounded-none border border-enterprise-border bg-enterprise-bg p-3" role="status" aria-live="polite">
+    <div className="rounded-none border border-enterprise-border bg-enterprise-bg p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-xs font-medium text-enterprise-text">{t('coldStartProgress.label')}</p>
         {percentLabel ? <span className="font-mono text-xs tabular-nums text-enterprise-text">{percentLabel}</span> : null}
@@ -58,16 +63,18 @@ export function ColdStartProgress({ progress, variant = 'block' }: { progress: R
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={progress.percent}
+            aria-valuetext={t('coldStartProgress.percent', { percent: progress.percent })}
             aria-label={t('coldStartProgress.label')}
           >
             <div className="h-full bg-enterprise-indigo motion-transition-fast" style={{ width: `${progress.percent}%` }} />
           </div>
         </div>
       ) : null}
-      <p className="mt-1.5 font-mono text-xs tabular-nums text-enterprise-muted">
-        {downloaded}
-        {rate ? ` · ${rate}` : ''}
-      </p>
+      {showDownloaded || rate ? (
+        <p className="mt-1.5 font-mono text-xs tabular-nums text-enterprise-muted">
+          {[showDownloaded ? downloaded : null, rate].filter(Boolean).join(' · ')}
+        </p>
+      ) : null}
     </div>
   )
 }
