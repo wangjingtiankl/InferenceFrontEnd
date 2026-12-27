@@ -171,6 +171,8 @@ function canonicalBlobKey(sha256: string): string {
   return `blobs/${sha256}`
 }
 
+const UPLOAD_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 function isTransientError(e: unknown): boolean {
   const status = (e as { status?: unknown } | null)?.status
   return typeof status !== 'number' || status >= 500
@@ -187,7 +189,16 @@ async function completeSingleUpload(
       await completeBlobUpload(orgId, payload)
       return
     } catch (e) {
-      if (isAbort(e) || !isTransientError(e) || attempt >= SINGLE_PUT_RETRIES) throw e
+      if (isAbort(e)) throw e
+      if (attempt > 0 && e instanceof ApiError && e.status === 404) {
+        try {
+          const probe = await initBlobUpload(orgId, payload.sha256)
+          if (probe.exists === true) return
+        } catch {
+        }
+        throw e
+      }
+      if (!isTransientError(e) || attempt >= SINGLE_PUT_RETRIES) throw e
     }
   }
 }
@@ -205,7 +216,7 @@ async function singlePutUpload(
   if (init.exists === true) {
     return { sha256, blobKey: canonical }
   }
-  if (!init.uploadUrl || !init.uploadId) throw new UploadError('UPLOAD_FAILED', 'init-upload returned no uploadUrl/uploadId')
+  if (!init.uploadUrl || !init.uploadId || !UPLOAD_ID_RE.test(init.uploadId)) throw new UploadError('UPLOAD_FAILED', 'init-upload returned no uploadUrl/uploadId')
   try {
     await putWithRetry(
       init.uploadUrl,
