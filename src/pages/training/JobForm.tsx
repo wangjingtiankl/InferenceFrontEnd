@@ -105,7 +105,10 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
 
   const canSubmit = !!baseModelId && !!baseVersionId && !!datasetId && !submit.isPending && !quantConflict
 
-  const handleSubmit = () => submit.mutate({ baseModelId, baseVersionId, datasetId, method, projectId })
+  const handleSubmit = () => {
+    if (!canSubmit) return
+    submit.mutate({ baseModelId, baseVersionId, datasetId, method, projectId })
+  }
 
   const handleCardKeyDown = (e: React.KeyboardEvent) => {
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && canSubmit) {
