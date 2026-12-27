@@ -5,7 +5,7 @@ import type { ContractBalanceEntryRow, InvoiceRow, TradeRow } from '../../rows'
 import { bodyObject, ensurePooledBalance, requireFields, resolveOrg } from '../util'
 import { inferenceChargedCny, inferenceRequestCount, storageCostCny, storageMeteredUsage, trainingChargedCny, trainingJobCount, windowFrom } from './meters'
 
-const TRAINABLE_BASE_BOUND_B = 16
+const TRAINABLE_BASE_BOUND_B = 40
 
 export const mlopsBillingRoutes: Route[] = [
   {

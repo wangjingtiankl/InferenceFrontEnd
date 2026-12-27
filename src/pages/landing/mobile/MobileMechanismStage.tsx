@@ -124,7 +124,7 @@ export function MobileMechanismStage({
               className="grid grid-cols-3 gap-2 pt-1 font-mono"
             >
               {[
-                { label: 'SIZE', value: '≤16B' },
+                { label: 'SIZE', value: '≤40B' },
                 { label: 'CONTEXT', value: '8K' },
                 { label: 'PEAK', value: '8×' },
               ].map((cell) => (

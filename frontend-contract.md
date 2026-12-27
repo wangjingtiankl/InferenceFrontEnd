@@ -2,8 +2,8 @@
 doc-type: contract
 status: living
 owner: src/lib/resources/
-last-verified: 2026-12-04
-verified-against: 4826d178902f72e7adf5748340186991140c628a
+last-verified: 2026-12-27
+verified-against: c1ac3595254ca3e35903c1daba78b459cd9a0923
 verified-worktree: true
 watch-paths:
   - openapi.yaml
@@ -74,7 +74,7 @@ Repo paths below are frontend paths unless explicitly marked backend. `openapi.y
 
 ### Training and eval
 
-- Training submit accepts `lora|qlora` only on detected bases ≤16B. The platform derives the machine; a client-supplied card is ignored. Resume verdict order is quota → non-recoverable failure → resume limit → missing checkpoint. OOM is the runner's flag, never an error-text match.
+- Training submit accepts `lora|qlora` only on detected bases ≤40B. The platform derives the machine; a client-supplied card is ignored. Resume verdict order is quota → non-recoverable failure → resume limit → missing checkpoint. OOM is the runner's flag, never an error-text match.
 - Training cost preview is one price plus confidence/provenance, not a locked quote. A refused preview carries no price.
 - Eval has one customer fee slot: `chargedCny`. A failed run's already-settled legs remain visible through `settledLegs` and billing rows with `id:null, partiallyCharged:true`. Never show measured cost, rate, or price basis.
 

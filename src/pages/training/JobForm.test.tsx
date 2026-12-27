@@ -134,3 +134,30 @@ describe('JobForm — curated import hint', () => {
     expect(container.querySelector('a[href="/models"]')).toBeNull()
   })
 })
+
+describe('JobForm — quantization guard', () => {
+  const noEstimate = { data: undefined, isLoading: false, isError: false }
+  const submitButton = (container: HTMLElement) =>
+    Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('training.submit.button'))
+
+  it('blocks qlora on an fp8 base and shows the LoRA guidance', async () => {
+    const container = await renderForm(noEstimate, { method: 'qlora', selectedVersion: { id: 'v1', quantization: 'fp8' } })
+
+    expect(container.textContent).toContain('«training.form.fp8QLoRAHint»')
+    expect(submitButton(container)?.disabled).toBe(true)
+  })
+
+  it('blocks training a prequantized base', async () => {
+    const container = await renderForm(noEstimate, { method: 'lora', selectedVersion: { id: 'v1', quantization: 'gguf' } })
+
+    expect(container.textContent).toContain('«training.form.prequantizedHint»')
+    expect(submitButton(container)?.disabled).toBe(true)
+  })
+
+  it('shows the generic quantization hint without blocking when no quantization is known', async () => {
+    const container = await renderForm(noEstimate, { method: 'qlora' })
+
+    expect(container.textContent).toContain('«training.form.quantizationHint»')
+    expect(submitButton(container)?.disabled).toBe(false)
+  })
+})

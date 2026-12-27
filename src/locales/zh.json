@@ -980,7 +980,7 @@
       "empirical": "基于平台实测数据估算，提交时锁定最终价格。"
     },
     "errors": {
-      "baseOutOfScope": "LoRA/QLoRA 支持 16B 以内的基础模型，请选择更小的版本。"
+      "baseOutOfScope": "LoRA/QLoRA 支持 40B 以内的基础模型，请选择更小的版本。"
     },
     "toast": {
       "submittedTitle": "训练任务已提交",
@@ -1030,7 +1030,7 @@
       "baseModel": "基础模型",
       "baseVersion": "基础版本（仅就绪）",
       "noAvailableVersion": "暂无就绪版本",
-      "noEligibleBase": "暂无可用基础版本（需已完成检测且 ≤16B）",
+      "noEligibleBase": "暂无可用基础版本（需已完成检测且 ≤40B）",
       "dataset": "数据集",
       "datasetHint": "选择数据集，或在高级设置中手动输入 ID",
       "selectMethod": "选择微调方法",
@@ -1048,7 +1048,10 @@
       "stepDatasetDesc": "搜索并选择数据集",
       "stepMethodDesc": "选择方法并提交",
       "methodAndSubmit": "方法与提交",
-      "noBaseCuratedLink": "还没有底座？去平台精选导入"
+      "noBaseCuratedLink": "还没有底座？去平台精选导入",
+      "fp8QLoRAHint": "FP8 底座仅支持 LoRA，QLoRA 需要 BF16/FP16 底座；请切换为 LoRA。",
+      "prequantizedHint": "该底座为预量化格式（GGUF/GPTQ/AWQ/INT4/INT8），不可训练；请选择 BF16/FP16 等可训练底座。",
+      "quantizationHint": "预量化底座（GGUF/GPTQ/AWQ/INT4/INT8）不可训练；FP8 底座仅支持 LoRA，QLoRA 需要 BF16/FP16 底座。"
     },
     "empty": {
       "noMatchingJobs": "无匹配任务",
@@ -1971,12 +1974,12 @@
       "sectionRail": "分节导航"
     },
     "meta": {
-      "title": "≤16B 垂直小模型后训练平台：微调 → 同题评测 → 专享托管",
-      "description": "≤16B 垂直小模型后训练平台。导入 ModelScope 模型，私有数据微调并同题评测，或将小底座直接部署，按负载发布为 OpenAI / Anthropic 兼容接口，支持公有专享、云端代训移交与私有化交付。"
+      "title": "≤40B 垂直小模型后训练平台：微调 → 同题评测 → 专享托管",
+      "description": "≤40B 垂直小模型后训练平台。导入 ModelScope 模型，私有数据微调并同题评测，或将小底座直接部署，按负载发布为 OpenAI / Anthropic 兼容接口，支持公有专享、云端代训移交与私有化交付。"
     },
     "hero": {
       "eyebrowTag": "TOGENCE",
-      "eyebrow": "≤16B 垂直小模型后训练平台（微调 → 同题评测 → 专享托管）",
+      "eyebrow": "≤40B 垂直小模型后训练平台（微调 → 同题评测 → 专享托管）",
       "title1": "模型你选，",
       "title2": "剩下的交给我们。",
       "subtitle": "贴一个 ModelScope 链接，完成私有微调、同题评测与专享上线。",
@@ -2106,7 +2109,7 @@
     "mechanism": {
       "eyebrow": "生产闭环",
       "title": "一个控制台，跑完生产闭环。",
-      "subtitle": "专注 ≤16B 垂直领域模型：小参数跑出业务达标效果，部署成本清晰可控。",
+      "subtitle": "专注 ≤40B 垂直领域模型：小参数跑出业务达标效果，部署成本清晰可控。",
       "stepImport": {
         "title": "导入与识别",
         "desc": "贴链接自动识别架构，基座保留原仓库。"
@@ -2216,7 +2219,7 @@
         "kicker": "为什么不用公有 Token API？",
         "title": "通用 API 适合探索，专享微调适合生产交付",
         "p1Title": "口径可控，不随上游漂移",
-        "p1Desc": "私有数据微调 ≤16B 专享模型，同题评测锁定验收基线，避免公有模型静默升级导致业务口径失真。",
+        "p1Desc": "私有数据微调 ≤40B 专享模型，同题评测锁定验收基线，避免公有模型静默升级导致业务口径失真。",
         "p2Title": "请求零落盘，满足合规边界",
         "p2Desc": "业务正文仅在当次调用内存中处理、不写日志不入训练，规避公有 API 的数据外传与审计顾虑。",
         "p3Title": "专享并发，高峰不排队限流",
@@ -2304,7 +2307,7 @@
           "tag": "方案 02 · 云端代训 + 打包移交",
           "scope": "交付权重 + 验收报告",
           "title": "云端代训与验收打包移交",
-          "desc": "由 Togence 工程团队基于客户脱敏数据完成 ≤16B 垂直模型微调与同题评测，达标后完整移交可迁移资产。",
+          "desc": "由 Togence 工程团队基于客户脱敏数据完成 ≤40B 垂直模型微调与同题评测，达标后完整移交可迁移资产。",
           "b1": "完整移交：基座模型来源清单 + LoRA 行业适配器权重（safetensors）",
           "b2": "随包附带 200–300 例基座对照评测验收报告与 sha256 哈希血缘",
           "b3": "权重归属客户且无平台锁定，可部署在 Togence 云端或自有环境 vLLM",
@@ -2388,7 +2391,7 @@
       "items": [
         {
           "q": "支持哪些模型？",
-          "a": "原生支持 Qwen、DeepSeek、Llama、GLM 等 13 个主流开源模型家族；微调基座上限为 16B。未识别架构在导入时提示原因。"
+          "a": "原生支持 Qwen、DeepSeek、Llama、GLM 等 13 个主流开源模型家族；微调基座上限为 40B。未识别架构在导入时提示原因。"
         },
         {
           "q": "模型和数据归谁？如何通过项目验收？",

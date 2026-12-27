@@ -12,7 +12,7 @@ import { StepShell } from '@/components/StepShell'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { TRAINING_POLL_MS } from '@/lib/constants'
 import { useTranslation } from 'react-i18next'
-import { METHOD_ORDER } from './constants'
+import { METHOD_ORDER, quantizationConflict } from './constants'
 import type { useJobForm } from './useJobForm'
 import type { useJobActions } from './useJobActions'
 import { JobErrorHint } from './JobErrorHint'
@@ -50,6 +50,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
     datasetOptions,
     modelOptions,
     versionOptions,
+    selectedVersion,
     availableVersionCount,
     filteredDatasets,
   } = form
@@ -100,7 +101,9 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
   const step2Summary = datasetId ? datasetName || shortId(datasetId) : undefined
   const step3Summary = method
 
-  const canSubmit = !!baseModelId && !!baseVersionId && !!datasetId && !submit.isPending
+  const quantConflict = quantizationConflict(selectedVersion, method)
+
+  const canSubmit = !!baseModelId && !!baseVersionId && !!datasetId && !submit.isPending && !quantConflict
 
   const handleSubmit = () => submit.mutate({ baseModelId, baseVersionId, datasetId, method, projectId })
 
@@ -342,7 +345,11 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                       )
                     })}
                   </div>
-                  <span className="block text-xs leading-none text-enterprise-subtle">{t('training.form.selectMethod')}</span>
+                  {quantConflict ? (
+                    <p className="text-xs leading-4 text-enterprise-danger">{t(quantConflict === 'fp8-qlora' ? 'training.form.fp8QLoRAHint' : 'training.form.prequantizedHint')}</p>
+                  ) : (
+                    <span className="block text-xs leading-4 text-enterprise-subtle">{t('training.form.selectMethod')} · {t('training.form.quantizationHint')}</span>
+                  )}
                 </div>
 
                 <ProjectSelect id="job-project" value={projectId} onChange={setProjectId} />

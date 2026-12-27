@@ -113,6 +113,7 @@ export function useJobForm() {
     datasetOptions,
     modelOptions,
     versionOptions,
+    selectedVersion,
     availableVersionCount: availableVersions.length,
     filteredDatasets,
   }
