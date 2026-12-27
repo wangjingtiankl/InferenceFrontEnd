@@ -980,7 +980,7 @@
       "empirical": "Estimated from measured platform data; final price locks on submit."
     },
     "errors": {
-      "baseOutOfScope": "LoRA/QLoRA supports base models up to 16B. Select a smaller version."
+      "baseOutOfScope": "LoRA/QLoRA supports base models up to 40B. Select a smaller version."
     },
     "toast": {
       "submittedTitle": "Training job submitted",
@@ -1030,7 +1030,7 @@
       "baseModel": "Base model",
       "baseVersion": "Base version (ready only)",
       "noAvailableVersion": "No ready version yet",
-      "noEligibleBase": "No eligible base version (≤16B and detected)",
+      "noEligibleBase": "No eligible base version (≤40B and detected)",
       "dataset": "Dataset",
       "datasetHint": "Select a dataset, or enter an ID under Advanced",
       "selectMethod": "Select tuning method",
@@ -1048,7 +1048,10 @@
       "stepDatasetDesc": "Search and select a dataset",
       "stepMethodDesc": "Select a method and submit",
       "methodAndSubmit": "Method + submit",
-      "noBaseCuratedLink": "No base model yet? Import from platform curated"
+      "noBaseCuratedLink": "No base model yet? Import from platform curated",
+      "fp8QLoRAHint": "FP8 bases support LoRA only; QLoRA requires a BF16/FP16 base. Switch to LoRA.",
+      "prequantizedHint": "This base is a pre-quantized format (GGUF/GPTQ/AWQ/INT4/INT8) and cannot be trained. Choose a trainable BF16/FP16 base.",
+      "quantizationHint": "Pre-quantized bases (GGUF/GPTQ/AWQ/INT4/INT8) cannot be trained; FP8 bases support LoRA only, while QLoRA requires a BF16/FP16 base."
     },
     "empty": {
       "noMatchingJobs": "No matching jobs",
@@ -1971,12 +1974,12 @@
       "sectionRail": "Section navigation"
     },
     "meta": {
-      "title": "≤16B Vertical Small-Model Post-Training: Fine-Tune · Same-Set Eval · Dedicated Hosting",
-      "description": "Post-training platform for ≤16B vertical small models. Import from ModelScope, fine-tune on private data and evaluate head-to-head, or deploy a small base directly; ship OpenAI / Anthropic-compatible APIs by declared workload across dedicated cloud, managed handover, or private deployment."
+      "title": "≤40B Vertical Small-Model Post-Training: Fine-Tune · Same-Set Eval · Dedicated Hosting",
+      "description": "Post-training platform for ≤40B vertical small models. Import from ModelScope, fine-tune on private data and evaluate head-to-head, or deploy a small base directly; ship OpenAI / Anthropic-compatible APIs by declared workload across dedicated cloud, managed handover, or private deployment."
     },
     "hero": {
       "eyebrowTag": "TOGENCE",
-      "eyebrow": "≤16B vertical small-model post-training (fine-tune → same-set eval → dedicated hosting)",
+      "eyebrow": "≤40B vertical small-model post-training (fine-tune → same-set eval → dedicated hosting)",
       "title1": "You pick the model,",
       "title2": "we take it from there.",
       "subtitle": "Paste a ModelScope link to fine-tune, benchmark, and ship a dedicated API.",
@@ -2106,7 +2109,7 @@
     "mechanism": {
       "eyebrow": "Production lifecycle",
       "title": "One console, start to ship.",
-      "subtitle": "Built for ≤16B vertical models: domain-grade accuracy at predictable deployment cost.",
+      "subtitle": "Built for ≤40B vertical models: domain-grade accuracy at predictable deployment cost.",
       "stepImport": {
         "title": "Ingest & detect",
         "desc": "Auto-detect architecture from a link; base stays upstream."
@@ -2216,7 +2219,7 @@
         "kicker": "Why not shared token APIs?",
         "title": "Shared APIs fit prototypes; dedicated fine-tuned models fit delivery",
         "p1Title": "Locked domain accuracy",
-        "p1Desc": "Fine-tune ≤16B models on private data with paired eval sign-off—no silent upstream model drift.",
+        "p1Desc": "Fine-tune ≤40B models on private data with paired eval sign-off—no silent upstream model drift.",
         "p2Title": "Zero request retention",
         "p2Desc": "Prompts stay in request memory only—never logged or trained on, clearing enterprise compliance reviews.",
         "p3Title": "Dedicated concurrency",
@@ -2304,7 +2307,7 @@
           "tag": "OPTION 02 · MANAGED FINE-TUNE + HANDOVER",
           "scope": "Weights + eval sign-off pack",
           "title": "Managed Fine-Tune & Handover",
-          "desc": "Our engineers fine-tune ≤16B vertical models on your anonymized datasets, run paired evaluations, and deliver the complete portable sign-off bundle.",
+          "desc": "Our engineers fine-tune ≤40B vertical models on your anonymized datasets, run paired evaluations, and deliver the complete portable sign-off bundle.",
           "b1": "Complete transfer: base model manifest + raw LoRA adapter (safetensors)",
           "b2": "Includes 200–300 case paired eval sign-off report and sha256 lineage",
           "b3": "Org-owned weights with zero lock-in—run on Togence cloud or your own vLLM",
@@ -2388,7 +2391,7 @@
       "items": [
         {
           "q": "Which models are supported?",
-          "a": "Native support for 13 open-weight model families including Qwen, DeepSeek, Llama, and GLM. Fine-tuning bases are limited to 16B. Unsupported architectures report the reason on import."
+          "a": "Native support for 13 open-weight model families including Qwen, DeepSeek, Llama, and GLM. Fine-tuning bases are limited to 40B. Unsupported architectures report the reason on import."
         },
         {
           "q": "Who owns the model and data, and how does sign-off work?",

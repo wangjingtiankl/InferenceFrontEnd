@@ -5,7 +5,7 @@ import type { ReactElement } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, makeQueryClient, seedOrg, resetOrg, flush, flushTask } from '@/test/testkit'
 import { useJobForm } from './useJobForm'
-import { METHOD_ORDER, isTrainableBase } from './constants'
+import { METHOD_ORDER, isTrainableBase, quantizationConflict } from './constants'
 import type * as ModelsResource from '@/lib/resources/models'
 import { fetchTrainingEstimate } from '@/lib/resources/billing'
 import type { ModelVersion } from '@/types/api'
@@ -34,7 +34,7 @@ const versions: ModelVersion[] = [
   {
     id: 'v_big', orgId: 'org-1', modelId: 'm1', versionNumber: 2, lifecycleState: 'available',
     visibility: 'private', manifestUri: 'm/2', lineageType: 'upload',
-    detectionResult: { family: 'llama', parameterCount: 16.5, confidence: 'high' },
+    detectionResult: { family: 'llama', parameterCount: 40.5, confidence: 'high' },
     createdAt: '', updatedAt: '',
   },
   {
@@ -45,7 +45,7 @@ const versions: ModelVersion[] = [
   {
     id: 'v_boundary', orgId: 'org-1', modelId: 'm1', versionNumber: 4, lifecycleState: 'available',
     visibility: 'private', manifestUri: 'm/4', lineageType: 'upload',
-    detectionResult: { family: 'qwen', parameterCount: 16, confidence: 'medium' },
+    detectionResult: { family: 'qwen', parameterCount: 40, confidence: 'medium' },
     createdAt: '', updatedAt: '',
   },
   {
@@ -87,7 +87,7 @@ describe('useJobForm ADR-0557 narrowing', () => {
     expect(result.current.method).toBe('lora')
   })
 
-  it('base options admit only available + detected ≤16B; the raw available count stays visible', async () => {
+  it('base options admit only available + detected ≤40B; the raw available count stays visible', async () => {
     const { result } = setup()
     act(() => {
       result.current.setBaseModelId('m1')
@@ -104,8 +104,42 @@ describe('useJobForm ADR-0557 narrowing', () => {
     expect(isTrainableBase(undefined)).toBe(false)
     expect(isTrainableBase({})).toBe(false)
     expect(isTrainableBase({ parameterCount: 0 })).toBe(false)
-    expect(isTrainableBase({ parameterCount: 16 })).toBe(true)
-    expect(isTrainableBase({ parameterCount: 16.5 })).toBe(false)
+    expect(isTrainableBase({ parameterCount: 40 })).toBe(true)
+    expect(isTrainableBase({ parameterCount: 40.5 })).toBe(false)
+  })
+
+  it('quantizationConflict flags fp8+qlora and prequantized formats only when the field is present', () => {
+    expect(quantizationConflict({ quantization: 'fp8' }, 'qlora')).toBe('fp8-qlora')
+    expect(quantizationConflict({ quantization: 'FP8' }, 'lora')).toBeNull()
+    expect(quantizationConflict({ quantization: 'awq' }, 'lora')).toBe('prequantized')
+    expect(quantizationConflict({ quantization: 'GGUF' }, 'qlora')).toBe('prequantized')
+    expect(quantizationConflict({ quantization: 'gptq' }, 'lora')).toBe('prequantized')
+    expect(quantizationConflict({ quantization: 'int4' }, 'lora')).toBe('prequantized')
+    expect(quantizationConflict({ quantization: 'int8' }, 'qlora')).toBe('prequantized')
+    expect(quantizationConflict({ detectionResult: { quantization: 'int4' } }, 'lora')).toBe('prequantized')
+    expect(quantizationConflict({ quantization: 'fp8_e4m3' }, 'qlora')).toBe('fp8-qlora')
+    expect(quantizationConflict({ quantization: 'fp8_e4m3' }, 'lora')).toBeNull()
+    expect(quantizationConflict({ quantization: 'gptq-int4' }, 'lora')).toBe('prequantized')
+    expect(quantizationConflict({ quantization: 'Q4_K_M' }, 'lora')).toBe('prequantized')
+    expect(quantizationConflict({ quantization: 'q4_k_m' }, 'qlora')).toBe('prequantized')
+    expect(quantizationConflict({ quantization: 'Q5_K_S' }, 'lora')).toBe('prequantized')
+    expect(quantizationConflict({ quantization: 'Q6_K' }, 'lora')).toBe('prequantized')
+    expect(quantizationConflict({ quantization: 'Q8_0' }, 'lora')).toBe('prequantized')
+    expect(quantizationConflict({ quantization: 'IQ4_XS' }, 'lora')).toBe('prequantized')
+    expect(quantizationConflict({ modelFormat: 'gguf' }, 'lora')).toBe('prequantized')
+    expect(quantizationConflict({ detectionResult: { modelFormat: 'GGUF' } }, 'qlora')).toBe('prequantized')
+    expect(quantizationConflict({ kind: 'gguf' }, 'lora')).toBe('prequantized')
+    expect(quantizationConflict({ quantization: '', detectionResult: { quantization: 'int4' } }, 'lora')).toBe('prequantized')
+    expect(quantizationConflict({ quantization: 4, detectionResult: { quantization: 'awq' } }, 'lora')).toBe('prequantized')
+    expect(quantizationConflict({ quantization: 'bf16' }, 'qlora')).toBeNull()
+    for (const plain of ['bf16', 'fp16', 'f16', 'f32', 'fp32', '']) {
+      expect(quantizationConflict({ quantization: plain }, 'lora')).toBeNull()
+      expect(quantizationConflict({ quantization: plain }, 'qlora')).toBeNull()
+    }
+    expect(quantizationConflict({ modelFormat: 'safetensors', quantization: 'bf16' }, 'qlora')).toBeNull()
+    expect(quantizationConflict({}, 'qlora')).toBeNull()
+    expect(quantizationConflict(undefined, 'qlora')).toBeNull()
+    expect(quantizationConflict(null, 'lora')).toBeNull()
   })
 
   it('prices the selected job shape without sending machine facts', async () => {

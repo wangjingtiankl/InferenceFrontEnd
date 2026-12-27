@@ -52,16 +52,16 @@ function formWithEstimate(estimateQ: unknown, patch: Record<string, unknown> = {
   } as unknown as ReturnType<typeof useJobForm>
 }
 
-function actions(): ReturnType<typeof useJobActions> {
+function actions(mutate: () => void = vi.fn()): ReturnType<typeof useJobActions> {
   return {
-    submit: { mutate: vi.fn(), isPending: false, isSuccess: false },
+    submit: { mutate, isPending: false, isSuccess: false },
     submitErr: null,
     submitIsQuotaError: false,
     submitIsUpstreamUnreachable: false,
   } as unknown as ReturnType<typeof useJobActions>
 }
 
-async function renderForm(estimateQ: unknown, patch: Record<string, unknown> = {}): Promise<HTMLElement> {
+async function renderForm(estimateQ: unknown, patch: Record<string, unknown> = {}, mutate?: () => void): Promise<HTMLElement> {
   const container = document.createElement('div')
   document.body.appendChild(container)
   const root = createRoot(container)
@@ -70,7 +70,7 @@ async function renderForm(estimateQ: unknown, patch: Record<string, unknown> = {
     <MemoryRouter>
       <JobForm
         form={formWithEstimate(estimateQ, patch)}
-        actions={actions()}
+        actions={actions(mutate)}
         stateCounts={{}}
         filterState=""
         setFilterState={vi.fn()}
@@ -132,5 +132,88 @@ describe('JobForm — curated import hint', () => {
 
     expect(container.textContent).not.toContain('«training.form.noBaseCuratedLink»')
     expect(container.querySelector('a[href="/models"]')).toBeNull()
+  })
+})
+
+describe('JobForm — quantization guard', () => {
+  const noEstimate = { data: undefined, isLoading: false, isError: false }
+  const submitButton = (container: HTMLElement) =>
+    Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('training.submit.button'))
+
+  it('blocks qlora on an fp8 base and shows the LoRA guidance', async () => {
+    const container = await renderForm(noEstimate, { method: 'qlora', selectedVersion: { id: 'v1', quantization: 'fp8' } })
+
+    expect(container.textContent).toContain('«training.form.fp8QLoRAHint»')
+    expect(submitButton(container)?.disabled).toBe(true)
+  })
+
+  it('blocks training a prequantized base', async () => {
+    const container = await renderForm(noEstimate, { method: 'lora', selectedVersion: { id: 'v1', quantization: 'gguf' } })
+
+    expect(container.textContent).toContain('«training.form.prequantizedHint»')
+    expect(submitButton(container)?.disabled).toBe(true)
+  })
+
+  it('shows the generic quantization hint without blocking when no quantization is known', async () => {
+    const container = await renderForm(noEstimate, { method: 'qlora' })
+
+    expect(container.textContent).toContain('«training.form.quantizationHint»')
+    expect(submitButton(container)?.disabled).toBe(false)
+  })
+
+  it('restores submit when switching an fp8 base from qlora back to lora', async () => {
+    const setMethod = vi.fn()
+    const container = await renderForm(noEstimate, { method: 'qlora', setMethod, selectedVersion: { id: 'v1', quantization: 'fp8' } })
+
+    expect(submitButton(container)?.disabled).toBe(true)
+    const loraButton = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.startsWith('lora'))
+    await act(async () => {
+      loraButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+    expect(setMethod).toHaveBeenCalledWith('lora')
+
+    const switched = await renderForm(noEstimate, { method: 'lora', selectedVersion: { id: 'v1', quantization: 'fp8' } })
+    expect(switched.textContent).not.toContain('«training.form.fp8QLoRAHint»')
+    expect(submitButton(switched)?.disabled).toBe(false)
+  })
+
+  it('blocks a GGUF-level quantization base and Ctrl/Cmd+Enter cannot submit', async () => {
+    const mutate = vi.fn()
+    const container = await renderForm(noEstimate, { method: 'lora', selectedVersion: { id: 'v1', quantization: 'Q4_K_M' } }, mutate)
+
+    expect(container.textContent).toContain('«training.form.prequantizedHint»')
+    expect(submitButton(container)?.disabled).toBe(true)
+    const target = submitButton(container) ?? container
+    await act(async () => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true }))
+    })
+    await act(async () => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', metaKey: true, bubbles: true }))
+    })
+    expect(mutate).not.toHaveBeenCalled()
+  })
+
+  it('blocks a modelFormat gguf base and Ctrl+Enter cannot submit', async () => {
+    const mutate = vi.fn()
+    const container = await renderForm(noEstimate, { method: 'lora', selectedVersion: { id: 'v1', modelFormat: 'gguf' } }, mutate)
+
+    expect(container.textContent).toContain('«training.form.prequantizedHint»')
+    expect(submitButton(container)?.disabled).toBe(true)
+    const target = submitButton(container) ?? container
+    await act(async () => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true }))
+    })
+    expect(mutate).not.toHaveBeenCalled()
+  })
+
+  it('Ctrl+Enter submits an unblocked form', async () => {
+    const mutate = vi.fn()
+    const container = await renderForm(noEstimate, { method: 'lora', selectedVersion: { id: 'v1', quantization: 'bf16' } }, mutate)
+
+    const target = submitButton(container) ?? container
+    await act(async () => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true }))
+    })
+    expect(mutate).toHaveBeenCalledTimes(1)
   })
 })

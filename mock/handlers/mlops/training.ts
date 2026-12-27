@@ -206,8 +206,8 @@ export const mlopsTrainingRoutes: Route[] = [
       const version = ctx.db.versions.find((v) => v.id === b.baseVersionId && v.orgId === org.orgId)
       if (!version) return void notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
       const paramB = version.detectionResult?.parameterCount ?? 0
-      if (version.detectionResult == null || paramB > 16) {
-        fail(ctx, 400, 'training-lifecycle.BASE_MODEL_OUT_OF_SCOPE', 'base model is outside the ADR-0561 scope — ≤16B parameters and a detection result')
+      if (version.detectionResult == null || paramB > 40) {
+        fail(ctx, 400, 'training-lifecycle.BASE_MODEL_OUT_OF_SCOPE', 'base model is outside the ADR-0561 scope — ≤40B parameters and a detection result')
         return
       }
       let projectId: string | null = null

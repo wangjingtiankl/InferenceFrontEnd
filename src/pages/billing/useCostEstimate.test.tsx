@@ -28,7 +28,7 @@ vi.mock('@/lib/resources/billing', async () => {
 const SCOPE_REFUSAL = new ApiError({
   code: 'training-lifecycle.BASE_MODEL_OUT_OF_SCOPE',
   message:
-    'declared base size 70B is out of the self-serve training scope: LoRA/QLoRA covers a base of at most 16B — pick a base at or below that bound',
+    'declared base size 70B is out of the self-serve training scope: LoRA/QLoRA covers a base of at most 40B — pick a base at or below that bound',
   status: 400,
 })
 
