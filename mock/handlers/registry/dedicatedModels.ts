@@ -13,7 +13,7 @@ export const DEDICATED_CATALOG_SAMPLE: DedicatedCatalogEntry[] = [
   },
   {
     modelKey: 'meta-llama/llama-3.1-8b-instruct',
-    revision: null,
+    revision: 'rostercommit0002',
     sources: ['hot-shelf'],
     requireShelf: false,
     onShelf: false,

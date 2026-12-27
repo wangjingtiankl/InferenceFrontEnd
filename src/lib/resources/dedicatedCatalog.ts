@@ -34,5 +34,14 @@ export async function fetchDedicatedModels(orgId: string): Promise<DedicatedCata
 }
 
 export function curatedImportSource(modelKey: string): string {
-  return `https://modelscope.cn/models/${modelKey}`
+  const segments = modelKey.split('/')
+  const invalid = segments.some((seg) => {
+    if (seg === '' || seg === '.' || seg === '..') return true
+    return [...seg].some((ch) => {
+      const code = ch.codePointAt(0) ?? 0
+      return code <= 0x1f || code === 0x7f || /\s/.test(ch)
+    })
+  })
+  if (invalid) return ''
+  return `https://modelscope.cn/models/${segments.map((seg) => encodeURIComponent(seg)).join('/')}`
 }

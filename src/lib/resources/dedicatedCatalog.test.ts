@@ -49,4 +49,17 @@ describe('resources/dedicatedCatalog', () => {
       'https://modelscope.cn/models/qwen/qwen2.5-7b-instruct',
     )
   })
+
+  it('rejects traversal/blank/whitespace segments and percent-encodes special characters per segment', () => {
+    expect(curatedImportSource('../etc/passwd')).toBe('')
+    expect(curatedImportSource('owner/../repo')).toBe('')
+    expect(curatedImportSource('owner/./repo')).toBe('')
+    expect(curatedImportSource('/owner/repo')).toBe('')
+    expect(curatedImportSource('owner//repo')).toBe('')
+    expect(curatedImportSource('owner/re po')).toBe('')
+    expect(curatedImportSource('owner/repo\u0001x')).toBe('')
+    expect(curatedImportSource('')).toBe('')
+    expect(curatedImportSource('owner/re?po#x')).toBe('https://modelscope.cn/models/owner/re%3Fpo%23x')
+    expect(curatedImportSource('own-er/re_po.1')).toBe('https://modelscope.cn/models/own-er/re_po.1')
+  })
 })

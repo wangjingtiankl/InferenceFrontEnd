@@ -90,7 +90,9 @@ export function Models() {
   })
 
   const prefillCurated = (entry: DedicatedCatalogEntry) => {
-    onHubSourceChange(curatedImportSource(entry.modelKey))
+    const source = curatedImportSource(entry.modelKey)
+    if (!source) return
+    onHubSourceChange(source)
     setFormOpen(true)
     window.setTimeout(() => {
       const el = document.getElementById('hub-source') as HTMLInputElement | null

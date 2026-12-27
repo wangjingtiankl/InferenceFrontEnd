@@ -46,5 +46,16 @@ describe('GET /dedicated-models (curated catalog mock)', () => {
       expect(fields).not.toContain('dc')
       expect(fields).not.toContain('dcs')
     }
+
+    expect(typeof hotOnly!.revision).toBe('string')
+    expect(hotOnly!.revision).not.toBe('')
+    const stringValues = page.models
+      .flatMap((m) => Object.values(m))
+      .flatMap((v) => (Array.isArray(v) ? v : [v]))
+      .filter((v): v is string => typeof v === 'string')
+    const joined = stringValues.join('\n')
+    expect(joined).not.toContain('westDC3')
+    expect(joined).not.toContain('beijingDC2')
+    expect(joined).not.toContain('neimengDC3')
   })
 })

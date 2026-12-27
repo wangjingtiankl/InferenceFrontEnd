@@ -50,11 +50,11 @@ const ENTRIES: DedicatedCatalogEntry[] = [
   },
 ]
 
-async function mount(onPrefill = vi.fn()) {
+async function mount(onPrefill = vi.fn(), entries: DedicatedCatalogEntry[] = ENTRIES) {
   const container = document.createElement('div')
   document.body.appendChild(container)
   const root = createRoot(container)
-  const tree: ReactElement = <CuratedModels models={ENTRIES} onPrefill={onPrefill} />
+  const tree: ReactElement = <CuratedModels models={entries} onPrefill={onPrefill} />
   await act(async () => root.render(tree))
   mounted.push(() =>
     act(() => {
@@ -114,6 +114,22 @@ describe('CuratedModels — source/shelf badges and verified summary', () => {
     expect(union.textContent).not.toContain('models.curated.multiDc')
     expect(union.textContent).not.toContain('models.curated.verifiedTps')
     expect(union.textContent).not.toContain('models.curated.verifiedTtft')
+  })
+
+  it('renders a verified zero metric instead of treating it as absent', async () => {
+    const { container } = await mount(vi.fn(), [
+      {
+        modelKey: 'owner/zero-ttft-model',
+        revision: null,
+        sources: ['dedicated'],
+        requireShelf: true,
+        onShelf: false,
+        shelfDcCount: 0,
+        verifiedTtftMs: 0,
+      },
+    ])
+    const card = cardFor(container, 'owner/zero-ttft-model')
+    expect(card.textContent).toContain('models.curated.verifiedTtft:0')
   })
 
   it('never renders machine/shelf identities beyond the count badge', async () => {
