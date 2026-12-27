@@ -344,9 +344,28 @@
       "successTitle": "模型已导入",
       "summaryStaged": "已入库 {{staged}} 个文件 · {{hub}} 个文件仍在 hub",
       "weightsHint": "权重保留在 ModelScope，部署与训练时直接按需拉取。",
+      "selfHint": "自助导入：贴任意 ModelScope 链接即可用于微调或小底座直部署；适配器等未上架权重按需拉取、不进货架。",
       "openModel": "打开模型",
       "failed": "导入失败",
       "failedTitle": "导入失败"
+    },
+    "curated": {
+      "title": "平台精选（可训/推荐底座）",
+      "desc": "平台验证或已预置到货架的底座。点击「预填导入」只会填入导入表单，不会自动下载。",
+      "filterAll": "全部",
+      "filterDedicated": "平台验证",
+      "filterHotShelf": "货架预置",
+      "sourceDedicated": "平台验证",
+      "sourceHotShelf": "货架预置",
+      "onShelf": "货架已预置",
+      "onDemand": "按需拉取",
+      "multiDc": "多机房覆盖",
+      "verifiedTps": "单流 {{value}} tok/s",
+      "verifiedTtft": "TTFT {{value}} ms",
+      "verifiedContext": "上下文 {{value}}",
+      "verifiedConcurrency": "并发 {{value}}",
+      "prefill": "预填导入",
+      "emptyFilter": "该来源暂无精选模型。"
     },
     "count": "{{count}} 个模型",
     "noOrg": {
@@ -1028,7 +1047,8 @@
       "stepModelDesc": "选择模型与就绪版本",
       "stepDatasetDesc": "搜索并选择数据集",
       "stepMethodDesc": "选择方法并提交",
-      "methodAndSubmit": "方法与提交"
+      "methodAndSubmit": "方法与提交",
+      "noBaseCuratedLink": "还没有底座？去平台精选导入"
     },
     "empty": {
       "noMatchingJobs": "无匹配任务",

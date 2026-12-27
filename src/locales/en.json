@@ -344,9 +344,28 @@
       "successTitle": "Model imported",
       "summaryStaged": "{{staged}} files staged · {{hub}} files still on the hub",
       "weightsHint": "Weights remain on ModelScope and are streamed on deploy or training.",
+      "selfHint": "Self-import: paste any ModelScope link for fine-tuning bases or small-model direct deploys; adapters and unshelved weights are fetched on demand and never shelved.",
       "openModel": "Open model",
       "failed": "Import failed",
       "failedTitle": "Import failed"
+    },
+    "curated": {
+      "title": "Platform curated (trainable / recommended bases)",
+      "desc": "Platform-verified or shelf-preset bases. “Prefill import” only fills the import form — nothing downloads automatically.",
+      "filterAll": "All",
+      "filterDedicated": "Platform verified",
+      "filterHotShelf": "Shelf preset",
+      "sourceDedicated": "Platform verified",
+      "sourceHotShelf": "Shelf preset",
+      "onShelf": "On shelf",
+      "onDemand": "Fetched on demand",
+      "multiDc": "Multi-region coverage",
+      "verifiedTps": "Single-stream {{value}} tok/s",
+      "verifiedTtft": "TTFT {{value}} ms",
+      "verifiedContext": "Context {{value}}",
+      "verifiedConcurrency": "Concurrency {{value}}",
+      "prefill": "Prefill import",
+      "emptyFilter": "No curated models from this source yet."
     },
     "count": "{{count}} models",
     "noOrg": {
@@ -1028,7 +1047,8 @@
       "stepModelDesc": "Select a model and ready version",
       "stepDatasetDesc": "Search and select a dataset",
       "stepMethodDesc": "Select a method and submit",
-      "methodAndSubmit": "Method + submit"
+      "methodAndSubmit": "Method + submit",
+      "noBaseCuratedLink": "No base model yet? Import from platform curated"
     },
     "empty": {
       "noMatchingJobs": "No matching jobs",

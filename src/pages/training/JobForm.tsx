@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useLocale } from '@/stores/locale'
 import { shortId } from '@/lib/unwrap'
 import { formatApiError } from '@/lib/api'
@@ -199,6 +200,16 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                     ) : null}
                   </div>
                 </div>
+                {!modelsQ.isLoading && modelOptions.length === 0 ? (
+                  <p className="text-xs text-enterprise-muted">
+                    <Link
+                      to="/models"
+                      className="font-medium text-enterprise-indigo underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                    >
+                      {t('training.form.noBaseCuratedLink')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+                    </Link>
+                  </p>
+                ) : null}
               </div>
             </StepShell>
 
