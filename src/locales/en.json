@@ -2128,7 +2128,7 @@
         "b3Scenario": "Ticket intent & structured JSON extraction",
         "b3Model": "Qwen2.5-7B-Instruct · 3,200 train / 200 eval",
         "b3Metric": "Field accuracy 64.5% → 91.0% · JSON match 71% → 98%",
-        "b3Deliverable": "Eval report · LoRA weights · Dedicated API"
+        "b3Deliverable": "Eval report · Raw LoRA adapter files · Dedicated API"
       }
     },
     "compare": {
@@ -2441,7 +2441,7 @@
       "tierBaseTag": "Flexible daily",
       "onDemandGroup": "Larger custom scales",
       "stageImportMeta": "Read-only pull · 0 B copy",
-      "stageEvalMeta": "Base vs tuned paired eval",
+      "stageEvalMeta": "Base vs tuned paired eval (illustrative)",
       "stageSizingMeta": "Capacity locked to workload",
       "stageDeployMeta": "Dual-protocol · 0 B disk",
       "terminalPhaseReq": "REQ",
