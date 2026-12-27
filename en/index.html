@@ -3,9 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Togence — Enterprise Open-Weight LLM Fine-Tuning &amp; Dedicated Serving</title>
+    <title>Togence — ≤16B Vertical Small-Model Post-Training: Fine-Tune · Same-Set Eval · Dedicated Hosting</title>
     <link rel="canonical" href="https://togence.com/en/" />
-    <meta name="description" content="Enterprise fine-tuning, evaluation, and dedicated serving for open-weight LLMs. Import from ModelScope, fine-tune, benchmark, and deploy OpenAI / Anthropic-compatible APIs across dedicated cloud, managed handover, or private deployment." />
+    <meta name="description" content="Post-training platform for ≤16B vertical small models. Import from ModelScope, fine-tune on private data and evaluate head-to-head, or deploy a small base directly; ship OpenAI / Anthropic-compatible APIs by declared workload across dedicated cloud, managed handover, or private deployment." />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0b0f" />
     <link rel="alternate" hreflang="zh" href="https://togence.com/" />
@@ -14,12 +14,12 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Togence" />
     <meta property="og:url" content="https://togence.com/en/" />
-    <meta property="og:title" content="Enterprise Open-Weight LLM Fine-Tuning &amp; Dedicated Serving" />
-    <meta property="og:description" content="Enterprise fine-tuning, evaluation, and dedicated serving for open-weight LLMs. Import from ModelScope, fine-tune, benchmark, and deploy OpenAI / Anthropic-compatible APIs across dedicated cloud, managed handover, or private deployment." />
+    <meta property="og:title" content="≤16B Vertical Small-Model Post-Training: Fine-Tune · Same-Set Eval · Dedicated Hosting" />
+    <meta property="og:description" content="Post-training platform for ≤16B vertical small models. Import from ModelScope, fine-tune on private data and evaluate head-to-head, or deploy a small base directly; ship OpenAI / Anthropic-compatible APIs by declared workload across dedicated cloud, managed handover, or private deployment." />
     <meta property="og:image" content="https://togence.com/og-card-en.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Togence — Enterprise Open-Weight LLM Fine-Tuning &amp; Dedicated Serving. Terminal strip below: curl https://togence.com/api/v1/chat/completions" />
+    <meta property="og:image:alt" content="Togence — ≤16B Vertical Small-Model Post-Training: Fine-Tune · Same-Set Eval · Dedicated Hosting. Terminal strip below: curl https://togence.com/api/v1/chat/completions" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:locale:alternate" content="zh_CN" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -66,7 +66,7 @@
               {
                 "@type": "Question",
                 "name": "How do the first wake-up and peak concurrency limits work?",
-                "acceptedAnswer": { "@type": "Answer", "text": "When a dedicated deployment launches, the first wake-up typically completes within tens of seconds with live status in the console; the instance remains warm for the full term and does not sleep when idle. When requests reach your declared peak concurrency, excess traffic queues or receives an explicit rate-limit code with Retry-After." }
+                "acceptedAnswer": { "@type": "Answer", "text": "The first wake-up after launch depends on whether the base weights are already pre-staged on the platform shelf (on-shelf bases skip the cross-network pull and wake much sooner); LoRA adapters load on demand and are never shelved. Live readiness progress and measured estimates are shown in the console; the instance then stays warm for the full term and does not sleep when idle. When requests reach your declared peak concurrency, excess traffic queues or receives an explicit rate-limit code with Retry-After." }
               },
               {
                 "@type": "Question",

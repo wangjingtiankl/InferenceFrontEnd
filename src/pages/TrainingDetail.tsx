@@ -145,7 +145,7 @@ export function TrainingDetail() {
   const outputVersionIdStr = job.outputVersionId ? String(job.outputVersionId) : ''
   const canCancel = TRAINING_CANCELLABLE_STATES.has(job.state)
   const evalHandoffUrl = outputVersionIdStr
-    ? `/eval?candidateVersionId=${encodeURIComponent(outputVersionIdStr)}&baseVersionId=${encodeURIComponent(job.baseVersionId)}&datasetId=${encodeURIComponent(job.datasetId)}`
+    ? `/eval?candidateVersionId=${encodeURIComponent(outputVersionIdStr)}&baseVersionId=${encodeURIComponent(job.baseVersionId)}&datasetId=${encodeURIComponent(job.datasetId)}&scorer=exact_match`
     : null
   const deployHandoffUrl = outputVersionIdStr
     ? `/deployments?modelId=${encodeURIComponent(job.baseModelId)}&versionId=${encodeURIComponent(outputVersionIdStr)}`

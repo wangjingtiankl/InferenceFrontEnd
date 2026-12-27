@@ -28,7 +28,10 @@ export function useEvalCreate() {
   const [baseModelId, setBaseModelId] = useState('')
   const [baseVersionId, setBaseVersionId] = useState('')
   const [datasetId, setDatasetId] = useState('')
-  const [scorerType, setScorerType] = useState<EvalRun['scorer']['type']>('contains')
+  const [scorerType, setScorerType] = useState<EvalRun['scorer']['type']>(() => {
+    const s = searchParams.get('scorer')
+    return s === 'exact_match' || s === 'contains' || s === 'judge' ? s : 'contains'
+  })
   const [caseSensitive, setCaseSensitive] = useState(false)
   const [trimWhitespace, setTrimWhitespace] = useState(true)
   const [judgeModelId, setJudgeModelId] = useState('')
@@ -71,6 +74,8 @@ export function useEvalCreate() {
     if (bv) setBaseVersionId(bv)
     if (ds) setDatasetId(ds)
     if (pid) setProjectId(pid)
+    const scorer = searchParams.get('scorer')
+    if (scorer === 'exact_match' || scorer === 'contains' || scorer === 'judge') setScorerType(scorer)
     if (cv || bv || ds || isNew) setFormOpen(true)
     if (cv && bv && ds) setStep((s) => (s < 4 ? 4 : s))
     else if (cv && bv) setStep((s) => (s < 3 ? 3 : s))

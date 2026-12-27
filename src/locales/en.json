@@ -562,7 +562,7 @@
       "next": "Next: Pick version"
     },
     "pickVersion": {
-      "desc": "Ready versions only.",
+      "desc": "Ready versions only; each deployment mounts a single version (the base, or its one LoRA adapter version).",
       "selectModelFirst": "Select a model to load versions.",
       "noAvailable": "No ready versions for this model.",
       "filterPlaceholder": "filter versions by id or tag",
@@ -671,8 +671,8 @@
       "startup": {
         "title": "First load",
         "class": {
-          "hot": "Weights are already cached; first load skips hub transfer.",
-          "cold": "First load may pull weights from the hub depending on node cache."
+          "hot": "Base weights are already cached; first load skips hub transfer. LoRA adapters load on demand and are never pre-staged.",
+          "cold": "First load may pull base weights from the hub depending on node cache, so readiness can take longer. LoRA adapters load on demand and are never pre-staged."
         },
         "percentile": "Of {{samples}} cold starts for this size band in the last 30 days, 90% finished within {{p90}}s",
         "interval": "{{samples}} measured cold starts in 30 days took {{min}}–{{max}}s (screened against a 300s readiness budget).",
@@ -1951,12 +1951,12 @@
       "sectionRail": "Section navigation"
     },
     "meta": {
-      "title": "Enterprise Open-Weight LLM Fine-Tuning & Dedicated Serving",
-      "description": "Enterprise fine-tuning, evaluation, and dedicated serving for open-weight LLMs. Import from ModelScope, fine-tune, benchmark, and deploy OpenAI / Anthropic-compatible APIs across dedicated cloud, managed handover, or private deployment."
+      "title": "≤16B Vertical Small-Model Post-Training: Fine-Tune · Same-Set Eval · Dedicated Hosting",
+      "description": "Post-training platform for ≤16B vertical small models. Import from ModelScope, fine-tune on private data and evaluate head-to-head, or deploy a small base directly; ship OpenAI / Anthropic-compatible APIs by declared workload across dedicated cloud, managed handover, or private deployment."
     },
     "hero": {
       "eyebrowTag": "TOGENCE",
-      "eyebrow": "Enterprise open-weight LLM fine-tuning, eval & dedicated serving",
+      "eyebrow": "≤16B vertical small-model post-training (fine-tune → same-set eval → dedicated hosting)",
       "title1": "You pick the model,",
       "title2": "we take it from there.",
       "subtitle": "Paste a ModelScope link to fine-tune, benchmark, and ship a dedicated API.",
@@ -2101,12 +2101,12 @@
       },
       "stepDeploy": {
         "title": "Launch dedicated API",
-        "desc": "Ship a dedicated OpenAI / Anthropic-compatible API."
+        "desc": "Ship a dedicated OpenAI / Anthropic-compatible API; a small base can also deploy directly without fine-tuning."
       },
       "benchmark": {
-        "badge": "Reproducible benchmarks",
-        "title": "Fine-tuning benchmarks",
-        "note": "Run on public base models and representative vertical datasets; the paired eval flow is reproducible in the console.",
+        "badge": "Illustrative scenarios",
+        "title": "Example fine-tuning scenarios",
+        "note": "Illustrative figures for representative vertical scenarios (example data) showing the eval format; run the paired eval in the console on your own data for real scores.",
         "tabLabel": "Production scenarios",
         "baseLabel": "Base model",
         "tunedLabel": "Fine-tuned",
@@ -2123,7 +2123,7 @@
         "b2Scenario": "Public-service policy multi-turn Q&A",
         "b2Model": "GLM-4-9B-Chat · 2,800 train / 200 eval",
         "b2Metric": "Policy consistency 61.0% → 88.5% · Refusal 66% → 94%",
-        "b2Deliverable": "Dedicated API · Eval report · Raw weights",
+        "b2Deliverable": "Dedicated API · Eval report · Raw LoRA adapter files",
         "b3Tab": "Ticket JSON",
         "b3Scenario": "Ticket intent & structured JSON extraction",
         "b3Model": "Qwen2.5-7B-Instruct · 3,200 train / 200 eval",
@@ -2380,7 +2380,7 @@
         },
         {
           "q": "How do the first wake-up and peak concurrency limits work?",
-          "a": "When a dedicated deployment launches, the first wake-up typically completes within tens of seconds with live status in the console; the instance remains warm for the full term and does not sleep when idle. When requests reach your declared peak concurrency, excess traffic queues or receives an explicit rate-limit code with Retry-After."
+          "a": "The first wake-up after launch depends on whether the base weights are already pre-staged on the platform shelf (on-shelf bases skip the cross-network pull and wake much sooner); LoRA adapters load on demand and are never shelved. Live readiness progress and measured estimates are shown in the console; the instance then stays warm for the full term and does not sleep when idle. When requests reach your declared peak concurrency, excess traffic queues or receives an explicit rate-limit code with Retry-After."
         },
         {
           "q": "What options does enterprise project delivery include?",
