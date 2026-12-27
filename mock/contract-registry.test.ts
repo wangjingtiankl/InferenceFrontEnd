@@ -161,15 +161,20 @@ describe('upload flow', () => {
       body: { blobKey: sha },
     })
     expect(init.res.statusCode).toBe(200)
-    const initBody = peelEnvelope<{ uploadUrl: string; blobKey: string }>(init.res.json())
+    const initBody = peelEnvelope<{ uploadUrl: string; uploadId: string; blobKey: string; exists: boolean }>(init.res.json())
     expect(initBody.uploadUrl).toBe(`/__mock/blob/${sha}`)
-    expect(initBody.blobKey).toBe(`blobs/${sha}`)
+    expect(initBody.uploadId).toBeTruthy()
+    expect(initBody.blobKey).toBe(`uploads/${ORG}/${sha}/${initBody.uploadId}`)
+    expect(initBody.exists).toBe(false)
 
-    const early = await callAsync(db, 'POST', `/artifacts/blobs/complete?orgId=${ORG}`, { cookie, body: { sha256: sha } })
+    const noUploadId = await callAsync(db, 'POST', `/artifacts/blobs/complete?orgId=${ORG}`, { cookie, body: { sha256: sha, size: 1234, originalPath: 'model.safetensors' } })
+    expect(noUploadId.res.statusCode).toBe(400)
+
+    const early = await callAsync(db, 'POST', `/artifacts/blobs/complete?orgId=${ORG}`, { cookie, body: { sha256: sha, uploadId: initBody.uploadId } })
     expect(early.res.statusCode).toBe(404)
 
     db.blobs.set(sha, { sha256: sha, orgId: ORG, sizeBytes: 1234, refcount: 1, createdAt: new Date().toISOString() })
-    const done = await callAsync(db, 'POST', `/artifacts/blobs/complete?orgId=${ORG}`, { cookie, body: { sha256: sha, size: 1234, originalPath: 'model.safetensors' } })
+    const done = await callAsync(db, 'POST', `/artifacts/blobs/complete?orgId=${ORG}`, { cookie, body: { sha256: sha, size: 1234, originalPath: 'model.safetensors', uploadId: initBody.uploadId } })
     expect(done.res.statusCode).toBe(200)
     const blob = peelEnvelope<{ blob: { sha256: string; size: number } }>(done.res.json())
     expect(blob.blob.sha256).toBe(sha)
@@ -178,8 +183,8 @@ describe('upload flow', () => {
       cookie,
       body: { blobKey: sha },
     })
-    const againBody = peelEnvelope<{ uploadUrl: string | null; blobKey: string; exists: boolean }>(again.res.json())
-    expect(againBody).toMatchObject({ uploadUrl: null, exists: true, blobKey: `blobs/${sha}` })
+    const againBody = peelEnvelope<{ uploadUrl: string | null; uploadId: string | null; blobKey: string; exists: boolean }>(again.res.json())
+    expect(againBody).toMatchObject({ uploadUrl: null, uploadId: null, exists: true, blobKey: `blobs/${sha}` })
 
     const mpu = await callAsync(db, 'POST', `/artifacts/blobs/multipart/init?orgId=${ORG}`, {
       cookie,
@@ -199,7 +204,7 @@ describe('upload flow', () => {
     expect(init.res.statusCode).toBe(200)
     const initBody = peelEnvelope<{ uploadId: string; key: string; partSize: number }>(init.res.json())
     expect(initBody.uploadId).toMatch(/^mock-/)
-    expect(initBody.key).toBe(`blobs/${sha}`)
+    expect(initBody.key).toMatch(new RegExp(`^uploads/${ORG}/${sha}/[^/]+$`))
     expect(initBody.partSize).toBe(100)
     const { uploadId, key } = initBody
 
