@@ -1807,23 +1807,23 @@ paths:
       tags: [Artifacts]
       summary: Step 1/3 — get presigned PUT URL for blobs/{sha256}
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [blobKey], properties: { blobKey: { type: string, pattern: "^[a-f0-9]{64}$", description: "Client-computed SHA-256 of the blob; the storage key is blobs/{blobKey}" } } } } } }
-      responses: { "200": { description: "presigned url — exists:true means the blob is already stored (dedup; skip the PUT and call complete), uploadUrl is null then; otherwise the PUT is signed overwrite:deny (write-once) and requiredHeaders MUST be echoed verbatim on the PUT or the signature fails", content: { application/json: { schema: { type: object, required: [blobKey, exists], properties: { uploadUrl: { type: string, format: uri, nullable: true, description: "null when exists:true" } , requiredHeaders: { type: object, additionalProperties: { type: string }, description: "Headers the PUT must carry verbatim (e.g. x-oss-forbid-overwrite on OSS); empty when exists:true or no condition was signed" }, blobKey: { type: string }, exists: { type: boolean } } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [blobKey], properties: { blobKey: { type: string, pattern: "^[a-f0-9]{64}$", description: "Client-computed SHA-256 of the blob; the completed key is blobs/{blobKey}, uploads stage under uploads/{orgId}/{blobKey}/{uploadId}" } } } } } }
+      responses: { "200": { description: "presigned url — exists:true means THIS org already completed this sha (dedup; skip the PUT and skip complete — already metered), uploadUrl and uploadId are null then; otherwise the PUT targets the per-org staging key uploads/{orgId}/{sha256}/{uploadId} signed overwrite:deny (write-once) and requiredHeaders MUST be echoed verbatim on the PUT or the signature fails", content: { application/json: { schema: { type: object, required: [blobKey, exists], properties: { uploadUrl: { type: string, format: uri, nullable: true, description: "null when exists:true" } , uploadId: { type: string, format: uuid, nullable: true, description: "staging session UUID bound to uploads/{orgId}/{sha256}/{uploadId}; pass verbatim to complete; null when exists:true" }, requiredHeaders: { type: object, additionalProperties: { type: string }, description: "Headers the PUT must carry verbatim (e.g. x-oss-forbid-overwrite on OSS); empty when exists:true or no condition was signed" }, blobKey: { type: string }, exists: { type: boolean } } } } } } }
   /api/artifacts/blobs/complete:
     post:
       tags: [Artifacts]
       summary: Step 2/3 — register blob after PUT succeeds (dedup by sha256); the stored object's bytes are re-hashed and must match (422 artifact-storage.BLOB_HASH_MISMATCH otherwise)
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [sha256, size, originalPath], properties: { sha256: { type: string, pattern: "^[a-f0-9]{64}$" }, size: { type: integer, minimum: 0 }, originalPath: { type: string } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [sha256, size, originalPath, uploadId], properties: { sha256: { type: string, pattern: "^[a-f0-9]{64}$" }, size: { type: integer, minimum: 0 }, originalPath: { type: string }, uploadId: { type: string, format: uuid, description: "session UUID from init-upload (exists:false); complete verifies only this session's staging object, never the global blobs/{sha256}" } } } } } }
       responses: { "200": { description: blob ref }, "400": { description: "Declared size ≠ stored object size (or object missing ContentLength) — core.INVALID_ARGUMENT" }, "422": { description: "artifact-storage.BLOB_HASH_MISMATCH — stored bytes do not hash to the claimed sha (object deleted)" } }
   /api/artifacts/blobs/multipart/init:
     post:
       tags: [Artifacts]
       summary: Multipart step 1 — begin an S3 multipart upload (for blobs past the 5 GiB single-shot cap)
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [blobKey, sizeBytes], properties: { blobKey: { type: string, pattern: "^[a-f0-9]{64}$", description: "Client-computed SHA-256; key is blobs/{blobKey}" }, sizeBytes: { type: integer, minimum: 1 }, partSize: { type: integer, minimum: 1, description: "Client part-size hint; clamped to ≥5 MiB, default 64 MiB; 400 when sizeBytes/partSize exceeds the 10,000-part cap" } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [blobKey, sizeBytes], properties: { blobKey: { type: string, pattern: "^[a-f0-9]{64}$", description: "Client-computed SHA-256; the session key is the per-org staging key uploads/{orgId}/{blobKey}/{session}, the completed key is blobs/{blobKey}" }, sizeBytes: { type: integer, minimum: 1 }, partSize: { type: integer, minimum: 1, description: "Client part-size hint; clamped to ≥5 MiB, default 64 MiB; 400 when sizeBytes/partSize exceeds the 10,000-part cap" } } } } } }
       responses:
-        "200": { description: "multipart session — exists:true means the blob is already stored (dedup; skip the upload and call single-shot /artifacts/blobs/complete), uploadId is null then", content: { application/json: { schema: { type: object, required: [key, partSize, exists], properties: { uploadId: { type: string, nullable: true, description: "null when exists:true" }, key: { type: string, pattern: "^blobs/[a-f0-9]{64}$" }, partSize: { type: integer }, exists: { type: boolean } } } } } }
+        "200": { description: "multipart session — exists:true means THIS org already completed this sha (dedup; skip the upload and skip complete — already metered), uploadId is null then; otherwise parts PUT to the per-org staging key returned as key (uploads/{orgId}/{sha256}/{session})", content: { application/json: { schema: { type: object, required: [key, partSize, exists], properties: { uploadId: { type: string, nullable: true, description: "null when exists:true" }, key: { type: string, pattern: "^uploads/[^/]+/[a-f0-9]{64}/[^/]+$" }, partSize: { type: integer }, exists: { type: boolean } } } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "503": { description: "No real S3 backend wired — artifact-storage.MULTIPART_UNAVAILABLE" }
   /api/artifacts/blobs/multipart/sign-parts:
@@ -1831,7 +1831,7 @@ paths:
       tags: [Artifacts]
       summary: Multipart step 2 — presign UploadPart URLs (≤64 partNumbers per call)
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [uploadId, key, partNumbers], properties: { uploadId: { type: string }, key: { type: string, pattern: "^blobs/[a-f0-9]{64}$" }, partNumbers: { type: array, minItems: 1, maxItems: 64, items: { type: integer, minimum: 1 } } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [uploadId, key, partNumbers], properties: { uploadId: { type: string }, key: { type: string, pattern: "^uploads/[^/]+/[a-f0-9]{64}/[^/]+$" }, partNumbers: { type: array, minItems: 1, maxItems: 64, items: { type: integer, minimum: 1 } } } } } } }
       responses:
         "200": { description: presigned part URLs, content: { application/json: { schema: { type: object, required: [urls], properties: { urls: { type: array, items: { type: object, required: [partNumber, url], properties: { partNumber: { type: integer }, url: { type: string, format: uri } } } } } } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -1841,7 +1841,7 @@ paths:
       tags: [Artifacts]
       summary: Multipart resume — list parts S3 has received for an in-flight upload
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [uploadId, key], properties: { uploadId: { type: string }, key: { type: string, pattern: "^blobs/[a-f0-9]{64}$" } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [uploadId, key], properties: { uploadId: { type: string }, key: { type: string, pattern: "^uploads/[^/]+/[a-f0-9]{64}/[^/]+$" } } } } } }
       responses:
         "200": { description: received parts, content: { application/json: { schema: { type: object, required: [parts], properties: { parts: { type: array, items: { type: object, required: [partNumber, etag, size], properties: { partNumber: { type: integer }, etag: { type: string }, size: { type: integer } } } } } } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -1852,12 +1852,12 @@ paths:
       tags: [Artifacts]
       summary: Multipart step 4 — assemble the blob and meter it (same storage_bytes path as single-shot complete)
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [uploadId, key, sha256, size, originalPath, parts], properties: { uploadId: { type: string }, key: { type: string, pattern: "^blobs/[a-f0-9]{64}$" }, sha256: { type: string, pattern: "^[a-f0-9]{64}$" }, size: { type: integer, minimum: 0 }, originalPath: { type: string }, parts: { type: array, minItems: 1, maxItems: 10000, description: "parts numbered contiguously from 1 (parts[i].partNumber === i+1) — the assemble maps ETags positionally", items: { type: object, required: [partNumber, etag], properties: { partNumber: { type: integer, minimum: 1 }, etag: { type: string, minLength: 1 } } } } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [uploadId, key, sha256, size, originalPath, parts], properties: { uploadId: { type: string }, key: { type: string, pattern: "^uploads/[^/]+/[a-f0-9]{64}/[^/]+$" }, sha256: { type: string, pattern: "^[a-f0-9]{64}$" }, size: { type: integer, minimum: 0 }, originalPath: { type: string }, parts: { type: array, minItems: 1, maxItems: 10000, description: "parts numbered contiguously from 1 (parts[i].partNumber === i+1) — the assemble maps ETags positionally", items: { type: object, required: [partNumber, etag], properties: { partNumber: { type: integer, minimum: 1 }, etag: { type: string, minLength: 1 } } } } } } } } }
       responses:
         "200": { description: blob ref, content: { application/json: { schema: { type: object, required: [blob], properties: { blob: { type: object, required: [sha256, size, originalPath], properties: { sha256: { type: string }, size: { type: integer }, originalPath: { type: string } } } } } } } }
         "400": { description: "Bad input or part set — core.INVALID_ARGUMENT / artifact-storage.INVALID_PART (parts must be numbered contiguously from 1)" }
         "404": { description: "Upload gone — artifact-storage.MULTIPART_UPLOAD_NOT_FOUND" }
-        "409": { description: "artifact-storage.BLOB_ALREADY_EXISTS — another upload of this sha completed first (overwrite:deny); re-init for the dedup path" }
+        "409": { description: "artifact-storage.BLOB_ALREADY_EXISTS — the staging object already exists (overwrite:deny on assemble); a globally completed same sha is NOT an error — complete promotes to blobs/{sha256} only when absent" }
         "422": { description: "artifact-storage.BLOB_HASH_MISMATCH — assembled bytes do not hash to the claimed sha (object deleted)" }
         "503": { description: "No real S3 backend wired — artifact-storage.MULTIPART_UNAVAILABLE" }
   /api/artifacts/blobs/multipart/abort:
@@ -1865,7 +1865,7 @@ paths:
       tags: [Artifacts]
       summary: "Multipart cleanup — abort an in-flight upload (idempotent: gone still answers aborted:true)"
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [uploadId, key], properties: { uploadId: { type: string }, key: { type: string, pattern: "^blobs/[a-f0-9]{64}$" } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [uploadId, key], properties: { uploadId: { type: string }, key: { type: string, pattern: "^uploads/[^/]+/[a-f0-9]{64}/[^/]+$" } } } } } }
       responses:
         "200": { description: aborted, content: { application/json: { schema: { type: object, required: [aborted], properties: { aborted: { type: boolean, enum: [true] } } } } } }
         "400": { $ref: "#/components/responses/BadRequest" }

@@ -5,6 +5,7 @@ import { uploadBlob } from './upload'
 import { FakeXHR, stubFetch, stubResponse } from '@/test/fetch-stub'
 
 describe('uploadBlob', () => {
+  const UPLOAD_ID = '11111111-2222-4333-8444-555555555555'
   const origFetch = globalThis.fetch
   const origXHR = globalThis.XMLHttpRequest
 
@@ -33,9 +34,10 @@ describe('uploadBlob', () => {
   it('single-PUT: retries a 5xx, then completes and returns {sha256, blobKey}', async () => {
     const file = new File([new Uint8Array([1, 2, 3, 4, 5])], 'w.bin')
     const sha = await hashBlobSha256(file)
+    const completeBodies: Array<Record<string, unknown> | null> = []
     stubFetch([
-      ['/init-upload', () => stubResponse({ uploadUrl: 'https://s3.test/put', blobKey: `blobs/${sha}` }, { status: 200 })],
-      ['/complete', () => stubResponse({ blob: { sha256: sha, size: file.size, originalPath: file.name } }, { status: 200 })],
+      ['/init-upload', () => stubResponse({ uploadUrl: 'https://s3.test/put', uploadId: UPLOAD_ID, blobKey: `uploads/org1/${sha}/${UPLOAD_ID}` }, { status: 200 })],
+      ['/complete', (body) => { completeBodies.push(body); return stubResponse({ blob: { sha256: sha, size: file.size, originalPath: file.name } }, { status: 200 }) }],
     ])
     let attempts = 0
     FakeXHR.handler = (xhr) => {
@@ -46,6 +48,8 @@ describe('uploadBlob', () => {
     const progress: { phase: string; pct: number }[] = []
     const res = await uploadBlob(file, 'org1', { onProgress: (p) => progress.push(p) })
     expect(res).toEqual({ sha256: sha, blobKey: `blobs/${sha}` })
+    expect(completeBodies).toHaveLength(1)
+    expect(completeBodies[0]).toMatchObject({ sha256: sha, size: file.size, originalPath: file.name, uploadId: UPLOAD_ID })
     expect(FakeXHR.instances).toHaveLength(2)
     expect(progress.some((p) => p.phase === 'hashing')).toBe(true)
     expect(progress.some((p) => p.phase === 'uploading' && p.pct === 100)).toBe(true)
@@ -54,7 +58,7 @@ describe('uploadBlob', () => {
   it('single-PUT: a 4xx is never retried', async () => {
     const file = new File([new Uint8Array([9])], 'w.bin')
     const sha = await hashBlobSha256(file)
-    stubFetch([['/init-upload', () => stubResponse({ uploadUrl: 'https://s3.test/put', blobKey: `blobs/${sha}` }, { status: 200 })]])
+    stubFetch([['/init-upload', () => stubResponse({ uploadUrl: 'https://s3.test/put', uploadId: UPLOAD_ID, blobKey: `uploads/org1/${sha}/${UPLOAD_ID}` }, { status: 200 })]])
     FakeXHR.handler = (xhr) => xhr.respond(403)
     await expect(uploadBlob(file, 'org1')).rejects.toMatchObject({ code: 'UPLOAD_FAILED', status: 403 })
     expect(FakeXHR.instances).toHaveLength(1)
@@ -64,7 +68,7 @@ describe('uploadBlob', () => {
     const file = new File([new Uint8Array([1])], 'w.bin')
     const sha = await hashBlobSha256(file)
     stubFetch([
-      ['/init-upload', () => stubResponse({ uploadUrl: 'https://s3.test/put', requiredHeaders: { 'x-oss-forbid-overwrite': 'true' }, blobKey: `blobs/${sha}` }, { status: 200 })],
+      ['/init-upload', () => stubResponse({ uploadUrl: 'https://s3.test/put', uploadId: UPLOAD_ID, requiredHeaders: { 'x-oss-forbid-overwrite': 'true' }, blobKey: `uploads/org1/${sha}/${UPLOAD_ID}` }, { status: 200 })],
       ['/complete', () => stubResponse({ blob: { sha256: sha, size: file.size, originalPath: file.name } }, { status: 200 })],
     ])
     FakeXHR.handler = (xhr) => xhr.respond(200, '"etag"')
@@ -72,7 +76,7 @@ describe('uploadBlob', () => {
     expect(FakeXHR.instances[0]!.requestHeaders.get('x-oss-forbid-overwrite')).toBe('true')
   })
 
-  it('single-PUT: a deny-tripped PUT re-inits — exists:true completes against the stored object', async () => {
+  it('single-PUT: a deny-tripped PUT re-inits — exists:true returns canonical without complete', async () => {
     const file = new File([new Uint8Array([7])], 'w.bin')
     const sha = await hashBlobSha256(file)
     let inits = 0
@@ -81,7 +85,7 @@ describe('uploadBlob', () => {
         '/init-upload',
         () => {
           inits++
-          return stubResponse(inits === 1 ? { uploadUrl: 'https://s3.test/put', requiredHeaders: {}, blobKey: `blobs/${sha}` } : { uploadUrl: null, requiredHeaders: {}, blobKey: `blobs/${sha}`, exists: true }, { status: 200 })
+          return stubResponse(inits === 1 ? { uploadUrl: 'https://s3.test/put', uploadId: UPLOAD_ID, requiredHeaders: {}, blobKey: `uploads/org1/${sha}/${UPLOAD_ID}`, exists: false } : { uploadUrl: null, uploadId: null, requiredHeaders: {}, blobKey: `blobs/${sha}`, exists: true }, { status: 200 })
         },
       ],
       ['/complete', () => stubResponse({ blob: { sha256: sha, size: file.size, originalPath: file.name } }, { status: 200 })],
@@ -90,13 +94,13 @@ describe('uploadBlob', () => {
     const res = await uploadBlob(file, 'org1')
     expect(res).toEqual({ sha256: sha, blobKey: `blobs/${sha}` })
     expect(inits).toBe(2)
-    expect(f.mock.calls.filter((c) => String(c[0]).includes('/complete'))).toHaveLength(1)
+    expect(f.mock.calls.filter((c) => String(c[0]).includes('/complete'))).toHaveLength(0)
   })
 
   it('abort during the PUT aborts the XHR and rejects AbortError', async () => {
     const file = new File([new Uint8Array([9])], 'w.bin')
     const sha = await hashBlobSha256(file)
-    const f = stubFetch([['/init-upload', () => stubResponse({ uploadUrl: 'https://s3.test/put', blobKey: `blobs/${sha}` }, { status: 200 })]])
+    const f = stubFetch([['/init-upload', () => stubResponse({ uploadUrl: 'https://s3.test/put', uploadId: UPLOAD_ID, blobKey: `uploads/org1/${sha}/${UPLOAD_ID}` }, { status: 200 })]])
     const ac = new AbortController()
     FakeXHR.handler = () => ac.abort()
     await expect(uploadBlob(file, 'org1', { signal: ac.signal })).rejects.toMatchObject({ name: 'AbortError' })
@@ -107,13 +111,13 @@ describe('uploadBlob', () => {
     const file = new File([new Uint8Array(MULTIPART_THRESHOLD)], 'big.bin')
     const sha = await hashBlobSha256(file)
     const uploadId = 'mock-abc123'
-    const key = `blobs/${sha}`
+    const key = `uploads/org1/${sha}/${UPLOAD_ID}`
     const calls: { url: string; body: Record<string, unknown> | null }[] = []
     const f = vi.fn(async (input: unknown, init?: RequestInit) => {
       const url = String(input)
       const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null
       calls.push({ url, body })
-      if (url.includes('/multipart/init')) return stubResponse({ uploadId, key, partSize: UPLOAD_PART_SIZE }, { status: 200 })
+      if (url.includes('/multipart/init')) return stubResponse({ uploadId, key, partSize: UPLOAD_PART_SIZE, exists: false }, { status: 200 })
       if (url.includes('/multipart/sign-parts')) {
         const partNumbers = (body?.partNumbers ?? []) as number[]
         return stubResponse({ urls: partNumbers.map((n) => ({ partNumber: n, url: `https://s3.test/part/${n}` })) }, { status: 200 })
@@ -129,7 +133,9 @@ describe('uploadBlob', () => {
     const progress: { phase: string; pct: number }[] = []
     const res = await uploadBlob(file, 'org1', { onProgress: (p) => progress.push(p) })
 
-    expect(res).toEqual({ sha256: sha, blobKey: key })
+    expect(res).toEqual({ sha256: sha, blobKey: `blobs/${sha}` })
+    const sign = calls.find((c) => c.url.includes('/multipart/sign-parts'))
+    expect(sign?.body).toMatchObject({ uploadId, key })
     const totalParts = Math.ceil(file.size / UPLOAD_PART_SIZE)
     expect(FakeXHR.instances).toHaveLength(totalParts)
     expect(calls.some((c) => c.url.includes('/multipart/list-parts'))).toBe(false)
@@ -141,5 +147,170 @@ describe('uploadBlob', () => {
     ])
     expect(localStorage.getItem(`togence:mpu:${sha}`)).toBeNull()
     expect(progress.filter((p) => p.phase === 'uploading').length).toBeGreaterThan(0)
+  })
+
+  it('single-PUT: init exists:true skips PUT and complete, returns canonical', async () => {
+    const file = new File([new Uint8Array([3, 1, 4])], 'w.bin')
+    const sha = await hashBlobSha256(file)
+    const f = stubFetch([
+      ['/init-upload', () => stubResponse({ uploadUrl: null, uploadId: null, requiredHeaders: {}, blobKey: `blobs/${sha}`, exists: true }, { status: 200 })],
+      ['/complete', () => stubResponse({ blob: { sha256: sha, size: file.size, originalPath: file.name } }, { status: 200 })],
+    ])
+    FakeXHR.handler = (xhr) => xhr.respond(200, '"etag"')
+    const res = await uploadBlob(file, 'org1')
+    expect(res).toEqual({ sha256: sha, blobKey: `blobs/${sha}` })
+    expect(FakeXHR.instances).toHaveLength(0)
+    expect(f.mock.calls.filter((c) => String(c[0]).includes('/complete'))).toHaveLength(0)
+  })
+
+  it('single-PUT: transient complete failure retries with the same uploadId', async () => {
+    const file = new File([new Uint8Array([5, 5, 5])], 'w.bin')
+    const sha = await hashBlobSha256(file)
+    const completeBodies: Array<Record<string, unknown> | null> = []
+    stubFetch([
+      ['/init-upload', () => stubResponse({ uploadUrl: 'https://s3.test/put', uploadId: UPLOAD_ID, blobKey: `uploads/org1/${sha}/${UPLOAD_ID}` }, { status: 200 })],
+      ['/complete', (body) => {
+        completeBodies.push(body)
+        return completeBodies.length === 1
+          ? stubResponse({ code: 'core.INTERNAL', message: 'boom' }, { status: 500 })
+          : stubResponse({ blob: { sha256: sha, size: file.size, originalPath: file.name } }, { status: 200 })
+      }],
+    ])
+    FakeXHR.handler = (xhr) => xhr.respond(200, '"etag"')
+    const res = await uploadBlob(file, 'org1')
+    expect(res).toEqual({ sha256: sha, blobKey: `blobs/${sha}` })
+    expect(FakeXHR.instances).toHaveLength(1)
+    expect(completeBodies).toHaveLength(2)
+    expect(completeBodies.every((b) => b?.uploadId === UPLOAD_ID)).toBe(true)
+  })
+
+  it('single-PUT: a 4xx complete failure is not retried', async () => {
+    const file = new File([new Uint8Array([8])], 'w.bin')
+    const sha = await hashBlobSha256(file)
+    let completes = 0
+    stubFetch([
+      ['/init-upload', () => stubResponse({ uploadUrl: 'https://s3.test/put', uploadId: UPLOAD_ID, blobKey: `uploads/org1/${sha}/${UPLOAD_ID}` }, { status: 200 })],
+      ['/complete', () => { completes++; return stubResponse({ code: 'artifact-storage.BLOB_HASH_MISMATCH', message: 'hash mismatch' }, { status: 422 }) }],
+    ])
+    FakeXHR.handler = (xhr) => xhr.respond(200, '"etag"')
+    await expect(uploadBlob(file, 'org1')).rejects.toMatchObject({ status: 422 })
+    expect(completes).toBe(1)
+    expect(FakeXHR.instances).toHaveLength(1)
+  })
+
+  it('multipart: init exists:true skips upload and complete, returns canonical', async () => {
+    const file = new File([new Uint8Array(MULTIPART_THRESHOLD)], 'big.bin')
+    const sha = await hashBlobSha256(file)
+    const f = stubFetch([
+      ['/multipart/init', () => stubResponse({ uploadId: null, key: `blobs/${sha}`, partSize: UPLOAD_PART_SIZE, exists: true }, { status: 200 })],
+      ['/multipart/sign-parts', () => stubResponse({ urls: [] }, { status: 200 })],
+      ['/multipart/complete', () => stubResponse({ blob: { sha256: sha, size: file.size, originalPath: file.name } }, { status: 200 })],
+      ['/complete', () => stubResponse({ blob: { sha256: sha, size: file.size, originalPath: file.name } }, { status: 200 })],
+    ])
+    FakeXHR.handler = (xhr) => xhr.respond(200, '"etag"')
+    const res = await uploadBlob(file, 'org1')
+    expect(res).toEqual({ sha256: sha, blobKey: `blobs/${sha}` })
+    expect(FakeXHR.instances).toHaveLength(0)
+    expect(f.mock.calls.filter((c) => String(c[0]).includes('complete'))).toHaveLength(0)
+    expect(f.mock.calls.filter((c) => String(c[0]).includes('sign-parts'))).toHaveLength(0)
+  })
+
+  it('multipart: complete 409 re-inits — exists:true returns canonical without single-shot complete', async () => {
+    const file = new File([new Uint8Array(MULTIPART_THRESHOLD)], 'big.bin')
+    const sha = await hashBlobSha256(file)
+    const staging = `uploads/org1/${sha}/${UPLOAD_ID}`
+    const uploadId = 'mock-s3-session'
+    let inits = 0
+    const urls: string[] = []
+    const f = vi.fn(async (input: unknown, init?: RequestInit) => {
+      const url = String(input)
+      urls.push(url)
+      const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null
+      if (url.includes('/multipart/init')) {
+        inits++
+        return inits === 1
+          ? stubResponse({ uploadId, key: staging, partSize: UPLOAD_PART_SIZE, exists: false }, { status: 200 })
+          : stubResponse({ uploadId: null, key: `blobs/${sha}`, partSize: UPLOAD_PART_SIZE, exists: true }, { status: 200 })
+      }
+      if (url.includes('/multipart/sign-parts')) {
+        const partNumbers = (body?.partNumbers ?? []) as number[]
+        return stubResponse({ urls: partNumbers.map((n) => ({ partNumber: n, url: `https://s3.test/part/${n}` })) }, { status: 200 })
+      }
+      if (url.includes('/multipart/complete')) return stubResponse({ code: 'artifact-storage.BLOB_ALREADY_EXISTS', message: 'exists' }, { status: 409 })
+      return stubResponse({ code: 'test.NOT_FOUND', message: `no stub for ${url}` }, { status: 404 })
+    })
+    globalThis.fetch = f as unknown as typeof fetch
+    FakeXHR.handler = (xhr) => xhr.respond(200, `"etag-${xhr.url.split('/').pop()}"`)
+    const res = await uploadBlob(file, 'org1')
+    expect(res).toEqual({ sha256: sha, blobKey: `blobs/${sha}` })
+    expect(inits).toBe(2)
+    expect(urls.some((u) => u.includes('/artifacts/blobs/complete'))).toBe(false)
+    expect(localStorage.getItem(`togence:mpu:${sha}`)).toBeNull()
+  })
+
+  it('multipart: transient complete failure keeps resume; next call dedups via re-init exists:true', async () => {
+    const file = new File([new Uint8Array(MULTIPART_THRESHOLD)], 'big.bin')
+    const sha = await hashBlobSha256(file)
+    const staging = `uploads/org1/${sha}/${UPLOAD_ID}`
+    const uploadId = 'mock-s3-session'
+    let inits = 0
+    const f = vi.fn(async (input: unknown, init?: RequestInit) => {
+      const url = String(input)
+      const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null
+      if (url.includes('/multipart/list-parts')) return stubResponse({ code: 'artifact-storage.MULTIPART_UPLOAD_NOT_FOUND', message: 'gone' }, { status: 404 })
+      if (url.includes('/multipart/init')) {
+        inits++
+        return inits === 1
+          ? stubResponse({ uploadId, key: staging, partSize: UPLOAD_PART_SIZE, exists: false }, { status: 200 })
+          : stubResponse({ uploadId: null, key: `blobs/${sha}`, partSize: UPLOAD_PART_SIZE, exists: true }, { status: 200 })
+      }
+      if (url.includes('/multipart/sign-parts')) {
+        const partNumbers = (body?.partNumbers ?? []) as number[]
+        return stubResponse({ urls: partNumbers.map((n) => ({ partNumber: n, url: `https://s3.test/part/${n}` })) }, { status: 200 })
+      }
+      if (url.includes('/multipart/complete')) return stubResponse({ code: 'core.INTERNAL', message: 'boom' }, { status: 500 })
+      return stubResponse({ code: 'test.NOT_FOUND', message: `no stub for ${url}` }, { status: 404 })
+    })
+    globalThis.fetch = f as unknown as typeof fetch
+    FakeXHR.handler = (xhr) => xhr.respond(200, `"etag-${xhr.url.split('/').pop()}"`)
+    await expect(uploadBlob(file, 'org1')).rejects.toMatchObject({ status: 500 })
+    expect(localStorage.getItem(`togence:mpu:${sha}`)).not.toBeNull()
+    const xhrAfterFirst = FakeXHR.instances.length
+    expect(xhrAfterFirst).toBeGreaterThan(0)
+    const res = await uploadBlob(file, 'org1')
+    expect(res).toEqual({ sha256: sha, blobKey: `blobs/${sha}` })
+    expect(inits).toBe(2)
+    expect(FakeXHR.instances).toHaveLength(xhrAfterFirst)
+    expect(localStorage.getItem(`togence:mpu:${sha}`)).toBeNull()
+  })
+
+  it('multipart: stale resume with a pre-staging canonical key is discarded on list-parts 400', async () => {
+    const file = new File([new Uint8Array(MULTIPART_THRESHOLD)], 'big.bin')
+    const sha = await hashBlobSha256(file)
+    const staging = `uploads/org1/${sha}/${UPLOAD_ID}`
+    const uploadId = 'mock-fresh-session'
+    localStorage.setItem(`togence:mpu:${sha}`, JSON.stringify({ uploadId: 'legacy-session', key: `blobs/${sha}`, partSize: UPLOAD_PART_SIZE, etagByPart: {} }))
+    const completeBodies: Array<Record<string, unknown> | null> = []
+    const f = vi.fn(async (input: unknown, init?: RequestInit) => {
+      const url = String(input)
+      const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null
+      if (url.includes('/multipart/list-parts')) return stubResponse({ code: 'core.INVALID_ARGUMENT', message: 'bad key' }, { status: 400 })
+      if (url.includes('/multipart/init')) return stubResponse({ uploadId, key: staging, partSize: UPLOAD_PART_SIZE, exists: false }, { status: 200 })
+      if (url.includes('/multipart/sign-parts')) {
+        const partNumbers = (body?.partNumbers ?? []) as number[]
+        return stubResponse({ urls: partNumbers.map((n) => ({ partNumber: n, url: `https://s3.test/part/${n}` })) }, { status: 200 })
+      }
+      if (url.includes('/multipart/complete')) {
+        completeBodies.push(body)
+        return stubResponse({ blob: { sha256: sha, size: file.size, originalPath: file.name } }, { status: 200 })
+      }
+      return stubResponse({ code: 'test.NOT_FOUND', message: `no stub for ${url}` }, { status: 404 })
+    })
+    globalThis.fetch = f as unknown as typeof fetch
+    FakeXHR.handler = (xhr) => xhr.respond(200, `"etag-${xhr.url.split('/').pop()}"`)
+    const res = await uploadBlob(file, 'org1')
+    expect(res).toEqual({ sha256: sha, blobKey: `blobs/${sha}` })
+    expect(completeBodies).toHaveLength(1)
+    expect(completeBodies[0]).toMatchObject({ uploadId, key: staging, sha256: sha })
   })
 })

@@ -17,10 +17,11 @@ export const registryArtifactRoutes: Route[] = [
         return
       }
       if (ctx.db.blobs.has(blobKey)) {
-        ok(ctx, 200, { uploadUrl: null, requiredHeaders: {}, blobKey: `blobs/${blobKey}`, exists: true })
+        ok(ctx, 200, { uploadUrl: null, uploadId: null, requiredHeaders: {}, blobKey: `blobs/${blobKey}`, exists: true })
         return
       }
-      ok(ctx, 200, { uploadUrl: `/__mock/blob/${blobKey}`, requiredHeaders: {}, blobKey: `blobs/${blobKey}`, exists: false })
+      const uploadId = crypto.randomUUID()
+      ok(ctx, 200, { uploadUrl: `/__mock/blob/${blobKey}`, uploadId, requiredHeaders: {}, blobKey: `uploads/${org.orgId}/${blobKey}/${uploadId}`, exists: false })
     },
   },
   {
@@ -31,6 +32,10 @@ export const registryArtifactRoutes: Route[] = [
       if (!org.ok) return
       const b = bodyObject(ctx)
       const sha256 = typeof b.sha256 === 'string' ? b.sha256 : ''
+      if (typeof b.uploadId !== 'string' || !b.uploadId) {
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'uploadId is required', { param: 'uploadId' })
+        return
+      }
       const existing = ctx.db.blobs.get(sha256)
       if (!existing) {
         fail(ctx, 404, 'artifact-storage.BLOB_NOT_FOUND', 'PUT the blob before complete (dedup by sha256)')
@@ -56,12 +61,12 @@ export const registryArtifactRoutes: Route[] = [
       }
       const proposed = Number(b.partSize)
       const partSize = Number.isFinite(proposed) && proposed > 0 ? proposed : 64 * 1024 * 1024
-      const key = `blobs/${sha}`
       if (ctx.db.blobs.has(sha)) {
-        ok(ctx, 200, { uploadId: null, key, partSize, exists: true })
+        ok(ctx, 200, { uploadId: null, key: `blobs/${sha}`, partSize, exists: true })
         return
       }
       const uploadId = `mock-${Math.random().toString(36).slice(2, 12)}`
+      const key = `uploads/${org.orgId}/${sha}/${crypto.randomUUID()}`
       ctx.db.mpuUploads.set(uploadId, {
         uploadId,
         key,
@@ -70,7 +75,7 @@ export const registryArtifactRoutes: Route[] = [
         orgId: org.orgId,
         createdAt: isoNow(ctx.db.now),
       })
-      ok(ctx, 200, { uploadId, key, partSize })
+      ok(ctx, 200, { uploadId, key, partSize, exists: false })
     },
   },
   {
@@ -121,7 +126,7 @@ export const registryArtifactRoutes: Route[] = [
       if (!up || up.key !== String(b.key ?? '')) {
         return void notFoundInOrg(ctx, 'artifact-storage.UPLOAD_NOT_FOUND', 'Multipart upload')
       }
-      const sha = up.key.startsWith('blobs/') ? up.key.slice(6) : up.key
+      const sha = up.key.startsWith('blobs/') ? up.key.slice(6) : (up.key.split('/')[2] ?? up.key)
       let partBytes = 0
       for (const [k, v] of ctx.db.mpuParts) if (k.startsWith(`${uploadId}:`)) partBytes += v.size
       const size = Number(b.size ?? 0) || partBytes

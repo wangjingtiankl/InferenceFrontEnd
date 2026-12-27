@@ -1572,13 +1572,13 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description Client-computed SHA-256 of the blob; the storage key is blobs/{blobKey} */
+                        /** @description Client-computed SHA-256 of the blob; the completed key is blobs/{blobKey}, uploads stage under uploads/{orgId}/{blobKey}/{uploadId} */
                         blobKey: string;
                     };
                 };
             };
             responses: {
-                /** @description presigned url — exists:true means the blob is already stored (dedup; skip the PUT and call complete), uploadUrl is null then; otherwise the PUT is signed overwrite:deny (write-once) and requiredHeaders MUST be echoed verbatim on the PUT or the signature fails */
+                /** @description presigned url — exists:true means THIS org already completed this sha (dedup; skip the PUT and skip complete — already metered), uploadUrl and uploadId are null then; otherwise the PUT targets the per-org staging key uploads/{orgId}/{sha256}/{uploadId} signed overwrite:deny (write-once) and requiredHeaders MUST be echoed verbatim on the PUT or the signature fails */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -1590,6 +1590,11 @@ export interface paths {
                              * @description null when exists:true
                              */
                             uploadUrl?: string | null;
+                            /**
+                             * Format: uuid
+                             * @description staging session UUID bound to uploads/{orgId}/{sha256}/{uploadId}; pass verbatim to complete; null when exists:true
+                             */
+                            uploadId?: string | null;
                             /** @description Headers the PUT must carry verbatim (e.g. x-oss-forbid-overwrite on OSS); empty when exists:true or no condition was signed */
                             requiredHeaders?: {
                                 [key: string]: string;
@@ -1633,6 +1638,11 @@ export interface paths {
                         sha256: string;
                         size: number;
                         originalPath: string;
+                        /**
+                         * Format: uuid
+                         * @description session UUID from init-upload (exists:false); complete verifies only this session's staging object, never the global blobs/{sha256}
+                         */
+                        uploadId: string;
                     };
                 };
             };
@@ -1689,7 +1699,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description Client-computed SHA-256; key is blobs/{blobKey} */
+                        /** @description Client-computed SHA-256; the session key is the per-org staging key uploads/{orgId}/{blobKey}/{session}, the completed key is blobs/{blobKey} */
                         blobKey: string;
                         sizeBytes: number;
                         /** @description Client part-size hint; clamped to ≥5 MiB, default 64 MiB; 400 when sizeBytes/partSize exceeds the 10,000-part cap */
@@ -1698,7 +1708,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description multipart session — exists:true means the blob is already stored (dedup; skip the upload and call single-shot /artifacts/blobs/complete), uploadId is null then */
+                /** @description multipart session — exists:true means THIS org already completed this sha (dedup; skip the upload and skip complete — already metered), uploadId is null then; otherwise parts PUT to the per-org staging key returned as key (uploads/{orgId}/{sha256}/{session}) */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -1923,7 +1933,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description artifact-storage.BLOB_ALREADY_EXISTS — another upload of this sha completed first (overwrite:deny); re-init for the dedup path */
+                /** @description artifact-storage.BLOB_ALREADY_EXISTS — the staging object already exists (overwrite:deny on assemble); a globally completed same sha is NOT an error — complete promotes to blobs/{sha256} only when absent */
                 409: {
                     headers: {
                         [name: string]: unknown;

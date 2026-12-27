@@ -16,7 +16,7 @@ export function initBlobUpload(
 
 export function completeBlobUpload(
   orgId: string,
-  payload: { sha256: string; size: number; originalPath: string },
+  payload: { sha256: string; size: number; originalPath: string; uploadId: string },
 ): Promise<unknown> {
   return apiFetch('/artifacts/blobs/complete', {
     method: 'POST',
@@ -40,6 +40,7 @@ export type BlobRef = { sha256: string; size: number; originalPath: string | nul
 
 export type InitUploadWire = {
   uploadUrl: string | null
+  uploadId?: string | null
   requiredHeaders?: Record<string, string>
   blobKey: string
   exists?: boolean
