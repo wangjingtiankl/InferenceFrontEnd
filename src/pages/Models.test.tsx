@@ -10,8 +10,10 @@ import { flush, flushTask, makeQueryClient, resetOrg, seedOrg } from '@/test/tes
 import { Models } from './Models'
 import { fetchModels } from '@/lib/resources/models'
 import { importFromHub } from '@/lib/resources/hubImport'
+import { fetchDedicatedModels } from '@/lib/resources/dedicatedCatalog'
 import type * as modelsModule from '@/lib/resources/models'
 import type * as hubImportModule from '@/lib/resources/hubImport'
+import type * as dedicatedCatalogModule from '@/lib/resources/dedicatedCatalog'
 
 vi.mock('react-i18next', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('react-i18next')
@@ -26,6 +28,11 @@ vi.mock('@/lib/resources/models', async (importOriginal) => {
 vi.mock('@/lib/resources/hubImport', async (importOriginal) => {
   const actual = await importOriginal<typeof hubImportModule>()
   return { ...actual, importFromHub: vi.fn() }
+})
+
+vi.mock('@/lib/resources/dedicatedCatalog', async (importOriginal) => {
+  const actual = await importOriginal<typeof dedicatedCatalogModule>()
+  return { ...actual, fetchDedicatedModels: vi.fn() }
 })
 
 const USER_ID = '22222222-2222-4222-8222-222222222222'
@@ -86,6 +93,93 @@ beforeEach(() => {
   seedOrg()
   useAuth.setState({ user: { id: USER_ID, email: 'owner@example.com', name: 'Owner' }, loading: false })
   vi.mocked(fetchModels).mockResolvedValue({ models: [], total: 0 } as never)
+  vi.mocked(fetchDedicatedModels).mockResolvedValue([])
+})
+
+const CURATED_ENTRIES = [
+  {
+    modelKey: 'qwen/qwen2.5-7b-instruct',
+    revision: 'r1',
+    sources: ['dedicated'],
+    requireShelf: true,
+    onShelf: false,
+    shelfDcCount: 0,
+    engine: 'vllm',
+  },
+  {
+    modelKey: 'deepseek-ai/deepseek-r1-distill-qwen-7b',
+    revision: null,
+    sources: ['hot-shelf'],
+    requireShelf: false,
+    onShelf: true,
+    shelfDcCount: 2,
+  },
+  {
+    modelKey: 'qwen/qwen2.5-14b-instruct',
+    revision: 'r2',
+    sources: ['dedicated', 'hot-shelf'],
+    requireShelf: true,
+    onShelf: true,
+    shelfDcCount: 1,
+  },
+] as never[]
+
+describe('platform curated section', () => {
+  it('renders curated entries beside the self-import form', async () => {
+    vi.mocked(fetchDedicatedModels).mockResolvedValue(CURATED_ENTRIES)
+    const container = await mount()
+
+    expect(container.textContent).toContain('models.curated.title')
+    expect(container.textContent).toContain('qwen/qwen2.5-7b-instruct')
+    expect(container.textContent).toContain('models.curated.sourceDedicated')
+    expect(container.textContent).toContain('models.curated.sourceHotShelf')
+    expect(container.textContent).toContain('models.curated.onShelf')
+    expect(container.textContent).toContain('models.curated.onDemand')
+    expect(container.textContent).toContain('models.curated.multiDc')
+    expect(container.textContent).toContain('models.hubImport.selfHint')
+    expect(container.querySelector('#hub-source')).not.toBeNull()
+  })
+
+  it('prefill writes the ModelScope URL into the import form without submitting', async () => {
+    vi.mocked(fetchDedicatedModels).mockResolvedValue(CURATED_ENTRIES)
+    const container = await mount()
+
+    const keyEl = Array.from(container.querySelectorAll('*')).find((n) => n.textContent === 'qwen/qwen2.5-7b-instruct')
+    const card = keyEl?.parentElement
+    const btn = Array.from(card?.querySelectorAll('button') ?? []).find((b) =>
+      (b.textContent ?? '').includes('models.curated.prefill'),
+    )
+    expect(btn).toBeTruthy()
+    await act(async () => {
+      btn?.click()
+    })
+    await flush()
+
+    const source = container.querySelector<HTMLInputElement>('#hub-source')
+    expect(source?.value).toBe('https://modelscope.cn/models/qwen/qwen2.5-7b-instruct')
+    expect(vi.mocked(importFromHub)).not.toHaveBeenCalled()
+  })
+
+  it('hides the curated section on catalog error and keeps self-import usable', async () => {
+    vi.mocked(fetchDedicatedModels).mockRejectedValue(new Error('404'))
+    const container = await mount()
+    await flush()
+    await flushTask()
+
+    expect(container.textContent).not.toContain('models.curated.title')
+    expect(container.textContent).not.toContain('models.curated.prefill')
+    expect(container.querySelector('#hub-source')).not.toBeNull()
+    expect(container.textContent).toContain('models.noModels')
+    expect(vi.mocked(importFromHub)).not.toHaveBeenCalled()
+  })
+
+  it('hides the curated section when the catalog is empty', async () => {
+    vi.mocked(fetchDedicatedModels).mockResolvedValue([])
+    const container = await mount()
+
+    expect(container.textContent).not.toContain('models.curated.title')
+    expect(container.querySelector('#hub-source')).not.toBeNull()
+  })
 })
 
 afterEach(() => {

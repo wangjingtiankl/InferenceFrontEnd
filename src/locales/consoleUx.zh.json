@@ -115,7 +115,7 @@
       "deploy": "部署",
       "tune": "微调",
       "deployNow": "立即部署",
-      "compareVsBase": "对比评测（vs 基座）",
+      "compareVsBase": "同题对比评测（vs 基座）",
       "deployOutput": "部署产出版本",
       "deployWinner": "部署获胜版本",
       "inspectInObs": "观测排查",

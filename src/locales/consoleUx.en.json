@@ -115,7 +115,7 @@
       "deploy": "Deploy",
       "tune": "Fine-tune",
       "deployNow": "Deploy now",
-      "compareVsBase": "Compare vs base",
+      "compareVsBase": "Same-set compare vs base",
       "deployOutput": "Deploy output",
       "deployWinner": "Deploy winner",
       "inspectInObs": "Inspect",

@@ -7,6 +7,13 @@ import { explainError } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { modelsKeys, fetchModels } from '@/lib/resources/models'
 import { importFromHub, hubVariantChoices } from '@/lib/resources/hubImport'
+import {
+  curatedImportSource,
+  dedicatedCatalogKeys,
+  fetchDedicatedModels,
+  type DedicatedCatalogEntry,
+} from '@/lib/resources/dedicatedCatalog'
+import { CuratedModels } from '@/pages/models/CuratedModels'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Textarea } from '@/components/ui/input'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
@@ -76,6 +83,23 @@ export function Models() {
   }, [searchParams, setSearchParams])
 
   const list = useOrgQuery(modelsKeys.list, (orgId) => fetchModels(orgId))
+
+  const curated = useOrgQuery(dedicatedCatalogKeys.list, (orgId) => fetchDedicatedModels(orgId), {
+    retry: false,
+    staleTime: 60_000,
+  })
+
+  const prefillCurated = (entry: DedicatedCatalogEntry) => {
+    const source = curatedImportSource(entry.modelKey)
+    if (!source) return
+    onHubSourceChange(source)
+    setFormOpen(true)
+    window.setTimeout(() => {
+      const el = document.getElementById('hub-source') as HTMLInputElement | null
+      el?.scrollIntoView?.({ behavior: motionSafeScrollBehavior(), block: 'center' })
+      el?.focus()
+    }, 60)
+  }
 
   const hubImport = useOrgMutation<string[] | undefined, HubImportResult>(
     (orgId, includePathsOverride) => {
@@ -269,12 +293,17 @@ export function Models() {
           />
         </div>
 
+        {curated.isSuccess && curated.data.length ? (
+          <CuratedModels models={curated.data} onPrefill={prefillCurated} />
+        ) : null}
+
         {formOpen ? (
           <BlueprintGrid id="models-create-panel" cols={1} className="gap-px border-b border-enterprise-border bg-enterprise-border">
             <BlueprintGridCell className="bg-enterprise-surface p-4">
               <div className="space-y-1">
                 <h2 className="text-section text-enterprise-text">{t('models.hubImport.title')}</h2>
                 <p className="text-xs tabular-nums text-enterprise-muted">{t('models.hubImport.desc')}</p>
+                <p className="text-xs tabular-nums text-enterprise-muted">{t('models.hubImport.selfHint')}</p>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-1.5">
                 <span className="font-mono text-eyebrow uppercase text-enterprise-subtle">
