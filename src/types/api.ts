@@ -85,6 +85,7 @@ export type Deployment = Omit<
   | 'idleTimeoutSeconds'
   | 'declaredSpec'
   | 'reservedDuration'
+  | 'coldStartProgress'
 > & {
   declaredSpec?: DeclaredSpec | null
   reservedDuration?: 'day' | 'week' | 'month' | 'quarter' | null

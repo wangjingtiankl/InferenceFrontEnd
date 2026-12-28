@@ -5,7 +5,7 @@ import type { ReactElement } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, makeQueryClient, seedOrg, resetOrg, flush, flushTask } from '@/test/testkit'
 import { useJobForm } from './useJobForm'
-import { METHOD_ORDER, isTrainableBase, quantizationConflict } from './constants'
+import { METHOD_ORDER, isLargeTrainableBase, isTrainableBase, largeBaseFp8Hint, quantizationConflict } from './constants'
 import type * as ModelsResource from '@/lib/resources/models'
 import { fetchTrainingEstimate } from '@/lib/resources/billing'
 import type { ModelVersion } from '@/types/api'
@@ -140,6 +140,47 @@ describe('useJobForm ADR-0557 narrowing', () => {
     expect(quantizationConflict({}, 'qlora')).toBeNull()
     expect(quantizationConflict(undefined, 'qlora')).toBeNull()
     expect(quantizationConflict(null, 'lora')).toBeNull()
+  })
+
+  it('quantizationConflict blocks 16/32-bit and qlora on >16B bases but leaves <=16B untouched', () => {
+    const large = (quantization: string) => ({ quantization, detectionResult: { parameterCount: 27 } })
+    for (const bits of ['bf16', 'fp16', 'f16', 'f32', 'fp32', 'BF16']) {
+      expect(quantizationConflict(large(bits), 'lora')).toBe('large-16bit')
+      expect(quantizationConflict(large(bits), 'qlora')).toBe('large-16bit')
+    }
+    expect(quantizationConflict({ detectionResult: { parameterCount: 27, quantization: 'bf16' } }, 'lora')).toBe('large-16bit')
+    expect(quantizationConflict(large('fp8'), 'lora')).toBeNull()
+    expect(quantizationConflict(large('fp8'), 'qlora')).toBe('fp8-qlora')
+    expect(quantizationConflict(large('fp8_e4m3'), 'lora')).toBeNull()
+    expect(quantizationConflict({ detectionResult: { parameterCount: 27 } }, 'qlora')).toBe('large-qlora')
+    expect(quantizationConflict(large('unknown'), 'qlora')).toBe('large-qlora')
+    expect(quantizationConflict({ detectionResult: { parameterCount: 40 } }, 'qlora')).toBe('large-qlora')
+    expect(quantizationConflict({ detectionResult: { parameterCount: 27 } }, 'lora')).toBeNull()
+    expect(quantizationConflict(large('unknown'), 'lora')).toBeNull()
+    for (const pc of [16, 14, 0.6]) {
+      expect(quantizationConflict({ quantization: 'bf16', detectionResult: { parameterCount: pc } }, 'qlora')).toBeNull()
+      expect(quantizationConflict({ quantization: 'bf16', detectionResult: { parameterCount: pc } }, 'lora')).toBeNull()
+      expect(quantizationConflict({ detectionResult: { parameterCount: pc } }, 'qlora')).toBeNull()
+    }
+    expect(quantizationConflict({ quantization: 'bf16', detectionResult: { parameterCount: 40.5 } }, 'lora')).toBeNull()
+    expect(quantizationConflict({ quantization: 'bf16' }, 'lora')).toBeNull()
+    expect(quantizationConflict({ quantization: 'bf16' }, 'qlora')).toBeNull()
+  })
+
+  it('largeBaseFp8Hint warns only for >16B lora with unknown quantization', () => {
+    expect(isLargeTrainableBase({ detectionResult: { parameterCount: 27 } })).toBe(true)
+    expect(isLargeTrainableBase({ detectionResult: { parameterCount: 16 } })).toBe(false)
+    expect(isLargeTrainableBase({ detectionResult: { parameterCount: 40.5 } })).toBe(false)
+    expect(isLargeTrainableBase({ quantization: 'bf16' })).toBe(false)
+    expect(largeBaseFp8Hint({ detectionResult: { parameterCount: 27 } }, 'lora')).toBe(true)
+    expect(largeBaseFp8Hint({ quantization: 'unknown', detectionResult: { parameterCount: 32 } }, 'lora')).toBe(true)
+    expect(largeBaseFp8Hint({ quantization: 'fp8', detectionResult: { parameterCount: 27 } }, 'lora')).toBe(false)
+    expect(largeBaseFp8Hint({ quantization: 'bf16', detectionResult: { parameterCount: 27 } }, 'lora')).toBe(false)
+    expect(largeBaseFp8Hint({ detectionResult: { parameterCount: 27 } }, 'qlora')).toBe(false)
+    expect(largeBaseFp8Hint({ detectionResult: { parameterCount: 16 } }, 'lora')).toBe(false)
+    expect(largeBaseFp8Hint({ detectionResult: { parameterCount: 7 } }, 'lora')).toBe(false)
+    expect(largeBaseFp8Hint({}, 'lora')).toBe(false)
+    expect(largeBaseFp8Hint(undefined, 'lora')).toBe(false)
   })
 
   it('prices the selected job shape without sending machine facts', async () => {

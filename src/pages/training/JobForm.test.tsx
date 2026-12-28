@@ -216,4 +216,76 @@ describe('JobForm — quantization guard', () => {
     })
     expect(mutate).toHaveBeenCalledTimes(1)
   })
+
+  it('blocks a >16B bf16 base and Ctrl/Cmd+Enter cannot submit', async () => {
+    const mutate = vi.fn()
+    const container = await renderForm(
+      noEstimate,
+      { method: 'lora', selectedVersion: { id: 'v1', quantization: 'bf16', detectionResult: { parameterCount: 27 } } },
+      mutate,
+    )
+
+    expect(container.textContent).toContain('«training.form.largeBase16BitHint»')
+    expect(submitButton(container)?.disabled).toBe(true)
+    const target = submitButton(container) ?? container
+    await act(async () => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true }))
+    })
+    await act(async () => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', metaKey: true, bubbles: true }))
+    })
+    expect(mutate).not.toHaveBeenCalled()
+  })
+
+  it('allows a >16B fp8 base with lora', async () => {
+    const container = await renderForm(noEstimate, {
+      method: 'lora',
+      selectedVersion: { id: 'v1', quantization: 'fp8', detectionResult: { parameterCount: 32 } },
+    })
+
+    expect(container.textContent).not.toContain('«training.form.largeBase16BitHint»')
+    expect(container.textContent).not.toContain('«training.form.largeBaseQLoRAHint»')
+    expect(container.textContent).not.toContain('«training.form.largeBaseFp8Hint»')
+    expect(submitButton(container)?.disabled).toBe(false)
+  })
+
+  it('blocks qlora on a >16B base with unknown quantization and Ctrl+Enter cannot submit', async () => {
+    const mutate = vi.fn()
+    const container = await renderForm(
+      noEstimate,
+      { method: 'qlora', selectedVersion: { id: 'v1', detectionResult: { parameterCount: 27 } } },
+      mutate,
+    )
+
+    expect(container.textContent).toContain('«training.form.largeBaseQLoRAHint»')
+    expect(submitButton(container)?.disabled).toBe(true)
+    const target = submitButton(container) ?? container
+    await act(async () => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true }))
+    })
+    expect(mutate).not.toHaveBeenCalled()
+  })
+
+  it('warns without blocking a >16B lora base with unknown quantization', async () => {
+    const container = await renderForm(noEstimate, {
+      method: 'lora',
+      selectedVersion: { id: 'v1', detectionResult: { parameterCount: 27 } },
+    })
+
+    expect(container.textContent).toContain('«training.form.largeBaseFp8Hint»')
+    expect(container.textContent).toContain('«training.form.quantizationHint»')
+    expect(submitButton(container)?.disabled).toBe(false)
+  })
+
+  it('keeps bf16+qlora unblocked on a <=16B base', async () => {
+    const container = await renderForm(noEstimate, {
+      method: 'qlora',
+      selectedVersion: { id: 'v1', quantization: 'bf16', detectionResult: { parameterCount: 16 } },
+    })
+
+    expect(container.textContent).not.toContain('«training.form.largeBase16BitHint»')
+    expect(container.textContent).not.toContain('«training.form.largeBaseQLoRAHint»')
+    expect(container.textContent).not.toContain('«training.form.largeBaseFp8Hint»')
+    expect(submitButton(container)?.disabled).toBe(false)
+  })
 })
