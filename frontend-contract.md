@@ -3,7 +3,7 @@ doc-type: contract
 status: living
 owner: src/lib/resources/
 last-verified: 2026-12-28
-verified-against: 61adb0f6045a568972c0419d91906a064cd5fdba
+verified-against: e04770980a89fc90ef512e1b3bd02ee20be36bbc
 verified-worktree: true
 watch-paths:
   - openapi.yaml
