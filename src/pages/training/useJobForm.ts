@@ -5,7 +5,7 @@ import { fetchDatasets, datasetsKeys } from '@/lib/resources/datasets'
 import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/models'
 import { billingKeys, fetchTrainingEstimate, type TrainingEstimateInput } from '@/lib/resources/billing'
 import type { TrainingJob, ModelVersion, Dataset, Model } from '@/types/api'
-import { isTrainableBase } from './constants'
+import { isTrainableBase, quantizationConflict } from './constants'
 import { SK } from '@/lib/storageKeys'
 
 const NO_DATASETS: Dataset[] = []
@@ -80,7 +80,8 @@ export function useJobForm() {
     const datasetRows = selectedDataset?.rowCount
     if (typeof modelSizeB !== 'number' || !Number.isFinite(modelSizeB) || modelSizeB <= 0) return null
     if (typeof datasetRows !== 'number' || !Number.isFinite(datasetRows) || datasetRows <= 0) return null
-    return { modelSizeB, datasetRows, method, epochs: 3 }
+    if (quantizationConflict(selectedVersion, method)) return null
+    return { modelSizeB, datasetRows, method, epochs: 3, quantization: selectedVersion?.quantization ?? null }
   }, [selectedVersion, selectedDataset, method])
   const estimateQ = useOrgQuery(
     billingKeys.trainingEstimate(estimateInput),

@@ -244,20 +244,18 @@ describe('JobForm — quantization guard', () => {
     })
 
     expect(container.textContent).not.toContain('«training.form.largeBase16BitHint»')
-    expect(container.textContent).not.toContain('«training.form.largeBaseQLoRAHint»')
-    expect(container.textContent).not.toContain('«training.form.largeBaseFp8Hint»')
     expect(submitButton(container)?.disabled).toBe(false)
   })
 
-  it('blocks qlora on a >16B base with unknown quantization and Ctrl+Enter cannot submit', async () => {
+  it('blocks qlora on a >16B base with null quantization and Ctrl+Enter cannot submit', async () => {
     const mutate = vi.fn()
     const container = await renderForm(
       noEstimate,
-      { method: 'qlora', selectedVersion: { id: 'v1', detectionResult: { parameterCount: 27 } } },
+      { method: 'qlora', selectedVersion: { id: 'v1', quantization: null, detectionResult: { parameterCount: 27 } } },
       mutate,
     )
 
-    expect(container.textContent).toContain('«training.form.largeBaseQLoRAHint»')
+    expect(container.textContent).toContain('«training.form.largeBase16BitHint»')
     expect(submitButton(container)?.disabled).toBe(true)
     const target = submitButton(container) ?? container
     await act(async () => {
@@ -266,26 +264,65 @@ describe('JobForm — quantization guard', () => {
     expect(mutate).not.toHaveBeenCalled()
   })
 
-  it('warns without blocking a >16B lora base with unknown quantization', async () => {
+  it('blocks lora on a >16B base with null quantization (real BF16 wire)', async () => {
     const container = await renderForm(noEstimate, {
       method: 'lora',
-      selectedVersion: { id: 'v1', detectionResult: { parameterCount: 27 } },
+      selectedVersion: { id: 'v1', quantization: null, detectionResult: { parameterCount: 27 } },
     })
 
-    expect(container.textContent).toContain('«training.form.largeBaseFp8Hint»')
-    expect(container.textContent).toContain('«training.form.quantizationHint»')
-    expect(submitButton(container)?.disabled).toBe(false)
+    expect(container.textContent).toContain('«training.form.largeBase16BitHint»')
+    expect(submitButton(container)?.disabled).toBe(true)
   })
 
-  it('keeps bf16+qlora unblocked on a <=16B base', async () => {
+  it('blocks qlora on a >16B fp8 base with the LoRA guidance', async () => {
     const container = await renderForm(noEstimate, {
+      method: 'qlora',
+      selectedVersion: { id: 'v1', quantization: 'fp8', detectionResult: { parameterCount: 27 } },
+    })
+
+    expect(container.textContent).toContain('«training.form.fp8QLoRAHint»')
+    expect(submitButton(container)?.disabled).toBe(true)
+  })
+
+  it('blocks fp8_gguf and xfp8x tokens on a >16B base', async () => {
+    const gguf = await renderForm(noEstimate, {
+      method: 'lora',
+      selectedVersion: { id: 'v1', quantization: 'fp8_gguf', detectionResult: { parameterCount: 27 } },
+    })
+    expect(gguf.textContent).toContain('«training.form.prequantizedHint»')
+    expect(submitButton(gguf)?.disabled).toBe(true)
+
+    const mixed = await renderForm(noEstimate, {
+      method: 'lora',
+      selectedVersion: { id: 'v1', quantization: 'xfp8x', detectionResult: { parameterCount: 27 } },
+    })
+    expect(mixed.textContent).toContain('«training.form.largeBase16BitHint»')
+    expect(submitButton(mixed)?.disabled).toBe(true)
+  })
+
+  it('keeps bf16+qlora and null+qlora unblocked on a <=16B base', async () => {
+    const bf16 = await renderForm(noEstimate, {
       method: 'qlora',
       selectedVersion: { id: 'v1', quantization: 'bf16', detectionResult: { parameterCount: 16 } },
     })
+    expect(bf16.textContent).not.toContain('«training.form.largeBase16BitHint»')
+    expect(submitButton(bf16)?.disabled).toBe(false)
+
+    const nul = await renderForm(noEstimate, {
+      method: 'qlora',
+      selectedVersion: { id: 'v1', quantization: null, detectionResult: { parameterCount: 14 } },
+    })
+    expect(nul.textContent).not.toContain('«training.form.largeBase16BitHint»')
+    expect(submitButton(nul)?.disabled).toBe(false)
+  })
+
+  it('does not let a top-level unknown token mask a detection-side fp8 on a >16B base', async () => {
+    const container = await renderForm(noEstimate, {
+      method: 'lora',
+      selectedVersion: { id: 'v1', quantization: 'unknown', detectionResult: { parameterCount: 27, quantization: 'fp8' } },
+    })
 
     expect(container.textContent).not.toContain('«training.form.largeBase16BitHint»')
-    expect(container.textContent).not.toContain('«training.form.largeBaseQLoRAHint»')
-    expect(container.textContent).not.toContain('«training.form.largeBaseFp8Hint»')
     expect(submitButton(container)?.disabled).toBe(false)
   })
 })

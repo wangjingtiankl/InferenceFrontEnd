@@ -6,18 +6,18 @@ const MAX_TRAINABLE_BASE_PARAM_B = 40
 
 export function isTrainableBase(detectionResult: unknown): boolean {
   const dr = detectionResult as { parameterCount?: unknown } | null | undefined
-  return typeof dr?.parameterCount === 'number' && dr.parameterCount > 0 && dr.parameterCount <= MAX_TRAINABLE_BASE_PARAM_B
+  return typeof dr?.parameterCount === 'number' && Number.isFinite(dr.parameterCount) && dr.parameterCount > 0 && dr.parameterCount <= MAX_TRAINABLE_BASE_PARAM_B
 }
 
-export type QuantizationConflict = 'fp8-qlora' | 'prequantized' | 'large-16bit' | 'large-qlora'
+export type QuantizationConflict = 'fp8-qlora' | 'prequantized' | 'large-16bit'
 
 const PREQUANTIZED_FORMATS = ['gguf', 'gptq', 'awq', 'int4', 'int8']
 
 const LARGE_BASE_MIN_PARAM_B = 16
 
-const SIXTEEN_OR_32_BIT_FORMATS = ['bf16', 'bfloat16', 'fp16', 'float16', 'f16', 'f32', 'float32', 'fp32']
+const UNKNOWN_QUANTIZATION = new Set(['unknown', 'none', 'null', 'n/a', 'na', '-', 'unquantized'])
 
-const UNKNOWN_QUANTIZATION = new Set(['unknown', 'none', 'null', 'n/a', 'na', '-'])
+const FP8_EXCLUDED_FORMATS = ['gguf', 'gptq', 'awq', 'int4', 'int8', 'bitsandbytes', 'compressed-tensors', 'aqlm', 'hqq', 'eetq', 'mxfp4']
 
 const GGUF_QUANTIZATION_LEVEL = /^(?:i?q[2-8]_[0-9a-z_]+|tq[12]_[0-9a-z_]+|mxfp4)$/i
 
@@ -35,10 +35,26 @@ type VersionQuantizationShape = {
 } | null | undefined
 
 function normalizedQuantization(v: VersionQuantizationShape): string | null {
-  const raw = trimmedString(v?.quantization) ?? trimmedString(v?.detectionResult?.quantization)
-  if (!raw) return null
-  const quantization = raw.toLowerCase()
-  return UNKNOWN_QUANTIZATION.has(quantization) ? null : quantization
+  for (const candidate of [v?.quantization, v?.detectionResult?.quantization]) {
+    const raw = trimmedString(candidate)
+    if (!raw) continue
+    const quantization = raw.toLowerCase()
+    if (!UNKNOWN_QUANTIZATION.has(quantization)) return quantization
+  }
+  return null
+}
+
+function isStrictFp8Quantization(quantization: string): boolean {
+  if (FP8_EXCLUDED_FORMATS.some((fmt) => quantization.includes(fmt))) return false
+  return (
+    quantization === 'fp8' ||
+    quantization.startsWith('fp8_') ||
+    quantization.startsWith('fp8-') ||
+    quantization === 'modelopt_fp8' ||
+    quantization.startsWith('modelopt_fp8_') ||
+    quantization.startsWith('finegrained_fp8') ||
+    quantization.startsWith('fbgemm_fp8')
+  )
 }
 
 export function isLargeTrainableBase(version: unknown): boolean {
@@ -47,23 +63,17 @@ export function isLargeTrainableBase(version: unknown): boolean {
   return typeof pc === 'number' && Number.isFinite(pc) && pc > LARGE_BASE_MIN_PARAM_B && pc <= MAX_TRAINABLE_BASE_PARAM_B
 }
 
-export function largeBaseFp8Hint(version: unknown, method: string): boolean {
-  return method === 'lora' && isLargeTrainableBase(version) && normalizedQuantization(version as VersionQuantizationShape) === null
-}
-
 export function quantizationConflict(version: unknown, method: string): QuantizationConflict | null {
   const v = version as VersionQuantizationShape
   const formats = [v?.modelFormat, v?.detectionResult?.modelFormat, v?.kind]
   if (formats.some((fmt) => trimmedString(fmt)?.toLowerCase().includes('gguf'))) return 'prequantized'
-  const large = isLargeTrainableBase(v)
   const quantization = normalizedQuantization(v)
-  if (!quantization) return large && method === 'qlora' ? 'large-qlora' : null
-  const raw = trimmedString(v?.quantization) ?? trimmedString(v?.detectionResult?.quantization) ?? ''
-  if (PREQUANTIZED_FORMATS.some((fmt) => quantization.includes(fmt)) || GGUF_QUANTIZATION_LEVEL.test(raw)) return 'prequantized'
-  if (quantization.includes('fp8') && method === 'qlora') return 'fp8-qlora'
-  if (large) {
-    if (SIXTEEN_OR_32_BIT_FORMATS.some((fmt) => quantization.includes(fmt))) return 'large-16bit'
-    if (method === 'qlora') return 'large-qlora'
+  if (quantization && (PREQUANTIZED_FORMATS.some((fmt) => quantization.includes(fmt)) || GGUF_QUANTIZATION_LEVEL.test(quantization))) {
+    return 'prequantized'
   }
+  if (quantization && isStrictFp8Quantization(quantization)) {
+    return method === 'qlora' ? 'fp8-qlora' : null
+  }
+  if (isLargeTrainableBase(v)) return 'large-16bit'
   return null
 }

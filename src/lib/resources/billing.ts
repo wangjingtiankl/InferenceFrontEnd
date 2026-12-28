@@ -11,6 +11,7 @@ export type TrainingEstimateInput = {
   datasetRows: number
   method: string
   epochs: number
+  quantization?: string | null
 }
 
 export type BillingUsageResponse = { usage: MeteredUsage }

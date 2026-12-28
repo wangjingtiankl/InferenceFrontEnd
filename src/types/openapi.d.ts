@@ -6649,6 +6649,8 @@ export interface paths {
                          */
                         method: "lora" | "qlora";
                         epochs: number;
+                        /** @description Optional recorded weight precision of the declared base (pass the ModelVersion.quantization value): when supplied, the estimate runs the same quantization gate as quote/submit — a base over 16B prices only as FP8 with LoRA (ADR-0125 revision); when omitted only the 40B bound gate runs, and quote/submit remain authoritative */
+                        quantization?: string | null;
                     };
                 };
             };
@@ -8185,6 +8187,8 @@ export interface components {
             /** @example models/{org}/{model}/{version}/manifest.json */
             manifestUri: string;
             detectionResult?: components["schemas"]["DetectionResult"];
+            /** @description Recorded weight precision of the checkpoint (e.g. 'fp8'; null when unquantized or unknown — a plain 16-bit BF16/FP16 checkpoint commonly records null). Public model metadata only, never a machine fact. The training face reads it: a base over 16B is offered for training only as an 8-bit (FP8) checkpoint with LoRA (ADR-0125 revision), so pickers gate on this field */
+            quantization?: string | null;
             /**
              * Format: date-time
              * @description When the cached detectionResult was established — the fact's own date (gh #249): an inherited copy (adapter or trained output from its base) carries the parent's date, a re-parse stamps its run, a re-delivery of the same facts moves nothing; NULL on legacy rows and on versions with no cached result

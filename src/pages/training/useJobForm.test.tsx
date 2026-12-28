@@ -5,7 +5,7 @@ import type { ReactElement } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, makeQueryClient, seedOrg, resetOrg, flush, flushTask } from '@/test/testkit'
 import { useJobForm } from './useJobForm'
-import { METHOD_ORDER, isLargeTrainableBase, isTrainableBase, largeBaseFp8Hint, quantizationConflict } from './constants'
+import { METHOD_ORDER, isLargeTrainableBase, isTrainableBase, quantizationConflict } from './constants'
 import type * as ModelsResource from '@/lib/resources/models'
 import { fetchTrainingEstimate } from '@/lib/resources/billing'
 import type { ModelVersion } from '@/types/api'
@@ -28,30 +28,30 @@ const versions: ModelVersion[] = [
   {
     id: 'v_ok', orgId: 'org-1', modelId: 'm1', versionNumber: 1, lifecycleState: 'available',
     visibility: 'private', manifestUri: 'm/1', lineageType: 'upload', source: 'hub', hubRef: 'Qwen/Qwen3-0.6B@master',
-    detectionResult: { family: 'qwen', parameterCount: 0.6, confidence: 'high' },
+    detectionResult: { family: 'qwen', parameterCount: 0.6, confidence: 'high' }, quantization: null,
     createdAt: '', updatedAt: '',
   },
   {
     id: 'v_big', orgId: 'org-1', modelId: 'm1', versionNumber: 2, lifecycleState: 'available',
     visibility: 'private', manifestUri: 'm/2', lineageType: 'upload',
-    detectionResult: { family: 'llama', parameterCount: 40.5, confidence: 'high' },
+    detectionResult: { family: 'llama', parameterCount: 40.5, confidence: 'high' }, quantization: null,
     createdAt: '', updatedAt: '',
   },
   {
     id: 'v_nodetect', orgId: 'org-1', modelId: 'm1', versionNumber: 3, lifecycleState: 'available',
-    visibility: 'private', manifestUri: 'm/3', lineageType: 'upload', detectionResult: null,
+    visibility: 'private', manifestUri: 'm/3', lineageType: 'upload', detectionResult: null, quantization: null,
     createdAt: '', updatedAt: '',
   },
   {
     id: 'v_boundary', orgId: 'org-1', modelId: 'm1', versionNumber: 4, lifecycleState: 'available',
     visibility: 'private', manifestUri: 'm/4', lineageType: 'upload',
-    detectionResult: { family: 'qwen', parameterCount: 40, confidence: 'medium' },
+    detectionResult: { family: 'qwen', parameterCount: 40, confidence: 'medium' }, quantization: null,
     createdAt: '', updatedAt: '',
   },
   {
     id: 'v_validating', orgId: 'org-1', modelId: 'm1', versionNumber: 5, lifecycleState: 'validating',
     visibility: 'private', manifestUri: 'm/5', lineageType: 'upload',
-    detectionResult: { family: 'qwen', parameterCount: 7, confidence: 'high' },
+    detectionResult: { family: 'qwen', parameterCount: 7, confidence: 'high' }, quantization: null,
     createdAt: '', updatedAt: '',
   },
 ]
@@ -106,6 +106,8 @@ describe('useJobForm ADR-0557 narrowing', () => {
     expect(isTrainableBase({ parameterCount: 0 })).toBe(false)
     expect(isTrainableBase({ parameterCount: 40 })).toBe(true)
     expect(isTrainableBase({ parameterCount: 40.5 })).toBe(false)
+    expect(isTrainableBase({ parameterCount: Number.NaN })).toBe(false)
+    expect(isTrainableBase({ parameterCount: Number.POSITIVE_INFINITY })).toBe(false)
   })
 
   it('quantizationConflict flags fp8+qlora and prequantized formats only when the field is present', () => {
@@ -142,45 +144,45 @@ describe('useJobForm ADR-0557 narrowing', () => {
     expect(quantizationConflict(null, 'lora')).toBeNull()
   })
 
-  it('quantizationConflict blocks 16/32-bit and qlora on >16B bases but leaves <=16B untouched', () => {
-    const large = (quantization: string) => ({ quantization, detectionResult: { parameterCount: 27 } })
-    for (const bits of ['bf16', 'fp16', 'f16', 'f32', 'fp32', 'BF16']) {
-      expect(quantizationConflict(large(bits), 'lora')).toBe('large-16bit')
-      expect(quantizationConflict(large(bits), 'qlora')).toBe('large-16bit')
-    }
-    expect(quantizationConflict({ detectionResult: { parameterCount: 27, quantization: 'bf16' } }, 'lora')).toBe('large-16bit')
-    expect(quantizationConflict(large('fp8'), 'lora')).toBeNull()
-    expect(quantizationConflict(large('fp8'), 'qlora')).toBe('fp8-qlora')
-    expect(quantizationConflict(large('fp8_e4m3'), 'lora')).toBeNull()
-    expect(quantizationConflict({ detectionResult: { parameterCount: 27 } }, 'qlora')).toBe('large-qlora')
-    expect(quantizationConflict(large('unknown'), 'qlora')).toBe('large-qlora')
-    expect(quantizationConflict({ detectionResult: { parameterCount: 40 } }, 'qlora')).toBe('large-qlora')
-    expect(quantizationConflict({ detectionResult: { parameterCount: 27 } }, 'lora')).toBeNull()
-    expect(quantizationConflict(large('unknown'), 'lora')).toBeNull()
-    for (const pc of [16, 14, 0.6]) {
-      expect(quantizationConflict({ quantization: 'bf16', detectionResult: { parameterCount: pc } }, 'qlora')).toBeNull()
-      expect(quantizationConflict({ quantization: 'bf16', detectionResult: { parameterCount: pc } }, 'lora')).toBeNull()
-      expect(quantizationConflict({ detectionResult: { parameterCount: pc } }, 'qlora')).toBeNull()
-    }
-    expect(quantizationConflict({ quantization: 'bf16', detectionResult: { parameterCount: 40.5 } }, 'lora')).toBeNull()
-    expect(quantizationConflict({ quantization: 'bf16' }, 'lora')).toBeNull()
-    expect(quantizationConflict({ quantization: 'bf16' }, 'qlora')).toBeNull()
-  })
-
-  it('largeBaseFp8Hint warns only for >16B lora with unknown quantization', () => {
+  it('quantizationConflict fail-closes >16B bases to strict FP8 + lora on the real ModelVersion wire', () => {
     expect(isLargeTrainableBase({ detectionResult: { parameterCount: 27 } })).toBe(true)
     expect(isLargeTrainableBase({ detectionResult: { parameterCount: 16 } })).toBe(false)
     expect(isLargeTrainableBase({ detectionResult: { parameterCount: 40.5 } })).toBe(false)
     expect(isLargeTrainableBase({ quantization: 'bf16' })).toBe(false)
-    expect(largeBaseFp8Hint({ detectionResult: { parameterCount: 27 } }, 'lora')).toBe(true)
-    expect(largeBaseFp8Hint({ quantization: 'unknown', detectionResult: { parameterCount: 32 } }, 'lora')).toBe(true)
-    expect(largeBaseFp8Hint({ quantization: 'fp8', detectionResult: { parameterCount: 27 } }, 'lora')).toBe(false)
-    expect(largeBaseFp8Hint({ quantization: 'bf16', detectionResult: { parameterCount: 27 } }, 'lora')).toBe(false)
-    expect(largeBaseFp8Hint({ detectionResult: { parameterCount: 27 } }, 'qlora')).toBe(false)
-    expect(largeBaseFp8Hint({ detectionResult: { parameterCount: 16 } }, 'lora')).toBe(false)
-    expect(largeBaseFp8Hint({ detectionResult: { parameterCount: 7 } }, 'lora')).toBe(false)
-    expect(largeBaseFp8Hint({}, 'lora')).toBe(false)
-    expect(largeBaseFp8Hint(undefined, 'lora')).toBe(false)
+    const large = (quantization: string | null) => ({ quantization, detectionResult: { parameterCount: 27 } })
+    for (const bits of ['bf16', 'fp16', 'f16', 'f32', 'fp32', 'BF16']) {
+      expect(quantizationConflict(large(bits), 'lora')).toBe('large-16bit')
+      expect(quantizationConflict(large(bits), 'qlora')).toBe('large-16bit')
+    }
+    expect(quantizationConflict(large(null), 'lora')).toBe('large-16bit')
+    expect(quantizationConflict(large(null), 'qlora')).toBe('large-16bit')
+    expect(quantizationConflict(large('unknown'), 'lora')).toBe('large-16bit')
+    expect(quantizationConflict(large('unknown'), 'qlora')).toBe('large-16bit')
+    expect(quantizationConflict(large('unquantized'), 'lora')).toBe('large-16bit')
+    expect(quantizationConflict({ detectionResult: { parameterCount: 40 } }, 'lora')).toBe('large-16bit')
+    expect(quantizationConflict(large('fp8'), 'lora')).toBeNull()
+    expect(quantizationConflict(large('fp8'), 'qlora')).toBe('fp8-qlora')
+    expect(quantizationConflict(large('fp8_e4m3'), 'lora')).toBeNull()
+    expect(quantizationConflict(large('modelopt_fp8'), 'lora')).toBeNull()
+    expect(quantizationConflict(large('fp8_gguf'), 'lora')).toBe('prequantized')
+    expect(quantizationConflict(large('gptq_fp8'), 'lora')).toBe('prequantized')
+    expect(quantizationConflict(large('xfp8x'), 'lora')).toBe('large-16bit')
+    expect(quantizationConflict(large('xfp8x'), 'qlora')).toBe('large-16bit')
+    expect(quantizationConflict({ detectionResult: { parameterCount: 27, quantization: 'bf16' } }, 'lora')).toBe('large-16bit')
+    expect(quantizationConflict({ quantization: 'unknown', detectionResult: { parameterCount: 27, quantization: 'fp8' } }, 'lora')).toBeNull()
+    expect(quantizationConflict({ quantization: 'none', detectionResult: { parameterCount: 27, quantization: 'fp8' } }, 'qlora')).toBe('fp8-qlora')
+    expect(quantizationConflict({ quantization: null, detectionResult: { parameterCount: 27, quantization: 'bf16' } }, 'lora')).toBe('large-16bit')
+    for (const pc of [16, 14, 0.6]) {
+      for (const method of ['lora', 'qlora']) {
+        expect(quantizationConflict({ quantization: 'bf16', detectionResult: { parameterCount: pc } }, method)).toBeNull()
+        expect(quantizationConflict({ quantization: null, detectionResult: { parameterCount: pc } }, method)).toBeNull()
+      }
+    }
+    expect(quantizationConflict({ quantization: 'fp8', detectionResult: { parameterCount: 16 } }, 'qlora')).toBe('fp8-qlora')
+    expect(quantizationConflict({ quantization: 'bf16', detectionResult: { parameterCount: 40.5 } }, 'lora')).toBeNull()
+    expect(quantizationConflict({ quantization: 'bf16' }, 'lora')).toBeNull()
+    expect(quantizationConflict({ quantization: 'bf16' }, 'qlora')).toBeNull()
+    expect(quantizationConflict({ quantization: null }, 'qlora')).toBeNull()
   })
 
   it('prices the selected job shape without sending machine facts', async () => {
@@ -200,12 +202,27 @@ describe('useJobForm ADR-0557 narrowing', () => {
       datasetRows: 1200,
       method: 'lora',
       epochs: 3,
+      quantization: null,
     })
     expect(result.current.estimateQ.data?.priceCents).toBe(12345)
     const payload = vi.mocked(fetchTrainingEstimate).mock.calls.at(-1)?.[1] as Record<string, unknown>
     expect(payload).not.toHaveProperty('gpuType')
     expect(payload).not.toHaveProperty('gpuCount')
     hook.unmount()
+  })
+
+  it('does not price a blocked >16B job shape', async () => {
+    const { result } = setup()
+    act(() => {
+      result.current.setBaseModelId('m1')
+      result.current.setBaseVersionId('v_boundary')
+      result.current.setDatasetId('d1')
+    })
+    await flush()
+    await flushTask()
+
+    expect(fetchTrainingEstimate).not.toHaveBeenCalled()
+    expect(result.current.estimateQ.data).toBeUndefined()
   })
 
   it('does not price an incomplete job shape', async () => {

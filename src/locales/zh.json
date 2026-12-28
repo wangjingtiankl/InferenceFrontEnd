@@ -1052,9 +1052,7 @@
       "fp8QLoRAHint": "FP8 底座仅支持 LoRA，QLoRA 不能与 FP8 底座组合；请切换为 LoRA。",
       "prequantizedHint": "该底座为预量化格式（GGUF/GPTQ/AWQ/INT4/INT8），不可训练；请选择可训练底座（≤16B 可用 BF16/FP16 + LoRA/QLoRA，>16B 仅支持 8-bit（FP8）+ LoRA）。",
       "quantizationHint": "预量化底座（GGUF/GPTQ/AWQ/INT4/INT8）不可训练；FP8 底座仅支持 LoRA。≤16B 底座可用 BF16/FP16 + LoRA/QLoRA；>16B 大底座仅支持 8-bit（FP8）+ LoRA。",
-      "largeBase16BitHint": "16B 以上大底座仅支持 8-bit（FP8）权重 + LoRA 微调，暂不开放 16-bit（BF16/FP16）大底座",
-      "largeBaseQLoRAHint": "16B 以上大底座仅支持 8-bit（FP8）+ LoRA，请切换为 LoRA",
-      "largeBaseFp8Hint": "16B 以上大底座需使用 8-bit（FP8）权重"
+      "largeBase16BitHint": "16B 以上大底座仅支持 8-bit（FP8）权重 + LoRA 微调，暂不开放 16-bit（BF16/FP16）大底座"
     },
     "empty": {
       "noMatchingJobs": "无匹配任务",

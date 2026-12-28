@@ -1052,9 +1052,7 @@
       "fp8QLoRAHint": "FP8 bases support LoRA only; QLoRA cannot be combined with an FP8 base. Switch to LoRA.",
       "prequantizedHint": "This base is a pre-quantized format (GGUF/GPTQ/AWQ/INT4/INT8) and cannot be trained. Choose a trainable base: ≤16B bases may use BF16/FP16 with LoRA/QLoRA; bases over 16B support only 8-bit (FP8) + LoRA.",
       "quantizationHint": "Pre-quantized bases (GGUF/GPTQ/AWQ/INT4/INT8) cannot be trained; FP8 bases support LoRA only. ≤16B bases may use BF16/FP16 with LoRA/QLoRA; bases over 16B support only 8-bit (FP8) + LoRA.",
-      "largeBase16BitHint": "Bases over 16B support only 8-bit (FP8) weights + LoRA fine-tuning; 16-bit (BF16/FP16) large bases are not available yet",
-      "largeBaseQLoRAHint": "Bases over 16B support only 8-bit (FP8) + LoRA; switch to LoRA",
-      "largeBaseFp8Hint": "Bases over 16B must use 8-bit (FP8) weights"
+      "largeBase16BitHint": "Bases over 16B support only 8-bit (FP8) weights + LoRA fine-tuning; 16-bit (BF16/FP16) large bases are not available yet"
     },
     "empty": {
       "noMatchingJobs": "No matching jobs",

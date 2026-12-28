@@ -12,7 +12,7 @@ import { StepShell } from '@/components/StepShell'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { TRAINING_POLL_MS } from '@/lib/constants'
 import { useTranslation } from 'react-i18next'
-import { METHOD_ORDER, largeBaseFp8Hint, quantizationConflict, type QuantizationConflict } from './constants'
+import { METHOD_ORDER, quantizationConflict, type QuantizationConflict } from './constants'
 import type { useJobForm } from './useJobForm'
 import type { useJobActions } from './useJobActions'
 import { JobErrorHint } from './JobErrorHint'
@@ -23,7 +23,6 @@ const QUANT_CONFLICT_HINT: Record<QuantizationConflict, string> = {
   'fp8-qlora': 'training.form.fp8QLoRAHint',
   prequantized: 'training.form.prequantizedHint',
   'large-16bit': 'training.form.largeBase16BitHint',
-  'large-qlora': 'training.form.largeBaseQLoRAHint',
 }
 
 type JobFormProps = {
@@ -109,7 +108,6 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
   const step3Summary = method
 
   const quantConflict = quantizationConflict(selectedVersion, method)
-  const showLargeFp8Hint = !quantConflict && largeBaseFp8Hint(selectedVersion, method)
 
   const canSubmit = !!baseModelId && !!baseVersionId && !!datasetId && !submit.isPending && !quantConflict
 
@@ -359,12 +357,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                   {quantConflict ? (
                     <p className="text-xs leading-4 text-enterprise-danger">{t(QUANT_CONFLICT_HINT[quantConflict])}</p>
                   ) : (
-                    <>
-                      <span className="block text-xs leading-4 text-enterprise-subtle">{t('training.form.selectMethod')} · {t('training.form.quantizationHint')}</span>
-                      {showLargeFp8Hint ? (
-                        <span className="block text-xs leading-4 text-enterprise-muted">{t('training.form.largeBaseFp8Hint')}</span>
-                      ) : null}
-                    </>
+                    <span className="block text-xs leading-4 text-enterprise-subtle">{t('training.form.selectMethod')} · {t('training.form.quantizationHint')}</span>
                   )}
                 </div>
 
