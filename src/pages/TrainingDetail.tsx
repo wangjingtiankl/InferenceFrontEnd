@@ -26,9 +26,61 @@ import { TRAINING_POLL_MS } from '@/lib/constants'
 import { useTranslation } from 'react-i18next'
 import { useJobActions } from './training/useJobActions'
 import { JobErrorHint } from './training/JobErrorHint'
+import { classifyTrainingFailure } from './trainingRecovery'
 
 function hasEntries(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0
+}
+
+function FailureRecoveryPanel({
+  kind,
+  canResumeNow,
+  baseModelId,
+  datasetId,
+  projectId,
+}: {
+  kind: ReturnType<typeof classifyTrainingFailure>
+  canResumeNow: boolean
+  baseModelId: string
+  datasetId: string
+  projectId: string | null
+}) {
+  const { t } = useTranslation()
+  const retrainTo = `/training?new=1&modelId=${encodeURIComponent(baseModelId)}&datasetId=${encodeURIComponent(datasetId)}${projectId ? `&projectId=${encodeURIComponent(projectId)}` : ''}`
+  const linkCls =
+    'inline-flex min-h-9 items-center rounded-full px-4 text-xs font-medium tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none'
+  return (
+    <div className="space-y-2">
+      <h3 className="text-sm font-semibold text-enterprise-text">{t('trainingDetail.recovery.title')}</h3>
+      <p className="text-xs leading-5 text-enterprise-muted">{t(`trainingDetail.recovery.${kind}Desc`)}</p>
+      {canResumeNow ? (
+        <p className="text-xs leading-5 text-enterprise-muted">{t('trainingDetail.recovery.resumeFirst')}</p>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-2">
+        <Link
+          to={retrainTo}
+          className={`${linkCls} bg-enterprise-indigo text-enterprise-on-accent hover:bg-enterprise-strong`}
+        >
+          {t('trainingDetail.recovery.retrain')}
+        </Link>
+        {projectId ? (
+          <Link
+            to={`/projects/${encodeURIComponent(projectId)}`}
+            className={`${linkCls} border border-enterprise-border bg-enterprise-surface text-enterprise-text hover:border-enterprise-dim hover:bg-enterprise-raised`}
+          >
+            {t('trainingDetail.recovery.viewProject')}
+          </Link>
+        ) : null}
+        <Link
+          to="/training"
+          className={`${linkCls} border border-enterprise-border bg-enterprise-surface text-enterprise-text hover:border-enterprise-dim hover:bg-enterprise-raised`}
+        >
+          {t('trainingDetail.recovery.viewList')}
+        </Link>
+      </div>
+      <p className="text-xs leading-5 text-enterprise-subtle">{t('trainingDetail.recovery.note')}</p>
+    </div>
+  )
 }
 
 export function TrainingDetail() {
@@ -350,6 +402,17 @@ export function TrainingDetail() {
           {err && (
             <BlueprintGridCell className="bg-enterprise-surface p-4">
               <JobErrorHint err={err} isQuotaError={isQuotaError} isUpstreamUnreachable={isUpstreamUnreachable} baseModelId={job.baseModelId} />
+            </BlueprintGridCell>
+          )}
+          {job.state === 'failed' && (
+            <BlueprintGridCell className="bg-enterprise-surface p-4">
+              <FailureRecoveryPanel
+                kind={classifyTrainingFailure(job.error)}
+                canResumeNow={canResumeNow}
+                baseModelId={String(job.baseModelId)}
+                datasetId={String(job.datasetId)}
+                projectId={(job as unknown as { projectId?: string | null }).projectId ?? null}
+              />
             </BlueprintGridCell>
           )}
         </BlueprintGrid>

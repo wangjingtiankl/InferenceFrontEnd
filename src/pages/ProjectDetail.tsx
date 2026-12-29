@@ -16,7 +16,8 @@ import {
 } from '@/lib/resources/projects'
 import type { DeliveryItemKind, Project, ProjectDelivery } from '@/lib/resources/projects'
 import { fetchDeployments, deploymentsKeys } from '@/lib/resources/deployments'
-import { fetchEvalRuns, evalsKeys } from '@/lib/resources/evals'
+import { fetchEvalRun, fetchEvalRuns, evalsKeys } from '@/lib/resources/evals'
+import { ProjectSummaryBand } from '@/pages/projects/ProjectSummaryBand'
 import { fetchTrainingJobs, trainingKeys } from '@/lib/resources/training'
 import { ProjectChainSection, VersionHistorySection } from '@/pages/projects/ProjectChainSection'
 import type { Deployment } from '@/types/api'
@@ -162,6 +163,18 @@ export function ProjectDetail() {
   const latestTrained = [...versionJobs]
     .filter((j) => j.state === 'completed')
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+  const latestPairedRun = latestTrained?.outputVersionId
+    ? [...completedRuns]
+        .filter((r) => r.candidateVersionId === latestTrained.outputVersionId && !!r.baseVersionId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+    : undefined
+  const pairedDetailQ = useOrgQuery(
+    evalsKeys.run(latestPairedRun?.id ?? 'none'),
+    (orgId) => fetchEvalRun(orgId, latestPairedRun!.id),
+    { enabled: !!latestPairedRun?.id },
+  )
+  const pairedComparison = pairedDetailQ.data?.report?.comparison ?? null
+
   const evalCreateTo = latestTrained?.outputVersionId
     ? `/eval?new=1&projectId=${encodeURIComponent(projectId)}&candidateVersionId=${encodeURIComponent(latestTrained.outputVersionId)}${latestTrained.baseVersionId ? `&baseVersionId=${encodeURIComponent(latestTrained.baseVersionId)}` : ''}`
     : `/eval?new=1&projectId=${encodeURIComponent(projectId)}`
@@ -317,6 +330,16 @@ export function ProjectDetail() {
           )
         ) : project ? (
           <>
+            <ProjectSummaryBand
+              projectId={project.id}
+              jobs={projectJobs}
+              runs={allRuns}
+              deployments={projectDeployments}
+              comparison={pairedComparison}
+              comparisonLoading={pairedDetailQ.isLoading}
+              pairedRunId={latestPairedRun?.id ?? null}
+            />
+
             <ProjectChainSection
               projectId={project.id}
               projectJobs={projectJobs}

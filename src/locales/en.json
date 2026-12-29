@@ -772,6 +772,7 @@
         "no_capacity": "Insufficient capacity right now. Please try again later.",
         "cold_start_over_budget": "Measured history shows this configuration exceeds the cold-start budget. Adjust specs or review the note below."
       },
+      "refusalRetryHint": "Capacity may free up over time: go back and adjust the spec for a fresh quote, or retry later.",
       "alternativesTitle": "Suggested alternatives",
       "alternative": {
         "lower_speed": "Lower the speed",
@@ -835,6 +836,18 @@
       "title": "Deployment failed",
       "desc": "This deployment cannot recover. Create a replacement.",
       "createReplacement": "Create replacement"
+    },
+    "expiry": {
+      "expiringTitle": "Reserved term ending soon ({{days}} day(s) left)",
+      "expiringDesc": "Renewing extends the holding period; renew before expiry to avoid release. Renewal confirms the amount again — nothing is charged automatically.",
+      "expiredTitle": "Reserved term expired",
+      "expiredDesc": "This reserved term is past its holding period; use the renewal flow below. Whether it was already released follows the service state. Renewal confirms the amount again — nothing is charged automatically.",
+      "renewNow": "Renew now"
+    },
+    "failureRecovery": {
+      "hint": "The wait has ended; refresh to confirm the state, or create a replacement (redeployment confirms again in the deployment wizard).",
+      "refresh": "Refresh state",
+      "viewAll": "View all services"
     },
     "coldStart": {
       "title": "Waking up",
@@ -1211,6 +1224,18 @@
     "currentStatus": "Now:",
     "statusUpdates": "Updating automatically",
     "canResume": "A failed job can be resumed.",
+    "recovery": {
+      "title": "Failure recovery",
+      "configDesc": "This failure usually relates to configuration or quota: for out-of-memory, reduce parameter scale or batch size; for quota, top up first. Retraining opens a new training wizard with a fresh quote to confirm — nothing is charged automatically.",
+      "waitDesc": "This failure relates to temporarily unavailable resources: retry as-is once capacity frees up. Retraining issues a fresh quote to confirm — nothing is charged automatically.",
+      "retryDesc": "This may be a transient failure: retry as-is later. Retraining issues a fresh quote to confirm — nothing is charged automatically.",
+      "genericDesc": "Check the error above first, then retry as-is or retrain with adjusted configuration. Retraining issues a fresh quote to confirm — nothing is charged automatically.",
+      "resumeFirst": "This job can still resume from a checkpoint — prefer the resume button above; it costs less.",
+      "retrain": "Retrain",
+      "viewProject": "View project",
+      "viewList": "Back to training list",
+      "note": "Retraining creates a new job: the quote is confirmed again before submit, and cancelling creates nothing. Whether a failed job was charged follows the billing ledger."
+    },
     "completedOk": "Training complete.",
     "inProgress": "Training…",
     "rawTitle": "Raw",
@@ -2964,6 +2989,27 @@
       "versionsEmpty": "No training output versions for this project yet.",
       "versionOutput": "Output version",
       "versionJob": "View training job"
+    },
+    "summary": {
+      "title": "Project overview",
+      "outputLabel": "Training output",
+      "noOutput": "No completed training output yet",
+      "viewJob": "View training job",
+      "evalLabel": "Paired eval change (latest output vs base)",
+      "noEval": "No paired eval for the latest output yet",
+      "viewRun": "View eval report",
+      "launchEval": "Run a paired eval",
+      "serviceLabel": "Online services",
+      "readyCount": "{{ready}} ready · {{total}} total",
+      "noService": "No online service yet",
+      "viewServices": "View online services",
+      "feesLabel": "Project costs (verifiable)",
+      "trainingSettled": "Training (settled on completion)",
+      "evalCharged": "Eval (actually charged)",
+      "missingSuffix": "(+{{n}} missing item(s))",
+      "totalLabel": "Total",
+      "scopeNote": "Counts only this project's completed records; org-level charges and refunds follow the billing ledger.",
+      "viewBilling": "View billing ledger"
     },
     "meta": {
       "title": "Project details"

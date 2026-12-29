@@ -28,7 +28,7 @@ import { DetailList } from '@/components/DetailList'
 import { fetchModel, fetchModelVersion, modelsKeys } from '@/lib/resources/models'
 import { copyText, formatDateLocale } from '@/lib/unwrap'
 import { formatDeclaredSpec } from '@/lib/declaredSpec'
-import { resolveColdStartDisplay, toDeploymentView } from '@/lib/deploymentView'
+import { reservedExpiryState, resolveColdStartDisplay, toDeploymentView } from '@/lib/deploymentView'
 import { ColdStartProgress } from '@/components/ColdStartProgress'
 import { formatJsonPretty, formatPrice } from '@/lib/format'
 import { safeHttpUrl } from '@/lib/utils'
@@ -110,6 +110,7 @@ export function DeploymentDetail() {
     renewTiers.length > 0 && !preferredRenewAvailable && firstAvailableRenew ? firstAvailableRenew.duration : renewDuration
   const renewTier = renewTiers.find((tier) => tier.duration === effectiveRenewDuration) ?? null
   const renewUnavailable = renewTier?.availability === 'unavailable' || (renewTiers.length > 0 && !firstAvailableRenew)
+  const expiry = view?.kind === 'reserved' ? reservedExpiryState(view.reservedUntil) : ({ kind: 'unknown' } as const)
   const renew = useOrgMutation(
     (orgId, duration: ReservedDuration) =>
       renewReservedDeployment(orgId, id ?? '', duration, view?.kind === 'reserved' ? (view.reservedUntil ?? '') : ''),
@@ -411,12 +412,22 @@ export function DeploymentDetail() {
             {d.state === 'failed' && (
               <div className="mt-3 space-y-2">
                 <ListError message={`${t('deploymentDetail.failed.title')} — ${t('deploymentDetail.failed.desc')}${failureText ? ` · ${failureText}` : ''}`} />
+                <p className="text-xs leading-5 text-enterprise-muted">{t('deploymentDetail.failureRecovery.hint')}</p>
+                <div className="flex flex-wrap items-center gap-2">
                 <Link
                   to={`/deployments?modelId=${encodeURIComponent(d.modelId)}&versionId=${encodeURIComponent(d.versionId)}`}
                   className="inline-flex min-h-9 items-center rounded-control bg-enterprise-indigo px-4 text-xs font-medium tabular-nums text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
                 >
                   {t('deploymentDetail.failed.createReplacement')}
                 </Link>
+                <Button type="button" variant="outline" size="sm" onClick={() => void q.refetch()}>{t('deploymentDetail.failureRecovery.refresh')}</Button>
+                <Link
+                  to="/deployments"
+                  className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium text-enterprise-text hover:border-enterprise-dim hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                >
+                  {t('deploymentDetail.failureRecovery.viewAll')}
+                </Link>
+                </div>
               </div>
             )}
             {coldStartProgress ? (
@@ -460,6 +471,22 @@ export function DeploymentDetail() {
                     {t('deploymentDetail.coldStart.desc')}
                   </p>
                 </div>
+              </div>
+            )}
+            {(expiry.kind === 'expired' || expiry.kind === 'expiring') && (
+              <div className="mt-3 flex flex-wrap items-center gap-3 rounded-none border border-enterprise-border bg-enterprise-bg p-3" role="status">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-enterprise-text">
+                    {expiry.kind === 'expired' ? t('deploymentDetail.expiry.expiredTitle') : t('deploymentDetail.expiry.expiringTitle', { days: expiry.daysLeft })}
+                  </p>
+                  <p className="mt-0.5 text-xs leading-5 text-enterprise-muted">
+                    {expiry.kind === 'expired' ? t('deploymentDetail.expiry.expiredDesc') : t('deploymentDetail.expiry.expiringDesc')}
+                    {view?.kind === 'reserved' && view.reservedUntil ? ` ${t('deploymentDetail.details.reservedUntil')}: ${formatDateLocale(view.reservedUntil, locale)}` : ''}
+                  </p>
+                </div>
+                <Button type="button" onClick={() => setRenewConfirm(true)} disabled={renewUnavailable} className="min-h-9 px-4 text-xs">
+                  {t('deploymentDetail.expiry.renewNow')}
+                </Button>
               </div>
             )}
             {view?.kind === 'reserved' && view.prepaid ? (

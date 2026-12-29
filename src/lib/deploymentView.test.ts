@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolveColdStartDisplay, resolveColdStartProgress, resolveColdStartWait, toDeploymentView } from './deploymentView'
+import { reservedExpiryState, resolveColdStartDisplay, resolveColdStartProgress, resolveColdStartWait, toDeploymentView } from './deploymentView'
 import type { ColdStartPhase, ColdStartProgress, ColdStartSourceClass, DeclaredSpec, Deployment } from '@/types/api'
 
 const SPEC: DeclaredSpec = { speedTps: 128, contextLength: 8192, peakConcurrency: 8 }
@@ -69,6 +69,30 @@ describe('toDeploymentView', () => {
       reservedUntil: '2026-12-01T00:00:00Z',
     })
     expect(view).toEqual({ kind: 'metered' })
+  })
+})
+
+describe('reservedExpiryState', () => {
+  const now = Date.parse('2026-06-15T00:00:00Z')
+
+  it('is unknown without a parsable reservedUntil', () => {
+    expect(reservedExpiryState(null, now).kind).toBe('unknown')
+    expect(reservedExpiryState('not-a-date', now).kind).toBe('unknown')
+    expect(reservedExpiryState(undefined, now).kind).toBe('unknown')
+  })
+
+  it('is expired once the reserved-until instant passes', () => {
+    expect(reservedExpiryState('2026-06-14T23:59:59Z', now).kind).toBe('expired')
+    expect(reservedExpiryState('2026-06-15T00:00:00Z', now).kind).toBe('expired')
+  })
+
+  it('is expiring within the final week, with day counts', () => {
+    expect(reservedExpiryState('2026-06-16T00:00:00Z', now)).toEqual({ kind: 'expiring', daysLeft: 1 })
+    expect(reservedExpiryState('2026-06-22T00:00:00Z', now)).toEqual({ kind: 'expiring', daysLeft: 7 })
+  })
+
+  it('stays active beyond a week out', () => {
+    expect(reservedExpiryState('2026-06-23T00:00:00Z', now)).toEqual({ kind: 'active', daysLeft: 8 })
   })
 })
 

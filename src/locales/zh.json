@@ -772,6 +772,7 @@
         "no_capacity": "当前可用容量不足，请稍后重试。",
         "cold_start_over_budget": "实测历史显示该配置冷启动超出就绪预算，请调整规格或查看下方说明。"
       },
+      "refusalRetryHint": "资源可能随时间恢复：可返回上一步调整规格重新报价，或稍后重试。",
       "alternativesTitle": "可调整方案",
       "alternative": {
         "lower_speed": "降低速度",
@@ -835,6 +836,18 @@
       "title": "部署失败",
       "desc": "该部署无法恢复，请新建替代部署。",
       "createReplacement": "创建替代"
+    },
+    "expiry": {
+      "expiringTitle": "专享即将到期（剩余 {{days}} 天）",
+      "expiringDesc": "续费后保留期顺延；请在到期前续费，避免服务被释放。续费会再次确认金额，不会自动下单。",
+      "expiredTitle": "专享已到期",
+      "expiredDesc": "该专享已超过保留期，请按下方续费流程办理；是否已释放以服务状态为准。续费会再次确认金额，不会自动下单。",
+      "renewNow": "立即续费"
+    },
+    "failureRecovery": {
+      "hint": "等待期已结束；可刷新状态确认，或重新创建替代部署（重新部署会在部署向导再次确认）。",
+      "refresh": "刷新状态",
+      "viewAll": "查看全部服务"
     },
     "coldStart": {
       "title": "正在唤醒",
@@ -1211,6 +1224,18 @@
     "currentStatus": "现在：",
     "statusUpdates": "自动更新中",
     "canResume": "失败的任务可以恢复。",
+    "recovery": {
+      "title": "失败恢复",
+      "configDesc": "这类失败多与配置或额度有关：可尝试降低参数规模或批次，额度不足时先充值。重新训练会进入新建训练向导，按新配置重新确认报价，不会自动下单。",
+      "waitDesc": "这类失败与暂时资源不足有关：等待资源释放后可原样重试。重新训练会重新报价并需确认，不会自动下单。",
+      "retryDesc": "这类失败可能是暂时性问题：可稍后原样重试。重新训练会重新报价并需确认，不会自动下单。",
+      "genericDesc": "请先查看上方错误信息，再决定原样重试还是调整配置重新训练。重新训练会重新报价并需确认，不会自动下单。",
+      "resumeFirst": "该任务尚可从断点续训，优先使用上方恢复训练按钮，成本更低。",
+      "retrain": "重新训练",
+      "viewProject": "查看所属项目",
+      "viewList": "返回训练列表",
+      "note": "重新训练是新建任务：提交前会再次确认报价，取消不会创建任务。失败任务是否扣费以账单明细为准。"
+    },
     "completedOk": "训练已完成。",
     "inProgress": "训练中…",
     "rawTitle": "原始数据",
@@ -2964,6 +2989,27 @@
       "versionsEmpty": "本项目暂无训练产出版本。",
       "versionOutput": "产出版本",
       "versionJob": "查看训练任务"
+    },
+    "summary": {
+      "title": "项目概览",
+      "outputLabel": "训练产出",
+      "noOutput": "尚无已完成训练产出",
+      "viewJob": "查看训练任务",
+      "evalLabel": "同题评测变化（最新产出 vs 基座）",
+      "noEval": "尚未对最新产出做成对评测",
+      "viewRun": "查看评测报告",
+      "launchEval": "发起同题评测",
+      "serviceLabel": "在线服务",
+      "readyCount": "{{ready}} 个就绪 · 共 {{total}} 个",
+      "noService": "尚未创建在线服务",
+      "viewServices": "查看在线服务",
+      "feesLabel": "项目费用（可核对）",
+      "trainingSettled": "训练（完成结算）",
+      "evalCharged": "评测（实扣）",
+      "missingSuffix": "（另有 {{n}} 项缺失）",
+      "totalLabel": "合计",
+      "scopeNote": "仅统计本项目已归属的已完成记录；组织级费用与退款以账单明细为准。",
+      "viewBilling": "查看账单明细"
     },
     "meta": {
       "title": "项目信息"
