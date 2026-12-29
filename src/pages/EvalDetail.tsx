@@ -309,7 +309,7 @@ export function EvalDetail() {
         ) : run ? (
           <>
             {run.state === 'completed' && report ? (
-              <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
+              <div className="bg-enterprise-surface px-4 py-3">
                 <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.verdict.label')}</p>
                 {cmp ? (
                   <>

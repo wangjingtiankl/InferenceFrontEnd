@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueries } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown } from 'lucide-react'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { useOrgQuery } from '@/lib/queries'
 import { fetchDeployments, deploymentsKeys } from '@/lib/resources/deployments'
 import { fetchDatasets, datasetsKeys } from '@/lib/resources/datasets'
-import { fetchModels, modelsKeys } from '@/lib/resources/models'
+import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/models'
+import { useOrg } from '@/stores/org'
+import { isTrainableBase } from './training/constants'
 import { fetchEvalRuns, evalsKeys } from '@/lib/resources/evals'
 import { EVAL_POLL_MS } from '@/lib/constants'
 import { isEvalActive } from '@/lib/states'
@@ -41,6 +43,26 @@ export function Dashboard() {
   )
 
   const versionedModels = (modelsQ.data?.models ?? []).filter((m) => m.defaultVersionId != null)
+  const activeOrgId = useOrg((s) => s.activeOrgId)
+  const versionChecks = useQueries({
+    queries: versionedModels.slice(0, 5).map((m) => ({
+      queryKey: modelsKeys.versions(m.id)(activeOrgId),
+      queryFn: () => fetchModelVersions(activeOrgId as string, m.id),
+      enabled: !!activeOrgId,
+      retry: 1,
+      refetchOnWindowFocus: false,
+    })),
+  })
+  const baseReady: boolean | null =
+    modelsQ.isLoading || versionChecks.some((q) => q.isLoading)
+      ? null
+      : versionChecks.some((q) =>
+          (q.data ?? []).some(
+            (v) =>
+              (v as unknown as Record<string, unknown>).lifecycleState === 'available' &&
+              isTrainableBase((v as unknown as Record<string, unknown>).detectionResult),
+          ),
+        )
 
   const datasetsQ = useOrgQuery(
     datasetsKeys.list,
@@ -121,7 +143,8 @@ export function Dashboard() {
     !evalsQ.isLoading
   const anyError =
     deployments.isError || modelsQ.isError || datasetsQ.isError || jobsQ.isError || evalsQ.isError
-  const showNextStep = settled && !anyError
+  const showGuide = settled && !anyError && counts.jobs === 0 && counts.evalRuns === 0
+  const showNextStep = settled && !anyError && !showGuide
   const isActiveOrg = settled && isReturningOrg(counts)
   const showWorkflowGrid = workflowOverride ?? (settled ? !isActiveOrg : true)
 
@@ -134,11 +157,9 @@ export function Dashboard() {
 
         {showNextStep ? <NextStepStrip step={deriveNextStep(counts)} /> : null}
 
-        {settled && !isActiveOrg ? (
-          <FirstTrainGuide datasetsCount={counts.datasets} versionedModelsCount={counts.versionedModels} />
-        ) : null}
+        {showGuide ? <FirstTrainGuide datasetsCount={counts.datasets} baseReady={baseReady} /> : null}
 
-        <ActiveOpsPanel deployments={deploymentsList} jobs={jobs} evalRuns={evalRuns} />
+        <ActiveOpsPanel deployments={deploymentsList} jobs={jobs} evalRuns={evalRuns} hideQuickActions={showGuide} />
 
         <GlanceGrid
           deployments={deployments}

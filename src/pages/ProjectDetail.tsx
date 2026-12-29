@@ -320,7 +320,7 @@ export function ProjectDetail() {
 
             <VersionHistorySection jobs={projectJobs} evalRuns={allRuns} deployments={projectDeployments} />
 
-            <BlueprintGrid cols={2} className="gap-px border-0 border-b border-enterprise-border bg-enterprise-border">
+            <BlueprintGrid cols={2} className="gap-3 border-0 bg-transparent p-4">
               <BlueprintGridCell className="bg-enterprise-surface p-4">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-sm font-semibold text-enterprise-text">{t('consoleUx.projects.attributedEndpoints')}</h2>

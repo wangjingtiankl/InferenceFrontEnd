@@ -268,7 +268,6 @@
     "firstTrain": {
       "eyebrow": "First fine-tune",
       "title": "Complete your first fine-tune",
-      "desc": "Progress by real resource state: steps you already have are skipped automatically.",
       "stepData": "Prepare data",
       "stepDataReady": "Dataset uploaded",
       "stepDataTodo": "Download the teaching sample or upload your JSONL Q&A data",
@@ -278,6 +277,8 @@
       "stepBase": "Choose a base",
       "stepBaseReady": "A usable model version exists",
       "stepBaseTodo": "Import a model and confirm a ready version",
+      "stepBaseChecking": "Checking versions of imported models",
+      "directDeploy": "Deploy an open model directly",
       "importModel": "Import a model",
       "stepQuote": "Configure & view quote",
       "stepQuoteTodo": "Pick data and method in the wizard and confirm the locked quote before submitting",
@@ -2207,8 +2208,6 @@
     "heroCompare": {
       "eyebrow": "Same question · Two answers",
       "badge": "Illustrative sample · Not a real evaluation result",
-      "title": "Before and after fine-tuning, the answer differs",
-      "intro": "Switch between examples: better, worse, and about the same are all shown as they are. Re-run the paired check on your own data for real results.",
       "groupLabel": "Switch the same-question answer example",
       "winTab": "Better",
       "lossTab": "Worse",
@@ -2231,9 +2230,7 @@
       "tieSource": "Contract clause 12: this contract takes effect when both parties have signed and sealed it.",
       "tieBase": "The day both parties sign and seal it.",
       "tieTuned": "From the day both parties sign and seal it.",
-      "note": "Illustrative Q&A only — not a real evaluation score and not a live calling surface. Review regression cases before launch.",
-      "ctaSteps": "See the four steps",
-      "ctaDeploy": "Deploy an open-weight model"
+      "ctaSteps": "See the four steps"
     },
     "sovereignty": {
       "eyebrow": "Ownership & sign-off",

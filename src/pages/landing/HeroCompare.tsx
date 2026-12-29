@@ -37,7 +37,7 @@ export function HeroCompare({ onAnchorNavigate }: { onAnchorNavigate?: (href: st
 
   return (
     <div className="hero-compare w-full border border-enterprise-border-strong bg-enterprise-surface/90 text-left shadow-none backdrop-blur-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5">
         <p className="font-mono text-[11px] font-medium tracking-wide text-enterprise-indigo">
           {t('landing.heroCompare.eyebrow')}
         </p>
@@ -46,16 +46,11 @@ export function HeroCompare({ onAnchorNavigate }: { onAnchorNavigate?: (href: st
         </span>
       </div>
 
-      <div className="px-4 pt-4 sm:px-5">
-        <h2 className="font-sans text-base font-semibold leading-snug tracking-tight text-enterprise-text sm:text-lg">
-          {t('landing.heroCompare.title')}
-        </h2>
-        <p className="mt-1.5 text-sm leading-6 text-enterprise-muted">{t('landing.heroCompare.intro')}</p>
-
+      <div className="px-4 pt-2 sm:px-5">
         <div
           role="group"
           aria-label={String(t('landing.heroCompare.groupLabel'))}
-          className="mt-4 flex flex-wrap gap-1.5"
+          className="flex flex-wrap gap-1.5"
         >
           {SAMPLES.map((s) => {
             const selected = s.key === active
@@ -68,7 +63,7 @@ export function HeroCompare({ onAnchorNavigate }: { onAnchorNavigate?: (href: st
                 className={cn(
                   'inline-flex min-h-[36px] items-center justify-center border px-3.5 py-1.5 font-sans text-xs transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none sm:min-h-0',
                   selected
-                    ? 'border-enterprise-indigo bg-enterprise-indigo font-semibold text-white dark:text-white'
+                    ? 'border-enterprise-indigo bg-enterprise-indigo font-semibold text-enterprise-on-accent'
                     : 'border-enterprise-border bg-enterprise-bg font-medium text-enterprise-muted hover:border-enterprise-text hover:text-enterprise-text',
                 )}
               >
@@ -79,15 +74,15 @@ export function HeroCompare({ onAnchorNavigate }: { onAnchorNavigate?: (href: st
         </div>
       </div>
 
-      <div aria-live="polite" className="px-4 pb-4 pt-4 sm:px-5 sm:pb-5">
-        <p className="text-sm font-medium leading-6 text-enterprise-text">
+      <div aria-live="polite" className="px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
+        <h2 className="text-base font-semibold leading-snug tracking-tight text-enterprise-text sm:text-lg">
           {t(`landing.heroCompare.${sample.key}Q`)}
-        </p>
+        </h2>
         <p className="mt-1 text-xs leading-5 text-enterprise-subtle">
           {t('landing.heroCompare.sourceLabel')}：{t(`landing.heroCompare.${sample.key}Source`)}
         </p>
 
-        <div className="mt-3 grid gap-px border border-enterprise-border bg-enterprise-border sm:grid-cols-2">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div className="bg-enterprise-bg px-4 py-3.5">
             <p className="font-mono text-[11px] font-medium tracking-wide text-enterprise-subtle">
               {t('landing.heroCompare.baseLabel')}
@@ -96,7 +91,7 @@ export function HeroCompare({ onAnchorNavigate }: { onAnchorNavigate?: (href: st
               {t(`landing.heroCompare.${sample.key}Base`)}
             </p>
           </div>
-          <div className="bg-enterprise-surface px-4 py-3.5">
+          <div className="bg-enterprise-raised px-4 py-3.5">
             <p className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-medium tracking-wide text-enterprise-indigo">
               {t('landing.heroCompare.tunedLabel')}
               <span
@@ -120,24 +115,14 @@ export function HeroCompare({ onAnchorNavigate }: { onAnchorNavigate?: (href: st
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-enterprise-border bg-enterprise-bg px-4 py-3 sm:px-5">
-        <p className="max-w-[52ch] text-xs leading-5 text-enterprise-subtle">{t('landing.heroCompare.note')}</p>
-        <div className="flex flex-wrap items-center gap-4">
-          <a
-            href="#mechanism"
-            onClick={() => onAnchorNavigate?.('#mechanism')}
-            className="text-xs font-medium text-enterprise-muted underline decoration-enterprise-dim underline-offset-4 transition-colors hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-          >
-            {t('landing.heroCompare.ctaSteps')}
-          </a>
-          <a
-            href="#pricing"
-            onClick={() => onAnchorNavigate?.('#pricing')}
-            className="text-xs font-semibold text-enterprise-indigo underline decoration-enterprise-indigo/50 underline-offset-4 transition-colors hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-          >
-            {t('landing.heroCompare.ctaDeploy')} →
-          </a>
-        </div>
+      <div className="flex justify-end px-4 pb-4 sm:px-5 sm:pb-5">
+        <a
+          href="#mechanism"
+          onClick={() => onAnchorNavigate?.('#mechanism')}
+          className="text-xs font-medium text-enterprise-muted underline decoration-enterprise-dim underline-offset-4 transition-colors hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+        >
+          {t('landing.heroCompare.ctaSteps')}
+        </a>
       </div>
     </div>
   )

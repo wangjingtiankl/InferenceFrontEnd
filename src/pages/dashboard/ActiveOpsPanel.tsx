@@ -17,10 +17,12 @@ export function ActiveOpsPanel({
   deployments,
   jobs,
   evalRuns,
+  hideQuickActions,
 }: {
   deployments: Deployment[]
   jobs: TrainingJob[]
   evalRuns: EvalRun[]
+  hideQuickActions?: boolean
 }) {
   const { t } = useTranslation()
   const [now] = useState(() => Date.now())
@@ -83,6 +85,7 @@ export function ActiveOpsPanel({
 
   return (
     <div className="border-b border-enterprise-border bg-enterprise-bg">
+      {hideQuickActions ? null : (
       <div className="flex flex-wrap items-center gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
         <span className="mr-1 font-mono text-eyebrow uppercase text-enterprise-subtle">
           {t('consoleUx.dashboard.quickActions')}
@@ -101,6 +104,7 @@ export function ActiveOpsPanel({
           )
         })}
       </div>
+      )}
 
       {alertItems.length > 0 || hasActiveQueue ? (
         <BlueprintGrid cols={panelCount === 2 ? 2 : 1} className="border-0 gap-px bg-enterprise-border">

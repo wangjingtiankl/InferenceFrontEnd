@@ -132,8 +132,8 @@ export function ProjectChainSection({
             <div
               className={
                 s.state === 'active'
-                  ? 'flex h-full flex-col border border-enterprise-indigo bg-enterprise-indigo/10 px-3 py-2.5'
-                  : 'flex h-full flex-col border border-enterprise-border bg-enterprise-bg px-3 py-2.5'
+                  ? 'flex h-full flex-col bg-enterprise-indigo/10 px-3 py-2.5'
+                  : 'flex h-full flex-col bg-enterprise-bg px-3 py-2.5'
               }
             >
               <div className="flex items-center gap-2">

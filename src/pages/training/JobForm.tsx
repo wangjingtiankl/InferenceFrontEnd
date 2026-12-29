@@ -367,7 +367,8 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
               onOpen={() => setStep(3)}
               idPrefix="training-step"
             >
-              <div className="space-y-3">
+              <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_340px]">
+                <div className="min-w-0 space-y-3">
                 <div className="space-y-1.5">
                   <span className="block text-xs font-medium tracking-tight text-enterprise-muted">{t('training.methodLabel')}</span>
                   <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('training.aria.trainingMethod')}>
@@ -407,10 +408,12 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                 </div>
 
                 <ProjectSelect id="job-project" value={projectId} onChange={setProjectId} />
+                </div>
 
-                <div className="space-y-2 border-t border-enterprise-border pt-4">
+                <div className="space-y-3 md:sticky md:top-4">
+                <div className="space-y-2">
                   <p className="text-sm font-semibold tracking-tight text-enterprise-text">{t('training.quote.summaryTitle')}</p>
-                  <div className="divide-y divide-enterprise-border border border-enterprise-border bg-enterprise-surface">
+                  <div className="divide-y divide-enterprise-border-subtle bg-enterprise-surface">
                     <div className="flex items-center justify-between gap-3 px-3 py-2">
                       <span className="min-w-0">
                         <span className="block truncate text-xs font-medium text-enterprise-text">{datasetName || shortId(datasetId)}</span>
@@ -477,7 +480,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                     onClick={handleSubmit}
                     loading={submit.isPending}
                     disabled={!canSubmit}
-                    className="w-full rounded-full focus-visible:ring-enterprise-indigo focus-visible:ring-offset-enterprise-bg"
+                    className="w-full rounded-control focus-visible:ring-enterprise-indigo focus-visible:ring-offset-enterprise-bg"
                   >
                     {t('training.submit.button')} <span aria-hidden="true" className="ml-1">→</span>
                   </Button>
@@ -488,6 +491,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                 {!submitErr && (
                   <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 text-xs leading-relaxed text-enterprise-muted">{t('training.jobStatusDesc', { ms: TRAINING_POLL_MS })}</div>
                 )}
+                </div>
               </div>
             </StepShell>
           </div>

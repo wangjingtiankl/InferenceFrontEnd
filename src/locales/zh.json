@@ -268,7 +268,6 @@
     "firstTrain": {
       "eyebrow": "首次微调",
       "title": "完成第一次微调",
-      "desc": "按真实资源状态逐步推进：已有资源自动跳过，缺什么补什么。",
       "stepData": "准备数据",
       "stepDataReady": "已上传数据集",
       "stepDataTodo": "下载教学样例或上传你的 JSONL 问答数据",
@@ -278,6 +277,8 @@
       "stepBase": "选择底座",
       "stepBaseReady": "已有可用模型版本",
       "stepBaseTodo": "先导入一个模型并确认版本就绪",
+      "stepBaseChecking": "正在确认已导入模型的版本",
+      "directDeploy": "直接部署开源模型",
       "importModel": "去导入模型",
       "stepQuote": "配置并查看报价",
       "stepQuoteTodo": "在向导里选数据与方法，确认锁定报价后提交",
@@ -2207,8 +2208,6 @@
     "heroCompare": {
       "eyebrow": "同一道题 · 两种回答",
       "badge": "示意样本 · 非真实评测结果",
-      "title": "微调前与微调后，回答不一样",
-      "intro": "切换下面的例子：答得更好、答得更差、差不多都会如实呈现。真实效果请用你的数据同题复测。",
       "groupLabel": "切换同题回答示例",
       "winTab": "答得更好",
       "lossTab": "答得更差",
@@ -2231,9 +2230,7 @@
       "tieSource": "合同第 12 条：本合同自双方签字盖章之日起生效。",
       "tieBase": "双方签字盖章之日。",
       "tieTuned": "从双方签字盖章当天起生效。",
-      "note": "此处为示意问答，不代表任何真实评测分数，也不是实时调用入口；上线前请逐题复核退步样本。",
-      "ctaSteps": "看四步流程",
-      "ctaDeploy": "直接部署开源模型"
+      "ctaSteps": "看四步流程"
     },
     "sovereignty": {
       "eyebrow": "资产归属与项目验收",
