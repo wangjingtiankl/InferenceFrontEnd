@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { reservedExpiryState, resolveColdStartDisplay, resolveColdStartProgress, resolveColdStartWait, toDeploymentView } from './deploymentView'
+import { deploymentTermExpired, reservedExpiryState, resolveColdStartDisplay, resolveColdStartProgress, resolveColdStartWait, toDeploymentView } from './deploymentView'
 import type { ColdStartPhase, ColdStartProgress, ColdStartSourceClass, DeclaredSpec, Deployment } from '@/types/api'
 
 const SPEC: DeclaredSpec = { speedTps: 128, contextLength: 8192, peakConcurrency: 8 }
@@ -93,6 +93,21 @@ describe('reservedExpiryState', () => {
 
   it('stays active beyond a week out', () => {
     expect(reservedExpiryState('2026-06-23T00:00:00Z', now)).toEqual({ kind: 'active', daysLeft: 8 })
+  })
+})
+
+describe('deploymentTermExpired', () => {
+  const now = Date.parse('2026-06-15T00:00:00Z')
+
+  it('is true only for a reserved deployment past its reserved-until', () => {
+    expect(deploymentTermExpired({ billingMode: 'prepaid', reservedUntil: '2026-06-14T00:00:00Z', reservedDuration: 'day' }, now)).toBe(true)
+    expect(deploymentTermExpired({ billingMode: 'prepaid', reservedUntil: '2026-06-20T00:00:00Z', reservedDuration: 'week' }, now)).toBe(false)
+    expect(deploymentTermExpired({ billingMode: 'prepaid', reservedUntil: null, reservedDuration: null }, now)).toBe(false)
+  })
+
+  it('never expires metered deployments', () => {
+    expect(deploymentTermExpired({ billingMode: 'metered', reservedUntil: '2026-06-14T00:00:00Z', reservedDuration: null }, now)).toBe(false)
+    expect(deploymentTermExpired({ billingMode: 'internal', reservedUntil: '2026-06-14T00:00:00Z', reservedDuration: null }, now)).toBe(false)
   })
 })
 

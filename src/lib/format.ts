@@ -17,6 +17,12 @@ export function formatPrice(cny: number, opts?: { locale?: Locale }): string {
   }
 }
 
+export function formatScore(value: number): string {
+  if (!Number.isFinite(value)) return '—'
+  const trimmed = value.toFixed(4).replace(/\.?0+$/, '')
+  return trimmed === '-0' ? '0' : trimmed
+}
+
 export function formatCnyWhole(cny: number, opts?: { locale?: Locale }): string {
   return formatPrice(Math.round(cny), opts).replace(/\.00$/, '')
 }

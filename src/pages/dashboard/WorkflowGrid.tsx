@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { BlueprintGrid } from '@/components/blueprint/BlueprintGrid'
 import { formatCount } from '@/lib/format'
+import { deploymentTermExpired } from '@/lib/deploymentView'
 import { useLocale } from '@/stores/locale'
 import type { fetchModels } from '@/lib/resources/models'
 import type { fetchDatasets } from '@/lib/resources/datasets'
@@ -175,7 +176,7 @@ export function WorkflowGrid({
     </Link>
   )
 
-  const hasReady = deploymentsList.some((d) => d.state === 'ready' || d.state === 'idle')
+  const hasReady = deploymentsList.some((d) => (d.state === 'ready' || d.state === 'idle') && !deploymentTermExpired(d))
   const playgroundBlocked = hasDeps && !hasReady && latestDepState === 'failed'
   const playgroundStatus = deployments.isLoading ? (
     loadingBadge(t)

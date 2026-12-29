@@ -824,6 +824,7 @@
       "renewDescriptionWithPrice": "立即从钱包扣除 {{duration}} 费用（{{price}}），到期时间相应顺延。",
       "renewPrice": "续费价 {{price}}",
       "renewHint": "从当前到期时间顺延，未到期也可提前续期。",
+      "renewHintExpired": "续费从当前到期时间顺延；金额以确认框为准，不会自动下单。",
       "renewedTitle": "续费成功",
       "renewedDesc": "包期到期时间已顺延。",
       "renewFailed": "续费失败",
@@ -841,8 +842,10 @@
       "expiringTitle": "专享即将到期（剩余 {{days}} 天）",
       "expiringDesc": "续费后保留期顺延；请在到期前续费，避免服务被释放。续费会再次确认金额，不会自动下单。",
       "expiredTitle": "专享已到期",
-      "expiredDesc": "该专享已超过保留期，服务不可调用；续费确认后恢复。是否已释放以服务状态为准。",
-      "renewNow": "立即续费"
+      "expiredDesc": "该专享已超过使用期限，当前不可调用。部署仍存在时可通过下方续费区续费；续费不会自动下单，需确认金额，续费后是否恢复可调用以服务端结果为准。",
+      "renewNow": "立即续费",
+      "renewNowExpired": "查看续费",
+      "pillExpired": "期限已到 · 停止监视"
     },
     "failureRecovery": {
       "hint": "等待期已结束；可刷新状态确认，或重新创建替代部署（重新部署会在部署向导再次确认）。",

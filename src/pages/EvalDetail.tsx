@@ -12,7 +12,7 @@ import { evalsKeys, fetchEvalRun, createEvalRun, exportEvalRun } from '@/lib/res
 import { useModelIdByVersion } from '@/lib/useModelIdByVersion'
 import { useVersionModelDisplay } from '@/lib/modelDisplay'
 import { formatDateLocale, shortId } from '@/lib/unwrap'
-import { formatCount, formatPrice } from '@/lib/format'
+import { formatCount, formatPrice, formatScore } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
 import { isEvalActive } from '@/lib/states'
 import { isPartiallyChargedEvalRun } from '@/lib/evalCharge'
@@ -320,10 +320,10 @@ export function EvalDetail() {
                       </h2>
                     </div>
                     <p className="mt-1 flex flex-wrap items-baseline gap-x-2 font-mono text-xl font-bold tabular-nums text-enterprise-text">
-                      <span className="whitespace-nowrap">{t('eval.report.avgScore')} {cmp.candidateAvgScore.toFixed(2)}</span>
-                      <span className="whitespace-nowrap"><span className="text-enterprise-muted">vs</span> {cmp.baseAvgScore.toFixed(2)}</span>
+                      <span className="whitespace-nowrap">{t('eval.report.avgScore')} {formatScore(cmp.candidateAvgScore)}</span>
+                      <span className="whitespace-nowrap"><span className="text-enterprise-muted">vs</span> {formatScore(cmp.baseAvgScore)}</span>
                       <span className={`whitespace-nowrap text-base ${cmp.delta > 0 ? 'text-enterprise-success' : cmp.delta < 0 ? 'text-enterprise-danger' : 'text-enterprise-muted'}`}>
-                        ({cmp.delta > 0 ? '+' : ''}{cmp.delta.toFixed(2)})
+                        ({cmp.delta > 0 ? '+' : ''}{formatScore(cmp.delta)})
                       </span>
                     </p>
                     {cmp.stats ? <p className="mt-1.5 text-xs leading-5 text-enterprise-muted">{cmp.stats.measurement}</p> : null}
@@ -557,7 +557,7 @@ export function EvalDetail() {
                           return (
                             <div key={leg} className="rounded-none border border-enterprise-border bg-enterprise-bg p-4">
                               <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t(`eval.report.${leg}Leg`)}</p>
-                              <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-enterprise-text">{summary.avgScore.toFixed(2)}</p>
+                              <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-enterprise-text">{formatScore(summary.avgScore)}</p>
                               <p className="text-xs text-enterprise-subtle">{t('eval.report.avgScore')}</p>
                               <div className="mt-2 space-y-0.5 font-mono text-xs text-enterprise-muted">
                                 <span className="block">{t('eval.report.passRate')}: {(summary.passRate * 100).toFixed(1)}% ({formatCount(summary.passedCount, locale)}/{formatCount(summary.totalCount, locale)})</span>
@@ -572,7 +572,7 @@ export function EvalDetail() {
                           <div className="rounded-none border border-enterprise-border bg-enterprise-bg p-4">
                             <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.report.deltaLabel')}</p>
                             <p className={`mt-1 font-mono text-2xl font-bold tabular-nums ${cmp.delta > 0 ? 'text-enterprise-success' : cmp.delta < 0 ? 'text-enterprise-danger' : 'text-enterprise-text'}`}>
-                              {cmp.delta > 0 ? '+' : ''}{cmp.delta.toFixed(2)}
+                              {cmp.delta > 0 ? '+' : ''}{formatScore(cmp.delta)}
                             </p>
                             <p className="text-xs text-enterprise-subtle">{t('eval.report.deltaDesc')}</p>
                           </div>

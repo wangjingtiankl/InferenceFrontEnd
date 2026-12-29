@@ -1,4 +1,5 @@
 import type { Deployment, EvalRun, TrainingJob } from '@/types/api'
+import { deploymentTermExpired } from '@/lib/deploymentView'
 
 export type ProjectSummary = {
   trainingQuotedCents: number | null
@@ -104,13 +105,18 @@ export type LatestDeploymentSummary = {
   total: number
   ready: number
   latestState: Deployment['state'] | null
+  latestTermExpired: boolean
 }
 
-export function summarizeDeployments(deployments: readonly Deployment[]): LatestDeploymentSummary {
+export function summarizeDeployments(
+  deployments: readonly Deployment[],
+  now: number = Date.now(),
+): LatestDeploymentSummary {
   const latest = [...deployments].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))[0]
   return {
     total: deployments.length,
-    ready: deployments.filter((d) => d.state === 'ready').length,
+    ready: deployments.filter((d) => d.state === 'ready' && !deploymentTermExpired(d, now)).length,
     latestState: latest?.state ?? null,
+    latestTermExpired: latest ? deploymentTermExpired(latest, now) : false,
   }
 }

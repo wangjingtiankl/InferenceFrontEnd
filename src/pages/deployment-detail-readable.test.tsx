@@ -197,6 +197,69 @@ describe('DeploymentDetail — readable model/version, endpoint copy, cURL, rene
     })
   })
 
+  it('expired term: shows the term badge and record address without claiming callability', async () => {
+    state.deployment = { ...state.deployment, reservedUntil: '2020-01-01T00:00:00Z' }
+    const { root, container } = await renderDetail()
+
+    expect(container.textContent).toContain('«deploymentDetail.expiry.expiredTitle»')
+    expect(container.textContent).toContain('«deploymentDetail.expiry.renewNowExpired»')
+    expect(container.textContent).not.toContain('curl -X POST')
+    expect(container.querySelector('a[href="https://togence.com/api/v1"]')).toBeNull()
+    expect(container.textContent).toContain('https://togence.com/api/v1')
+    const copyButtons = Array.from(container.querySelectorAll('button')).filter((b) => b.textContent === '«common.copy»')
+    expect(copyButtons.length).toBe(1)
+
+    await act(async () => {
+      root.unmount()
+    })
+  })
+
+  it('flips to expired without reload when the term ends while staying on the page', async () => {
+    vi.useFakeTimers()
+    try {
+      const start = Date.parse('2026-10-20T00:00:00Z')
+      vi.setSystemTime(start)
+      state.deployment = { ...state.deployment, reservedUntil: new Date(start + 60_000).toISOString() }
+      const qc = makeQueryClient()
+      const container = document.createElement('div')
+      document.body.appendChild(container)
+      const root = createRoot(container)
+      await act(async () => {
+        root.render(
+          <QueryClientProvider client={qc}>
+            <ToastProvider>
+              <MemoryRouter initialEntries={['/deployments/dep-1']}>
+                <Routes>
+                  <Route path="/deployments/:id" element={<DeploymentDetail />} />
+                </Routes>
+              </MemoryRouter>
+            </ToastProvider>
+          </QueryClientProvider>,
+        )
+      })
+      await flush()
+      await act(async () => {
+        vi.advanceTimersByTime(1)
+      })
+      await flush()
+      expect(container.textContent).toContain('curl -X POST')
+
+      await act(async () => {
+        vi.setSystemTime(start + 61_000)
+        vi.advanceTimersByTime(61_000)
+      })
+      await flush()
+      expect(container.textContent).toContain('«deploymentDetail.expiry.expiredTitle»')
+      expect(container.textContent).not.toContain('curl -X POST')
+
+      await act(async () => {
+        root.unmount()
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('defaults renewal to the first available tier and keeps a manual switch', async () => {
     const { root, container } = await renderDetail()
 

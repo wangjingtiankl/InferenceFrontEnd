@@ -54,6 +54,14 @@ export function reservedExpiryState(
   return { kind: 'active', daysLeft }
 }
 
+export function deploymentTermExpired(
+  d: Pick<Deployment, 'billingMode' | 'reservedUntil' | 'reservedDuration'>,
+  now: number = Date.now(),
+): boolean {
+  const view = toDeploymentView(d as Deployment)
+  return view.kind === 'reserved' && reservedExpiryState(view.reservedUntil, now).kind === 'expired'
+}
+
 export type ColdStartWait =
   | {
       kind: 'percentile'

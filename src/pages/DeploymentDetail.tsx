@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
@@ -110,7 +110,22 @@ export function DeploymentDetail() {
     renewTiers.length > 0 && !preferredRenewAvailable && firstAvailableRenew ? firstAvailableRenew.duration : renewDuration
   const renewTier = renewTiers.find((tier) => tier.duration === effectiveRenewDuration) ?? null
   const renewUnavailable = renewTier?.availability === 'unavailable' || (renewTiers.length > 0 && !firstAvailableRenew)
-  const expiry = view?.kind === 'reserved' ? reservedExpiryState(view.reservedUntil) : ({ kind: 'unknown' } as const)
+  const [nowTick, setNowTick] = useState(() => Date.now())
+  const reservedUntilValue = view?.kind === 'reserved' ? view.reservedUntil : null
+  useEffect(() => {
+    if (!reservedUntilValue) return
+    const until = Date.parse(reservedUntilValue)
+    if (Number.isNaN(until)) return
+    const ms = until - Date.now()
+    const timer = window.setTimeout(() => setNowTick(Date.now()), ms > 0 ? Math.min(ms + 250, 2_147_483_647) : 0)
+    const interval = window.setInterval(() => setNowTick(Date.now()), 60_000)
+    return () => {
+      window.clearTimeout(timer)
+      window.clearInterval(interval)
+    }
+  }, [reservedUntilValue])
+  const expiry = view?.kind === 'reserved' ? reservedExpiryState(view.reservedUntil, nowTick) : ({ kind: 'unknown' } as const)
+  const termExpired = expiry.kind === 'expired'
   const renew = useOrgMutation(
     (orgId, duration: ReservedDuration) =>
       renewReservedDeployment(orgId, id ?? '', duration, view?.kind === 'reserved' ? (view.reservedUntil ?? '') : ''),
@@ -263,7 +278,7 @@ export function DeploymentDetail() {
       role="status"
     >
       <span aria-hidden="true" className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-enterprise-indigo landing-status-pulse' : 'bg-enterprise-border'}`} />
-      <span>{isPolling ? t('deploymentDetail.polling') : t('deploymentDetail.monitorIdle')}</span>
+      <span>{termExpired ? t('deploymentDetail.expiry.pillExpired') : isPolling ? t('deploymentDetail.polling') : t('deploymentDetail.monitorIdle')}</span>
     </span>
   )
 
@@ -279,14 +294,19 @@ export function DeploymentDetail() {
             <p className="font-mono text-xs text-enterprise-muted">{t('deploymentDetail.eyebrow')}</p>
             <h1 className="min-w-0 break-all font-mono text-[clamp(1.25rem,2.5vw,1.75rem)] font-bold leading-tight tracking-[-0.02em] text-enterprise-text">{d.name}</h1>
           </div>
-          <span key={d.state} className={`inline-flex items-center ${d.state === 'ready' ? 'landing-stamp' : ''}`}>
+          <span key={d.state} className={`inline-flex items-center ${d.state === 'ready' && !termExpired ? 'landing-stamp' : ''}`}>
             {(() => {
               const h = humanStateLabel(d.state, { t, domain: 'deployment' })
               return (
-                <Badge variant={stateBadge(d.state)} title={h.hint ? `${h.label} · ${h.hint}` : d.state} className="shrink-0 whitespace-nowrap font-mono text-xs">{h.label}</Badge>
+                <Badge variant={termExpired ? 'secondary' : stateBadge(d.state)} title={h.hint ? `${h.label} · ${h.hint}` : d.state} className="shrink-0 whitespace-nowrap font-mono text-xs">{h.label}</Badge>
               )
             })()}
           </span>
+          {termExpired ? (
+            <Badge variant="secondary" className="shrink-0 whitespace-nowrap font-mono text-xs">
+              {t('deploymentDetail.expiry.expiredTitle')}
+            </Badge>
+          ) : null}
           <span className="flex items-center gap-2 break-all font-mono text-xs text-enterprise-muted">
             <CopyableId id={d.id} len={8} />
           </span>
@@ -312,7 +332,7 @@ export function DeploymentDetail() {
                   href="#dep-renew"
                   className="inline-flex min-h-9 items-center rounded-full bg-enterprise-indigo px-4 text-xs font-medium text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
                 >
-                  {t('deploymentDetail.expiry.renewNow')}
+                  {termExpired ? t('deploymentDetail.expiry.renewNowExpired') : t('deploymentDetail.expiry.renewNow')}
                 </a>
               </div>
             </BlueprintGridCell>
@@ -391,14 +411,16 @@ export function DeploymentDetail() {
                   label: t('deploymentDetail.details.endpointUrl'),
                   value: d.endpointUrl ? (
                     <span className="inline-flex flex-wrap items-center gap-2">
-                      {endpointHref ? (
+                      {termExpired ? (
+                        <span className="break-all text-enterprise-muted">{d.endpointUrl}</span>
+                      ) : endpointHref ? (
                         <a href={endpointHref} target="_blank" rel="noreferrer" className="break-all underline decoration-enterprise-border underline-offset-4 hover:text-enterprise-text">
                           {d.endpointUrl}
                         </a>
                       ) : (
                         <span className="break-all text-enterprise-muted">{d.endpointUrl}</span>
                       )}
-                      {d.state === 'ready' ? (
+                      {d.state === 'ready' && !termExpired ? (
                         <Button type="button" size="sm" variant="outline" onClick={() => void handleCopyEndpoint()} className="h-7 shrink-0 gap-1 px-2.5 text-xs">
                           {endpointCopied ? <Check className="h-3 w-3" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
                           {endpointCopied ? t('common.copied') : t('common.copy')}
@@ -527,7 +549,7 @@ export function DeploymentDetail() {
                     {t('deploymentDetail.reserved.renewPrice', { price: formatPrice(renewTier.priceCents / 100, { locale }) })}
                   </span>
                 ) : null}
-                <span className="pb-2 text-xs leading-4 text-enterprise-muted">{t('deploymentDetail.reserved.renewHint')}</span>
+                <span className="pb-2 text-xs leading-4 text-enterprise-muted">{termExpired ? t('deploymentDetail.reserved.renewHintExpired') : t('deploymentDetail.reserved.renewHint')}</span>
               </div>
             ) : null}
           </BlueprintGridCell>

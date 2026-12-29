@@ -135,10 +135,28 @@ describe('summarizeDeployments', () => {
       { id: 'd1', state: 'ready', createdAt: '2026-01-01T00:00:00Z' },
       { id: 'd2', state: 'failed', createdAt: '2026-01-03T00:00:00Z' },
     ] as never)
-    expect(s).toEqual({ total: 2, ready: 1, latestState: 'failed' })
+    expect(s).toEqual({ total: 2, ready: 1, latestState: 'failed', latestTermExpired: false })
   })
 
   it('handles the empty list', () => {
-    expect(summarizeDeployments([])).toEqual({ total: 0, ready: 0, latestState: null })
+    expect(summarizeDeployments([])).toEqual({ total: 0, ready: 0, latestState: null, latestTermExpired: false })
+  })
+
+  it('does not count a ready deployment past its reserved term as ready', () => {
+    const past = new Date(Date.now() - 1000).toISOString()
+    const s = summarizeDeployments([
+      { id: 'd1', state: 'ready', createdAt: '2026-01-01T00:00:00Z', billingMode: 'prepaid', reservedUntil: past, reservedDuration: 'day' },
+    ] as never)
+    expect(s.ready).toBe(0)
+    expect(s.latestTermExpired).toBe(true)
+  })
+
+  it('counts metered ready deployments regardless of any reserved-until field', () => {
+    const past = new Date(Date.now() - 1000).toISOString()
+    const s = summarizeDeployments([
+      { id: 'd1', state: 'ready', createdAt: '2026-01-01T00:00:00Z', billingMode: 'metered', reservedUntil: past },
+    ] as never)
+    expect(s.ready).toBe(1)
+    expect(s.latestTermExpired).toBe(false)
   })
 })

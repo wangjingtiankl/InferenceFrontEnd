@@ -824,6 +824,7 @@
       "renewDescriptionWithPrice": "The wallet is charged now for {{duration}} ({{price}}); the expiry moves out accordingly.",
       "renewPrice": "Renewal price {{price}}",
       "renewHint": "Extends from current expiry; early renewal is supported.",
+      "renewHintExpired": "Renewal extends from the current end time; the confirm dialog amount is authoritative and nothing is charged automatically.",
       "renewedTitle": "Renewed",
       "renewedDesc": "The term expiry moved out.",
       "renewFailed": "Renewal failed",
@@ -841,8 +842,10 @@
       "expiringTitle": "Reserved term ending soon ({{days}} day(s) left)",
       "expiringDesc": "Renewing extends the holding period; renew before expiry to avoid release. Renewal confirms the amount again — nothing is charged automatically.",
       "expiredTitle": "Reserved term expired",
-      "expiredDesc": "This reserved term is past its holding period and the service is not callable; it becomes available again after renewal is confirmed. Whether it was already released follows the service state.",
-      "renewNow": "Renew now"
+      "expiredDesc": "This reserved term is past its usage term and cannot be called now. If the deployment still exists you can renew below; renewal is never automatic and needs amount confirmation, and whether it becomes callable again depends on the server result.",
+      "renewNow": "Renew now",
+      "renewNowExpired": "View renewal",
+      "pillExpired": "Term ended · monitoring stopped"
     },
     "failureRecovery": {
       "hint": "The wait has ended; refresh to confirm the state, or create a replacement (redeployment confirms again in the deployment wizard).",

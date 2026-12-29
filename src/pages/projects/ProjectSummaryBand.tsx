@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { Deployment, EvalRun, TrainingJob } from '@/types/api'
 import { useLocale } from '@/stores/locale'
-import { formatPrice } from '@/lib/format'
+import { formatPrice, formatScore } from '@/lib/format'
 import { useVersionModelDisplay } from '@/lib/modelDisplay'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { deriveLatestEvalScenario, deriveProjectSummary, summarizeDeployments } from './projectSummary'
@@ -90,11 +90,11 @@ export function ProjectSummaryBand({
           <p className="text-xs font-medium text-enterprise-muted">{t('projects.summary.evalLabel')}</p>
           {comparison ? (
             <p className="mt-1 font-mono text-sm tabular-nums text-enterprise-text">
-              {comparison.candidateAvgScore.toFixed(2)} <span className="text-enterprise-muted">vs</span>{' '}
-              {comparison.baseAvgScore.toFixed(2)}{' '}
+              {formatScore(comparison.candidateAvgScore)} <span className="text-enterprise-muted">vs</span>{' '}
+              {formatScore(comparison.baseAvgScore)}{' '}
               <span className={comparison.delta > 0 ? 'text-enterprise-success' : comparison.delta < 0 ? 'text-enterprise-danger' : 'text-enterprise-muted'}>
                 ({comparison.delta > 0 ? '+' : ''}
-                {comparison.delta.toFixed(2)})
+                {formatScore(comparison.delta)})
               </span>
             </p>
           ) : comparisonLoading ? (
@@ -166,8 +166,13 @@ export function ProjectSummaryBand({
                   {t('projects.summary.readyCount', { ready: service.ready, total: service.total })}
                 </span>
                 {service.latestState ? (
-                  <Badge variant={stateBadge(service.latestState)} className="font-mono text-xs">
+                  <Badge variant={service.latestTermExpired ? 'secondary' : stateBadge(service.latestState)} className="font-mono text-xs">
                     {humanStateLabel(service.latestState, { t, domain: 'deployment' }).label}
+                  </Badge>
+                ) : null}
+                {service.latestTermExpired ? (
+                  <Badge variant="secondary" className="font-mono text-xs">
+                    {t('deploymentDetail.expiry.expiredTitle')}
                   </Badge>
                 ) : null}
               </p>

@@ -4,6 +4,7 @@ import { Badge, stateBadge, humanStateLabel } from '@/components/ui/badge'
 import { CopyableId } from '@/components/CopyableId'
 import { formatDateLocale, shortId } from '@/lib/unwrap'
 import { formatPrice } from '@/lib/format'
+import { deploymentTermExpired } from '@/lib/deploymentView'
 import { useLocale } from '@/stores/locale'
 import { isEvalActive, isTrainingActive, PLAYGROUND_ENTRY_STATES } from '@/lib/states'
 import type { Deployment, EvalRun, TrainingJob } from '@/types/api'
@@ -41,7 +42,7 @@ export function ProjectChainSection({
     evalCompleted: completedRuns.length,
     evalActive: evalRuns.filter((r) => isEvalActive(r.state)).length,
     deployTotal: deployments.length,
-    deployReady: deployments.filter((d) => PLAYGROUND_ENTRY_STATES.has(d.state)).length,
+    deployReady: deployments.filter((d) => PLAYGROUND_ENTRY_STATES.has(d.state) && !deploymentTermExpired(d)).length,
   })
   const datasetRefs = deriveDatasetRefs(projectJobs, evalRuns)
   const latestTrained = [...completedJobs]
