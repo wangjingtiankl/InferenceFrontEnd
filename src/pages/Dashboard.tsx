@@ -20,6 +20,7 @@ import { UpdatesSection } from './dashboard/UpdatesSection'
 import { WorkflowGrid } from './dashboard/WorkflowGrid'
 import { ActiveOpsPanel } from './dashboard/ActiveOpsPanel'
 import { NextStepStrip } from './dashboard/NextStepStrip'
+import { FirstTrainGuide } from './dashboard/FirstTrainGuide'
 import { deriveNextStep, isReturningOrg } from './dashboard/nextStep'
 
 export function Dashboard() {
@@ -132,6 +133,10 @@ export function Dashboard() {
         </div>
 
         {showNextStep ? <NextStepStrip step={deriveNextStep(counts)} /> : null}
+
+        {settled && !isActiveOrg ? (
+          <FirstTrainGuide datasetsCount={counts.datasets} versionedModelsCount={counts.versionedModels} />
+        ) : null}
 
         <ActiveOpsPanel deployments={deploymentsList} jobs={jobs} evalRuns={evalRuns} />
 

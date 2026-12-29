@@ -59,6 +59,7 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
 
   return (
     <>
+      {children ? null : (
       <div className="flex flex-wrap items-center gap-2 border-b border-enterprise-border bg-enterprise-bg px-4 py-3">
         <Input
           value={search}
@@ -115,6 +116,7 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
           ) : null}
         </div>
       </div>
+      )}
 
       {children}
 

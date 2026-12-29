@@ -3,8 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { ArrowRight } from 'lucide-react'
 import { NEXT_STEP_TO, type NextStepId } from './nextStep'
 
-const stepCtaClass =
-  'inline-flex min-h-9 items-center gap-1.5 rounded-full bg-enterprise-indigo px-4 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none'
+import { buttonClasses } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+
+const stepCtaClass = cn(buttonClasses('default', 'sm'), 'min-h-9 gap-1.5 px-4 text-xs')
 
 export function NextStepStrip({ step }: { step: NextStepId }) {
   const { t } = useTranslation()
@@ -49,7 +51,7 @@ export function NextStepStrip({ step }: { step: NextStepId }) {
   return (
     <section
       aria-label={t('dashboard.nextStep.eyebrow')}
-      className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3"
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-enterprise-surface px-4 py-3"
     >
       <div className="min-w-0 flex-1">
         <p className="font-mono text-eyebrow uppercase text-enterprise-subtle">

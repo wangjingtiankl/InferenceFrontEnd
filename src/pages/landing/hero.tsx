@@ -9,7 +9,7 @@ import { HeroLightField } from './fx/HeroLightField'
 import { EASE_EDITORIAL, MagneticWrap } from './fx/primitives'
 import { ModelFamilyGrid } from './ModelFamilyGrid'
 import { HeroCompare } from './HeroCompare'
-import { heroPrimaryBtn, sectionInner, usePrimaryCta } from './shared'
+import { heroPrimaryBtn, secondaryBtn, sectionInner, usePrimaryCta } from './shared'
 
 function splitTrailingPunctuation(text: string): { body: string; mark: string } {
   const match = text.match(/^(.*?)([。.])$/)
@@ -116,13 +116,19 @@ export function HeroSection({ onWatchDemo, onOpenContact, onAnchorNavigate }: { 
                     {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1.5">→</span>
                   </PublicLink>
                 </MagneticWrap>
-                <button
-                  type="button"
-                  onClick={() => onOpenContact({ track: 'cloudDedicated' })}
-                  className="inline-flex h-12 min-h-[44px] items-center justify-center rounded-none border border-enterprise-border-strong bg-enterprise-bg/60 px-6 text-sm font-medium text-enterprise-text backdrop-blur-sm transition-all duration-fast hover:-translate-y-px hover:border-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transform-none sm:min-h-0"
-                >
-                  {t('landing.hero.enterpriseCta')}
-                </button>
+                {cta.user ? (
+                  <PublicLink to="/deployments?new=1" className={secondaryBtn}>
+                    {String(t('landing.nav.deploy'))} <span aria-hidden="true" className="landing-chev ml-1.5">→</span>
+                  </PublicLink>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onOpenContact({ track: 'cloudDedicated' })}
+                    className="inline-flex h-12 min-h-[44px] items-center justify-center rounded-none border border-enterprise-border-strong bg-enterprise-bg/60 px-6 text-sm font-medium text-enterprise-text backdrop-blur-sm transition-all duration-fast hover:-translate-y-px hover:border-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transform-none sm:min-h-0"
+                  >
+                    {t('landing.hero.enterpriseCta')}
+                  </button>
+                )}
               </>
             ) : (
               <MagneticWrap>

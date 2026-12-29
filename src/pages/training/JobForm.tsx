@@ -220,7 +220,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                               type="button"
                               onClick={() => handleVersionPick(id)}
                               aria-pressed={isSelected}
-                              className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-enterprise-strong' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
+                              className={`inline-flex min-h-7 items-center gap-1.5 rounded-control border px-3 py-1 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'border-enterprise-indigo bg-enterprise-indigo text-enterprise-on-accent hover:bg-enterprise-strong' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
                               title={id}
                             >
                               <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${isSelected ? 'bg-white' : 'bg-enterprise-indigo'}`} aria-hidden="true" />
@@ -302,6 +302,16 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                   ) : filteredDatasets.length === 0 ? (
                     <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4 text-center">
                       <p className="text-xs text-enterprise-muted">{datasetOptions.length === 0 ? t('training.noDatasetCreate') : t('training.noMatchSearch', { q: datasetSearch })}</p>
+                      {datasetOptions.length === 0 ? (
+                        <p className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs">
+                          <a href="/samples/first-finetune.jsonl" download className="text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+                            {t('dashboard.firstTrain.sampleDownload')}
+                          </a>
+                          <Link to="/datasets" className="text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+                            {t('dashboard.firstTrain.uploadData')}
+                          </Link>
+                        </p>
+                      ) : null}
                     </div>
                   ) : (
                     <div className="grid max-h-[220px] gap-2 overflow-auto pr-1 md:grid-cols-2" role="group" aria-label={t('training.aria.selectDataset')}>
@@ -369,7 +379,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                           type="button"
                           onClick={() => setMethod(m)}
                           aria-pressed={isSelected}
-                          className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-enterprise-strong' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
+                          className={`inline-flex min-h-7 items-center gap-1.5 rounded-control border px-3 py-1 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'border-enterprise-indigo bg-enterprise-indigo text-enterprise-on-accent hover:bg-enterprise-strong' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
                           title={t(`training.methods.${m}`, { defaultValue: m })}
                         >
                           {m}
@@ -381,10 +391,18 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                       )
                     })}
                   </div>
+                  {isLargeTrainableBase(selectedVersion) ? (
+                    <p className="text-xs leading-4 text-enterprise-muted">{t('training.quote.recommendedReason')}</p>
+                  ) : null}
                   {quantConflict ? (
                     <p className="text-xs leading-4 text-enterprise-danger">{t(QUANT_CONFLICT_HINT[quantConflict])}</p>
                   ) : (
-                    <span className="block text-xs leading-4 text-enterprise-subtle">{t('training.form.selectMethod')} · {t('training.form.quantizationHint')}</span>
+                    <details className="group">
+                      <summary className="cursor-pointer list-none text-xs text-enterprise-subtle underline decoration-enterprise-dim underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo [&::-webkit-details-marker]:hidden">
+                        {t('training.form.selectMethod')} · {t('training.quote.quantizationRules')}
+                      </summary>
+                      <p className="mt-1 text-xs leading-4 text-enterprise-subtle">{t('training.form.quantizationHint')}</p>
+                    </details>
                   )}
                 </div>
 
