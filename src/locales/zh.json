@@ -653,6 +653,7 @@
       "durationQuarter": "包季",
       "reservedHint": "预付所选时长费用（含首次加载与存储），到期自动释放；该部署的版本权重保留 7 天后删除，请提前导出。",
       "packagePrice": "包价 {{price}}",
+      "insufficientBalance": "组织余额不足以支付本次预付，请先到费用中心充值，当前方案不会被提交。",
       "quoteRequired": "按声明的规格实时报价，调整后自动更新。",
       "promised": "承诺规格",
       "promisedHint": "平台按此规格分配并锁定资源。"
@@ -1263,6 +1264,17 @@
     "searchDatasetPlaceholder": "搜索数据集",
     "loadFailed": "数据集加载失败",
     "noJsonlDataset": "暂无 JSONL 数据集，请先在数据集页面创建。",
+    "sample": {
+      "download": "下载评测样例 JSONL",
+      "note": "样例为合成客服问答，题目与教学训练样例不重叠；请导入为独立评测数据集，不要直接复用训练集做同题对照。"
+    },
+    "outcome": {
+      "candidate": "产出版本整体更优，可以考虑上线；逐题复查时关注退步样本。",
+      "base": "基座版本整体更优，不建议上线此产出；先复查退步题目并改进数据。",
+      "none": "尚无有效结论（无可用对比样本或分数打平），建议用独立评测集重新评测。",
+      "reviewRegressed": "复查退步题目",
+      "improveTraining": "改进数据并重新训练"
+    },
     "noMatchSearch": "没有匹配 \"{{q}}\" 的数据集",
     "rows": "{{count}} 条",
     "examplesCount": "{{count}} 条样本",

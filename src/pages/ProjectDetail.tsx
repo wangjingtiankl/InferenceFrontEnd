@@ -159,6 +159,12 @@ export function ProjectDetail() {
     return pid === undefined || pid === projectId
   })
   const versionJobs = projectJobs.filter((j) => !!j.outputVersionId)
+  const latestTrained = [...versionJobs]
+    .filter((j) => j.state === 'completed')
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+  const evalCreateTo = latestTrained?.outputVersionId
+    ? `/eval?new=1&projectId=${encodeURIComponent(projectId)}&candidateVersionId=${encodeURIComponent(latestTrained.outputVersionId)}${latestTrained.baseVersionId ? `&baseVersionId=${encodeURIComponent(latestTrained.baseVersionId)}` : ''}`
+    : `/eval?new=1&projectId=${encodeURIComponent(projectId)}`
 
   function handleExportBrief() {
     if (!project) return
@@ -275,7 +281,7 @@ export function ProjectDetail() {
                 {t('training.submit.title')}
               </Link>
               <Link
-                to={`/eval?new=1&projectId=${encodeURIComponent(project.id)}`}
+                to={evalCreateTo}
                 className="inline-flex h-8 items-center rounded-full border border-enterprise-border bg-enterprise-bg px-3 text-xs font-medium text-enterprise-text hover:border-enterprise-dim hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
               >
                 {t('eval.submit.title')}

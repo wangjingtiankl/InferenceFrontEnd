@@ -260,6 +260,19 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                   ) : filteredDatasets.length === 0 ? (
                     <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4 text-center">
                       <p className="text-xs text-enterprise-muted">{jsonlDatasets.length === 0 ? t('eval.noJsonlDataset') : t('eval.noMatchSearch', { q: datasetSearch })}</p>
+                      {jsonlDatasets.length === 0 ? (
+                        <>
+                          <p className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs">
+                            <a href="/samples/first-eval.jsonl" download className="text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+                              {t('eval.sample.download')}
+                            </a>
+                            <a href="/datasets" className="text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+                              {t('dashboard.firstTrain.uploadData')}
+                            </a>
+                          </p>
+                          <p className="mt-1.5 text-xs leading-5 text-enterprise-dim">{t('eval.sample.note')}</p>
+                        </>
+                      ) : null}
                     </div>
                   ) : (
                     <div className="grid max-h-[200px] gap-2 overflow-auto pr-1 md:grid-cols-2" role="group" aria-label={t('eval.aria.selectDataset')}>

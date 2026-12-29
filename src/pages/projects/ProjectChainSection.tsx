@@ -41,13 +41,19 @@ export function ProjectChainSection({
     deployReady: deployments.filter((d) => PLAYGROUND_ENTRY_STATES.has(d.state)).length,
   })
   const datasetRefs = deriveDatasetRefs(projectJobs, evalRuns)
+  const latestTrained = [...completedJobs]
+    .filter((j) => j.outputVersionId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+  const evalParams = latestTrained
+    ? `projectId=${encodeURIComponent(projectId)}&candidateVersionId=${encodeURIComponent(latestTrained.outputVersionId as string)}${latestTrained.baseVersionId ? `&baseVersionId=${encodeURIComponent(latestTrained.baseVersionId)}` : ''}`
+    : `projectId=${encodeURIComponent(projectId)}`
   const nextTo =
     chain.next === 'dataset'
       ? `/datasets?projectId=${encodeURIComponent(projectId)}`
       : chain.next === 'training'
         ? `/training?new=1&projectId=${encodeURIComponent(projectId)}`
         : chain.next === 'eval'
-          ? `/eval?new=1&projectId=${encodeURIComponent(projectId)}`
+          ? `/eval?new=1&${evalParams}`
           : chain.next === 'serve'
             ? `/deployments?new=1&projectId=${encodeURIComponent(projectId)}`
             : deployments[0]

@@ -653,6 +653,7 @@
       "durationQuarter": "1 quarter",
       "reservedHint": "Prepaid for the selected term (includes first load and storage). Released at expiry; this deployment's version weights are kept 7 more days, then deleted—please export beforehand.",
       "packagePrice": "Package {{price}}",
+      "insufficientBalance": "Org balance cannot cover this prepayment. Top up in Billing first — this plan will not be submitted.",
       "quoteRequired": "Priced for the selected specs; updates automatically when specs change.",
       "promised": "Promised spec",
       "promisedHint": "Resources are allocated and locked to these specs."
@@ -1263,6 +1264,17 @@
     "searchDatasetPlaceholder": "Search datasets",
     "loadFailed": "Failed to load datasets",
     "noJsonlDataset": "No JSONL datasets yet. Create one in Datasets first.",
+    "sample": {
+      "download": "Download eval sample JSONL",
+      "note": "Synthetic support Q&A whose questions do not overlap the training sample. Import it as a separate eval dataset instead of reusing the training set for the paired check."
+    },
+    "outcome": {
+      "candidate": "The tuned version wins overall and is a launch candidate; review regressed cases individually.",
+      "base": "The base version wins overall — do not ship this tuned version yet. Review regressions and improve the data first.",
+      "none": "No usable conclusion yet (no comparable examples or a tied score). Re-run with a separate eval dataset.",
+      "reviewRegressed": "Review regressed cases",
+      "improveTraining": "Improve data and retrain"
+    },
     "noMatchSearch": "No dataset matches \"{{q}}\"",
     "rows": "{{count}} rows",
     "examplesCount": "{{count}} examples",

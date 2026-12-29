@@ -8,6 +8,9 @@ import { formatPrice } from '@/lib/format'
 import { formatDeclaredSpec } from '@/lib/declaredSpec'
 import { DedicatedBadgePill } from '@/components/DedicatedBadgeCard'
 import { ProjectSelect } from '@/components/ProjectSelect'
+import { Link } from 'react-router-dom'
+import { useOrgQuery } from '@/lib/queries'
+import { contractsKeys, fetchBalance } from '@/lib/resources/contracts'
 import type { DeployWizard } from './useDeployWizard'
 import type { DeploymentsList } from './useDeploymentsList'
 
@@ -32,6 +35,13 @@ export function StepDeployConfig({ w, list }: { w: DeployWizard; list: Deploymen
   } = w
 
   const selectedTier = reservedSellable?.tiers.find((tier) => tier.duration === reservedDuration) ?? null
+  const balanceQ = useOrgQuery(contractsKeys.balance, (orgId) => fetchBalance(orgId), {
+    retry: 1,
+    refetchOnWindowFocus: false,
+  })
+  const knownBalanceCents = balanceQ.data?.balance?.balanceCents ?? null
+  const insufficientBalance =
+    selectedTier !== null && knownBalanceCents !== null && knownBalanceCents < selectedTier.priceCents
 
   return (
     <div className="space-y-4">
@@ -138,13 +148,22 @@ export function StepDeployConfig({ w, list }: { w: DeployWizard; list: Deploymen
         <ProjectSelect id="dep-project" value={projectId} onChange={setProjectId} disabled={!canShowStep4} />
       </div>
 
+      {insufficientBalance ? (
+        <p role="alert" className="text-xs leading-5 text-enterprise-danger">
+          {t('deployments.deployConfig.insufficientBalance')}{' '}
+          <Link to="/billing" className="underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+            {t('nav.billing')}
+          </Link>
+        </p>
+      ) : null}
+
       <div className="flex flex-wrap items-center gap-2">
         <Button
           size="sm"
           variant={canShowStep4 ? 'default' : 'outline'}
           onClick={() => create.mutate()}
           loading={create.isPending}
-          disabled={!modelId.trim() || !versionId.trim() || !canShowStep4}
+          disabled={!modelId.trim() || !versionId.trim() || !canShowStep4 || insufficientBalance}
           aria-describedby={!canShowStep4 ? 'deploy-help' : undefined}
         >
           {t('deployments.deploy.deploy')}

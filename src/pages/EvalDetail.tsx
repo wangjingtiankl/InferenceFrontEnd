@@ -329,6 +329,33 @@ export function EvalDetail() {
                       </span>
                     </p>
                     {cmp.stats ? <p className="mt-1.5 text-xs leading-5 text-enterprise-muted">{cmp.stats.measurement}</p> : null}
+                    {pairedSummary.usable === 0 || cmp.winner === 'tie' ? (
+                      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
+                        <span>{t('eval.outcome.none')}</span>
+                        <Button type="button" size="sm" variant="outline" onClick={() => rerun.mutate(run)} loading={rerun.isPending}>
+                          {t('eval.detail.rerun')}
+                        </Button>
+                      </div>
+                    ) : cmp.winner === 'base' ? (
+                      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
+                        <span>{t('eval.outcome.base')}</span>
+                        {pairedSummary.regressed > 0 ? (
+                          <Button type="button" size="sm" variant="outline" onClick={() => setRowFilter('regressed')}>
+                            {t('eval.outcome.reviewRegressed')}
+                          </Button>
+                        ) : null}
+                        <Link to="/training?new=1" className="text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+                          {t('eval.outcome.improveTraining')}
+                        </Link>
+                      </div>
+                    ) : pairedSummary.regressed > 0 ? (
+                      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
+                        <span>{t('eval.outcome.candidate')}</span>
+                        <Button type="button" size="sm" variant="outline" onClick={() => setRowFilter('regressed')}>
+                          {t('eval.outcome.reviewRegressed')}
+                        </Button>
+                      </div>
+                    ) : null}
                   </>
                 ) : (
                   <>
@@ -343,6 +370,12 @@ export function EvalDetail() {
                       <span className="text-enterprise-muted">/</span>
                       {formatCount(report.candidate.summary.totalCount, locale)}
                     </p>
+                    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
+                      <span>{t('eval.outcome.none')}</span>
+                      <Button type="button" size="sm" variant="outline" onClick={() => rerun.mutate(run)} loading={rerun.isPending}>
+                        {t('eval.detail.rerun')}
+                      </Button>
+                    </div>
                   </>
                 )}
                 {run.scorer.type === 'judge' ? <p className="mt-1.5 text-xs text-enterprise-muted">{t('eval.verdict.judgeNote')}</p> : null}
