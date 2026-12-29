@@ -1005,13 +1005,14 @@
       "collapse": "收起"
     },
     "price": {
-      "label": "预估费用",
-      "loading": "预估中…",
-      "unavailable": "暂无法预估",
-      "failed": "费用预估失败",
-      "value": "预估 {{price}}",
+      "label": "本次训练报价",
+      "loading": "报价获取中…",
+      "unavailable": "暂无法报价",
+      "failed": "报价获取失败",
+      "value": "{{price}}",
       "heuristic": "按当前配置估算，提交时锁定最终价格。",
-      "empirical": "基于平台实测数据估算，提交时锁定最终价格。"
+      "empirical": "基于平台实测数据估算，提交时锁定最终价格。",
+      "estimateFallback": "预估（未锁定） {{price}}"
     },
     "errors": {
       "baseOutOfScope": "LoRA/QLoRA 支持 40B 以内的基础模型，请选择更小的版本。"
@@ -1053,7 +1054,9 @@
       "cancelTitle": "取消训练任务？",
       "cancelDesc": "取消任务 {{id}} 后未保存的进度将丢失，且不会生成新版本。",
       "confirmText": "取消任务 {{id}}",
-      "cancelText": "继续训练"
+      "cancelText": "继续训练",
+      "title": "确认提交训练",
+      "quoteDesc": "将以锁定报价 {{price}} 提交「{{dataset}}」（{{method}}）。提交后以该报价为准。"
     },
     "quotaHint": "当前训练队列已满，请稍后再试",
     "jobStatusDesc": "状态自动更新，完成后将生成新版本。",
@@ -1068,7 +1071,7 @@
       "dataset": "数据集",
       "datasetHint": "选择数据集，或在高级设置中手动输入 ID",
       "selectMethod": "选择微调方法",
-      "quickSubmit": "Ctrl/⌘ + Enter 直接提交",
+      "quickSubmit": "Ctrl/⌘ + Enter 打开报价确认",
       "manualFallback": "手动输入",
       "baseModelIdManual": "模型 ID（手动）",
       "pasteUlid": "粘贴 ID 后将清空已选版本",
@@ -1133,7 +1136,25 @@
       "terminal": "终态 ({{count}})"
     },
     "stateWithCount": "{{state}} ({{count}})",
-    "rows": "{{count}} 行"
+    "rows": "{{count}} 行",
+    "quote": {
+      "summaryTitle": "训练方案",
+      "tagTrain": "用于训练",
+      "tagHoldout": "留作评测",
+      "holdoutTitle": "独立留出评测集",
+      "holdoutHint": "评测时另选未参与训练的数据集；训练集不会默认充当独立测试集。",
+      "configOk": "配置可用",
+      "configBlocked": "配置不可用",
+      "recommended": "推荐",
+      "chargedOnCompletion": "训练完成后结算",
+      "chargedOnReserved": "预付窗口内不另行收费",
+      "expectedWall": "预计用时约 {{minutes}} 分钟",
+      "tokensSampled": "数据集约 {{tokens}} tokens（抽样估算）· 训练 {{epochs}} 轮",
+      "tokensHeuristic": "数据集约 {{tokens}} tokens（启发式估算）· 训练 {{epochs}} 轮",
+      "onlyTraining": "仅含本次训练。评测与托管在各自提交前单独报价。",
+      "retry": "重新报价",
+      "requiredHint": "提交前需要基于当前配置生成的锁定报价。"
+    }
   },
   "trainingDetail": {
     "noOrgTitle": "未选择组织",
@@ -1194,7 +1215,21 @@
       "failed": "失败",
       "cancelled": "已取消",
       "cancelling": "取消中"
-    }
+    },
+    "quote": {
+      "title": "锁定报价",
+      "price": "锁定价格",
+      "chargedOn": "结算方式",
+      "chargedOnCompletion": "训练完成后结算",
+      "chargedOnReserved": "预付窗口内不另行收费",
+      "expectedWall": "预计用时",
+      "expectedWallValue": "约 {{minutes}} 分钟",
+      "datasetTokens": "数据集 tokens",
+      "tokensSampled": "抽样估算",
+      "tokensHeuristic": "启发式估算",
+      "epochs": "训练轮数"
+    },
+    "evalHoldoutHint": "评测时请另选未参与训练的留出数据集，与基座在同一批题目上对比。"
   },
   "eval": {
     "title": "评测",
@@ -1252,7 +1287,22 @@
       "collapse": "收起",
       "limitInvalid": "请输入 1–{{max}} 的整数",
       "requiredHint": "请先完成候选版本、基座版本和数据集选择",
-      "judgeRequiredHint": "LLM 评审模式需选择评审版本并填写评分准则"
+      "judgeRequiredHint": "LLM 评审模式需选择评审版本并填写评分准则",
+      "pricingTitle": "计费方式",
+      "pricingMeasured": "按量计费（无预先锁定价）",
+      "pricingMeasuredHint": "按量计费：按实际用量在报告完成时结算（双模型时候选与基座两腿分别计费），提交前不锁定价格，最终金额以账单为准。",
+      "pricingTierHint": "选择档位后，提交时以该档位的锁定价结算。",
+      "tierExamples": "≥{{count}} 样本",
+      "tierClaimPaired": "可分辨约 ±{{delta}} 的差异",
+      "tierClaimSingle": "通过率区间半宽约 ±{{halfWidth}}",
+      "quoteLoading": "锁定报价获取中…",
+      "quoteFailed": "锁定报价获取失败",
+      "quoteRetry": "重新报价",
+      "quoteRequiredHint": "锁定报价尚未生成，请等待或改用按量计费。",
+      "tierTooFew": "样本上限小于该档位要求的 {{count}} 条，请提高上限或改用按量计费。",
+      "holdoutHint": "请选择未参与训练的留出数据集，不要把训练集当作独立测试集；同一批题目将分别交给候选与基座回答。",
+      "quoteSamplesPaired": "本次请求 {{count}} 道题，候选与基座各作答一遍",
+      "quoteSamplesSingle": "本次请求 {{count}} 道题"
     },
     "list": {
       "runTitle": "{{candidate}} vs {{base}}",
@@ -1286,7 +1336,11 @@
       "createdLabel": "创建时间",
       "eyebrow": "评测",
       "notFoundTitle": "未找到评测任务",
-      "notFoundDesc": "请检查链接或返回评测列表。"
+      "notFoundDesc": "请检查链接或返回评测列表。",
+      "quoteLabel": "锁定报价",
+      "quoteChargedOnCompletion": "报告完成时结算",
+      "quoteChargedOnReserved": "预付窗口内不另行收费",
+      "returnToData": "返回数据，补改进数据集"
     },
     "runErrors": {
       "EVAL_OUTPUT_TRUNCATED": "输出达到长度上限，未完成的版本不计费，已完成并结算的版本照常计费。",
@@ -1335,7 +1389,21 @@
         "candidate": "候选",
         "base": "基座",
         "tie": "平局"
-      }
+      },
+      "pairedImproved": "题进步",
+      "pairedTied": "题持平",
+      "pairedRegressed": "题退步",
+      "pairedUsable": "双方均已计分 {{count}} 题（共请求 {{requested}} 题）",
+      "pairedUsableOnly": "双方均已计分 {{count}} 题",
+      "pairedSameSet": "同一组题目分别交给基座与候选（微调后）回答；以上计数仅含双方均已作答的题目。",
+      "reviewRegressed": "查看 {{count}} 道退步样本",
+      "truncatedNote": "{{count}} 题回答被截断，分数反映截断后的输出。",
+      "verdict": {
+        "improved": "进步",
+        "regressed": "退步",
+        "tied": "持平"
+      },
+      "selectedTitle": "选中样本 #{{index}}"
     },
     "toast": {
       "submittedTitle": "评测已发起",

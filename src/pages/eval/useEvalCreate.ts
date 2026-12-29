@@ -1,13 +1,14 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
-import { evalsKeys, createEvalRun } from '@/lib/resources/evals'
+import { evalsKeys, createEvalRun, fetchEvalQuote, fetchEvalTiers, type EvalQuoteInput } from '@/lib/resources/evals'
 import { fetchDatasets, datasetsKeys } from '@/lib/resources/datasets'
 import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/models'
+import { fetchProjects, projectsKeys } from '@/lib/resources/projects'
 import { shortId } from '@/lib/unwrap'
 import { useToast } from '@/components/ui/toast'
 import type { EvalRun, ModelVersion } from '@/types/api'
@@ -20,7 +21,7 @@ export function useEvalCreate() {
   const qc = useQueryClient()
   const { toast } = useToast()
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
 
   const [mode, setMode] = useState<'paired' | 'single'>('paired')
   const [candidateModelId, setCandidateModelId] = useState('')
@@ -38,6 +39,7 @@ export function useEvalCreate() {
   const [judgeVersionId, setJudgeVersionId] = useState('')
   const [rubric, setRubric] = useState('')
   const [limit, setLimit] = useState('')
+  const [pricingTierId, setPricingTierId] = useState('')
   const [datasetSearch, setDatasetSearch] = useState('')
   const [projectId, setProjectId] = useState(() => searchParams.get('projectId') ?? '')
   const [err, setErr] = useState<string | null>(null)
@@ -82,6 +84,40 @@ export function useEvalCreate() {
     else if (cv) setStep((s) => (s < 2 ? 2 : s))
   }, [searchParams])
 
+  const projectsQ = useOrgQuery(projectsKeys.list, (orgId) => fetchProjects(orgId))
+  useEffect(() => {
+    if (projectsQ.isSuccess && projectId && !projectsQ.data.some((p) => p.id === projectId)) {
+      // oxlint-disable-next-line react/set-state-in-effect -- dropping a project outside the active org
+      setProjectId('')
+    }
+  }, [projectsQ.isSuccess, projectsQ.data, projectId])
+
+  const prevOrgRef = useRef<string | null>(activeOrgId)
+  useEffect(() => {
+    if (prevOrgRef.current !== null && prevOrgRef.current !== activeOrgId) {
+      prevOrgRef.current = activeOrgId
+      // oxlint-disable-next-line react/set-state-in-effect -- org switch invalidates org-scoped selections
+      setCandidateModelId('')
+      setCandidateVersionId('')
+      setBaseModelId('')
+      setBaseVersionId('')
+      setDatasetId('')
+      setProjectId('')
+      setPricingTierId('')
+      setStep(1)
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete('candidateVersionId')
+        next.delete('baseVersionId')
+        next.delete('datasetId')
+        next.delete('projectId')
+        return next
+      }, { replace: true })
+    } else if (prevOrgRef.current === null) {
+      prevOrgRef.current = activeOrgId
+    }
+  }, [activeOrgId, setSearchParams])
+
   const datasetsQ = useOrgQuery(datasetsKeys.list, (orgId) => fetchDatasets(orgId))
 
   const modelsQ = useOrgQuery(modelsKeys.list, (orgId) => fetchModels(orgId))
@@ -104,22 +140,25 @@ export function useEvalCreate() {
     { enabled: !!judgeModelId && scorerType === 'judge' },
   )
 
+  const buildRunPayload = useCallback((tierId: string): Record<string, unknown> => {
+    const parsedLimit = Number(limit)
+    return {
+      mode,
+      candidateVersionId,
+      ...(mode === 'paired' ? { baseVersionId } : {}),
+      datasetId,
+      scorer:
+        scorerType === 'judge'
+          ? { type: 'judge', judgeVersionId, rubric }
+          : { type: scorerType, caseSensitive, trimWhitespace },
+      ...(Number.isFinite(parsedLimit) && parsedLimit > 0 ? { limit: Math.floor(parsedLimit) } : {}),
+      ...(tierId ? { resolutionTierId: tierId } : {}),
+      ...(projectId ? { projectId } : {}),
+    }
+  }, [mode, candidateVersionId, baseVersionId, datasetId, scorerType, judgeVersionId, rubric, caseSensitive, trimWhitespace, limit, projectId])
+
   const submit = useOrgMutation(
-    (orgId) => {
-      const parsedLimit = Number(limit)
-      return createEvalRun(orgId, {
-        mode,
-        candidateVersionId,
-        ...(mode === 'paired' ? { baseVersionId } : {}),
-        datasetId,
-        scorer:
-          scorerType === 'judge'
-            ? { type: 'judge', judgeVersionId, rubric }
-            : { type: scorerType, caseSensitive, trimWhitespace },
-        ...(Number.isFinite(parsedLimit) && parsedLimit > 0 ? { limit: Math.floor(parsedLimit) } : {}),
-        ...(projectId ? { projectId } : {}),
-      })
-    },
+    (orgId) => createEvalRun(orgId, buildRunPayload(pricingTierId)),
     {
       onSuccess: (run) => {
         setErr(null)
@@ -159,12 +198,37 @@ export function useEvalCreate() {
     })
   }, [jsonlDatasets, datasetSearch])
 
+  const tiersQ = useOrgQuery(evalsKeys.tiers, (orgId) => fetchEvalTiers(orgId))
+  const tiers = tiersQ.data ?? []
+  const modeTiers = tiers.filter((tier) => tier.mode === mode)
+  const selectedTier = tiers.find((tier) => tier.id === pricingTierId) ?? null
+
   const sameVersion = mode === 'paired' && !!candidateVersionId && candidateVersionId === baseVersionId
   const parsedLimit = Number(limit)
   const limitInvalid = limit !== '' && (!Number.isInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > EVAL_MAX_EXAMPLES)
   const judgeIncomplete = scorerType === 'judge' && (!judgeVersionId || rubric.trim() === '')
   const baseSatisfied = mode === 'single' || !!baseVersionId
-  const canSubmit = !!candidateVersionId && baseSatisfied && !!datasetId && !sameVersion && !limitInvalid && !judgeIncomplete && !submit.isPending
+  const tierTooFew = !!selectedTier && Number.isFinite(parsedLimit) && parsedLimit > 0 && Math.floor(parsedLimit) < selectedTier.examplesCount
+
+  const quoteInput = useMemo<EvalQuoteInput | null>(() => {
+    if (!pricingTierId || !selectedTier) return null
+    if (!candidateVersionId || !datasetId || sameVersion || limitInvalid || judgeIncomplete || tierTooFew) return null
+    if (mode === 'paired' && !baseVersionId) return null
+    const { projectId: _projectId, ...rest } = buildRunPayload(pricingTierId)
+    void _projectId
+    return rest as EvalQuoteInput
+  }, [buildRunPayload, pricingTierId, selectedTier, candidateVersionId, baseVersionId, datasetId, mode, sameVersion, limitInvalid, judgeIncomplete, tierTooFew])
+
+  const quoteQ = useOrgQuery(
+    evalsKeys.quote(quoteInput),
+    (orgId) => {
+      if (!quoteInput) throw new Error('eval quote inputs incomplete')
+      return fetchEvalQuote(orgId, quoteInput)
+    },
+    { enabled: quoteInput !== null },
+  )
+
+  const canSubmit = !!candidateVersionId && baseSatisfied && !!datasetId && !sameVersion && !limitInvalid && !judgeIncomplete && !submit.isPending && !tierTooFew && (!pricingTierId || !!quoteQ.data)
   const submitBlockReason = !candidateVersionId || !baseSatisfied || !datasetId
     ? t('eval.submit.requiredHint')
     : sameVersion
@@ -173,7 +237,15 @@ export function useEvalCreate() {
         ? t('eval.submit.limitInvalid', { max: EVAL_MAX_EXAMPLES })
         : judgeIncomplete
           ? t('eval.submit.judgeRequiredHint')
-          : null
+          : tierTooFew && selectedTier
+            ? t('eval.submit.tierTooFew', { count: selectedTier.examplesCount })
+            : pricingTierId && quoteQ.isLoading
+              ? t('eval.submit.quoteLoading')
+              : pricingTierId && quoteQ.isError
+                ? t('eval.submit.quoteFailed')
+                : pricingTierId && !quoteQ.data
+                  ? t('eval.submit.quoteRequiredHint')
+                  : null
 
   const canShowStep2 = !!candidateVersionId
   const canShowStep3 = canShowStep2 && baseSatisfied
@@ -186,7 +258,7 @@ export function useEvalCreate() {
     ? `${candidateModel ? `${String((candidateModel as unknown as Record<string, unknown>).name ?? shortId(candidateModelId))} · ` : ''}${shortId(candidateVersionId)}`
     : undefined
   const baseSummary = baseVersionId
-    ? `${baseModel ? `${String((baseModel as unknown as Record<string, unknown>).name ?? shortId(baseModelId))} · ` : ''}${shortId(baseModelId)}`
+    ? `${baseModel ? `${String((baseModel as unknown as Record<string, unknown>).name ?? shortId(baseModelId))} · ` : ''}${shortId(baseVersionId)}`
     : undefined
   const datasetSummary = datasetId
     ? `${selectedDataset ? `${String((selectedDataset as unknown as Record<string, unknown>).name ?? shortId(datasetId))} · ` : ''}${shortId(datasetId)}`
@@ -198,6 +270,7 @@ export function useEvalCreate() {
   }
   const switchMode = (nextMode: 'paired' | 'single') => {
     setMode(nextMode)
+    setPricingTierId('')
     if (nextMode === 'single' && step === 2) setStep(candidateVersionId ? 3 : 1)
   }
   const pickBaseVersion = (id: string) => {
@@ -230,6 +303,8 @@ export function useEvalCreate() {
     judgeVersionId, setJudgeVersionId,
     rubric, setRubric,
     limit, setLimit,
+    pricingTierId, setPricingTierId,
+    tiersQ, modeTiers, selectedTier, tierTooFew, quoteQ,
     datasetSearch, setDatasetSearch,
     projectId, setProjectId,
     err,

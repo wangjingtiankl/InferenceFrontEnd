@@ -4,6 +4,16 @@ import type { TrainingJob } from '@/types/api'
 
 export type TrainingLimits = components['schemas']['TrainingLimits']
 
+export type TrainingQuoteView = components['schemas']['TrainingJobQuoteView']
+
+export type TrainingQuoteInput = {
+  baseModelId: string
+  baseVersionId: string
+  datasetId: string
+  method: string
+  hyperparameters?: Record<string, unknown>
+}
+
 export type TrainingJobDetail = { job: TrainingJob }
 
 export const trainingKeys = {
@@ -17,6 +27,7 @@ export const trainingKeys = {
   palette: (orgId: string | null) => ['training', orgId, 'palette'] as const,
   job: (jobId: string) => (orgId: string | null) => ['training', orgId, 'job', jobId] as const,
   limits: (orgId: string | null) => ['training', orgId, 'limits'] as const,
+  quote: (input: TrainingQuoteInput | null) => (orgId: string | null) => ['training', orgId, 'quote', input] as const,
 }
 
 export type TrainingJobListPage = { jobs: TrainingJob[]; total: number }
@@ -49,4 +60,10 @@ export function resumeTrainingJob(orgId: string, jobId: string): Promise<unknown
 
 export async function fetchTrainingLimits(orgId: string): Promise<TrainingLimits> {
   return (await apiFetch<TrainingLimitsWire>('/training/limits', { orgId })).limits
+}
+
+export type TrainingQuoteWire = { quote: TrainingQuoteView }
+
+export async function fetchTrainingQuote(orgId: string, input: TrainingQuoteInput): Promise<TrainingQuoteView> {
+  return (await apiFetch<TrainingQuoteWire>('/training/quote', { method: 'POST', orgId, body: JSON.stringify({ orgId, ...input }) })).quote
 }

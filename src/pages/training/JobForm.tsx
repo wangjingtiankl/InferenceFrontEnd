@@ -8,16 +8,21 @@ import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Search } from 'lucide-react'
 import { CopyableId } from '@/components/CopyableId'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { StepShell } from '@/components/StepShell'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { TRAINING_POLL_MS } from '@/lib/constants'
 import { useTranslation } from 'react-i18next'
-import { METHOD_ORDER, quantizationConflict, type QuantizationConflict } from './constants'
+import { METHOD_ORDER, isLargeTrainableBase, quantizationConflict, type QuantizationConflict } from './constants'
 import type { useJobForm } from './useJobForm'
-import type { useJobActions } from './useJobActions'
+import type { useJobActions, JobSubmitPayload } from './useJobActions'
 import { JobErrorHint } from './JobErrorHint'
 import { JobFormAdvanced } from './JobFormAdvanced'
 import { ProjectSelect } from '@/components/ProjectSelect'
+
+function formatWallMinutes(seconds: number): number {
+  return Math.max(1, Math.round(seconds / 60))
+}
 
 const QUANT_CONFLICT_HINT: Record<QuantizationConflict, string> = {
   'fp8-qlora': 'training.form.fp8QLoRAHint',
@@ -53,6 +58,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
     modelsQ,
     versionsQ,
     estimateQ,
+    quoteQ,
     datasetOptions,
     modelOptions,
     versionOptions,
@@ -109,11 +115,29 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
 
   const quantConflict = quantizationConflict(selectedVersion, method)
 
-  const canSubmit = !!baseModelId && !!baseVersionId && !!datasetId && !submit.isPending && !quantConflict
+  const quote = quoteQ.data
+  const canSubmit = !!baseModelId && !!baseVersionId && !!datasetId && !submit.isPending && !quantConflict && !!quote
+
+  const [confirmSnapshot, setConfirmSnapshot] = useState<JobSubmitPayload | null>(null)
 
   const handleSubmit = () => {
-    if (!canSubmit) return
-    submit.mutate({ baseModelId, baseVersionId, datasetId, method, projectId })
+    if (!canSubmit || !quote) return
+    setConfirmSnapshot({ baseModelId, baseVersionId, datasetId, method, projectId })
+  }
+
+  const handleConfirmSubmit = () => {
+    const snap = confirmSnapshot
+    setConfirmSnapshot(null)
+    if (!snap || !quoteQ.data) return
+    if (
+      snap.baseModelId !== baseModelId ||
+      snap.baseVersionId !== baseVersionId ||
+      snap.datasetId !== datasetId ||
+      snap.method !== method
+    ) {
+      return
+    }
+    submit.mutate(snap)
   }
 
   const handleCardKeyDown = (e: React.KeyboardEvent) => {
@@ -350,6 +374,9 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                         >
                           {m}
                           <span className={`hidden text-xs leading-none md:inline ${isSelected ? 'text-white/70' : 'text-enterprise-subtle'}`}>{t(`training.methods.${m}`, { defaultValue: '' })}</span>
+                          {m === 'lora' && isLargeTrainableBase(selectedVersion) ? (
+                            <span className={`ml-1 rounded-full px-1.5 py-0 text-xs leading-none ${isSelected ? 'bg-white/20 text-white' : 'bg-enterprise-raised text-enterprise-muted border border-enterprise-border'}`}>{t('training.quote.recommended')}</span>
+                          ) : null}
                         </button>
                       )
                     })}
@@ -363,24 +390,71 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
 
                 <ProjectSelect id="job-project" value={projectId} onChange={setProjectId} />
 
-                <div className="space-y-1.5 border-t border-enterprise-border pt-4">
+                <div className="space-y-2 border-t border-enterprise-border pt-4">
+                  <p className="text-sm font-semibold tracking-tight text-enterprise-text">{t('training.quote.summaryTitle')}</p>
+                  <div className="divide-y divide-enterprise-border border border-enterprise-border bg-enterprise-surface">
+                    <div className="flex items-center justify-between gap-3 px-3 py-2">
+                      <span className="min-w-0">
+                        <span className="block truncate text-xs font-medium text-enterprise-text">{datasetName || shortId(datasetId)}</span>
+                        <span className="mt-0.5 block truncate font-mono text-xs text-enterprise-muted">
+                          {selectedDataset ? `${String(selectedDataset.format ?? '—')}${selectedDataset.rowCount != null ? ` · ${t('training.rows', { count: formatCount(Number(selectedDataset.rowCount), locale) })}` : ''}` : shortId(datasetId)}
+                        </span>
+                      </span>
+                      <span className="shrink-0 rounded-full border border-enterprise-border bg-enterprise-bg px-2 py-0.5 text-xs text-enterprise-muted">{t('training.quote.tagTrain')}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 px-3 py-2">
+                      <span className="min-w-0">
+                        <span className="block truncate text-xs font-medium text-enterprise-text">{t('training.quote.holdoutTitle')}</span>
+                        <span className="mt-0.5 block text-xs leading-4 text-enterprise-muted">{t('training.quote.holdoutHint')}</span>
+                      </span>
+                      <span className="shrink-0 rounded-full border border-enterprise-border bg-enterprise-bg px-2 py-0.5 text-xs text-enterprise-muted">{t('training.quote.tagHoldout')}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 px-3 py-2">
+                      <span className="min-w-0">
+                        <span className="block truncate text-xs font-medium text-enterprise-text">{modelName || shortId(baseModelId)}{baseVersionId ? ` · ${shortId(baseVersionId)}` : ''}</span>
+                        <span className="mt-0.5 block truncate font-mono text-xs text-enterprise-muted">{method}</span>
+                      </span>
+                      <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs ${quantConflict ? 'border-enterprise-danger text-enterprise-danger' : 'border-enterprise-border bg-enterprise-bg text-enterprise-muted'}`}>{quantConflict ? t('training.quote.configBlocked') : t('training.quote.configOk')}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 border border-enterprise-indigo bg-enterprise-bg p-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
                     <span className="text-enterprise-muted">{t('training.price.label')}</span>
-                    <span className="font-mono tabular-nums text-enterprise-text" aria-live="polite" aria-busy={estimateQ.isLoading}>
-                      {estimateQ.isLoading
+                    <span className="font-mono text-xl font-semibold tabular-nums text-enterprise-text" aria-live="polite" aria-busy={quoteQ.isLoading}>
+                      {quoteQ.isLoading
                         ? t('training.price.loading')
-                        : estimateQ.data
-                          ? t('training.price.value', { price: formatPrice(estimateQ.data.priceCents / 100, { locale }) })
+                        : quote
+                          ? t('training.price.value', { price: formatPrice(quote.priceCents / 100, { locale }) })
                           : t('training.price.unavailable')}
                     </span>
                   </div>
-                  {estimateQ.isError ? (
-                    <p className="text-xs leading-4 text-enterprise-danger">{t('training.price.failed')}</p>
-                  ) : estimateQ.data ? (
-                    <p className="text-xs leading-4 text-enterprise-muted">
-                      {t(estimateQ.data.confidence === 'empirical' ? 'training.price.empirical' : 'training.price.heuristic')}
-                    </p>
-                  ) : null}
+                  {quoteQ.isError ? (
+                    <div className="space-y-1.5">
+                      <p className="text-xs leading-4 text-enterprise-danger">
+                        {t('training.price.failed')}：{formatApiError(quoteQ.error, t('training.price.unavailable'))}
+                      </p>
+                      {estimateQ.data ? (
+                        <p className="text-xs leading-4 text-enterprise-muted">
+                          {t('training.price.estimateFallback', { price: formatPrice(estimateQ.data.priceCents / 100, { locale }) })}{' '}
+                          {t(estimateQ.data.confidence === 'empirical' ? 'training.price.empirical' : 'training.price.heuristic')}
+                        </p>
+                      ) : null}
+                      <Button type="button" variant="secondary" size="sm" onClick={() => void quoteQ.refetch()} className="h-7 min-h-7 px-2.5 text-xs">{t('training.quote.retry')}</Button>
+                    </div>
+                  ) : quote ? (
+                    <div className="space-y-1 text-xs leading-4 text-enterprise-muted">
+                      <p>{t(quote.chargedOn === 'reserved_window' ? 'training.quote.chargedOnReserved' : 'training.quote.chargedOnCompletion')}</p>
+                      <p>{t('training.quote.expectedWall', { minutes: formatWallMinutes(quote.expectedWallSeconds) })}</p>
+                      <p>{t(quote.tokensMethod === 'sampled' ? 'training.quote.tokensSampled' : 'training.quote.tokensHeuristic', { tokens: formatCount(quote.datasetTokens, locale), epochs: quote.epochs })}</p>
+                      <p>{t('training.quote.onlyTraining')}</p>
+                    </div>
+                  ) : quoteQ.isLoading ? null : (
+                    <p className="text-xs leading-4 text-enterprise-muted">{t('training.quote.requiredHint')}</p>
+                  )}
+                </div>
+                <div className="space-y-1.5 pt-1">
                   <Button
                     onClick={handleSubmit}
                     loading={submit.isPending}
@@ -408,6 +482,31 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
             onModelChange={handleModelChange}
             onVersionEdit={handleVersionEdit}
             onDatasetEdit={handleDatasetEdit}
+          />
+
+          <ConfirmDialog
+            open={confirmSnapshot !== null}
+            onOpenChange={(open) => { if (!open) setConfirmSnapshot(null) }}
+            title={t('training.confirm.title')}
+            description={
+              quote
+                ? [
+                    t('training.confirm.quoteDesc', {
+                      price: formatPrice(quote.priceCents / 100, { locale }),
+                      method,
+                      dataset: datasetName || shortId(datasetId),
+                    }),
+                    t('training.quote.expectedWall', { minutes: formatWallMinutes(quote.expectedWallSeconds) }),
+                    t(quote.chargedOn === 'reserved_window' ? 'training.quote.chargedOnReserved' : 'training.quote.chargedOnCompletion'),
+                  ].join('\n')
+                : t('training.quote.requiredHint')
+            }
+            confirmText={t('training.submit.button')}
+            cancelText={t('common.cancel')}
+            variant="default"
+            loading={submit.isPending}
+            onConfirm={handleConfirmSubmit}
+            onCancel={() => setConfirmSnapshot(null)}
           />
         </div>
       </BlueprintGridCell>

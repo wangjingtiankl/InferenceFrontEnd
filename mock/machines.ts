@@ -292,7 +292,9 @@ function advanceEvalRun(db: Db, r: EvalRunRow, now: number): void {
     r.candidateSummary = r.report.candidate.summary
     r.baseSummary = r.report.base?.summary ?? null
     r.examplesCount = r.report.candidate.summary.totalCount
-    r.chargedCny = Number(((r.candidateSummary.chargedCny ?? 0) + (r.baseSummary?.chargedCny ?? 0)).toFixed(4))
+    r.chargedCny = r.quote
+      ? Number((r.quote.priceCents / 100).toFixed(4))
+      : Number(((r.candidateSummary.chargedCny ?? 0) + (r.baseSummary?.chargedCny ?? 0)).toFixed(4))
     r.reportUri = `models/${r.orgId}/eval-runs/${r.id}/report.json`
     setEvalRunState(db, r, 'completed', now)
   }
