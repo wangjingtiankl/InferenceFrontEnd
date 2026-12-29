@@ -20,6 +20,9 @@ export function resetOrg() {
   act(() => {
     useOrg.setState({ orgs: [], activeOrgId: null, loading: false, error: null })
   })
+  for (const k of Object.keys(sessionStorage)) {
+    if (k.startsWith('togence:deploy-draft:')) sessionStorage.removeItem(k)
+  }
 }
 
 export async function flush() {

@@ -105,8 +105,10 @@ describe('eval run mock (§6.3)', () => {
     expect(report!.mode).toBe('paired')
     expect(report!.candidate.examples.length).toBe(8)
     expect(report!.base!.examples.length).toBe(8)
-    expect(report!.comparison!.candidateAvgScore).toBeGreaterThanOrEqual(report!.comparison!.baseAvgScore)
-    expect(['candidate', 'base', 'tie']).toContain(report!.comparison!.winner)
+    const cmp = report!.comparison!
+    expect(['candidate', 'base', 'tie']).toContain(cmp.winner)
+    expect(cmp.winner).toBe(cmp.delta > 0 ? 'candidate' : cmp.delta < 0 ? 'base' : 'tie')
+    expect(report!.candidate.examples.map((e) => e.input)).toEqual(report!.base!.examples.map((e) => e.input))
     expect(report!.passRateStats).toBeUndefined()
     for (const ex of report!.candidate.examples) {
       expect([0, 1]).toContain(ex.score)

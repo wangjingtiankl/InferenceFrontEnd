@@ -278,8 +278,8 @@ export function EvalDetail() {
                 <Link
                   to={
                     winningModelId
-                      ? `/deployments?modelId=${encodeURIComponent(winningModelId)}&versionId=${encodeURIComponent(winningVersionId)}`
-                      : `/deployments?versionId=${encodeURIComponent(winningVersionId)}`
+                      ? `/deployments?modelId=${encodeURIComponent(winningModelId)}&versionId=${encodeURIComponent(winningVersionId)}${(run as unknown as { projectId?: string }).projectId ? `&projectId=${encodeURIComponent((run as unknown as { projectId: string }).projectId)}` : ''}`
+                      : `/deployments?versionId=${encodeURIComponent(winningVersionId)}${(run as unknown as { projectId?: string }).projectId ? `&projectId=${encodeURIComponent((run as unknown as { projectId: string }).projectId)}` : ''}`
                   }
                   className="inline-flex h-8 items-center rounded-control bg-enterprise-indigo px-3.5 text-xs font-medium text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                 >

@@ -578,6 +578,8 @@ export type Db = {
   jobs: TrainingJobRow[]
   evalRuns: EvalRunRow[]
   blobs: Map<string, BlobRow>
+  blobContents: Map<string, string>
+  mpuPartTexts: Map<string, string>
   mpuUploads: Map<string, MpuUploadRow>
   mpuParts: Map<string, MpuPartRow>
   usage: UsageRecordRow[]

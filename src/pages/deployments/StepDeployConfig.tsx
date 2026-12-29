@@ -30,6 +30,7 @@ export function StepDeployConfig({ w, list }: { w: DeployWizard; list: Deploymen
     setProjectId,
     deployErr,
     create,
+    submitDeploy,
     canShowStep3,
     canShowStep4,
   } = w
@@ -161,7 +162,7 @@ export function StepDeployConfig({ w, list }: { w: DeployWizard; list: Deploymen
         <Button
           size="sm"
           variant={canShowStep4 ? 'default' : 'outline'}
-          onClick={() => create.mutate()}
+          onClick={() => submitDeploy()}
           loading={create.isPending}
           disabled={!modelId.trim() || !versionId.trim() || !canShowStep4 || insufficientBalance}
           aria-describedby={!canShowStep4 ? 'deploy-help' : undefined}

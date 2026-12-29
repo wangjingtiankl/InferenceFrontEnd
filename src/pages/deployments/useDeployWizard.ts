@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useRef, useState, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
@@ -14,11 +14,60 @@ import { useModelIdByVersion } from '@/lib/useModelIdByVersion'
 import { useToast } from '@/components/ui/toast'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import { readBooleanPreference, writeBooleanPreference } from '@/lib/preferences'
-import { SK } from '@/lib/storageKeys'
+import { SK, deployDraftKey } from '@/lib/storageKeys'
 import type { Model, ModelVersion } from '@/types/api'
 
 const NO_MODELS: Model[] = []
 const NO_VERSIONS: ModelVersion[] = []
+
+type DeployDraft = {
+  modelId: string
+  versionId: string
+  name: string
+  projectId: string
+  duration: string
+  speedTps: number
+  contextLength: number
+  speedRtf: number
+  concurrency: number
+}
+
+function readDeployDraft(orgId: string | null): DeployDraft | null {
+  if (!orgId) return null
+  try {
+    const raw = sessionStorage.getItem(deployDraftKey(orgId))
+    if (!raw) return null
+    const parsed = new URLSearchParams(raw)
+    return {
+      modelId: parsed.get('modelId') ?? '',
+      versionId: parsed.get('versionId') ?? '',
+      name: parsed.get('name') ?? '',
+      projectId: parsed.get('projectId') ?? '',
+      duration: parsed.get('duration') ?? '',
+      speedTps: Number(parsed.get('speedTps') ?? 0) || 0,
+      contextLength: Number(parsed.get('contextLength') ?? 0) || 0,
+      speedRtf: Number(parsed.get('speedRtf') ?? 0) || 0,
+      concurrency: Number(parsed.get('concurrency') ?? 0) || 0,
+    }
+  } catch {
+    return null
+  }
+}
+
+function writeDeployDraft(orgId: string, value: DeployDraft): void {
+  const params = new URLSearchParams({
+    modelId: value.modelId,
+    versionId: value.versionId,
+    name: value.name,
+    projectId: value.projectId,
+    duration: value.duration,
+    speedTps: String(value.speedTps),
+    contextLength: String(value.contextLength),
+    speedRtf: String(value.speedRtf),
+    concurrency: String(value.concurrency),
+  })
+  sessionStorage.setItem(deployDraftKey(orgId), params.toString())
+}
 import { useTranslation } from 'react-i18next'
 
 export function useDeployWizard() {
@@ -28,19 +77,27 @@ export function useDeployWizard() {
   const { toast } = useToast()
   const [searchParams] = useSearchParams()
 
-  const [modelId, setModelId] = useState(() => searchParams.get('modelId') ?? '')
-  const [versionId, setVersionId] = useState(() => searchParams.get('versionId') ?? '')
-  const [name, setName] = useState('')
-  const [projectId, setProjectId] = useState(() => searchParams.get('projectId') ?? '')
+  const draft = readDeployDraft(activeOrgId)
+  const urlModelId = searchParams.get('modelId')
+  const urlVersionId = searchParams.get('versionId')
+  const initialVersionId = urlVersionId ?? (urlModelId ? '' : (draft?.versionId ?? ''))
+  const initialModelId =
+    urlModelId ?? (urlVersionId && draft?.versionId === urlVersionId ? (draft?.modelId ?? '') : (urlVersionId ? '' : (draft?.modelId ?? '')))
+  const draftMatchesSelection = !!draft && !!initialVersionId && draft.versionId === initialVersionId
+  const [modelId, setModelId] = useState(() => initialModelId)
+  const [versionId, setVersionId] = useState(() => initialVersionId)
+  const [name, setName] = useState(() => (draftMatchesSelection || (!urlModelId && !urlVersionId) ? (draft?.name ?? '') : ''))
+  const [projectId, setProjectId] = useState(() =>
+    searchParams.get('projectId') ?? (draftMatchesSelection || (!urlModelId && !urlVersionId) ? (draft?.projectId ?? '') : ''),
+  )
   const [deployErr, setDeployErr] = useState<string | null>(null)
 
   const [step, setStep] = useState<number>(() => {
-    const qm = searchParams.get('modelId')
-    const qv = searchParams.get('versionId')
-    if (qv) return 3
-    if (qm) return 2
+    if (initialVersionId) return 3
+    if (initialModelId) return 2
     return 1
   })
+  const [draftSpecsRestored, setDraftSpecsRestored] = useState(false)
   const [expertMode, setExpertMode] = useState<boolean>(() => readBooleanPreference(SK.deployExpert, false))
   const [versionFilter, setVersionFilter] = useState('')
   const [glossaryOpen, setGlossaryOpen] = useState(false)
@@ -91,6 +148,44 @@ export function useDeployWizard() {
     reservedQuoteLoading,
   } = reserved
 
+  if (!draftSpecsRestored && draft && activeOrgId && draftMatchesSelection) {
+    setDraftSpecsRestored(true)
+    if (draft.duration === 'day' || draft.duration === 'week' || draft.duration === 'month' || draft.duration === 'quarter') {
+      setReservedDuration(draft.duration)
+    }
+    if (draft.speedRtf > 0 && draft.speedTps === 0) {
+      setReservedSpeedRtf(draft.speedRtf)
+    } else if (draft.speedTps > 0) {
+      setReservedSpeedTps(draft.speedTps)
+      if (draft.contextLength > 0) setReservedContextLength(draft.contextLength)
+    }
+    if (draft.concurrency > 0) setReservedConcurrency(draft.concurrency)
+  }
+
+  useEffect(() => {
+    if (!activeOrgId) return
+    const key = deployDraftKey(activeOrgId)
+    try {
+      if (!modelId && !versionId && !name.trim()) {
+        sessionStorage.removeItem(key)
+        return
+      }
+      const value: DeployDraft = {
+        modelId,
+        versionId,
+        name,
+        projectId,
+        duration: reservedDuration,
+        speedTps: reservedSpeedTps,
+        contextLength: reservedContextLength,
+        speedRtf: reservedSpeedRtf,
+        concurrency: reservedConcurrency,
+      }
+      writeDeployDraft(activeOrgId, value)
+    } catch {
+    }
+  }, [activeOrgId, modelId, versionId, name, projectId, reservedDuration, reservedSpeedTps, reservedContextLength, reservedSpeedRtf, reservedConcurrency])
+
   const modelsQ = useOrgQuery(modelsKeys.list, (orgId) => fetchModels(orgId))
 
   const versionsQ = useOrgQuery(
@@ -131,6 +226,17 @@ export function useDeployWizard() {
   const canShowStep3 = !!modelId.trim() && !!versionId.trim()
   const canShowStep4 = !!reservedSellable
 
+  const submitLockRef = useRef(false)
+  function submitDeploy() {
+    if (submitLockRef.current) return
+    submitLockRef.current = true
+    create.mutate(undefined, {
+      onSettled: () => {
+        submitLockRef.current = false
+      },
+    })
+  }
+
   function handleReservedContinue() {
     if (!reservedSellable) return
     setStep(4)
@@ -154,6 +260,12 @@ export function useDeployWizard() {
     },
     {
       onSuccess: () => {
+        if (activeOrgId) {
+          try {
+            sessionStorage.removeItem(deployDraftKey(activeOrgId))
+          } catch {
+          }
+        }
         setDeployErr(null)
         void qc.invalidateQueries({ queryKey: deploymentsKeys.all(activeOrgId) })
         toast({ variant: 'success', title: t('deployments.toast.deployCreatedTitle'), description: t('deployments.toast.deployCreatedDesc') })
@@ -228,6 +340,7 @@ export function useDeployWizard() {
     canShowStep3,
     canShowStep4,
     create,
+    submitDeploy,
     handleReservedContinue,
     adoptAlternative: reserved.adoptAlternative,
     handleModelSelect,
