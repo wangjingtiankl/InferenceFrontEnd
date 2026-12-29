@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatApiError } from '@/lib/api'
 import { shortId } from '@/lib/unwrap'
-import { formatCount } from '@/lib/format'
+import { formatCount, formatPrice } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
 import { EVAL_MAX_EXAMPLES } from './useEvalCreate'
 import { ProjectSelect } from '@/components/ProjectSelect'
@@ -61,6 +61,8 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
     judgeVersionId, setJudgeVersionId,
     rubric, setRubric,
     limit, setLimit,
+    pricingTierId, setPricingTierId,
+    tiersQ, modeTiers, selectedTier, tierTooFew, quoteQ,
     datasetSearch, setDatasetSearch,
     projectId, setProjectId,
     err,
@@ -310,6 +312,7 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                       <span id="eval-limit-help" className="block text-xs leading-none text-enterprise-muted">{t('eval.submit.limitHint', { max: EVAL_MAX_EXAMPLES })}</span>
                     )}
                   </div>
+                  <p className="text-xs leading-4 text-enterprise-muted">{t('eval.submit.holdoutHint')}</p>
                 </div>
               </StepShell>
 
@@ -440,6 +443,76 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                     </div>
                   </div>
                 ) : null}
+
+                <div className="mt-4 space-y-2 border-t border-enterprise-border pt-4">
+                  <span className="block text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.submit.pricingTitle')}</span>
+                  {tiersQ.isError ? (
+                    <p className="text-xs leading-4 text-enterprise-danger">
+                      {t('eval.submit.quoteFailed')}：{formatApiError(tiersQ.error, t('common.failed'))}
+                      <Button type="button" variant="secondary" size="sm" onClick={() => void tiersQ.refetch()} className="ml-2 h-6 min-h-6 px-2.5 text-xs">{t('eval.submit.quoteRetry')}</Button>
+                    </p>
+                  ) : null}
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('eval.submit.pricingTitle')}>
+                    <button
+                      type="button"
+                      onClick={() => setPricingTierId('')}
+                      aria-pressed={pricingTierId === ''}
+                      className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${pricingTierId === '' ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-enterprise-strong' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
+                    >
+                      {t('eval.submit.pricingMeasured')}
+                    </button>
+                    {modeTiers.map((tier) => {
+                      const isSelected = pricingTierId === tier.id
+                      return (
+                        <button
+                          key={tier.id}
+                          type="button"
+                          onClick={() => setPricingTierId(tier.id)}
+                          aria-pressed={isSelected}
+                          title={tier.id}
+                          className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-enterprise-strong' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
+                        >
+                          {tier.label}
+                          <span className={`font-mono text-xs leading-none ${isSelected ? 'text-white/70' : 'text-enterprise-subtle'}`}>{t('eval.submit.tierExamples', { count: formatCount(tier.examplesCount, locale) })}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  {pricingTierId === '' ? (
+                    <p className="text-xs leading-4 text-enterprise-muted">{t('eval.submit.pricingMeasuredHint')}</p>
+                  ) : selectedTier ? (
+                    <p className="text-xs leading-4 text-enterprise-muted">
+                      {selectedTier.mode === 'paired' && selectedTier.pointDelta !== undefined
+                        ? t('eval.submit.tierClaimPaired', { delta: selectedTier.pointDelta })
+                        : selectedTier.mode === 'single' && selectedTier.targetHalfWidth !== undefined
+                          ? t('eval.submit.tierClaimSingle', { halfWidth: selectedTier.targetHalfWidth })
+                          : t('eval.submit.pricingTierHint')}
+                    </p>
+                  ) : null}
+                  {pricingTierId !== '' ? (
+                    <div className="border border-enterprise-border bg-enterprise-bg p-3 text-xs leading-4 text-enterprise-muted" aria-live="polite" aria-busy={quoteQ.isLoading}>
+                      {quoteQ.isLoading ? (
+                        <span>{t('eval.submit.quoteLoading')}</span>
+                      ) : quoteQ.isError ? (
+                        <span className="inline-flex flex-wrap items-center gap-2 text-enterprise-danger">
+                          <span>{t('eval.submit.quoteFailed')}：{formatApiError(quoteQ.error, t('eval.submit.quoteRequiredHint'))}</span>
+                          <Button type="button" variant="secondary" size="sm" onClick={() => void quoteQ.refetch()} className="h-7 min-h-7 px-2.5 text-xs">{t('eval.submit.quoteRetry')}</Button>
+                        </span>
+                      ) : quoteQ.data ? (
+                        <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                          <span className="font-mono text-sm font-semibold tabular-nums text-enterprise-text">{formatPrice(quoteQ.data.priceCents / 100, { locale })}</span>
+                          <span>{t('eval.submit.tierExamples', { count: formatCount(quoteQ.data.samples, locale) })}</span>
+                          <span>{t(quoteQ.data.chargedOn === 'reserved_window' ? 'eval.detail.quoteChargedOnReserved' : 'eval.detail.quoteChargedOnCompletion')}</span>
+                        </span>
+                      ) : (
+                        <span>{t('eval.submit.quoteRequiredHint')}</span>
+                      )}
+                      {tierTooFew && selectedTier ? (
+                        <p className="mt-1 text-enterprise-danger">{t('eval.submit.tierTooFew', { count: selectedTier.examplesCount })}</p>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
 
                 <div className="mt-4">
                   <ProjectSelect id="eval-project" value={projectId} onChange={setProjectId} />

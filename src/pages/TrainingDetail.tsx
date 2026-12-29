@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { JsonViewer } from '@/components/JsonViewer'
 import { copyText, formatDateLocale, shortId } from '@/lib/unwrap'
+import { formatPrice } from '@/lib/format'
 import { useLocale } from '@/stores/locale'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { CopyableId } from '@/components/CopyableId'
@@ -145,8 +146,9 @@ export function TrainingDetail() {
   const outputVersionIdStr = job.outputVersionId ? String(job.outputVersionId) : ''
   const canCancel = TRAINING_CANCELLABLE_STATES.has(job.state)
   const evalHandoffUrl = outputVersionIdStr
-    ? `/eval?candidateVersionId=${encodeURIComponent(outputVersionIdStr)}&baseVersionId=${encodeURIComponent(job.baseVersionId)}&datasetId=${encodeURIComponent(job.datasetId)}&scorer=exact_match`
+    ? `/eval?candidateVersionId=${encodeURIComponent(outputVersionIdStr)}&baseVersionId=${encodeURIComponent(job.baseVersionId)}&scorer=exact_match`
     : null
+  const jobQuote = job.quote ?? null
   const deployHandoffUrl = outputVersionIdStr
     ? `/deployments?modelId=${encodeURIComponent(job.baseModelId)}&versionId=${encodeURIComponent(outputVersionIdStr)}`
     : null
@@ -308,6 +310,7 @@ export function TrainingDetail() {
                 <span className="text-xs text-enterprise-muted">{t('trainingDetail.terminal')}</span>
               </div>
               <p className="text-xs leading-5 text-enterprise-muted">{t('trainingDetail.trainingProgressQueued')}</p>
+              {job.state === 'completed' && outputVersionIdStr ? <p className="text-xs leading-4 text-enterprise-muted">{t('trainingDetail.evalHoldoutHint')}</p> : null}
               <p className="text-xs text-enterprise-muted">{t('trainingDetail.currentStatus')} <span className="font-semibold text-enterprise-indigo">{t(`training.states.${job.state}`, { defaultValue: job.state })}</span></p>
               <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 text-xs leading-relaxed text-enterprise-muted">{t('trainingDetail.statusUpdates')} {job.state === 'failed' ? t('trainingDetail.canResume') : job.state === 'completed' ? t('trainingDetail.completedOk') : job.state === 'cancelled' ? t('trainingDetail.cancelledNote') : job.state === 'cancelling' ? t('trainingDetail.cancellingNote') : t('trainingDetail.inProgress')}</div>
             </div>
@@ -328,6 +331,20 @@ export function TrainingDetail() {
             <BlueprintGridCell className="bg-enterprise-surface p-4">
               <h3 className="mb-2 text-sm font-semibold text-enterprise-text">{t('trainingDetail.hyperparameters')}</h3>
               <DetailList items={Object.entries(hyper).map(([k, v]) => ({ key: k, label: k, value: String(v) }))} />
+            </BlueprintGridCell>
+          )}
+          {jobQuote && (
+            <BlueprintGridCell className="bg-enterprise-surface p-4">
+              <h3 className="mb-2 text-sm font-semibold text-enterprise-text">{t('trainingDetail.quote.title')}</h3>
+              <DetailList
+                items={[
+                  { key: 'quotePrice', label: t('trainingDetail.quote.price'), value: <span className="font-mono tabular-nums">{formatPrice(jobQuote.priceCents / 100, { locale })}</span> },
+                  { key: 'quoteChargedOn', label: t('trainingDetail.quote.chargedOn'), value: t(jobQuote.chargedOn === 'reserved_window' ? 'trainingDetail.quote.chargedOnReserved' : 'trainingDetail.quote.chargedOnCompletion') },
+                  { key: 'quoteWall', label: t('trainingDetail.quote.expectedWall'), value: t('trainingDetail.quote.expectedWallValue', { minutes: Math.max(1, Math.round(jobQuote.expectedWallSeconds / 60)) }) },
+                  { key: 'quoteTokens', label: t('trainingDetail.quote.datasetTokens'), value: <span className="font-mono tabular-nums">{jobQuote.datasetTokens} · {t(jobQuote.tokensMethod === 'sampled' ? 'trainingDetail.quote.tokensSampled' : 'trainingDetail.quote.tokensHeuristic')}</span> },
+                  { key: 'quoteEpochs', label: t('trainingDetail.quote.epochs'), value: <span className="font-mono tabular-nums">{jobQuote.epochs}</span> },
+                ]}
+              />
             </BlueprintGridCell>
           )}
           {err && (

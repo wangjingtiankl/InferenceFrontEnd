@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useOrgQuery } from '@/lib/queries'
 import { fetchDatasets, datasetsKeys } from '@/lib/resources/datasets'
 import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/models'
 import { billingKeys, fetchTrainingEstimate, type TrainingEstimateInput } from '@/lib/resources/billing'
+import { fetchTrainingQuote, trainingKeys, type TrainingQuoteInput } from '@/lib/resources/training'
+import { fetchProjects, projectsKeys } from '@/lib/resources/projects'
+import { useOrg } from '@/stores/org'
 import type { TrainingJob, ModelVersion, Dataset, Model } from '@/types/api'
 import { isTrainableBase, quantizationConflict } from './constants'
 import { SK } from '@/lib/storageKeys'
@@ -12,7 +15,8 @@ const NO_DATASETS: Dataset[] = []
 const NO_MODELS: Model[] = []
 
 export function useJobForm() {
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const { activeOrgId } = useOrg()
   const [baseModelId, setBaseModelId] = useState(() => searchParams.get('modelId') ?? '')
   const [baseVersionId, setBaseVersionId] = useState('')
   const [datasetId, setDatasetId] = useState(() => searchParams.get('datasetId') ?? '')
@@ -43,6 +47,35 @@ export function useJobForm() {
     if (mid) setBaseModelId(mid)
     if (pid) setProjectId(pid)
   }, [searchParams])
+
+  const projectsQ = useOrgQuery(projectsKeys.list, (orgId) => fetchProjects(orgId))
+  useEffect(() => {
+    if (projectsQ.isSuccess && projectId && !projectsQ.data.some((p) => p.id === projectId)) {
+      // oxlint-disable-next-line react/set-state-in-effect -- dropping a project outside the active org
+      setProjectId('')
+    }
+  }, [projectsQ.isSuccess, projectsQ.data, projectId])
+
+  const prevOrgRef = useRef<string | null>(activeOrgId)
+  useEffect(() => {
+    if (prevOrgRef.current !== null && prevOrgRef.current !== activeOrgId) {
+      prevOrgRef.current = activeOrgId
+      // oxlint-disable-next-line react/set-state-in-effect -- org switch invalidates org-scoped selections
+      setBaseModelId('')
+      setBaseVersionId('')
+      setDatasetId('')
+      setProjectId('')
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete('modelId')
+        next.delete('datasetId')
+        next.delete('projectId')
+        return next
+      }, { replace: true })
+    } else if (prevOrgRef.current === null) {
+      prevOrgRef.current = activeOrgId
+    }
+  }, [activeOrgId, setSearchParams])
 
   const datasets = useOrgQuery(datasetsKeys.list, (orgId) => fetchDatasets(orgId))
 
@@ -92,6 +125,21 @@ export function useJobForm() {
     { enabled: estimateInput !== null },
   )
 
+  const quoteInput = useMemo<TrainingQuoteInput | null>(() => {
+    if (!baseModelId || !baseVersionId || !datasetId) return null
+    if (versionsQ.isLoading) return null
+    if (selectedVersion && quantizationConflict(selectedVersion, method)) return null
+    return { baseModelId, baseVersionId, datasetId, method }
+  }, [baseModelId, baseVersionId, datasetId, selectedVersion, method, versionsQ.isLoading])
+  const quoteQ = useOrgQuery(
+    trainingKeys.quote(quoteInput),
+    (orgId) => {
+      if (!quoteInput) throw new Error('training quote inputs incomplete')
+      return fetchTrainingQuote(orgId, quoteInput)
+    },
+    { enabled: quoteInput !== null },
+  )
+
   return {
     baseModelId,
     setBaseModelId,
@@ -111,6 +159,8 @@ export function useJobForm() {
     modelsQ,
     versionsQ,
     estimateQ,
+    quoteQ,
+    quoteInput,
     datasetOptions,
     modelOptions,
     versionOptions,

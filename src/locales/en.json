@@ -971,13 +971,14 @@
       "collapse": "Collapse"
     },
     "price": {
-      "label": "Estimated fee",
-      "loading": "Estimating…",
-      "unavailable": "Estimate unavailable",
-      "failed": "Could not estimate the fee",
-      "value": "Est. {{price}}",
+      "label": "Locked training quote",
+      "loading": "Getting quote…",
+      "unavailable": "Quote unavailable",
+      "failed": "Could not get the quote",
+      "value": "{{price}}",
       "heuristic": "Estimated from setup; final price locks on submit.",
-      "empirical": "Estimated from measured platform data; final price locks on submit."
+      "empirical": "Estimated from measured platform data; final price locks on submit.",
+      "estimateFallback": "Estimate (not locked) {{price}}"
     },
     "errors": {
       "baseOutOfScope": "LoRA/QLoRA supports base models up to 40B. Select a smaller version."
@@ -1019,7 +1020,9 @@
       "cancelTitle": "Cancel training job?",
       "cancelDesc": "Cancelling job {{id}} discards unsaved progress and creates no new version.",
       "confirmText": "Cancel job {{id}}",
-      "cancelText": "Keep running"
+      "cancelText": "Keep running",
+      "title": "Confirm training submission",
+      "quoteDesc": "Submit \"{{dataset}}\" ({{method}}) at the locked quote {{price}}. That quote stands after submission."
     },
     "quotaHint": "Training queue full; try again shortly",
     "jobStatusDesc": "Status updates automatically; a new version appears on completion.",
@@ -1034,7 +1037,7 @@
       "dataset": "Dataset",
       "datasetHint": "Select a dataset, or enter an ID under Advanced",
       "selectMethod": "Select tuning method",
-      "quickSubmit": "Ctrl/⌘ + Enter submits",
+      "quickSubmit": "Ctrl/⌘ + Enter opens quote confirmation",
       "manualFallback": "Manual input",
       "baseModelIdManual": "Model ID (manual)",
       "pasteUlid": "Pasting an ID clears the selected version",
@@ -1099,7 +1102,25 @@
       "terminal": "Terminal ({{count}})"
     },
     "stateWithCount": "{{state}} ({{count}})",
-    "rows": "{{count}} rows"
+    "rows": "{{count}} rows",
+    "quote": {
+      "summaryTitle": "Training plan",
+      "tagTrain": "For training",
+      "tagHoldout": "Held out for eval",
+      "holdoutTitle": "Independent holdout set",
+      "holdoutHint": "Pick a dataset not used for training at eval time; the training set never doubles as the independent test set.",
+      "configOk": "Configuration valid",
+      "configBlocked": "Configuration blocked",
+      "recommended": "Recommended",
+      "chargedOnCompletion": "Charged when training completes",
+      "chargedOnReserved": "No extra charge inside the prepaid window",
+      "expectedWall": "Estimated wall time about {{minutes}} min",
+      "tokensSampled": "About {{tokens}} dataset tokens (sampled) · {{epochs}} epochs",
+      "tokensHeuristic": "About {{tokens}} dataset tokens (heuristic) · {{epochs}} epochs",
+      "onlyTraining": "Training only. Eval and hosting are quoted separately before each submission.",
+      "retry": "Get a new quote",
+      "requiredHint": "A locked quote for the current configuration is required before submitting."
+    }
   },
   "trainingDetail": {
     "noOrgTitle": "No organization selected",
@@ -1160,7 +1181,21 @@
       "failed": "failed",
       "cancelled": "cancelled",
       "cancelling": "cancelling"
-    }
+    },
+    "quote": {
+      "title": "Locked quote",
+      "price": "Locked price",
+      "chargedOn": "Charged on",
+      "chargedOnCompletion": "Charged when training completes",
+      "chargedOnReserved": "No extra charge inside the prepaid window",
+      "expectedWall": "Estimated wall time",
+      "expectedWallValue": "About {{minutes}} min",
+      "datasetTokens": "Dataset tokens",
+      "tokensSampled": "sampled",
+      "tokensHeuristic": "heuristic",
+      "epochs": "Epochs"
+    },
+    "evalHoldoutHint": "For eval, choose a holdout dataset that was not used for training, compared against the base on the same questions."
   },
   "eval": {
     "title": "Eval",
@@ -1218,7 +1253,20 @@
       "collapse": "Collapse",
       "limitInvalid": "Enter a whole number between 1 and {{max}}",
       "requiredHint": "Select candidate, base, and dataset first",
-      "judgeRequiredHint": "Judge needs a grader version and a rubric first"
+      "judgeRequiredHint": "Judge needs a grader version and a rubric first",
+      "pricingTitle": "Pricing",
+      "pricingMeasured": "Pay as you go (no locked price)",
+      "pricingMeasuredHint": "Settled on actual usage; no price is locked before submission.",
+      "pricingTierHint": "With a tier selected, the run settles at that tier locked price.",
+      "tierExamples": "{{count}} examples",
+      "tierClaimPaired": "Resolves differences of about ±{{delta}}",
+      "tierClaimSingle": "Pass-rate interval half-width about ±{{halfWidth}}",
+      "quoteLoading": "Getting the locked quote…",
+      "quoteFailed": "Could not get the locked quote",
+      "quoteRetry": "Get a new quote",
+      "quoteRequiredHint": "No locked quote yet — wait for it or switch to pay as you go.",
+      "tierTooFew": "The sample cap is below this tier required {{count}} examples — raise the cap or use pay as you go.",
+      "holdoutHint": "Choose a holdout dataset not used for training — never the training set as the independent test set; both versions answer the same questions."
     },
     "list": {
       "runTitle": "{{candidate}} vs {{base}}",
@@ -1252,7 +1300,11 @@
       "createdLabel": "Created",
       "eyebrow": "Eval run",
       "notFoundTitle": "Eval run not found",
-      "notFoundDesc": "Check the URL or return to the eval list."
+      "notFoundDesc": "Check the URL or return to the eval list.",
+      "quoteLabel": "Locked quote",
+      "quoteChargedOnCompletion": "Charged when the report completes",
+      "quoteChargedOnReserved": "No extra charge inside the prepaid window",
+      "returnToData": "Back to data to improve the dataset"
     },
     "runErrors": {
       "EVAL_OUTPUT_TRUNCATED": "Output hit the length cap: incomplete versions are unbilled; completed, settled versions keep their charge.",
@@ -1301,6 +1353,19 @@
         "candidate": "Candidate",
         "base": "Base",
         "tie": "Tie"
+      },
+      "pairedImproved": "improved",
+      "pairedTied": "tied",
+      "pairedRegressed": "regressed",
+      "pairedUsable": "Both versions scored {{count}} examples ({{requested}} requested)",
+      "pairedUsableOnly": "Both versions scored {{count}} examples",
+      "pairedSameSet": "The same questions were answered by the base and the candidate (fine-tuned); counts cover only questions both versions answered.",
+      "reviewRegressed": "Review {{count}} regressed examples",
+      "truncatedNote": "{{count}} truncated answers; scores describe the truncated output.",
+      "verdict": {
+        "improved": "Improved",
+        "regressed": "Regressed",
+        "tied": "Tied"
       }
     },
     "toast": {

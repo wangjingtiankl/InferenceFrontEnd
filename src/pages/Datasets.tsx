@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
@@ -22,6 +22,7 @@ import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { NumberedRow } from '@/components/blueprint/NumberedRow'
 import { ConfirmDialog, CONFIRM_TOKEN } from '@/components/ui/confirm-dialog'
 import { ProjectSelect } from '@/components/ProjectSelect'
+import { fetchProjects, projectsKeys } from '@/lib/resources/projects'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import type { Dataset } from '@/types/api'
 import { useTranslation } from 'react-i18next'
@@ -38,7 +39,7 @@ export function Datasets() {
   const orgGuard = useOrgGuard({ titleKey: 'datasets.noOrgTitle', descKey: 'datasets.noOrgDesc', illustration: 'datasets' })
   const qc = useQueryClient()
   const { toast } = useToast()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [name, setName] = useState('')
   const [source, setSource] = useState('')
   const [file, setFile] = useState<File | null>(null)
@@ -57,6 +58,8 @@ export function Datasets() {
   const [formOpen, setFormOpen] = useState(() => Boolean(searchParams.get('new')))
   const [projectId, setProjectId] = useState(() => searchParams.get('projectId') ?? '')
   const [deleteTarget, setDeleteTarget] = useState<Dataset | null>(null)
+  const [sampleInvalid, setSampleInvalid] = useState(false)
+  const handleSampleInvalidChange = useCallback((invalid: boolean) => setSampleInvalid(invalid), [])
 
   useEffect(() => {
     if (searchParams.get('new')) {
@@ -66,6 +69,30 @@ export function Datasets() {
     const pid = searchParams.get('projectId')
     if (pid) setProjectId(pid)
   }, [searchParams])
+
+  const projectsQ = useOrgQuery(projectsKeys.list, (orgId) => fetchProjects(orgId))
+  useEffect(() => {
+    if (projectsQ.isSuccess && projectId && !projectsQ.data.some((p) => p.id === projectId)) {
+      // oxlint-disable-next-line react/set-state-in-effect -- dropping a project outside the active org
+      setProjectId('')
+    }
+  }, [projectsQ.isSuccess, projectsQ.data, projectId])
+
+  const prevOrgRef = useRef<string | null>(activeOrgId)
+  useEffect(() => {
+    if (prevOrgRef.current !== null && prevOrgRef.current !== activeOrgId) {
+      prevOrgRef.current = activeOrgId
+      // oxlint-disable-next-line react/set-state-in-effect -- org switch invalidates the project selection
+      setProjectId('')
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete('projectId')
+        return next
+      }, { replace: true })
+    } else if (prevOrgRef.current === null) {
+      prevOrgRef.current = activeOrgId
+    }
+  }, [activeOrgId, setSearchParams])
 
   const list = useOrgQuery(datasetsKeys.list, (orgId) => fetchDatasets(orgId))
 
@@ -177,6 +204,11 @@ export function Datasets() {
           ? t('datasets.form.sourceMustS3')
           : null
       : null
+    if (file && sampleInvalid) {
+      setErr(t('consoleUx.datasets.previewInvalidBlock'))
+      document.getElementById('ds-file')?.focus()
+      return
+    }
     setNameErr(nErr)
     setSourceErr(sErr)
     if (nErr || sErr) {
@@ -308,7 +340,7 @@ export function Datasets() {
                       <p id="ds-file-help" title={t('datasets.form.uploadHelpDetail')} className="text-[12px] leading-4 text-enterprise-muted">
                         {t('datasets.form.uploadHelp')}
                       </p>
-                      <DatasetFilePreview file={file} format={format} />
+                      <DatasetFilePreview file={file} format={format} onSampleInvalidChange={handleSampleInvalidChange} />
                     </div>
                     <div className="space-y-1.5 md:col-span-2">
                       <Label htmlFor="ds-source">{t('datasets.form.sourceLabel')}</Label>
@@ -359,7 +391,13 @@ export function Datasets() {
                   </div>
                   <p className="text-xs leading-5 text-enterprise-muted">{t('datasets.form.fixedFields')}</p>
                   <div className="flex items-center gap-3">
-                    <Button type="submit" loading={create.isPending} className="rounded-full focus-visible:ring-enterprise-indigo">{t('datasets.form.createButton')}</Button>
+                    <Button type="submit" loading={create.isPending} disabled={!!file && sampleInvalid} className="rounded-full focus-visible:ring-enterprise-indigo">{t('datasets.form.createButton')}</Button>
+                    {file && sampleInvalid ? (
+                      <span className="inline-flex items-center gap-1 text-xs text-enterprise-danger">
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        {t('consoleUx.datasets.previewInvalidBlock')}
+                      </span>
+                    ) : null}
                     {create.isPending ? (
                       <span className="inline-flex items-center gap-1.5 text-xs text-enterprise-muted" aria-live="polite">
                         <span className="h-3 w-3 animate-spin rounded-full border-2 border-enterprise-muted border-t-transparent motion-reduce:animate-none" aria-hidden="true" />

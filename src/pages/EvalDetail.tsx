@@ -29,6 +29,7 @@ import { Table, type Column } from '@/components/ui/table'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { ExampleDiffDrawer, type ExampleDiffRow } from './eval/ExampleDiffDrawer'
+import { classifyExample, summarizePairedExamples } from './eval/exampleVerdict'
 import type { EvalExampleScore, EvalLegReport, EvalRun, EvalSettledLeg } from '@/types/api'
 
 function scoreCell(score: EvalExampleScore, t: (k: string, o?: Record<string, unknown>) => string): React.ReactNode {
@@ -93,6 +94,8 @@ export function EvalDetail() {
         mode: run.mode,
         datasetId: run.datasetId,
         scorer: run.scorer,
+        ...(run.resolutionTierId ? { resolutionTierId: run.resolutionTierId } : {}),
+        ...(run.projectId ? { projectId: run.projectId } : {}),
       }),
     {
       onSuccess: (run) => {
@@ -105,7 +108,7 @@ export function EvalDetail() {
   )
 
   const [exporting, setExporting] = useState(false)
-  const [rowFilter, setRowFilter] = useState<'all' | 'failed' | 'improved' | 'regressed' | 'diff'>('all')
+  const [rowFilter, setRowFilter] = useState<'all' | 'failed' | 'improved' | 'regressed' | 'tied' | 'diff'>('all')
   const [activeExamplePos, setActiveExamplePos] = useState<number | null>(null)
   async function handleExport(run: EvalRun) {
     if (!activeOrgId) return
@@ -161,6 +164,21 @@ export function EvalDetail() {
     }
     metaItems.push(
       { key: 'examples', label: t('eval.detail.examplesLabel'), value: formatCount(run.examplesCount, locale) },
+      ...(run.quote
+        ? [
+            {
+              key: 'quote',
+              label: t('eval.detail.quoteLabel'),
+              value: (
+                <span className="inline-flex flex-wrap items-center gap-2">
+                  <span className="font-mono tabular-nums">{formatPrice(run.quote.priceCents / 100, { locale })}</span>
+                  <span className="text-enterprise-muted">{t(run.quote.chargedOn === 'reserved_window' ? 'eval.detail.quoteChargedOnReserved' : 'eval.detail.quoteChargedOnCompletion')}</span>
+                  {run.quote.tier ? <span className="text-enterprise-muted">{run.quote.tier.label}</span> : null}
+                </span>
+              ),
+            } satisfies DetailItem,
+          ]
+        : []),
       { key: 'fee', label: t('eval.detail.feeLabel'), value: run.chargedCny === null ? '—' : formatPrice(run.chargedCny, { locale }) },
       { key: 'created', label: t('eval.detail.createdLabel'), value: formatDateLocale(run.createdAt, locale) },
     )
@@ -170,15 +188,19 @@ export function EvalDetail() {
     ? report.candidate.examples.map((c, i) => ({ index: c.index, input: c.input, expected: c.expected, candidate: c, base: report.base?.examples[i] }))
     : []
   const failedCount = allExampleRows.filter((r) => r.candidate.score !== 1).length
-  const improvedCount = allExampleRows.filter((r) => r.base !== undefined && r.candidate.score === 1 && r.base.score !== 1).length
-  const regressedCount = allExampleRows.filter((r) => r.base !== undefined && r.candidate.score !== 1 && r.base.score === 1).length
-  const diffCount = allExampleRows.filter((r) => r.base !== undefined && r.candidate.score !== r.base.score).length
+  const pairedSummary = summarizePairedExamples(
+    allExampleRows.map((r) => ({ candidateScore: r.candidate.score, baseScore: r.base?.score })),
+  )
+  const diffCount = pairedSummary.improved + pairedSummary.regressed
+  const truncatedCount = allExampleRows.filter((r) => r.candidate.truncated || r.base?.truncated).length
 
   const exampleRows = allExampleRows.filter((row) => {
+    const verdict = classifyExample(row.candidate.score, row.base?.score)
     if (rowFilter === 'failed') return row.candidate.score !== 1
-    if (rowFilter === 'improved') return row.base !== undefined && row.candidate.score === 1 && row.base.score !== 1
-    if (rowFilter === 'regressed') return row.base !== undefined && row.candidate.score !== 1 && row.base.score === 1
-    if (rowFilter === 'diff') return row.base !== undefined && row.candidate.score !== row.base.score
+    if (rowFilter === 'improved') return verdict === 'improved'
+    if (rowFilter === 'regressed') return verdict === 'regressed'
+    if (rowFilter === 'tied') return verdict === 'tied'
+    if (rowFilter === 'diff') return verdict === 'improved' || verdict === 'regressed'
     return true
   })
 
@@ -435,6 +457,46 @@ export function EvalDetail() {
                   </BlueprintGridCell>
                 </BlueprintGrid>
 
+                  {report.base ? (
+                  <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+                    <BlueprintGridCell className="bg-enterprise-surface p-4">
+                      <div className="space-y-2.5" aria-live="polite">
+                        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                          <span className="text-enterprise-success"><b className="font-mono text-lg tabular-nums">{formatCount(pairedSummary.improved, locale)}</b> {t('eval.report.pairedImproved')}</span>
+                          <span className="text-enterprise-text"><b className="font-mono text-lg tabular-nums">{formatCount(pairedSummary.tied, locale)}</b> {t('eval.report.pairedTied')}</span>
+                          <span className="text-enterprise-danger"><b className="font-mono text-lg tabular-nums">{formatCount(pairedSummary.regressed, locale)}</b> {t('eval.report.pairedRegressed')}</span>
+                        </div>
+                        {pairedSummary.usable > 0 ? (
+                          <div className="flex h-2 w-full overflow-hidden border border-enterprise-border" aria-hidden="true">
+                            <span className="h-full bg-enterprise-success" style={{ width: `${(pairedSummary.improved / pairedSummary.usable) * 100}%` }} />
+                            <span className="h-full bg-enterprise-dim" style={{ width: `${(pairedSummary.tied / pairedSummary.usable) * 100}%` }} />
+                            <span className="h-full bg-enterprise-danger" style={{ width: `${(pairedSummary.regressed / pairedSummary.usable) * 100}%` }} />
+                          </div>
+                        ) : null}
+                        <p className="text-xs leading-4 text-enterprise-muted">
+                          {cmp?.stats
+                            ? t('eval.report.pairedUsable', { count: formatCount(pairedSummary.usable, locale), requested: formatCount(cmp.stats.requestedExamples, locale) })
+                            : t('eval.report.pairedUsableOnly', { count: formatCount(pairedSummary.usable, locale) })}
+                        </p>
+                        <p className="text-xs leading-4 text-enterprise-muted">{t('eval.report.pairedSameSet')}</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {pairedSummary.regressed > 0 ? (
+                            <Button type="button" size="sm" variant="outline" onClick={() => { setRowFilter('regressed'); setActiveExamplePos(null) }}>
+                              {t('eval.report.reviewRegressed', { count: formatCount(pairedSummary.regressed, locale) })}
+                            </Button>
+                          ) : null}
+                          <Link
+                            to={`/datasets?new=1${run.projectId ? `&projectId=${encodeURIComponent(run.projectId)}` : ''}`}
+                            className="inline-flex h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3.5 text-xs font-medium text-enterprise-muted hover:border-enterprise-dim hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                          >
+                            {t('eval.detail.returnToData')}
+                          </Link>
+                        </div>
+                      </div>
+                    </BlueprintGridCell>
+                  </BlueprintGrid>
+                  ) : null}
+
                 <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
                   <BlueprintGridCell className="bg-enterprise-surface p-4">
                     <div className="space-y-3">
@@ -449,8 +511,9 @@ export function EvalDetail() {
                             { id: 'failed', label: t('eval.report.filter.failed'), count: failedCount },
                             ...(report?.base
                               ? [
-                                  { id: 'improved' as const, label: t('consoleUx.eval.filterImproved'), count: improvedCount },
-                                  { id: 'regressed' as const, label: t('consoleUx.eval.filterRegressed'), count: regressedCount },
+                                  { id: 'improved' as const, label: t('consoleUx.eval.filterImproved'), count: pairedSummary.improved },
+                                  { id: 'tied' as const, label: t('consoleUx.eval.filterTied'), count: pairedSummary.tied },
+                                  { id: 'regressed' as const, label: t('consoleUx.eval.filterRegressed'), count: pairedSummary.regressed },
                                   { id: 'diff' as const, label: t('eval.report.filter.diff'), count: diffCount },
                                 ]
                               : []),
@@ -474,6 +537,9 @@ export function EvalDetail() {
                           {formatCount(exampleRows.length, locale)} / {formatCount(allExampleRows.length, locale)}
                         </span>
                       </div>
+                      {truncatedCount > 0 ? (
+                        <p className="text-xs leading-4 text-enterprise-muted">{t('eval.report.truncatedNote', { count: formatCount(truncatedCount, locale) })}</p>
+                      ) : null}
                       <Table<ExampleDiffRow> caption={t(examplesTitleKey)} ariaLabel={t(examplesTitleKey)} columns={columns} data={exampleRows} density="compact" getRowId={(row) => String(row.index)} emptyText={t('common.noData')} />
                     </div>
                   </BlueprintGridCell>

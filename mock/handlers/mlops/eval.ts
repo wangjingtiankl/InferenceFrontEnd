@@ -1,10 +1,61 @@
 
-import { fail, ok, type Route } from '../../router'
+import { fail, ok, type Ctx, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
-import type { EvalLegSummaryRow, EvalRunRow, EvalScorerRow } from '../../rows'
+import type { EvalLegSummaryRow, EvalQuoteRow, EvalRunRow, EvalScorerRow, EvalTierRow } from '../../rows'
 import { bodyObject, notFoundInOrg, requireActiveProject, requireFields, resolveOrg } from '../util'
 
 const EVAL_MAX_EXAMPLES = 200
+
+const EVAL_TIERS: EvalTierRow[] = [
+  { id: 'paired-standard', label: 'Standard comparison', mode: 'paired', examplesCount: 100, pointDelta: 0.1, discordantRate: 0.3, alpha: 0.05, power: 0.8 },
+  { id: 'single-standard', label: 'Standard pass rate', mode: 'single', examplesCount: 100, targetHalfWidth: 0.1, baselineRate: 0.5, alpha: 0.05, power: 0.8 },
+]
+
+function evalQuoteFor(tier: EvalTierRow, samples: number): EvalQuoteRow {
+  return {
+    priceCents: samples * (tier.mode === 'paired' ? 12 : 6),
+    chargedOn: 'run_completion',
+    tier,
+    samples,
+    expectedWallSeconds: samples * 2,
+  }
+}
+
+function resolveTierQuote(
+  ctx: Ctx,
+  orgId: string,
+  b: Record<string, unknown>,
+): { tier: EvalTierRow; quote: EvalQuoteRow } | null {
+  const tierId = b.resolutionTierId === undefined ? '' : String(b.resolutionTierId)
+  if (!tierId) return null
+  const tier = EVAL_TIERS.find((t) => t.id === tierId)
+  if (!tier) {
+    fail(ctx, 422, 'eval.QUOTE_UNAVAILABLE', `resolution tier '${tierId}' is not offered`)
+    return null
+  }
+  const mode: 'paired' | 'single' = b.mode === 'single' ? 'single' : 'paired'
+  if (tier.mode !== mode) {
+    fail(ctx, 400, 'core.INVALID_ARGUMENT', 'resolution tier mode does not match run mode')
+    return null
+  }
+  const dataset = ctx.db.datasets.find((d) => d.id === b.datasetId && d.orgId === orgId && !d.deletedAt)
+  if (!dataset) {
+    fail(ctx, 400, 'eval.DATASET_UNAVAILABLE', 'dataset is unavailable')
+    return null
+  }
+  if (dataset.rowCount <= 0) {
+    fail(ctx, 400, 'eval.EMPTY_DATASET', 'dataset has 0 rows')
+    return null
+  }
+  const limit = Number(b.limit)
+  const capped = Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : EVAL_MAX_EXAMPLES
+  const samples = Math.min(dataset.rowCount, capped, EVAL_MAX_EXAMPLES)
+  if (samples < tier.examplesCount) {
+    fail(ctx, 400, 'core.INVALID_ARGUMENT', 'run evaluates fewer examples than the tier requires')
+    return null
+  }
+  return { tier, quote: evalQuoteFor(tier, samples) }
+}
 
 function legSummaryToWire(s: EvalLegSummaryRow | null) {
   if (!s) return null
@@ -36,8 +87,8 @@ function evalRunToWire(r: EvalRunRow) {
     error: r.error,
     errorCode: r.errorCode ?? null,
     projectId: r.projectId ?? null,
-    resolutionTierId: null,
-    quote: null,
+    resolutionTierId: r.resolutionTierId ?? null,
+    quote: r.quote ?? null,
     chargedCny: r.chargedCny,
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
@@ -45,6 +96,7 @@ function evalRunToWire(r: EvalRunRow) {
 }
 
 function settledLegsOf(r: EvalRunRow) {
+  if (r.quote) return null
   return [
     ...(r.candidateSummary?.chargedCny ? [{ leg: 'candidate' as const, chargedCny: r.candidateSummary.chargedCny }] : []),
     ...(r.baseSummary?.chargedCny ? [{ leg: 'base' as const, chargedCny: r.baseSummary.chargedCny }] : []),
@@ -102,6 +154,28 @@ function parseScorer(b: Record<string, unknown>): EvalScorerRow | 'invalid' | nu
 }
 
 export const mlopsEvalRoutes: Route[] = [
+  {
+    method: 'GET',
+    pattern: '/eval/tiers',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      ok(ctx, 200, { tiers: EVAL_TIERS })
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/eval/quote',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const b = bodyObject(ctx)
+      if (!requireFields(ctx, b, ['candidateVersionId', 'datasetId', 'resolutionTierId'])) return
+      const resolved = resolveTierQuote(ctx, org.orgId, b)
+      if (!resolved) return
+      ok(ctx, 200, { quote: resolved.quote })
+    },
+  },
   {
     method: 'POST',
     pattern: '/eval/runs',
@@ -164,6 +238,8 @@ export const mlopsEvalRoutes: Route[] = [
         if (!project) return
         projectId = project.id
       }
+      const tierQuote = b.resolutionTierId !== undefined ? resolveTierQuote(ctx, org.orgId, b) : null
+      if (b.resolutionTierId !== undefined && !tierQuote) return
       const now = isoNow(ctx.db.now)
       const run: EvalRunRow = {
         id: newId('evr'),
@@ -175,6 +251,8 @@ export const mlopsEvalRoutes: Route[] = [
         state: 'queued',
         projectId,
         scorer,
+        resolutionTierId: tierQuote?.tier.id ?? null,
+        quote: tierQuote?.quote ?? null,
         gpuType: 'A100-80G',
         examplesCount: Math.min(dataset.rowCount, capped),
         candidateSummary: null,

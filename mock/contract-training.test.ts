@@ -81,6 +81,30 @@ describe('training face (ADR-0558 §the training face)', () => {
     expectNoMachine(progress, 'the training progress')
   })
 
+  it('the quote preview locks the same price the submitted job carries, and names no card', async () => {
+    const { res } = await callAsync(db, 'POST', `/training/quote?orgId=${ORG}`, { cookie, body: BASE })
+    expect(res.statusCode).toBe(200)
+    const quote = peelEnvelope<{ quote: Record<string, unknown> }>(res.json()).quote
+    expectNoMachine(quote, 'the quote')
+    expect(quote['priceProvenance']).toBe('quote')
+    expect(quote['chargedOn']).toBe('job_completion')
+    expect(typeof quote['priceCents']).toBe('number')
+
+    const created = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, { cookie, body: BASE })
+    expect(created.res.statusCode).toBe(200)
+    const job = peelEnvelope<Record<string, unknown>>(created.res.json()).job as Record<string, unknown>
+    const jobQuote = job['quote'] as Record<string, unknown> | null
+    expect(jobQuote?.['priceCents']).toBe(quote['priceCents'])
+    expectNoMachine(jobQuote ?? {}, 'the job quote')
+
+    const invalid = await callAsync(db, 'POST', `/training/quote?orgId=${ORG}`, {
+      cookie,
+      body: { ...BASE, datasetId: 'ds_missing00000000000' },
+    })
+    expect(invalid.res.statusCode).toBe(422)
+    expect(errorCode(invalid.res)).toBe('training-lifecycle.DATASET_INVALID')
+  })
+
   it('the estimate answers one price plus its confidence and provenance, and refuses an unoffered method', async () => {
     const { res } = await callAsync(db, 'POST', `/billing/training/estimate?orgId=${ORG}`, {
       cookie,

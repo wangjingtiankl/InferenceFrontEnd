@@ -8,7 +8,9 @@ import { useJobForm } from './useJobForm'
 import { METHOD_ORDER, isLargeTrainableBase, isTrainableBase, quantizationConflict } from './constants'
 import type * as ModelsResource from '@/lib/resources/models'
 import { fetchTrainingEstimate } from '@/lib/resources/billing'
+import { fetchTrainingQuote } from '@/lib/resources/training'
 import type { ModelVersion } from '@/types/api'
+import { useOrg } from '@/stores/org'
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (k: string) => k }),
@@ -19,10 +21,14 @@ vi.mock('@/lib/resources/datasets', () => ({
   fetchDatasets: vi.fn(async () => ({ datasets: [{ id: 'd1', name: 'dataset-1', rowCount: 1200 }], total: 1 })),
 }))
 
-const mocks = vi.hoisted(() => ({ estimate: vi.fn() }))
+const mocks = vi.hoisted(() => ({ estimate: vi.fn(), quote: vi.fn() }))
 vi.mock('@/lib/resources/billing', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()
   return { ...actual, fetchTrainingEstimate: mocks.estimate }
+})
+vi.mock('@/lib/resources/training', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>()
+  return { ...actual, fetchTrainingQuote: mocks.quote }
 })
 const versions: ModelVersion[] = [
   {
@@ -56,18 +62,23 @@ const versions: ModelVersion[] = [
   },
 ]
 
+vi.mock('@/lib/resources/projects', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>()
+  return { ...actual, fetchProjects: vi.fn(async () => [{ id: 'prj_ok', name: 'Acme', status: 'active' }]) }
+})
+
 vi.mock('@/lib/resources/models', async (importOriginal) => {
   const actual = await importOriginal<typeof ModelsResource>()
   return { ...actual, fetchModels: vi.fn(async () => ({ models: [{ id: 'm1', name: 'hub-model' }], total: 1 })), fetchModelVersions: vi.fn(async () => versions) }
 })
 
-function setup() {
+function setup(entries: string[] = ['/']) {
   const qc = makeQueryClient()
   return renderHook(
     () => useJobForm(),
     (node: ReactElement) => (
       <QueryClientProvider client={qc}>
-        <MemoryRouter>{node}</MemoryRouter>
+        <MemoryRouter initialEntries={entries}>{node}</MemoryRouter>
       </QueryClientProvider>
     ),
   )
@@ -79,6 +90,34 @@ describe('useJobForm ADR-0557 narrowing', () => {
     localStorage.clear()
     resetOrg()
     seedOrg()
+  })
+
+  it('preselects a valid ?projectId= and drops one outside the active org', async () => {
+    const valid = setup(['/?projectId=prj_ok'])
+    await flush()
+    expect(valid.result.current.projectId).toBe('prj_ok')
+    valid.unmount()
+
+    const invalid = setup(['/?projectId=prj_nope'])
+    await vi.waitFor(() => {
+      expect(invalid.result.current.projectId).toBe('')
+    })
+  })
+
+  it('org switch clears the project and org-scoped selections', async () => {
+    const { result } = setup(['/?projectId=prj_ok&datasetId=d1&modelId=m1'])
+    await flush()
+    expect(result.current.projectId).toBe('prj_ok')
+    expect(result.current.datasetId).toBe('d1')
+    expect(result.current.baseModelId).toBe('m1')
+
+    act(() => {
+      useOrg.getState().switchOrg('org-2')
+    })
+    await flush()
+    expect(result.current.projectId).toBe('')
+    expect(result.current.datasetId).toBe('')
+    expect(result.current.baseModelId).toBe('')
   })
 
   it('picker data is lora/qlora only and lora is the default method', () => {
@@ -187,6 +226,7 @@ describe('useJobForm ADR-0557 narrowing', () => {
 
   it('prices the selected job shape without sending machine facts', async () => {
     mocks.estimate.mockResolvedValue({ priceCents: 12345, confidence: 'heuristic', priceProvenance: 'heuristic' })
+    mocks.quote.mockResolvedValue({ priceCents: 12345, chargedOn: 'job_completion', paramRange: '0.6B', parameterCountB: 0.6, datasetTokens: 1843200, tokensMethod: 'heuristic', epochs: 3, expectedWallSeconds: 3600, priceProvenance: 'quote', expectedWallProvenance: 'heuristic' })
     const hook = setup()
     const { result } = hook
     act(() => {
@@ -205,6 +245,8 @@ describe('useJobForm ADR-0557 narrowing', () => {
       quantization: null,
     })
     expect(result.current.estimateQ.data?.priceCents).toBe(12345)
+    expect(fetchTrainingQuote).toHaveBeenCalledWith('org-1', { baseModelId: 'm1', baseVersionId: 'v_ok', datasetId: 'd1', method: 'lora' })
+    expect(result.current.quoteQ.data?.priceCents).toBe(12345)
     const payload = vi.mocked(fetchTrainingEstimate).mock.calls.at(-1)?.[1] as Record<string, unknown>
     expect(payload).not.toHaveProperty('gpuType')
     expect(payload).not.toHaveProperty('gpuCount')
@@ -223,6 +265,8 @@ describe('useJobForm ADR-0557 narrowing', () => {
 
     expect(fetchTrainingEstimate).not.toHaveBeenCalled()
     expect(result.current.estimateQ.data).toBeUndefined()
+    expect(fetchTrainingQuote).not.toHaveBeenCalled()
+    expect(result.current.quoteQ.data).toBeUndefined()
   })
 
   it('does not price an incomplete job shape', async () => {
@@ -236,5 +280,7 @@ describe('useJobForm ADR-0557 narrowing', () => {
 
     expect(fetchTrainingEstimate).not.toHaveBeenCalled()
     expect(result.current.estimateQ.data).toBeUndefined()
+    expect(fetchTrainingQuote).not.toHaveBeenCalled()
+    expect(result.current.quoteQ.data).toBeUndefined()
   })
 })
