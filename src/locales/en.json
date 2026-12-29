@@ -654,6 +654,10 @@
       "reservedHint": "Prepaid for the selected term (includes first load and storage). Released at expiry; this deployment's version weights are kept 7 more days, then deleted—please export beforehand.",
       "packagePrice": "Package {{price}}",
       "insufficientBalance": "Org balance cannot cover this prepayment. Top up in Billing first — this plan will not be submitted.",
+      "confirmTitle": "Confirm prepaid dedicated order",
+      "confirmAmount": "Prepay {{price}}",
+      "confirmDescription": "Deployment name {{name}} (used as model when calling)\nVersion {{version}}\nProject {{project}}\nTerm {{duration}}\nPromised spec {{spec}}\nOne-time prepayment {{price}}, charged to the org balance on confirmation.\n{{rule}}",
+      "autoName": "Auto-generated",
       "quoteRequired": "Priced for the selected specs; updates automatically when specs change.",
       "promised": "Promised spec",
       "promisedHint": "Resources are allocated and locked to these specs."
@@ -1271,7 +1275,9 @@
     "outcome": {
       "candidate": "The tuned version wins overall and is a launch candidate; review regressed cases individually.",
       "base": "The base version wins overall — do not ship this tuned version yet. Review regressions and improve the data first.",
-      "none": "No usable conclusion yet (no comparable examples or a tied score). Re-run with a separate eval dataset.",
+      "none": "No usable conclusion yet (no comparable paired examples). Re-run with a separate eval dataset.",
+      "tie": "Tied with the base: both versions scored the same on this dataset, so neither side wins. Review per-example differences or re-run with a separate dataset.",
+      "single": "Single-version evals only show a pass rate and declare no winner; run a paired eval to compare versions.",
       "reviewRegressed": "Review regressed cases",
       "improveTraining": "Improve data and retrain"
     },

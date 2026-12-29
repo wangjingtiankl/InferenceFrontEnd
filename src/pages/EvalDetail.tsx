@@ -77,12 +77,13 @@ export function EvalDetail() {
   })
 
   const snapshotRun = runQ.data?.run
+  const comparisonWinner = runQ.data?.report?.comparison?.winner
   const winningVersionId =
-    snapshotRun?.state === 'completed'
-      ? runQ.data?.report?.comparison?.winner === 'base' && snapshotRun.baseVersionId
+    snapshotRun?.state === 'completed' && comparisonWinner === 'candidate'
+      ? snapshotRun.candidateVersionId
+      : snapshotRun?.state === 'completed' && comparisonWinner === 'base' && snapshotRun.baseVersionId
         ? snapshotRun.baseVersionId
-        : snapshotRun.candidateVersionId
-      : null
+        : null
   const winningModelId = useModelIdByVersion(winningVersionId)
   const versionDisplayMap = useVersionModelDisplay([snapshotRun?.candidateVersionId, snapshotRun?.baseVersionId])
 
@@ -329,9 +330,21 @@ export function EvalDetail() {
                       </span>
                     </p>
                     {cmp.stats ? <p className="mt-1.5 text-xs leading-5 text-enterprise-muted">{cmp.stats.measurement}</p> : null}
-                    {pairedSummary.usable === 0 || cmp.winner === 'tie' ? (
+                    {pairedSummary.usable === 0 ? (
                       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
                         <span>{t('eval.outcome.none')}</span>
+                        <Button type="button" size="sm" variant="outline" onClick={() => rerun.mutate(run)} loading={rerun.isPending}>
+                          {t('eval.detail.rerun')}
+                        </Button>
+                      </div>
+                    ) : cmp.winner === 'tie' ? (
+                      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
+                        <span>{t('eval.outcome.tie')}</span>
+                        {pairedSummary.regressed > 0 ? (
+                          <Button type="button" size="sm" variant="outline" onClick={() => setRowFilter('regressed')}>
+                            {t('eval.outcome.reviewRegressed')}
+                          </Button>
+                        ) : null}
                         <Button type="button" size="sm" variant="outline" onClick={() => rerun.mutate(run)} loading={rerun.isPending}>
                           {t('eval.detail.rerun')}
                         </Button>
@@ -371,7 +384,7 @@ export function EvalDetail() {
                       {formatCount(report.candidate.summary.totalCount, locale)}
                     </p>
                     <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
-                      <span>{t('eval.outcome.none')}</span>
+                      <span>{t('eval.outcome.single')}</span>
                       <Button type="button" size="sm" variant="outline" onClick={() => rerun.mutate(run)} loading={rerun.isPending}>
                         {t('eval.detail.rerun')}
                       </Button>

@@ -165,11 +165,51 @@ describe('EvalDetail — outcome guidance branches', () => {
     })
   })
 
-  it('tie offers rerun and no conclusion', async () => {
+  it('tie declares a draw with review and rerun, and no deploy-winner link', async () => {
     state.response = response([1, 0], [0, 1], 'tie')
     const { root, container } = await renderDetail()
-    expect(container.textContent).toContain('«eval.outcome.none»')
+    expect(container.textContent).toContain('«eval.outcome.tie»')
+    expect(container.textContent).not.toContain('«eval.outcome.none»')
     expect(buttonByKeyText(container, '«eval.detail.rerun»')).toBeTruthy()
+    expect(buttonByKeyText(container, '«eval.outcome.reviewRegressed»')).toBeTruthy()
+    const hrefs = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? '')
+    expect(hrefs.some((h) => h.startsWith('/deployments?'))).toBe(false)
+    await act(async () => {
+      root.unmount()
+    })
+  })
+
+  it('single mode declares no winner and shows no deploy-winner link', async () => {
+    const base = response([1], [0], 'candidate')
+    state.response = {
+      run: { ...(base.run as Record<string, unknown>), mode: 'single', candidateVersionId: 'ver-cand', baseVersionId: null },
+      report: {
+        runId: 'run-1',
+        datasetId: 'ds-1',
+        mode: 'single',
+        scorer: { type: 'exact_match', caseSensitive: false, trimWhitespace: true },
+        candidate: leg('ver-cand', [1]),
+        passRateStats: { n: 1, requestedExamples: 1, passedCount: 1, interval: [0.2, 1], measurement: '' },
+      },
+      settledLegs: null,
+    }
+    const { root, container } = await renderDetail()
+    expect(container.textContent).toContain('«eval.outcome.single»')
+    const hrefs = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? '')
+    expect(hrefs.some((h) => h.startsWith('/deployments?'))).toBe(false)
+    await act(async () => {
+      root.unmount()
+    })
+  })
+
+  it('base win links deployment to the BASE version', async () => {
+    state.response = response([0], [1], 'base', 'proj-9')
+    const { root, container } = await renderDetail()
+    const href = [...container.querySelectorAll('a')]
+      .map((a) => a.getAttribute('href') ?? '')
+      .find((h) => h.startsWith('/deployments?'))
+    expect(href).toContain('versionId=ver-base')
+    expect(href).toContain('projectId=proj-9')
     await act(async () => {
       root.unmount()
     })

@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Input, Label } from '@/components/ui/input'
 import { ListError } from '@/components/ui/list-row'
 import { motionSafeScrollBehavior } from '@/lib/motion'
@@ -35,6 +37,7 @@ export function StepDeployConfig({ w, list }: { w: DeployWizard; list: Deploymen
     canShowStep4,
   } = w
 
+  const [confirmOpen, setConfirmOpen] = useState(false)
   const selectedTier = reservedSellable?.tiers.find((tier) => tier.duration === reservedDuration) ?? null
   const balanceQ = useOrgQuery(contractsKeys.balance, (orgId) => fetchBalance(orgId), {
     retry: 1,
@@ -162,7 +165,10 @@ export function StepDeployConfig({ w, list }: { w: DeployWizard; list: Deploymen
         <Button
           size="sm"
           variant={canShowStep4 ? 'default' : 'outline'}
-          onClick={() => submitDeploy()}
+          onClick={() => {
+            if (create.isPending) return
+            setConfirmOpen(true)
+          }}
           loading={create.isPending}
           disabled={!modelId.trim() || !versionId.trim() || !canShowStep4 || insufficientBalance}
           aria-describedby={!canShowStep4 ? 'deploy-help' : undefined}
@@ -173,6 +179,35 @@ export function StepDeployConfig({ w, list }: { w: DeployWizard; list: Deploymen
         <Button size="sm" variant="ghost" onClick={() => list.refetch()}>{t('common.refresh')}</Button>
       </div>
 
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        variant="default"
+        title={t('deployments.deployConfig.confirmTitle')}
+        description={
+          selectedTier && reservedSellable
+            ? t('deployments.deployConfig.confirmDescription', {
+                name: name.trim() || t('deployments.deployConfig.autoName'),
+                version: versionId,
+                project: projectId || t('projects.select.none'),
+                duration: t(`deployments.deployConfig.duration${reservedDuration.charAt(0).toUpperCase()}${reservedDuration.slice(1)}`),
+                spec: formatDeclaredSpec(reservedSellable.echo),
+                price: formatPrice(selectedTier.priceCents / 100, { locale }),
+                rule: t('deployments.deployConfig.reservedHint'),
+              })
+            : ''
+        }
+        confirmText={
+          selectedTier
+            ? t('deployments.deployConfig.confirmAmount', { price: formatPrice(selectedTier.priceCents / 100, { locale }) })
+            : t('deployments.deploy.deploy')
+        }
+        loading={create.isPending}
+        onConfirm={() => {
+          setConfirmOpen(false)
+          submitDeploy()
+        }}
+      />
       {deployErr && <ListError message={deployErr} />}
       {create.isSuccess && <div role="status" aria-live="polite" className="rounded-none border border-enterprise-border bg-enterprise-surface p-3 text-xs text-enterprise-text">{t('deployments.deploy.deployed')}</div>}
     </div>
