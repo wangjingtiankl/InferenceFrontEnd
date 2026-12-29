@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { EvalRun, TrainingJob } from '@/types/api'
-import { deriveProjectSummary, summarizeDeployments } from './projectSummary'
+import { deriveLatestEvalScenario, deriveProjectSummary, summarizeDeployments } from './projectSummary'
 
 function job(patch: Partial<TrainingJob>): TrainingJob {
   return {
@@ -81,6 +81,51 @@ describe('deriveProjectSummary', () => {
     )
     expect(s.trainingQuotedCents).toBe(500)
     expect(s.trainingMissing).toBe(1)
+  })
+})
+
+describe('deriveLatestEvalScenario', () => {
+  it('reports noOutput without a trained version', () => {
+    expect(deriveLatestEvalScenario({ outputVersionId: null, runs: [run({})], winner: 'candidate' }).scenario).toBe('noOutput')
+  })
+
+  it('distinguishes no evals from old-version-only evals', () => {
+    expect(deriveLatestEvalScenario({ outputVersionId: 'ver-out', runs: [], winner: null }).scenario).toBe('none')
+    expect(
+      deriveLatestEvalScenario({ outputVersionId: 'ver-out', runs: [run({ candidateVersionId: 'ver-old' })], winner: null }).scenario,
+    ).toBe('oldOnly')
+  })
+
+  it('prefers an active run for the latest output', () => {
+    const d = deriveLatestEvalScenario({
+      outputVersionId: 'ver-out',
+      runs: [run({ id: 'active-1', state: 'running' })],
+      winner: null,
+    })
+    expect(d).toEqual({ scenario: 'inProgress', matchedRunId: 'active-1' })
+  })
+
+  it('maps the paired winner for the latest output', () => {
+    expect(deriveLatestEvalScenario({ outputVersionId: 'ver-out', runs: [run({})], winner: 'candidate' })).toEqual({ scenario: 'candidateWin', matchedRunId: 'run-1' })
+    expect(deriveLatestEvalScenario({ outputVersionId: 'ver-out', runs: [run({})], winner: 'base' }).scenario).toBe('baseWin')
+    expect(deriveLatestEvalScenario({ outputVersionId: 'ver-out', runs: [run({})], winner: 'tie' }).scenario).toBe('tie')
+  })
+
+  it('is inconclusive when a matched run completed without a winner', () => {
+    expect(deriveLatestEvalScenario({ outputVersionId: 'ver-out', runs: [run({})], winner: null }).scenario).toBe('inconclusive')
+    expect(
+      deriveLatestEvalScenario({ outputVersionId: 'ver-out', runs: [run({ baseVersionId: null })], winner: null }).scenario,
+    ).toBe('inconclusive')
+  })
+
+  it('never borrows an old version result for the latest output', () => {
+    const d = deriveLatestEvalScenario({
+      outputVersionId: 'ver-out',
+      runs: [run({ id: 'old-1', candidateVersionId: 'ver-old' })],
+      winner: 'candidate',
+    })
+    expect(d.scenario).toBe('oldOnly')
+    expect(d.matchedRunId).toBeNull()
   })
 })
 

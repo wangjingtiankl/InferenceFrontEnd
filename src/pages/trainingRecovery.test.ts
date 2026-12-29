@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { classifyTrainingFailure } from './trainingRecovery'
 
 describe('classifyTrainingFailure', () => {
-  it('treats out-of-memory as configuration work', () => {
-    expect(classifyTrainingFailure('torch.cuda.OutOfMemoryError: CUDA out of memory')).toBe('config')
+  it('separates out-of-memory from quota failures', () => {
+    expect(classifyTrainingFailure('torch.cuda.OutOfMemoryError: CUDA out of memory')).toBe('oom')
   })
 
-  it('treats quota and balance failures as configuration work', () => {
-    expect(classifyTrainingFailure('training-lifecycle.QUOTA_EXCEEDED')).toBe('config')
-    expect(classifyTrainingFailure('insufficient balance')).toBe('config')
+  it('treats quota and balance failures as their own kind', () => {
+    expect(classifyTrainingFailure('training-lifecycle.QUOTA_EXCEEDED')).toBe('quota')
+    expect(classifyTrainingFailure('insufficient balance')).toBe('quota')
   })
 
   it('treats capacity shortage as wait-and-retry', () => {

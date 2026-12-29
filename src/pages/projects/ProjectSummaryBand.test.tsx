@@ -101,8 +101,9 @@ describe('ProjectSummaryBand', () => {
     expect(container.textContent).toContain('0.72')
     expect(container.textContent).toContain('0.58')
     expect(container.textContent).toContain('(+0.14)')
-    expect(container.textContent).toContain('eval.verdict.headline.candidate')
+    expect(container.textContent).toContain('projects.summary.scenarioCandidateWin')
     expect(container.querySelector('a[href="/eval/run-1"]')).not.toBeNull()
+    expect(container.querySelector('a[href^="/deployments?new=1"]')).toBeNull()
   })
 
   it('shows the launch-eval entry when no comparison exists yet', () => {

@@ -13,6 +13,7 @@ import {
   deriveProjectChain,
   deriveVersionHistory,
 } from './projectChain'
+import { deriveLatestEvalScenario } from './projectSummary'
 
 type StepState = 'done' | 'active' | 'todo'
 
@@ -49,29 +50,36 @@ export function ProjectChainSection({
   const evalParams = latestTrained
     ? `projectId=${encodeURIComponent(projectId)}&candidateVersionId=${encodeURIComponent(latestTrained.outputVersionId as string)}${latestTrained.baseVersionId ? `&baseVersionId=${encodeURIComponent(latestTrained.baseVersionId)}` : ''}`
     : `projectId=${encodeURIComponent(projectId)}`
-  const matchedLatestRun =
-    latestTrained?.outputVersionId != null &&
-    completedRuns.some(
-      (r) => r.candidateVersionId === latestTrained.outputVersionId && !!r.baseVersionId,
-    )
-  const effectiveNext =
-    chain.next === 'serve' && latestTrained && !matchedLatestRun
-      ? 'eval'
-      : chain.next === 'serve' && latestOutputOutcome && latestOutputOutcome !== 'candidate'
-        ? 'eval'
-        : chain.next
+  const derivation = deriveLatestEvalScenario({
+    outputVersionId: latestTrained?.outputVersionId,
+    runs: evalRuns,
+    winner: latestOutputOutcome ?? null,
+  })
+  const scenarioActive = derivation.scenario !== 'noOutput' && chain.next !== 'done'
+  const serveTo =
+    latestTrained?.outputVersionId != null
+      ? `/deployments?new=1&modelId=${encodeURIComponent(latestTrained.baseModelId)}&versionId=${encodeURIComponent(latestTrained.outputVersionId)}&projectId=${encodeURIComponent(projectId)}`
+      : `/deployments?new=1&projectId=${encodeURIComponent(projectId)}`
+  const scenarioNextTo = !scenarioActive
+    ? null
+    : derivation.scenario === 'candidateWin'
+      ? serveTo
+      : derivation.matchedRunId
+        ? `/eval/${derivation.matchedRunId}`
+        : `/eval?new=1&${evalParams}`
   const nextTo =
-    effectiveNext === 'dataset'
+    scenarioNextTo ??
+    (chain.next === 'dataset'
       ? `/datasets?projectId=${encodeURIComponent(projectId)}`
-      : effectiveNext === 'training'
+      : chain.next === 'training'
         ? `/training?new=1&projectId=${encodeURIComponent(projectId)}`
-        : effectiveNext === 'eval'
+        : chain.next === 'eval'
           ? `/eval?new=1&${evalParams}`
-          : effectiveNext === 'serve'
+          : chain.next === 'serve'
             ? `/deployments?new=1&projectId=${encodeURIComponent(projectId)}`
             : deployments[0]
               ? `/deployments/${deployments[0].id}`
-              : '/deployments'
+              : '/deployments')
   const stepBadgeLabel: Record<StepState, string> = {
     done: t('projects.chain.stepDone'),
     active: t('projects.chain.stepActive'),
@@ -85,7 +93,7 @@ export function ProjectChainSection({
       {stepBadgeLabel[s]}
     </Badge>
   )
-  const nextCopy: Record<typeof effectiveNext, { title: string; desc: string; cta: string }> = {
+  const nextCopy: Record<typeof chain.next, { title: string; desc: string; cta: string }> = {
     dataset: {
       title: t('projects.chain.nextDatasetTitle'),
       desc: t('projects.chain.nextDatasetDesc'),
@@ -112,7 +120,39 @@ export function ProjectChainSection({
       cta: t('projects.chain.nextDoneCta'),
     },
   }
-  const nextC = nextCopy[effectiveNext]
+  const scenarioKey =
+    derivation.scenario === 'noOutput'
+      ? null
+      : derivation.scenario === 'none'
+        ? 'None'
+        : derivation.scenario === 'oldOnly'
+          ? 'OldOnly'
+          : derivation.scenario === 'inProgress'
+            ? 'InProgress'
+            : derivation.scenario === 'inconclusive'
+              ? 'Inconclusive'
+              : derivation.scenario === 'tie'
+                ? 'Tie'
+                : derivation.scenario === 'baseWin'
+                  ? 'BaseWin'
+                  : 'CandidateWin'
+  const nextC =
+    scenarioActive && scenarioKey
+      ? {
+          title:
+            derivation.scenario === 'none' || derivation.scenario === 'oldOnly'
+              ? t('projects.chain.nextEvalTitle')
+              : t(`projects.chain.scenario${scenarioKey}Title`),
+          desc:
+            derivation.scenario === 'none'
+              ? t('projects.chain.nextEvalDesc')
+              : t(`projects.chain.scenario${scenarioKey}Desc`),
+          cta:
+            derivation.scenario === 'none' || derivation.scenario === 'oldOnly'
+              ? t('projects.chain.nextEvalCta')
+              : t(`projects.chain.scenario${scenarioKey}Cta`),
+        }
+      : nextCopy[chain.next]
   const steps: Array<{ label: string; state: StepState; detail: string; href?: string }> = [
     {
       label: t('projects.chain.stepData'),

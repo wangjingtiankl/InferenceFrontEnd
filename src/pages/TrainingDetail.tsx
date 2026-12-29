@@ -53,16 +53,24 @@ function FailureRecoveryPanel({
     <div className="space-y-2">
       <h3 className="text-sm font-semibold text-enterprise-text">{t('trainingDetail.recovery.title')}</h3>
       <p className="text-xs leading-5 text-enterprise-muted">{t(`trainingDetail.recovery.${kind}Desc`)}</p>
-      {canResumeNow ? (
+      {canResumeNow && kind !== 'oom' && kind !== 'quota' ? (
         <p className="text-xs leading-5 text-enterprise-muted">{t('trainingDetail.recovery.resumeFirst')}</p>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <Link
           to={retrainTo}
-          className={`${linkCls} bg-enterprise-indigo text-enterprise-on-accent hover:bg-enterprise-strong`}
+          className={`${linkCls} border border-enterprise-border bg-enterprise-surface text-enterprise-text hover:border-enterprise-dim hover:bg-enterprise-raised`}
         >
           {t('trainingDetail.recovery.retrain')}
         </Link>
+        {kind === 'quota' ? (
+          <Link
+            to="/billing"
+            className={`${linkCls} border border-enterprise-border bg-enterprise-surface text-enterprise-text hover:border-enterprise-dim hover:bg-enterprise-raised`}
+          >
+            {t('trainingDetail.recovery.goBilling')}
+          </Link>
+        ) : null}
         {projectId ? (
           <Link
             to={`/projects/${encodeURIComponent(projectId)}`}
@@ -326,7 +334,7 @@ export function TrainingDetail() {
             {canCancel && (
               <Button type="button" variant="outline" size="sm" onClick={() => setConfirmCancelId(idStr)}>{t('training.list.cancel')}</Button>
             )}
-            {job.state === 'failed' && failureKind === 'config' && (
+            {job.state === 'failed' && failureKind === 'oom' && (
               <Link
                 to={retrainTo}
                 className="inline-flex min-h-8 items-center rounded-full bg-enterprise-indigo px-4 text-xs font-medium text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
@@ -334,9 +342,17 @@ export function TrainingDetail() {
                 {t('trainingDetail.recovery.retrain')}
               </Link>
             )}
+            {job.state === 'failed' && failureKind === 'quota' && (
+              <Link
+                to="/billing"
+                className="inline-flex min-h-8 items-center rounded-full bg-enterprise-indigo px-4 text-xs font-medium text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+              >
+                {t('trainingDetail.recovery.goBilling')}
+              </Link>
+            )}
             {job.state === 'failed' && (
               <>
-                <Button type="button" size="sm" variant={failureKind === 'config' ? 'outline' : 'default'} loading={resume.isPending} disabled={!canResumeNow} title={resumeTitle} onClick={() => resume.mutate(idStr)}>{t('trainingDetail.resume')}</Button>
+                <Button type="button" size="sm" variant={failureKind === 'oom' || failureKind === 'quota' ? 'outline' : 'default'} loading={resume.isPending} disabled={!canResumeNow} title={resumeTitle} onClick={() => resume.mutate(idStr)}>{t('trainingDetail.resume')}</Button>
                 <Badge variant="outline" className="font-mono text-xs tabular-nums">{resumeSpent}/{resumeCeiling}</Badge>
               </>
             )}
@@ -382,14 +398,6 @@ export function TrainingDetail() {
                   <p className="text-xs leading-5 text-enterprise-muted">{t(`trainingDetail.recovery.${failureKind}Desc`)}</p>
                   {!canResumeNow ? (
                     <p className="text-xs leading-5 text-enterprise-muted">{t('trainingDetail.recovery.resumeLimitLine', { current: resumeSpent, max: resumeCeiling })}</p>
-                  ) : null}
-                  {failureKind === 'config' ? (
-                    <Link
-                      to={retrainTo}
-                      className="inline-flex min-h-8 items-center rounded-full bg-enterprise-indigo px-4 text-xs font-medium text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
-                    >
-                      {t('trainingDetail.recovery.retrain')}
-                    </Link>
                   ) : null}
                 </div>
               )}

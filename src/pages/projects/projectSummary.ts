@@ -53,6 +53,53 @@ export function deriveProjectSummary(
   }
 }
 
+export type LatestEvalScenario =
+  | 'noOutput'
+  | 'none'
+  | 'oldOnly'
+  | 'inProgress'
+  | 'inconclusive'
+  | 'tie'
+  | 'baseWin'
+  | 'candidateWin'
+
+export type LatestEvalDerivation = {
+  scenario: LatestEvalScenario
+  matchedRunId: string | null
+}
+
+export function deriveLatestEvalScenario(input: {
+  outputVersionId: string | null | undefined
+  runs: readonly EvalRun[]
+  winner: 'candidate' | 'base' | 'tie' | null
+}): LatestEvalDerivation {
+  const { outputVersionId, runs, winner } = input
+  if (!outputVersionId) return { scenario: 'noOutput', matchedRunId: null }
+
+  const forOutput = runs.filter((r) => r.candidateVersionId === outputVersionId)
+  const byNewest = (a: EvalRun, b: EvalRun) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
+  const active = forOutput
+    .filter((r) => r.state !== 'completed' && r.state !== 'failed')
+    .sort(byNewest)[0]
+  if (active) return { scenario: 'inProgress', matchedRunId: active.id }
+
+  const completedPaired = forOutput
+    .filter((r) => r.state === 'completed' && !!r.baseVersionId)
+    .sort(byNewest)[0]
+  if (completedPaired) {
+    if (winner === 'candidate') return { scenario: 'candidateWin', matchedRunId: completedPaired.id }
+    if (winner === 'base') return { scenario: 'baseWin', matchedRunId: completedPaired.id }
+    if (winner === 'tie') return { scenario: 'tie', matchedRunId: completedPaired.id }
+    return { scenario: 'inconclusive', matchedRunId: completedPaired.id }
+  }
+
+  const completedAny = forOutput.filter((r) => r.state === 'completed').sort(byNewest)[0]
+  if (completedAny) return { scenario: 'inconclusive', matchedRunId: completedAny.id }
+
+  if (runs.some((r) => r.state === 'completed')) return { scenario: 'oldOnly', matchedRunId: null }
+  return { scenario: 'none', matchedRunId: null }
+}
+
 export type LatestDeploymentSummary = {
   total: number
   ready: number

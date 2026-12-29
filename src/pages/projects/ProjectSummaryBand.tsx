@@ -5,7 +5,7 @@ import { useLocale } from '@/stores/locale'
 import { formatPrice } from '@/lib/format'
 import { useVersionModelDisplay } from '@/lib/modelDisplay'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
-import { deriveProjectSummary, summarizeDeployments } from './projectSummary'
+import { deriveLatestEvalScenario, deriveProjectSummary, summarizeDeployments } from './projectSummary'
 
 export type PairedComparison = {
   winner: 'candidate' | 'base' | 'tie'
@@ -41,7 +41,7 @@ export function ProjectSummaryBand({
   const service = summarizeDeployments(deployments)
   const latestTrained = [...jobs]
     .filter((j) => j.state === 'completed' && j.outputVersionId)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+    .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))[0]
   const outputDisplay = useVersionModelDisplay(
     latestTrained?.outputVersionId ? [latestTrained.outputVersionId] : [],
   )
@@ -49,6 +49,16 @@ export function ProjectSummaryBand({
   const evalCreateTo = latestTrained?.outputVersionId
     ? `/eval?new=1&projectId=${encodeURIComponent(projectId)}&candidateVersionId=${encodeURIComponent(latestTrained.outputVersionId)}${latestTrained.baseVersionId ? `&baseVersionId=${encodeURIComponent(latestTrained.baseVersionId)}` : ''}`
     : `/eval?new=1&projectId=${encodeURIComponent(projectId)}`
+
+  const derivation = deriveLatestEvalScenario({
+    outputVersionId: latestTrained?.outputVersionId,
+    runs,
+    winner: comparison?.winner ?? null,
+  })
+  const newestCompletedRun = [...runs]
+    .filter((r) => r.state === 'completed')
+    .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))[0]
+  const matchedRunTo = derivation.matchedRunId ? `/eval/${derivation.matchedRunId}` : pairedRunId ? `/eval/${pairedRunId}` : null
 
   const feeValue = (cents: number | null) => (cents == null ? '—' : formatPrice(cents / 100, { locale }))
   const evalFeeValue = (cents: number | null) => {
@@ -78,32 +88,72 @@ export function ProjectSummaryBand({
 
         <div className="border border-enterprise-border bg-enterprise-surface p-3">
           <p className="text-xs font-medium text-enterprise-muted">{t('projects.summary.evalLabel')}</p>
-          {comparisonLoading ? (
+          {comparison ? (
+            <p className="mt-1 font-mono text-sm tabular-nums text-enterprise-text">
+              {comparison.candidateAvgScore.toFixed(2)} <span className="text-enterprise-muted">vs</span>{' '}
+              {comparison.baseAvgScore.toFixed(2)}{' '}
+              <span className={comparison.delta > 0 ? 'text-enterprise-success' : comparison.delta < 0 ? 'text-enterprise-danger' : 'text-enterprise-muted'}>
+                ({comparison.delta > 0 ? '+' : ''}
+                {comparison.delta.toFixed(2)})
+              </span>
+            </p>
+          ) : comparisonLoading ? (
             <p className="mt-1 font-mono text-sm tabular-nums text-enterprise-muted">—</p>
-          ) : comparison ? (
+          ) : null}
+          <p className="mt-0.5 text-xs text-enterprise-muted">
+            {derivation.scenario === 'noOutput'
+              ? t('projects.summary.scenarioNoOutput')
+              : derivation.scenario === 'none'
+                ? t('projects.summary.noEval')
+                : t(`projects.summary.scenario${derivation.scenario.charAt(0).toUpperCase()}${derivation.scenario.slice(1)}`)}
+          </p>
+          {derivation.scenario === 'candidateWin' ? (
             <>
-              <p className="mt-1 font-mono text-sm tabular-nums text-enterprise-text">
-                {comparison.candidateAvgScore.toFixed(2)} <span className="text-enterprise-muted">vs</span>{' '}
-                {comparison.baseAvgScore.toFixed(2)}{' '}
-                <span className={comparison.delta > 0 ? 'text-enterprise-success' : comparison.delta < 0 ? 'text-enterprise-danger' : 'text-enterprise-muted'}>
-                  ({comparison.delta > 0 ? '+' : ''}
-                  {comparison.delta.toFixed(2)})
-                </span>
-              </p>
-              <p className="mt-0.5 text-xs text-enterprise-muted">{t(`eval.verdict.headline.${comparison.winner}`)}</p>
-              {pairedRunId ? (
-                <Link to={`/eval/${pairedRunId}`} className={`${linkCls} mt-1 inline-block text-xs`}>
+              {matchedRunTo ? (
+                <Link to={matchedRunTo} className={`${linkCls} mt-1 inline-block text-xs`}>
+                  {t('projects.summary.viewRun')}
+                </Link>
+              ) : null}
+            </>
+          ) : derivation.scenario === 'baseWin' ? (
+            <>
+              {matchedRunTo ? (
+                <Link to={matchedRunTo} className={`${linkCls} mt-1 inline-block text-xs`}>
+                  {t('projects.chain.scenarioBaseWinCta')}
+                </Link>
+              ) : null}
+              <Link to={`/training?new=1&projectId=${encodeURIComponent(projectId)}`} className={`${linkCls} ml-3 mt-1 inline-block text-xs`}>
+                {t('projects.summary.improveTraining')}
+              </Link>
+            </>
+          ) : derivation.scenario === 'tie' || derivation.scenario === 'inconclusive' || derivation.scenario === 'inProgress' ? (
+            <>
+              {matchedRunTo ? (
+                <Link to={matchedRunTo} className={`${linkCls} mt-1 inline-block text-xs`}>
+                  {t(`projects.chain.scenario${derivation.scenario.charAt(0).toUpperCase()}${derivation.scenario.slice(1)}Cta`)}
+                </Link>
+              ) : null}
+              {derivation.scenario === 'tie' ? (
+                <Link to={evalCreateTo} className={`${linkCls} ml-3 mt-1 inline-block text-xs`}>
+                  {t('projects.summary.launchEval')}
+                </Link>
+              ) : null}
+            </>
+          ) : derivation.scenario === 'oldOnly' || derivation.scenario === 'none' ? (
+            <>
+              <Link to={evalCreateTo} className={`${linkCls} mt-1 inline-block text-xs`}>
+                {t('projects.summary.launchEval')}
+              </Link>
+              {derivation.scenario === 'oldOnly' && newestCompletedRun ? (
+                <Link to={`/eval/${newestCompletedRun.id}`} className={`${linkCls} ml-3 mt-1 inline-block text-xs`}>
                   {t('projects.summary.viewRun')}
                 </Link>
               ) : null}
             </>
           ) : (
-            <>
-              <p className="mt-1 text-sm text-enterprise-muted">{t('projects.summary.noEval')}</p>
-              <Link to={evalCreateTo} className={`${linkCls} mt-1 inline-block text-xs`}>
-                {t('projects.summary.launchEval')}
-              </Link>
-            </>
+            <Link to={`/training?new=1&projectId=${encodeURIComponent(projectId)}`} className={`${linkCls} mt-1 inline-block text-xs`}>
+              {t('projects.summary.launchTraining')}
+            </Link>
           )}
         </div>
 
