@@ -1675,10 +1675,17 @@
     "summary": {
       "title": "Balance & contracts",
       "ordersLabel": "Contract orders",
-      "ordersEmpty": "No contract orders yet.",
       "latestOrder": "Latest order",
       "goContracts": "View contracts",
-      "balanceState": "Balance state"
+      "balanceState": "Balance state",
+      "balanceStateActive": "Active",
+      "balanceStateExpired": "Expired",
+      "balanceStateBreakage": "Expired unused",
+      "balanceOverdue": "Overdue",
+      "orderDraft": "Draft",
+      "orderConfirmed": "Confirmed",
+      "orderSettled": "Settled",
+      "orderCancelled": "Cancelled"
     },
     "wallet": {
       "title": "Usage Wallet",
@@ -2180,7 +2187,7 @@
     },
     "heroCompare": {
       "eyebrow": "Same question · Two answers",
-      "badge": "Illustrative sample · Not a measured result",
+      "badge": "Illustrative sample · Not a real evaluation result",
       "title": "Before and after fine-tuning, the answer differs",
       "intro": "Switch between examples: better, worse, and about the same are all shown as they are. Re-run the paired check on your own data for real results.",
       "groupLabel": "Switch the same-question answer example",
@@ -2205,7 +2212,7 @@
       "tieSource": "Contract clause 12: this contract takes effect when both parties have signed and sealed it.",
       "tieBase": "The day both parties sign and seal it.",
       "tieTuned": "From the day both parties sign and seal it.",
-      "note": "Illustrative Q&A only — not a measured score and not a live calling surface. Review regression cases before launch.",
+      "note": "Illustrative Q&A only — not a real evaluation score and not a live calling surface. Review regression cases before launch.",
       "ctaSteps": "See the four steps",
       "ctaDeploy": "Deploy an open-weight model"
     },
@@ -2269,9 +2276,9 @@
         "desc": "Launch the chosen version as an OpenAI / Anthropic-compatible API. An open-weight model can also deploy directly without fine-tuning."
       },
       "benchmark": {
-        "badge": "Illustrative cases · Not measured results",
+        "badge": "Illustrative cases · Not real evaluation results",
         "title": "Industry cases (illustrative)",
-        "note": "The cases below are illustrative and unmeasured; they only show the evaluation format. Run the paired eval in the console on your own data for real results — regressions are shown as they are.",
+        "note": "The cases below are illustrative, not real evaluations; they only show the evaluation format. Run the paired eval in the console on your own data for real results — regressions are shown as they are.",
         "tabLabel": "Production scenarios",
         "baseLabel": "Base model",
         "tunedLabel": "Fine-tuned",
@@ -2894,6 +2901,7 @@
       "versionDeploys": "Live services",
       "versionNoDeploy": "Not live",
       "versionTrainingFee": "Training quote",
+      "versionFeeReservedWindow": "Reserved window — not charged per job",
       "versionEvalFee": "Eval charges",
       "versionDirectTitle": "Direct base deployments",
       "versionEvalLink": "Eval report",

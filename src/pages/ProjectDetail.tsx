@@ -309,10 +309,6 @@ export function ProjectDetail() {
           )
         ) : project ? (
           <>
-            <div className="border-b border-enterprise-border bg-enterprise-bg px-4 py-1">
-              <DetailList items={metaItems} />
-            </div>
-
             <ProjectChainSection
               projectId={project.id}
               projectJobs={projectJobs}
@@ -364,6 +360,10 @@ export function ProjectDetail() {
             </BlueprintGrid>
 
             <VersionHistorySection jobs={projectJobs} evalRuns={allRuns} deployments={projectDeployments} />
+
+            <div className="border-b border-enterprise-border bg-enterprise-bg px-4 py-1">
+              <DetailList items={metaItems} />
+            </div>
 
             <UsageCard orgId={activeOrgId!} projectId={projectId} />
 

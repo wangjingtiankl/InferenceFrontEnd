@@ -341,10 +341,6 @@ export function EvalDetail() {
               </div>
             ) : null}
 
-            <div className="border-b border-enterprise-border bg-enterprise-bg px-4 py-1">
-              <DetailList items={metaItems} />
-            </div>
-
             {run.state === 'queued' || run.state === 'running' ? (
               <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
                 <BlueprintGridCell className="bg-enterprise-surface p-6">
@@ -600,6 +596,10 @@ export function EvalDetail() {
                 </BlueprintGrid>
               </>
             ) : null}
+
+            <div className="border-b border-enterprise-border bg-enterprise-bg px-4 py-1">
+              <DetailList items={metaItems} />
+            </div>
 
             {settledLegs && (settledLegs.length > 0 || run.state === 'failed') ? (
               <div className="border-b border-enterprise-border bg-enterprise-bg px-4 py-4">

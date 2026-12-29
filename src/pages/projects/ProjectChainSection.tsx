@@ -229,10 +229,15 @@ export function VersionHistorySection({
                   <span>
                     {t('projects.chain.versionTrainingFee')}{' '}
                     {row.trainingCents != null ? (
-                      <span className="font-mono tabular-nums text-enterprise-text">{formatPrice(row.trainingCents / 100, { locale })}</span>
+                      <span className="font-mono tabular-nums text-enterprise-text">
+                        {formatPrice(row.trainingCents / 100, { locale })}
+                      </span>
                     ) : (
                       '—'
                     )}
+                    {row.job.quote?.chargedOn === 'reserved_window' ? (
+                      <span className="ml-1 text-enterprise-subtle">({t('projects.chain.versionFeeReservedWindow')})</span>
+                    ) : null}
                   </span>
                   <span>
                     {t('projects.chain.versionEvalFee')}{' '}

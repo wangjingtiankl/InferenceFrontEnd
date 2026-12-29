@@ -1675,10 +1675,17 @@
     "summary": {
       "title": "余额与合同概览",
       "ordersLabel": "合同订单",
-      "ordersEmpty": "暂无合同订单。",
       "latestOrder": "最近订单",
       "goContracts": "查看合同",
-      "balanceState": "余额状态"
+      "balanceState": "余额状态",
+      "balanceStateActive": "可用中",
+      "balanceStateExpired": "已过期",
+      "balanceStateBreakage": "已失效",
+      "balanceOverdue": "逾期未结",
+      "orderDraft": "草稿",
+      "orderConfirmed": "已确认",
+      "orderSettled": "已结算",
+      "orderCancelled": "已取消"
     },
     "wallet": {
       "title": "用量钱包",
@@ -2180,7 +2187,7 @@
     },
     "heroCompare": {
       "eyebrow": "同一道题 · 两种回答",
-      "badge": "示意样本 · 非实测结果",
+      "badge": "示意样本 · 非真实评测结果",
       "title": "微调前与微调后，回答不一样",
       "intro": "切换下面的例子：答得更好、答得更差、差不多都会如实呈现。真实效果请用你的数据同题复测。",
       "groupLabel": "切换同题回答示例",
@@ -2205,7 +2212,7 @@
       "tieSource": "合同第 12 条：本合同自双方签字盖章之日起生效。",
       "tieBase": "双方签字盖章之日。",
       "tieTuned": "从双方签字盖章当天起生效。",
-      "note": "此处为示意问答，不代表实测分数，也不是实时调用入口；上线前请逐题复核退步样本。",
+      "note": "此处为示意问答，不代表任何真实评测分数，也不是实时调用入口；上线前请逐题复核退步样本。",
       "ctaSteps": "看四步流程",
       "ctaDeploy": "直接部署开源模型"
     },
@@ -2269,9 +2276,9 @@
         "desc": "选定版本上线为 OpenAI / Anthropic 兼容接口；未微调的开源模型也可直接部署。"
       },
       "benchmark": {
-        "badge": "行业示意案例 · 非实测结果",
+        "badge": "行业示意案例 · 非真实评测结果",
         "title": "行业案例（示意）",
-        "note": "以下为行业示意案例，未经实测，只用于展示评测口径；真实效果请在控制台用自有数据同题复测，退步题目同样会如实呈现。",
+        "note": "以下为行业示意案例，未经真实评测验证，只用于展示评测口径；真实效果请在控制台用自有数据同题复测，退步题目同样会如实呈现。",
         "tabLabel": "典型业务场景",
         "baseLabel": "基座模型",
         "tunedLabel": "微调版本",
@@ -2894,6 +2901,7 @@
       "versionDeploys": "上线服务",
       "versionNoDeploy": "未上线",
       "versionTrainingFee": "训练报价",
+      "versionFeeReservedWindow": "包期锁定，不按任务单独计费",
       "versionEvalFee": "评测费用",
       "versionDirectTitle": "基座直部署",
       "versionEvalLink": "评测报告",

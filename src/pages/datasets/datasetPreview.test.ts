@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { analyzeCsvLines, analyzeJsonlLines, splitCompleteLines } from './datasetPreview'
 
-const validRow = JSON.stringify({ input: 'q', output: 'a' })
+const validRow = '{"input":"q","output":"a"}'
+const longLine = `{"input":"${'x'.repeat(70_000)}","output":"y"}`
 
 describe('splitCompleteLines', () => {
   it('keeps the final line at EOF even without a trailing newline', () => {
@@ -13,7 +14,6 @@ describe('splitCompleteLines', () => {
   })
 
   it('returns nothing when the first line has not completed yet', () => {
-    const longLine = JSON.stringify({ input: 'x'.repeat(70_000), output: 'y' })
     expect(splitCompleteLines(longLine.slice(0, 65_536), false)).toEqual([])
     expect(splitCompleteLines(longLine, true)).toEqual([longLine])
   })
@@ -25,17 +25,16 @@ describe('splitCompleteLines', () => {
 
 describe('analyzeJsonlLines', () => {
   it('accepts a single valid line longer than the 64KB chunk', () => {
-    const longLine = JSON.stringify({ input: 'x'.repeat(70_000), output: 'y' })
     expect(analyzeJsonlLines([longLine])).toEqual({ invalidLine: null, missingFields: 0 })
   })
 
   it('names the first invalid JSON line and counts missing text fields', () => {
-    const lines = [validRow, '{not json', JSON.stringify({ input: 'q' }), '"plain"']
+    const lines = [validRow, '{not json', '{"input":"q"}', '"plain"']
     expect(analyzeJsonlLines(lines)).toEqual({ invalidLine: 2, missingFields: 2 })
   })
 
   it('treats empty-string fields as missing', () => {
-    const lines = [JSON.stringify({ input: '  ', output: 'a' })]
+    const lines = ['{"input":"  ","output":"a"}']
     expect(analyzeJsonlLines(lines).missingFields).toBe(1)
   })
 })

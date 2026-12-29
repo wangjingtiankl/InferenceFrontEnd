@@ -564,6 +564,12 @@
       "title": "Frontend ADR-0643: Strong-association version history and integrated service/billing surfaces",
       "status": "accepted",
       "file": "0643-project-version-history-and-service-billing-integration.md"
+    },
+    {
+      "number": "0644",
+      "title": "Frontend ADR-0644: Final integration tree merges public and learning redesigns",
+      "status": "accepted",
+      "file": "0644-final-integration-of-studio-public-learning.md"
     }
   ]
 }

@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Check, Copy } from 'lucide-react'
-import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import type { Deployment } from '@/types/api'
@@ -35,14 +34,10 @@ export function ServiceAccessPanel({
 }) {
   const { t } = useTranslation()
   const d = deployment
-  const stateLabel = humanStateLabel(d.state, { t, domain: 'deployment' })
   return (
     <BlueprintGridCell className="bg-enterprise-surface p-4">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-sm font-semibold text-enterprise-text">{t('deploymentDetail.access.title')}</h2>
-        <Badge variant={stateBadge(d.state)} className="shrink-0 whitespace-nowrap font-mono text-xs" title={stateLabel.hint ? `${stateLabel.label} · ${stateLabel.hint}` : d.state}>
-          {stateLabel.label}
-        </Badge>
         {pollPill}
       </div>
       <p className="mt-1 text-xs leading-4 text-enterprise-muted">{t('deploymentDetail.access.desc')}</p>

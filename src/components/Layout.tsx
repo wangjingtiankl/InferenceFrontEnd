@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
@@ -50,6 +50,26 @@ export function Layout() {
       return next
     })
   const location = useLocation()
+  const prevPathRef = useRef(location.pathname)
+  useEffect(() => {
+    const prev = prevPathRef.current
+    prevPathRef.current = location.pathname
+    if (prev === location.pathname) return
+    const active = NAV_GROUPS.find((g) =>
+      g.items.some((n) => location.pathname === n.to || location.pathname.startsWith(`${n.to}/`)),
+    )
+    if (!active) return
+    setCollapsed((c) => {
+      if (!c[active.headingKey]) return c
+      const next = { ...c }
+      delete next[active.headingKey]
+      try {
+        localStorage.setItem(SK.navCollapsed, JSON.stringify(next))
+      } catch {
+      }
+      return next
+    })
+  }, [location.pathname])
 
   useEffect(() => {
     void refresh()

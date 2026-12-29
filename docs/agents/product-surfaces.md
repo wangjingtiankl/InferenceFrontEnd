@@ -3,7 +3,7 @@ doc-type: guide
 status: living
 owner: src/pages/
 last-verified: 2026-12-29
-verified-against: 111c19a2fb7fbcfcda3f7bf902e4dcab63e50add
+verified-against: 2630cf4ced9242b90bc57bc3acfebc980d38b967
 verified-worktree: true
 watch-paths:
   - src/pages/**
@@ -25,7 +25,8 @@ Only non-obvious rules live here. Wire shapes live in `src/lib/resources/*`; dec
 - Project detail chains data → training → same-question eval → go-live only along `?projectId=` server filters plus strict published-`projectId` checks. Unattributed rows are never offered in delivery pickers.
 - Version history binds per training output version: evals by `candidateVersionId === outputVersionId`, deployments by `versionId === outputVersionId`, fees only from job `quote.priceCents` and matched eval `chargedCny` sums. Deployments whose version no project job produced list separately as direct-base. Latest-of-each stitching is forbidden (ADR-0643).
 - "Datasets used" derives from datasets referenced by project training/eval (`datasetId`) with per-kind counts; it is usage evidence, never attribution. No references → guide to pick/create data. Model detail versions split base vs training outputs (`lineageType`), link `sourceJobId` to the job, and offer train-from-base / direct deploy per version.
-- Deployment detail consolidates status, term, call example, keys, playground debug, observability, and renew jump in `ServiceAccessPanel`; billing overview leads with `BillingSummary` (real `fetchBalance`/`fetchOrders` only, `—` when empty) above wallet/topup and contracts entry.
+- Deployment detail consolidates status, term, call example, keys, playground debug, observability, and renew jump in `ServiceAccessPanel`; billing overview leads with `BillingSummary` (real `fetchBalance`/`fetchOrders` only, localized balance/order states, `—` when empty; wallet owns the balance figure) above wallet/topup and contracts entry.
+- Integration tree (ADR-0644): public landing and learning training/eval merged as ancestors. `TrainingJob` rows publish no `projectId` — attribution is the `?projectId=` server filter, strict-checked when a row carries the field. Training quotes render as locked quotes (`reserved_window` noted as not per-job charged); only eval `chargedCny` is charged. Project progress/versions precede metadata; eval conclusion → paired stats/answers → examples → params.
 
 ## Reserved endpoints
 

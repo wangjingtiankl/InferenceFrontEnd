@@ -65,15 +65,16 @@ afterEach(() => {
 })
 
 describe('BillingSummary', () => {
-  it('shows real balance, grant, latest order and contracts/topup entries', async () => {
+  it('shows localized balance and order states, latest order and contracts/topup entries', async () => {
     const { root, container, onTopup } = await renderSummary()
     const text = container.textContent ?? ''
     expect(text).toContain('billing.summary.title')
-    expect(text).toContain('¥123.45')
-    expect(text).toContain('¥5.00')
+    expect(text).toContain('billing.summary.balanceStateActive')
     expect(text).toContain('billing.summary.ordersLabel')
     expect(text).toContain('billing.summary.latestOrder')
-    expect(text).toContain('confirmed')
+    expect(text).toContain('¥99.00')
+    expect(text).toContain('billing.summary.orderConfirmed')
+    expect(text).not.toContain('¥123.45')
     const hrefs = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))
     expect(hrefs).toContain('/contracts')
 
@@ -91,8 +92,9 @@ describe('BillingSummary', () => {
     mocks.fetchOrders.mockResolvedValue([])
     const { root, container } = await renderSummary()
     const text = container.textContent ?? ''
-    expect(text).toContain('billing.summary.ordersEmpty')
+    expect(text).toContain('billing.summary.balanceState')
     expect(text).not.toContain('¥0')
+    expect(text).not.toContain('ACTIVE')
     await act(async () => root.unmount())
   })
 })

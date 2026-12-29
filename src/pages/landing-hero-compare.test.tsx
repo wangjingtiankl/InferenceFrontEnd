@@ -36,7 +36,7 @@ afterEach(() => {
 describe('HeroCompare 同题回答对比', () => {
   it('默认展示进步样本并显著标示示意，点退步样本后 verdict 与 aria-pressed 同步切换', async () => {
     const container = await mountCompare('zh')
-    expect(container.textContent).toContain('示意样本 · 非实测结果')
+    expect(container.textContent).toContain('示意样本 · 非真实评测结果')
     expect(container.textContent).toContain('收到合规发票')
     expect(container.textContent).toContain('更接近依据')
 
@@ -58,7 +58,7 @@ describe('HeroCompare 同题回答对比', () => {
 
   it('英文下同样可切换且保留示意标示', async () => {
     const container = await mountCompare('en')
-    expect(container.textContent).toContain('Illustrative sample · Not a measured result')
+    expect(container.textContent).toContain('Illustrative sample · Not a real evaluation result')
     const tieBtn = [...container.querySelectorAll<HTMLButtonElement>('button')].find(
       (b) => b.textContent?.trim() === 'About the same',
     )
