@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useQuery, useQueries } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown } from 'lucide-react'
 import { useOrgGuard } from '@/components/OrgGuard'
@@ -8,7 +8,7 @@ import { fetchDeployments, deploymentsKeys } from '@/lib/resources/deployments'
 import { fetchDatasets, datasetsKeys } from '@/lib/resources/datasets'
 import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/models'
 import { useOrg } from '@/stores/org'
-import { isTrainableBase } from './training/constants'
+import { findTrainableBase } from './dashboard/baseReadiness'
 import { fetchEvalRuns, evalsKeys } from '@/lib/resources/evals'
 import { EVAL_POLL_MS } from '@/lib/constants'
 import { isEvalActive } from '@/lib/states'
@@ -44,25 +44,6 @@ export function Dashboard() {
 
   const versionedModels = (modelsQ.data?.models ?? []).filter((m) => m.defaultVersionId != null)
   const activeOrgId = useOrg((s) => s.activeOrgId)
-  const versionChecks = useQueries({
-    queries: versionedModels.slice(0, 5).map((m) => ({
-      queryKey: modelsKeys.versions(m.id)(activeOrgId),
-      queryFn: () => fetchModelVersions(activeOrgId as string, m.id),
-      enabled: !!activeOrgId,
-      retry: 1,
-      refetchOnWindowFocus: false,
-    })),
-  })
-  const baseReady: boolean | null =
-    modelsQ.isLoading || versionChecks.some((q) => q.isLoading)
-      ? null
-      : versionChecks.some((q) =>
-          (q.data ?? []).some(
-            (v) =>
-              (v as unknown as Record<string, unknown>).lifecycleState === 'available' &&
-              isTrainableBase((v as unknown as Record<string, unknown>).detectionResult),
-          ),
-        )
 
   const datasetsQ = useOrgQuery(
     datasetsKeys.list,
@@ -126,6 +107,27 @@ export function Dashboard() {
   const deploymentsList = deployments.data?.deployments ?? []
   const jobs = jobsQ.data?.jobs ?? []
   const evalRuns = evalsQ.data?.runs ?? []
+
+  const guideRelevant =
+    !jobsQ.isLoading &&
+    !evalsQ.isLoading &&
+    !modelsQ.isLoading &&
+    jobs.length === 0 &&
+    evalRuns.length === 0
+  const versionedModelIds = versionedModels.map((m) => m.id)
+  const baseReadyQ = useQuery({
+    queryKey: ['dashboard', 'base-ready', activeOrgId, versionedModelIds.join(',')] as const,
+    enabled: guideRelevant && !!activeOrgId,
+    queryFn: () =>
+      findTrainableBase(versionedModelIds, (modelId) => fetchModelVersions(activeOrgId as string, modelId)),
+    retry: 1,
+    refetchOnWindowFocus: false,
+  })
+  const baseReady: boolean | null = !guideRelevant
+    ? false
+    : baseReadyQ.isSuccess
+      ? baseReadyQ.data
+      : null
 
   const counts = {
     models: modelsQ.data?.models.length ?? 0,
