@@ -6,7 +6,6 @@ import { formatPrice } from '@/lib/format'
 import { useVersionModelDisplay } from '@/lib/modelDisplay'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { deriveProjectSummary, summarizeDeployments } from './projectSummary'
-import { deriveProjectChain } from './projectChain'
 
 export type PairedComparison = {
   winner: 'candidate' | 'base' | 'tie'
@@ -47,72 +46,16 @@ export function ProjectSummaryBand({
     latestTrained?.outputVersionId ? [latestTrained.outputVersionId] : [],
   )
 
-  const trainingCompleted = jobs.filter((j) => j.state === 'completed').length
-  const trainingActive = jobs.filter(
-    (j) => j.state !== 'completed' && j.state !== 'failed' && j.state !== 'cancelled',
-  ).length
-  const evalCompleted = runs.filter((r) => r.state === 'completed').length
-  const evalActive = runs.filter((r) => r.state !== 'completed' && r.state !== 'failed').length
-  const chain = deriveProjectChain({
-    trainingTotal: jobs.length,
-    trainingCompleted,
-    trainingActive,
-    evalTotal: runs.length,
-    evalCompleted,
-    evalActive,
-    deployTotal: deployments.length,
-    deployReady: service.ready,
-  })
   const evalCreateTo = latestTrained?.outputVersionId
     ? `/eval?new=1&projectId=${encodeURIComponent(projectId)}&candidateVersionId=${encodeURIComponent(latestTrained.outputVersionId)}${latestTrained.baseVersionId ? `&baseVersionId=${encodeURIComponent(latestTrained.baseVersionId)}` : ''}`
     : `/eval?new=1&projectId=${encodeURIComponent(projectId)}`
-  const nextTo =
-    chain.next === 'dataset'
-      ? `/datasets?projectId=${encodeURIComponent(projectId)}`
-      : chain.next === 'training'
-        ? `/training?new=1&projectId=${encodeURIComponent(projectId)}`
-        : chain.next === 'eval'
-          ? evalCreateTo
-          : chain.next === 'serve'
-            ? `/deployments?new=1&projectId=${encodeURIComponent(projectId)}`
-            : deployments[0]
-              ? `/deployments/${deployments[0].id}`
-              : '/deployments'
-  const nextCopy: Record<typeof chain.next, { title: string; desc: string; cta: string }> = {
-    dataset: {
-      title: t('projects.chain.nextDatasetTitle'),
-      desc: t('projects.chain.nextDatasetDesc'),
-      cta: t('projects.chain.nextDatasetCta'),
-    },
-    training: {
-      title: t('projects.chain.nextTrainingTitle'),
-      desc: t('projects.chain.nextTrainingDesc'),
-      cta: t('projects.chain.nextTrainingCta'),
-    },
-    eval: {
-      title: t('projects.chain.nextEvalTitle'),
-      desc: t('projects.chain.nextEvalDesc'),
-      cta: t('projects.chain.nextEvalCta'),
-    },
-    serve: {
-      title: t('projects.chain.nextServeTitle'),
-      desc: t('projects.chain.nextServeDesc'),
-      cta: t('projects.chain.nextServeCta'),
-    },
-    done: {
-      title: t('projects.chain.nextDoneTitle'),
-      desc: t('projects.chain.nextDoneDesc'),
-      cta: t('projects.chain.nextDoneCta'),
-    },
-  }
-  const nextC = nextCopy[chain.next]
 
   const feeValue = (cents: number | null) => (cents == null ? '—' : formatPrice(cents / 100, { locale }))
-  const showTotal =
-    summary.trainingSettledCents != null &&
-    summary.evalChargedCents != null &&
-    summary.trainingMissing === 0 &&
-    summary.evalMissing === 0
+  const evalFeeValue = (cents: number | null) => {
+    if (cents == null) return '—'
+    const yuan = cents / 100
+    return `¥${yuan.toFixed(4).replace(/\.?0+$/, '')}`
+  }
 
   return (
     <section aria-label={t('projects.summary.title')} className="border-b border-enterprise-border bg-enterprise-bg px-4 py-4">
@@ -191,9 +134,9 @@ export function ProjectSummaryBand({
           <p className="text-xs font-medium text-enterprise-muted">{t('projects.summary.feesLabel')}</p>
           <dl className="mt-1 space-y-1 text-xs leading-5">
             <div className="flex items-baseline justify-between gap-2">
-              <dt className="text-enterprise-muted">{t('projects.summary.trainingSettled')}</dt>
+              <dt className="text-enterprise-muted">{t('projects.summary.trainingQuoted')}</dt>
               <dd className="font-mono tabular-nums text-enterprise-text">
-                {feeValue(summary.trainingSettledCents)}
+                {feeValue(summary.trainingQuotedCents)}
                 {summary.trainingMissing > 0 ? (
                   <span className="text-enterprise-subtle"> {t('projects.summary.missingSuffix', { n: summary.trainingMissing })}</span>
                 ) : null}
@@ -202,20 +145,12 @@ export function ProjectSummaryBand({
             <div className="flex items-baseline justify-between gap-2">
               <dt className="text-enterprise-muted">{t('projects.summary.evalCharged')}</dt>
               <dd className="font-mono tabular-nums text-enterprise-text">
-                {feeValue(summary.evalChargedCents)}
+                {evalFeeValue(summary.evalChargedCents)}
                 {summary.evalMissing > 0 ? (
                   <span className="text-enterprise-subtle"> {t('projects.summary.missingSuffix', { n: summary.evalMissing })}</span>
                 ) : null}
               </dd>
             </div>
-            {showTotal ? (
-              <div className="flex items-baseline justify-between gap-2 border-t border-enterprise-border pt-1">
-                <dt className="font-medium text-enterprise-text">{t('projects.summary.totalLabel')}</dt>
-                <dd className="font-mono font-semibold tabular-nums text-enterprise-text">
-                  {formatPrice(((summary.trainingSettledCents ?? 0) + (summary.evalChargedCents ?? 0)) / 100, { locale })}
-                </dd>
-              </div>
-            ) : null}
           </dl>
           <p className="mt-1.5 text-[11px] leading-4 text-enterprise-subtle">{t('projects.summary.scopeNote')}</p>
           <Link to="/billing" className={`${linkCls} mt-0.5 inline-block text-xs`}>
@@ -224,18 +159,6 @@ export function ProjectSummaryBand({
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-3 border border-enterprise-border bg-enterprise-surface p-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-enterprise-text">{nextC.title}</p>
-          <p className="mt-0.5 text-xs leading-5 text-enterprise-muted">{nextC.desc}</p>
-        </div>
-        <Link
-          to={nextTo}
-          className="inline-flex min-h-9 items-center rounded-full bg-enterprise-indigo px-4 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 motion-reduce:transition-none"
-        >
-          {nextC.cta}
-        </Link>
-      </div>
     </section>
   )
 }

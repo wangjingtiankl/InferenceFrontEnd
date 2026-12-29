@@ -68,7 +68,7 @@ function row(overrides: Partial<Deployment> = {}): Deployment {
     updatedAt: '2026-10-20T00:00:00.000Z',
     billingMode: 'prepaid',
     keepWarm: true,
-    reservedUntil: '2026-10-27T00:00:00.000Z',
+    reservedUntil: '2099-01-01T00:00:00Z',
     declaredSpec: { speedTps: 64, contextLength: 2048, peakConcurrency: 1 },
     reservedDuration: 'week',
     ...overrides,

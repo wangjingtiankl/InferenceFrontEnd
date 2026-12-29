@@ -43,7 +43,7 @@ describe('deriveProjectSummary', () => {
       [job({ id: 'a' }), job({ id: 'b', quote: { priceCents: 700, chargedOn: 'job_completion' } as never })],
       [run({ id: 'r1' }), run({ id: 'r2', chargedCny: 20 })],
     )
-    expect(s.trainingSettledCents).toBe(1200)
+    expect(s.trainingQuotedCents).toBe(1200)
     expect(s.trainingMissing).toBe(0)
     expect(s.evalChargedCents).toBe(50)
     expect(s.evalMissing).toBe(0)
@@ -54,7 +54,7 @@ describe('deriveProjectSummary', () => {
       [job({ state: 'failed' }), job({ id: 'b', state: 'running' })],
       [run({ state: 'failed' })],
     )
-    expect(s.trainingSettledCents).toBeNull()
+    expect(s.trainingQuotedCents).toBeNull()
     expect(s.trainingCount).toBe(0)
     expect(s.evalChargedCents).toBeNull()
     expect(s.evalCount).toBe(0)
@@ -68,7 +68,7 @@ describe('deriveProjectSummary', () => {
       ],
       [run({ chargedCny: null })],
     )
-    expect(s.trainingSettledCents).toBeNull()
+    expect(s.trainingQuotedCents).toBeNull()
     expect(s.trainingMissing).toBe(2)
     expect(s.evalChargedCents).toBeNull()
     expect(s.evalMissing).toBe(1)
@@ -79,7 +79,7 @@ describe('deriveProjectSummary', () => {
       [job({ id: 'a' }), job({ id: 'b', quote: null })],
       [],
     )
-    expect(s.trainingSettledCents).toBe(500)
+    expect(s.trainingQuotedCents).toBe(500)
     expect(s.trainingMissing).toBe(1)
   })
 })

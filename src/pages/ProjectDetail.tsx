@@ -345,6 +345,7 @@ export function ProjectDetail() {
               projectJobs={projectJobs}
               evalRuns={allRuns}
               deployments={projectDeployments}
+              latestOutputOutcome={pairedComparison?.winner ?? null}
             />
 
             <VersionHistorySection jobs={projectJobs} evalRuns={allRuns} deployments={projectDeployments} />

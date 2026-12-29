@@ -1,7 +1,7 @@
 import type { Deployment, EvalRun, TrainingJob } from '@/types/api'
 
 export type ProjectSummary = {
-  trainingSettledCents: number | null
+  trainingQuotedCents: number | null
   trainingMissing: number
   trainingCount: number
   evalChargedCents: number | null
@@ -13,7 +13,7 @@ export function deriveProjectSummary(
   jobs: readonly TrainingJob[],
   runs: readonly EvalRun[],
 ): ProjectSummary {
-  let trainingSettledCents = 0
+  let trainingQuotedCents = 0
   let trainingKnown = false
   let trainingMissing = 0
   let trainingCount = 0
@@ -21,7 +21,7 @@ export function deriveProjectSummary(
     if (job.state !== 'completed') continue
     trainingCount += 1
     if (job.quote?.chargedOn === 'job_completion' && job.quote.priceCents != null) {
-      trainingSettledCents += job.quote.priceCents
+      trainingQuotedCents += job.quote.priceCents
       trainingKnown = true
     } else {
       trainingMissing += 1
@@ -44,7 +44,7 @@ export function deriveProjectSummary(
   }
 
   return {
-    trainingSettledCents: trainingKnown ? trainingSettledCents : null,
+    trainingQuotedCents: trainingKnown ? trainingQuotedCents : null,
     trainingMissing,
     trainingCount,
     evalChargedCents: evalKnown ? evalChargedCents : null,

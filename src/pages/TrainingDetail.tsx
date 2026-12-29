@@ -182,6 +182,9 @@ export function TrainingDetail() {
   const detailsPayload = detail
 
   const canResumeNow = job.state === 'failed' && resumeSpent < resumeCeiling
+  const failureKind = classifyTrainingFailure(job.error)
+  const jobProjectId = (job as unknown as { projectId?: string | null }).projectId ?? null
+  const retrainTo = `/training?new=1&modelId=${encodeURIComponent(String(job.baseModelId))}&datasetId=${encodeURIComponent(String(job.datasetId))}${jobProjectId ? `&projectId=${encodeURIComponent(jobProjectId)}` : ''}`
   const resumeTitle = canResumeNow
     ? t('trainingDetail.retryFromCheckpoint')
     : t('trainingDetail.resumeLimit', { current: resumeSpent, max: resumeCeiling })
@@ -323,9 +326,17 @@ export function TrainingDetail() {
             {canCancel && (
               <Button type="button" variant="outline" size="sm" onClick={() => setConfirmCancelId(idStr)}>{t('training.list.cancel')}</Button>
             )}
+            {job.state === 'failed' && failureKind === 'config' && (
+              <Link
+                to={retrainTo}
+                className="inline-flex min-h-8 items-center rounded-full bg-enterprise-indigo px-4 text-xs font-medium text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+              >
+                {t('trainingDetail.recovery.retrain')}
+              </Link>
+            )}
             {job.state === 'failed' && (
               <>
-                <Button type="button" size="sm" loading={resume.isPending} disabled={!canResumeNow} title={resumeTitle} onClick={() => resume.mutate(idStr)}>{t('trainingDetail.resume')}</Button>
+                <Button type="button" size="sm" variant={failureKind === 'config' ? 'outline' : 'default'} loading={resume.isPending} disabled={!canResumeNow} title={resumeTitle} onClick={() => resume.mutate(idStr)}>{t('trainingDetail.resume')}</Button>
                 <Badge variant="outline" className="font-mono text-xs tabular-nums">{resumeSpent}/{resumeCeiling}</Badge>
               </>
             )}
@@ -365,6 +376,23 @@ export function TrainingDetail() {
               {job.state === 'completed' && outputVersionIdStr ? <p className="text-xs leading-4 text-enterprise-muted">{t('trainingDetail.evalHoldoutHint')}</p> : null}
               <p className="text-xs text-enterprise-muted">{t('trainingDetail.currentStatus')} <span className="font-semibold text-enterprise-indigo">{t(`training.states.${job.state}`, { defaultValue: job.state })}</span></p>
               <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 text-xs leading-relaxed text-enterprise-muted">{t('trainingDetail.statusUpdates')} {job.state === 'failed' ? t('trainingDetail.canResume') : job.state === 'completed' ? t('trainingDetail.completedOk') : job.state === 'cancelled' ? t('trainingDetail.cancelledNote') : job.state === 'cancelling' ? t('trainingDetail.cancellingNote') : t('trainingDetail.inProgress')}</div>
+              {job.state === 'failed' && (
+                <div className="space-y-1.5 rounded-none border border-enterprise-border bg-enterprise-bg p-3" role="status">
+                  <p className="text-sm font-semibold text-enterprise-text">{t('trainingDetail.recovery.title')}</p>
+                  <p className="text-xs leading-5 text-enterprise-muted">{t(`trainingDetail.recovery.${failureKind}Desc`)}</p>
+                  {!canResumeNow ? (
+                    <p className="text-xs leading-5 text-enterprise-muted">{t('trainingDetail.recovery.resumeLimitLine', { current: resumeSpent, max: resumeCeiling })}</p>
+                  ) : null}
+                  {failureKind === 'config' ? (
+                    <Link
+                      to={retrainTo}
+                      className="inline-flex min-h-8 items-center rounded-full bg-enterprise-indigo px-4 text-xs font-medium text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                    >
+                      {t('trainingDetail.recovery.retrain')}
+                    </Link>
+                  ) : null}
+                </div>
+              )}
             </div>
           </BlueprintGridCell>
         </BlueprintGrid>
@@ -411,7 +439,7 @@ export function TrainingDetail() {
                 canResumeNow={canResumeNow}
                 baseModelId={String(job.baseModelId)}
                 datasetId={String(job.datasetId)}
-                projectId={(job as unknown as { projectId?: string | null }).projectId ?? null}
+                projectId={jobProjectId}
               />
             </BlueprintGridCell>
           )}

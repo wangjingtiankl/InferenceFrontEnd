@@ -841,7 +841,7 @@
       "expiringTitle": "Reserved term ending soon ({{days}} day(s) left)",
       "expiringDesc": "Renewing extends the holding period; renew before expiry to avoid release. Renewal confirms the amount again — nothing is charged automatically.",
       "expiredTitle": "Reserved term expired",
-      "expiredDesc": "This reserved term is past its holding period; use the renewal flow below. Whether it was already released follows the service state. Renewal confirms the amount again — nothing is charged automatically.",
+      "expiredDesc": "This reserved term is past its holding period and the service is not callable; it becomes available again after renewal is confirmed. Whether it was already released follows the service state.",
       "renewNow": "Renew now"
     },
     "failureRecovery": {
@@ -1231,6 +1231,7 @@
       "retryDesc": "This may be a transient failure: retry as-is later. Retraining issues a fresh quote to confirm — nothing is charged automatically.",
       "genericDesc": "Check the error above first, then retry as-is or retrain with adjusted configuration. Retraining issues a fresh quote to confirm — nothing is charged automatically.",
       "resumeFirst": "This job can still resume from a checkpoint — prefer the resume button above; it costs less.",
+      "resumeLimitLine": "Resume limit reached ({{current}}/{{max}}); a new training job is required.",
       "retrain": "Retrain",
       "viewProject": "View project",
       "viewList": "Back to training list",
@@ -3004,11 +3005,10 @@
       "noService": "No online service yet",
       "viewServices": "View online services",
       "feesLabel": "Project costs (verifiable)",
-      "trainingSettled": "Training (settled on completion)",
+      "trainingQuoted": "Training locked quote (completed)",
       "evalCharged": "Eval (actually charged)",
       "missingSuffix": "(+{{n}} missing item(s))",
-      "totalLabel": "Total",
-      "scopeNote": "Counts only this project's completed records; org-level charges and refunds follow the billing ledger.",
+      "scopeNote": "Counts only this project's completed records (may be incomplete if the list is truncated); excludes online service and hosting fees — org-level charges and refunds follow the billing ledger.",
       "viewBilling": "View billing ledger"
     },
     "meta": {

@@ -13,7 +13,7 @@ const state = vi.hoisted(() => ({
   renew: vi.fn(async (_orgId: string, _deploymentId: string, _duration: string, _expectedUntil: string) => ({
     deployment: {} as unknown,
     paidCents: 0,
-    reservedUntil: '2026-10-27T00:00:00.000Z',
+    reservedUntil: '2099-01-01T00:00:00Z',
     duration: 'month' as const,
   })),
   deployment: {
@@ -28,7 +28,7 @@ const state = vi.hoisted(() => ({
     updatedAt: '2026-10-20T00:00:00.000Z',
     billingMode: 'prepaid',
     keepWarm: true,
-    reservedUntil: '2026-10-27T00:00:00.000Z',
+    reservedUntil: '2099-01-01T00:00:00Z',
     declaredSpec: { speedTps: 64, contextLength: 2048, peakConcurrency: 1 },
     reservedDuration: 'week',
   } as unknown as Deployment,

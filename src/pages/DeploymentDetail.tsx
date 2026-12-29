@@ -296,6 +296,28 @@ export function DeploymentDetail() {
         </div>
 
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+          {(expiry.kind === 'expired' || expiry.kind === 'expiring') && (
+            <BlueprintGridCell className="bg-enterprise-surface p-4">
+              <div className="flex flex-wrap items-center gap-3" role="status">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-enterprise-text">
+                    {expiry.kind === 'expired' ? t('deploymentDetail.expiry.expiredTitle') : t('deploymentDetail.expiry.expiringTitle', { days: expiry.daysLeft })}
+                  </p>
+                  <p className="mt-0.5 text-xs leading-5 text-enterprise-muted">
+                    {expiry.kind === 'expired' ? t('deploymentDetail.expiry.expiredDesc') : t('deploymentDetail.expiry.expiringDesc')}
+                    {view?.kind === 'reserved' && view.reservedUntil ? ` ${t('deploymentDetail.details.reservedUntil')}: ${formatDateLocale(view.reservedUntil, locale)}` : ''}
+                  </p>
+                </div>
+                <a
+                  href="#dep-renew"
+                  className="inline-flex min-h-9 items-center rounded-full bg-enterprise-indigo px-4 text-xs font-medium text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                >
+                  {t('deploymentDetail.expiry.renewNow')}
+                </a>
+              </div>
+            </BlueprintGridCell>
+          )}
+          {expiry.kind !== 'expired' && (
           <ServiceAccessPanel
             deployment={d}
             canPlayground={PLAYGROUND_ENTRY_STATES.has(d.state)}
@@ -318,6 +340,7 @@ export function DeploymentDetail() {
             ]}
             showRenewJump={view?.kind === 'reserved' && view.prepaid}
           />
+          )}
           <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="space-y-1">
               <h2 className="text-sm font-semibold text-enterprise-text">{t('deploymentDetail.details.title')}</h2>
@@ -471,22 +494,6 @@ export function DeploymentDetail() {
                     {t('deploymentDetail.coldStart.desc')}
                   </p>
                 </div>
-              </div>
-            )}
-            {(expiry.kind === 'expired' || expiry.kind === 'expiring') && (
-              <div className="mt-3 flex flex-wrap items-center gap-3 rounded-none border border-enterprise-border bg-enterprise-bg p-3" role="status">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-enterprise-text">
-                    {expiry.kind === 'expired' ? t('deploymentDetail.expiry.expiredTitle') : t('deploymentDetail.expiry.expiringTitle', { days: expiry.daysLeft })}
-                  </p>
-                  <p className="mt-0.5 text-xs leading-5 text-enterprise-muted">
-                    {expiry.kind === 'expired' ? t('deploymentDetail.expiry.expiredDesc') : t('deploymentDetail.expiry.expiringDesc')}
-                    {view?.kind === 'reserved' && view.reservedUntil ? ` ${t('deploymentDetail.details.reservedUntil')}: ${formatDateLocale(view.reservedUntil, locale)}` : ''}
-                  </p>
-                </div>
-                <Button type="button" onClick={() => setRenewConfirm(true)} disabled={renewUnavailable} className="min-h-9 px-4 text-xs">
-                  {t('deploymentDetail.expiry.renewNow')}
-                </Button>
               </div>
             )}
             {view?.kind === 'reserved' && view.prepaid ? (

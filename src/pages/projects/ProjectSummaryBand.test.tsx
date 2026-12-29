@@ -121,7 +121,7 @@ describe('ProjectSummaryBand', () => {
     expect(container.querySelector('a[href^="/eval?new=1"]')).not.toBeNull()
   })
 
-  it('never renders unknown fees as zero and hides the total while items are missing', () => {
+  it('never renders unknown fees as zero and flags missing items', () => {
     render(
       <ProjectSummaryBand
         projectId="proj-1"
@@ -139,7 +139,7 @@ describe('ProjectSummaryBand', () => {
     expect(container.textContent).toContain('projects.summary.viewBilling')
   })
 
-  it('shows the total only when both fee kinds are fully known', () => {
+  it('lists locked quote and charged eval separately without summing them', () => {
     render(
       <ProjectSummaryBand
         projectId="proj-1"
@@ -151,7 +151,9 @@ describe('ProjectSummaryBand', () => {
         pairedRunId={null}
       />,
     )
-    expect(container.textContent).toContain('projects.summary.totalLabel')
+    expect(container.textContent).toContain('projects.summary.trainingQuoted')
+    expect(container.textContent).toContain('¥0.3')
+    expect(container.textContent).not.toContain('projects.summary.totalLabel')
     expect(container.textContent).toContain('projects.summary.readyCount(ready=1,total=1)')
   })
 })

@@ -21,11 +21,13 @@ export function ProjectChainSection({
   projectJobs,
   evalRuns,
   deployments,
+  latestOutputOutcome,
 }: {
   projectId: string
   projectJobs: TrainingJob[]
   evalRuns: EvalRun[]
   deployments: Deployment[]
+  latestOutputOutcome?: 'candidate' | 'base' | 'tie' | null
 }) {
   const { t } = useTranslation()
   const completedJobs = projectJobs.filter((j) => j.state === 'completed')
@@ -47,14 +49,25 @@ export function ProjectChainSection({
   const evalParams = latestTrained
     ? `projectId=${encodeURIComponent(projectId)}&candidateVersionId=${encodeURIComponent(latestTrained.outputVersionId as string)}${latestTrained.baseVersionId ? `&baseVersionId=${encodeURIComponent(latestTrained.baseVersionId)}` : ''}`
     : `projectId=${encodeURIComponent(projectId)}`
+  const matchedLatestRun =
+    latestTrained?.outputVersionId != null &&
+    completedRuns.some(
+      (r) => r.candidateVersionId === latestTrained.outputVersionId && !!r.baseVersionId,
+    )
+  const effectiveNext =
+    chain.next === 'serve' && latestTrained && !matchedLatestRun
+      ? 'eval'
+      : chain.next === 'serve' && latestOutputOutcome && latestOutputOutcome !== 'candidate'
+        ? 'eval'
+        : chain.next
   const nextTo =
-    chain.next === 'dataset'
+    effectiveNext === 'dataset'
       ? `/datasets?projectId=${encodeURIComponent(projectId)}`
-      : chain.next === 'training'
+      : effectiveNext === 'training'
         ? `/training?new=1&projectId=${encodeURIComponent(projectId)}`
-        : chain.next === 'eval'
+        : effectiveNext === 'eval'
           ? `/eval?new=1&${evalParams}`
-          : chain.next === 'serve'
+          : effectiveNext === 'serve'
             ? `/deployments?new=1&projectId=${encodeURIComponent(projectId)}`
             : deployments[0]
               ? `/deployments/${deployments[0].id}`
@@ -72,7 +85,7 @@ export function ProjectChainSection({
       {stepBadgeLabel[s]}
     </Badge>
   )
-  const nextCopy: Record<typeof chain.next, { title: string; desc: string; cta: string }> = {
+  const nextCopy: Record<typeof effectiveNext, { title: string; desc: string; cta: string }> = {
     dataset: {
       title: t('projects.chain.nextDatasetTitle'),
       desc: t('projects.chain.nextDatasetDesc'),
@@ -99,7 +112,7 @@ export function ProjectChainSection({
       cta: t('projects.chain.nextDoneCta'),
     },
   }
-  const nextC = nextCopy[chain.next]
+  const nextC = nextCopy[effectiveNext]
   const steps: Array<{ label: string; state: StepState; detail: string; href?: string }> = [
     {
       label: t('projects.chain.stepData'),
