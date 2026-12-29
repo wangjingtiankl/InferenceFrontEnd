@@ -2,34 +2,34 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CheckCircle2, AlertCircle, AlertTriangle } from 'lucide-react'
 import type { Dataset } from '@/types/api'
+import { analyzeCsvLines, analyzeJsonlLines, splitCompleteLines } from './datasetPreview'
 
 type PreviewState = {
   lines: string[]
-  sampled: number
+  analyzed: number
   invalidLine: number | null
   missingFields: number
+  inconclusive: boolean
+  wholeFile: boolean
 }
 
-const PREVIEW_SLICE_BYTES = 65536
-const PREVIEW_ROWS = 5
+const CHUNK_BYTES = 65536
+const MAX_PREVIEW_BYTES = 8 * CHUNK_BYTES
+const DISPLAY_ROWS = 5
 
-function hasTextFields(value: unknown): boolean {
-  if (!value || typeof value !== 'object') return false
-  const row = value as Record<string, unknown>
-  return (
-    typeof row.input === 'string' &&
-    row.input.trim().length > 0 &&
-    typeof row.output === 'string' &&
-    row.output.trim().length > 0
-  )
-}
-
-function analyzeCsv(lines: string[]): { invalidLine: number | null; missingFields: number } {
-  const header = (lines[0] ?? '')
-    .split(',')
-    .map((col) => col.trim().replace(/^"|"$/g, '').toLowerCase())
-  const missingFields = header.includes('input') && header.includes('output') ? 0 : 1
-  return { invalidLine: null, missingFields }
+async function readSample(file: File, cancelled: () => boolean): Promise<{ lines: string[]; wholeFile: boolean } | null> {
+  let text = ''
+  let offset = 0
+  let lines: string[] = []
+  while (offset < file.size && offset < MAX_PREVIEW_BYTES) {
+    const chunk = await file.slice(offset, Math.min(offset + CHUNK_BYTES, file.size)).text()
+    if (cancelled()) return null
+    text += chunk
+    offset = Math.min(offset + CHUNK_BYTES, file.size)
+    lines = splitCompleteLines(text, offset >= file.size)
+    if (lines.length >= DISPLAY_ROWS) break
+  }
+  return { lines, wholeFile: offset >= file.size }
 }
 
 export function DatasetFilePreview({
@@ -52,39 +52,37 @@ export function DatasetFilePreview({
       return
     }
     let cancelled = false
-    const slice = file.slice(0, PREVIEW_SLICE_BYTES)
-    void slice.text().then((text) => {
-      if (cancelled) return
-      const completeText =
-        file.size > PREVIEW_SLICE_BYTES && !text.endsWith('\n') ? text.slice(0, text.lastIndexOf('\n') + 1) : text
-      const rawLines = completeText.split(/\r?\n/).filter((l) => l.trim().length > 0).slice(0, PREVIEW_ROWS)
-      let invalidLine: number | null = null
-      let missingFields = 0
-      if (format === 'jsonl') {
-        for (let i = 0; i < rawLines.length; i++) {
-          let parsed: unknown
-          try {
-            parsed = JSON.parse(rawLines[i] ?? '')
-          } catch {
-            if (invalidLine === null) invalidLine = i + 1
-            continue
-          }
-          if (!hasTextFields(parsed)) missingFields += 1
-        }
-      } else {
-        const csv = analyzeCsv(rawLines)
-        invalidLine = csv.invalidLine
-        missingFields = csv.missingFields
-      }
-      setPreview({ lines: rawLines, sampled: rawLines.length, invalidLine, missingFields })
-      onSampleInvalidChange?.(invalidLine !== null || missingFields > 0)
+    void readSample(file, () => cancelled).then((sample) => {
+      if (cancelled || !sample) return
+      const analysis = format === 'jsonl' ? analyzeJsonlLines(sample.lines) : analyzeCsvLines(sample.lines)
+      const inconclusive = sample.lines.length === 0 && file.size > 0
+      setPreview({
+        lines: sample.lines.slice(0, DISPLAY_ROWS),
+        analyzed: sample.lines.length,
+        invalidLine: analysis.invalidLine,
+        missingFields: analysis.missingFields,
+        inconclusive,
+        wholeFile: sample.wholeFile,
+      })
+      onSampleInvalidChange?.(!inconclusive && (analysis.invalidLine !== null || analysis.missingFields > 0))
     })
     return () => {
       cancelled = true
     }
   }, [file, format, onSampleInvalidChange])
 
-  if (!preview || preview.lines.length === 0) return null
+  if (!preview) return null
+  if (preview.inconclusive) {
+    return (
+      <div className="space-y-1.5 border border-enterprise-border bg-enterprise-bg p-3 text-xs">
+        <p className="flex items-center gap-1 text-enterprise-muted">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          {t('consoleUx.datasets.previewTooLong')}
+        </p>
+      </div>
+    )
+  }
+  if (preview.lines.length === 0) return null
 
   const sampleInvalid = preview.invalidLine !== null || preview.missingFields > 0
 
@@ -92,25 +90,13 @@ export function DatasetFilePreview({
     <div className="space-y-1.5 border border-enterprise-border bg-enterprise-bg p-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-medium text-enterprise-text">
-          {t('consoleUx.datasets.previewTitle', { count: preview.sampled })}
+          {t('consoleUx.datasets.previewTitle', { count: preview.lines.length })}
         </span>
-        {format === 'jsonl' ? (
-          preview.invalidLine ? (
-            <span className="inline-flex items-center gap-1 text-enterprise-danger">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              {t('consoleUx.datasets.previewInvalid', { line: preview.invalidLine })}
-            </span>
-          ) : preview.missingFields > 0 ? (
-            <span className="inline-flex items-center gap-1 text-enterprise-warning">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              {t('consoleUx.datasets.previewMissingFields', { count: preview.missingFields })}
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 text-enterprise-success">
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              {t('consoleUx.datasets.previewValid')}
-            </span>
-          )
+        {preview.invalidLine ? (
+          <span className="inline-flex items-center gap-1 text-enterprise-danger">
+            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            {t('consoleUx.datasets.previewInvalid', { line: preview.invalidLine })}
+          </span>
         ) : preview.missingFields > 0 ? (
           <span className="inline-flex items-center gap-1 text-enterprise-warning">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -126,7 +112,11 @@ export function DatasetFilePreview({
       <pre className="max-h-28 overflow-x-auto whitespace-pre-wrap break-all font-mono text-[11px] leading-4 text-enterprise-muted">
         {preview.lines.join('\n')}
       </pre>
-      <p className="leading-4 text-enterprise-muted">{t('consoleUx.datasets.previewScope')}</p>
+      <p className="leading-4 text-enterprise-muted">
+        {preview.wholeFile
+          ? t('consoleUx.datasets.previewCheckedAll', { count: preview.analyzed })
+          : t('consoleUx.datasets.previewScope')}
+      </p>
       {sampleInvalid ? (
         <p className="leading-4 text-enterprise-danger">{t('consoleUx.datasets.previewInvalidBlock')}</p>
       ) : null}

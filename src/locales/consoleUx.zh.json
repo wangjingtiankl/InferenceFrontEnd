@@ -140,7 +140,9 @@
       "previewInvalid": "第 {{line}} 行 JSON 格式无效，请检查后再上传",
       "previewMissingFields": "抽检中 {{count}} 行缺少 input/output 文本字段",
       "previewScope": "仅预检落入抽检范围的完整记录；整份文件以服务端准入校验为准。",
-      "previewInvalidBlock": "预检未通过：请修正文件后再创建。"
+      "previewInvalidBlock": "预检未通过：请修正文件后再创建。",
+      "previewTooLong": "首条记录超过抽检上限，未能预检；将以服务端准入校验为准。",
+      "previewCheckedAll": "已检查全文 {{count}} 条完整记录。"
     },
     "playground": {
       "compareToggle": "双部署对比",

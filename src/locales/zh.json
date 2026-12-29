@@ -1256,9 +1256,9 @@
       "judgeRequiredHint": "LLM 评审模式需选择评审版本并填写评分准则",
       "pricingTitle": "计费方式",
       "pricingMeasured": "按量计费（无预先锁定价）",
-      "pricingMeasuredHint": "按实际用量结算，提交前没有锁定价格。",
+      "pricingMeasuredHint": "按量计费：按实际用量在报告完成时结算（双模型时候选与基座两腿分别计费），提交前不锁定价格，最终金额以账单为准。",
       "pricingTierHint": "选择档位后，提交时以该档位的锁定价结算。",
-      "tierExamples": "{{count}} 个样本",
+      "tierExamples": "≥{{count}} 样本",
       "tierClaimPaired": "可分辨约 ±{{delta}} 的差异",
       "tierClaimSingle": "通过率区间半宽约 ±{{halfWidth}}",
       "quoteLoading": "锁定报价获取中…",
@@ -1266,7 +1266,9 @@
       "quoteRetry": "重新报价",
       "quoteRequiredHint": "锁定报价尚未生成，请等待或改用按量计费。",
       "tierTooFew": "样本上限小于该档位要求的 {{count}} 条，请提高上限或改用按量计费。",
-      "holdoutHint": "请选择未参与训练的留出数据集，不要把训练集当作独立测试集；同一批题目将分别交给候选与基座回答。"
+      "holdoutHint": "请选择未参与训练的留出数据集，不要把训练集当作独立测试集；同一批题目将分别交给候选与基座回答。",
+      "quoteSamplesPaired": "本次请求 {{count}} 道题，候选与基座各作答一遍",
+      "quoteSamplesSingle": "本次请求 {{count}} 道题"
     },
     "list": {
       "runTitle": "{{candidate}} vs {{base}}",
@@ -1366,7 +1368,8 @@
         "improved": "进步",
         "regressed": "退步",
         "tied": "持平"
-      }
+      },
+      "selectedTitle": "选中样本 #{{index}}"
     },
     "toast": {
       "submittedTitle": "评测已发起",

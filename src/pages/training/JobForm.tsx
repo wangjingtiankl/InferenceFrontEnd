@@ -391,7 +391,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                 <ProjectSelect id="job-project" value={projectId} onChange={setProjectId} />
 
                 <div className="space-y-2 border-t border-enterprise-border pt-4">
-                  <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t('training.quote.summaryTitle')}</p>
+                  <p className="text-sm font-semibold tracking-tight text-enterprise-text">{t('training.quote.summaryTitle')}</p>
                   <div className="divide-y divide-enterprise-border border border-enterprise-border bg-enterprise-surface">
                     <div className="flex items-center justify-between gap-3 px-3 py-2">
                       <span className="min-w-0">
@@ -419,10 +419,10 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                   </div>
                 </div>
 
-                <div className="space-y-1.5 border border-enterprise-border bg-enterprise-bg p-3">
+                <div className="space-y-1.5 border border-enterprise-indigo bg-enterprise-bg p-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
                     <span className="text-enterprise-muted">{t('training.price.label')}</span>
-                    <span className="font-mono text-sm font-semibold tabular-nums text-enterprise-text" aria-live="polite" aria-busy={quoteQ.isLoading}>
+                    <span className="font-mono text-xl font-semibold tabular-nums text-enterprise-text" aria-live="polite" aria-busy={quoteQ.isLoading}>
                       {quoteQ.isLoading
                         ? t('training.price.loading')
                         : quote

@@ -1256,9 +1256,9 @@
       "judgeRequiredHint": "Judge needs a grader version and a rubric first",
       "pricingTitle": "Pricing",
       "pricingMeasured": "Pay as you go (no locked price)",
-      "pricingMeasuredHint": "Settled on actual usage; no price is locked before submission.",
+      "pricingMeasuredHint": "Pay as you go: settled on actual usage when the report completes (paired runs bill the candidate and base legs separately); no price is locked before submission — the final charge is what the bill shows.",
       "pricingTierHint": "With a tier selected, the run settles at that tier locked price.",
-      "tierExamples": "{{count}} examples",
+      "tierExamples": "≥{{count}} examples",
       "tierClaimPaired": "Resolves differences of about ±{{delta}}",
       "tierClaimSingle": "Pass-rate interval half-width about ±{{halfWidth}}",
       "quoteLoading": "Getting the locked quote…",
@@ -1266,7 +1266,9 @@
       "quoteRetry": "Get a new quote",
       "quoteRequiredHint": "No locked quote yet — wait for it or switch to pay as you go.",
       "tierTooFew": "The sample cap is below this tier required {{count}} examples — raise the cap or use pay as you go.",
-      "holdoutHint": "Choose a holdout dataset not used for training — never the training set as the independent test set; both versions answer the same questions."
+      "holdoutHint": "Choose a holdout dataset not used for training — never the training set as the independent test set; both versions answer the same questions.",
+      "quoteSamplesPaired": "{{count}} requested questions, answered by both candidate and base",
+      "quoteSamplesSingle": "{{count}} requested questions"
     },
     "list": {
       "runTitle": "{{candidate}} vs {{base}}",
@@ -1366,7 +1368,8 @@
         "improved": "Improved",
         "regressed": "Regressed",
         "tied": "Tied"
-      }
+      },
+      "selectedTitle": "Selected example #{{index}}"
     },
     "toast": {
       "submittedTitle": "Evaluation started",

@@ -501,7 +501,7 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                       ) : quoteQ.data ? (
                         <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                           <span className="font-mono text-sm font-semibold tabular-nums text-enterprise-text">{formatPrice(quoteQ.data.priceCents / 100, { locale })}</span>
-                          <span>{t('eval.submit.tierExamples', { count: formatCount(quoteQ.data.samples, locale) })}</span>
+                          <span>{t(mode === 'paired' ? 'eval.submit.quoteSamplesPaired' : 'eval.submit.quoteSamplesSingle', { count: formatCount(quoteQ.data.samples, locale) })}</span>
                           <span>{t(quoteQ.data.chargedOn === 'reserved_window' ? 'eval.detail.quoteChargedOnReserved' : 'eval.detail.quoteChargedOnCompletion')}</span>
                         </span>
                       ) : (
