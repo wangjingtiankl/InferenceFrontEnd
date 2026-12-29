@@ -36,7 +36,7 @@ export function HeroCompare({ onAnchorNavigate }: { onAnchorNavigate?: (href: st
   const sample = SAMPLES.find((s) => s.key === active) ?? SAMPLES[0]!
 
   return (
-    <div className="w-full border border-enterprise-border-strong bg-enterprise-surface/90 text-left shadow-none backdrop-blur-sm">
+    <div className="hero-compare w-full border border-enterprise-border-strong bg-enterprise-surface/90 text-left shadow-none backdrop-blur-sm">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border px-4 py-3 sm:px-5">
         <p className="font-mono text-[11px] font-medium tracking-wide text-enterprise-indigo">
           {t('landing.heroCompare.eyebrow')}
@@ -92,7 +92,7 @@ export function HeroCompare({ onAnchorNavigate }: { onAnchorNavigate?: (href: st
             <p className="font-mono text-[11px] font-medium tracking-wide text-enterprise-subtle">
               {t('landing.heroCompare.baseLabel')}
             </p>
-            <p className="mt-2 text-sm leading-6 text-enterprise-muted">
+            <p className="mt-2 text-[15px] leading-7 text-enterprise-muted">
               {t(`landing.heroCompare.${sample.key}Base`)}
             </p>
           </div>
@@ -113,7 +113,7 @@ export function HeroCompare({ onAnchorNavigate }: { onAnchorNavigate?: (href: st
                 {t(`landing.heroCompare.${sample.verdictKey}`)}
               </span>
             </p>
-            <p className="mt-2 text-sm leading-6 text-enterprise-text">
+            <p className="mt-2 text-[15px] leading-7 text-enterprise-text">
               <MarkedText text={String(t(`landing.heroCompare.${sample.key}Tuned`))} />
             </p>
           </div>

@@ -1,3 +1,4 @@
+import '../styles/public-redesign.css'
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -259,7 +260,7 @@ export function Docs() {
   ]
 
   return (
-    <div className="min-h-screen bg-enterprise-bg text-enterprise-text antialiased">
+    <div className="landing-shell min-h-screen bg-enterprise-bg text-enterprise-text antialiased">
       <header className="border-b border-enterprise-dim bg-enterprise-raised">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <PublicLink
@@ -273,7 +274,7 @@ export function Docs() {
             <PublicLink
               to="/"
               className={cn(
-                'hidden h-9 items-center px-2 text-sm text-enterprise-muted hover:text-enterprise-text md:inline-flex',
+                'hidden h-9 items-center px-2 text-sm text-enterprise-muted hover:text-enterprise-text lg:inline-flex',
                 FOCUS_RING,
               )}
             >
@@ -283,7 +284,7 @@ export function Docs() {
               <PublicLink
                 to="/dashboard"
                 className={cn(
-                  'hidden h-9 items-center rounded-none bg-enterprise-indigo px-3.5 text-sm font-medium text-white hover:bg-enterprise-strong sm:px-4 md:inline-flex',
+                  'hidden h-9 items-center rounded-none bg-enterprise-indigo px-3.5 text-sm font-medium text-white hover:bg-enterprise-strong lg:inline-flex sm:px-4',
                   FOCUS_RING,
                 )}
               >
@@ -293,7 +294,7 @@ export function Docs() {
               <PublicLink
                 to="/login"
                 className={cn(
-                  'hidden h-9 items-center rounded-none px-2 text-sm text-enterprise-muted hover:text-enterprise-text md:inline-flex',
+                  'hidden h-9 items-center rounded-none px-2 text-sm text-enterprise-muted hover:text-enterprise-text lg:inline-flex',
                   FOCUS_RING,
                 )}
               >
@@ -313,7 +314,7 @@ export function Docs() {
           <PublicLink
             to="/api-keys"
             className={cn(
-              'hidden h-10 items-center rounded-none bg-enterprise-indigo px-5 text-sm font-medium text-white hover:bg-enterprise-strong md:inline-flex',
+              'hidden h-10 items-center rounded-none bg-enterprise-indigo px-5 text-sm font-medium text-white hover:bg-enterprise-strong lg:inline-flex',
               FOCUS_RING,
             )}
           >

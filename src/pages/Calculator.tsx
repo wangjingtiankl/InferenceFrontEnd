@@ -1,3 +1,4 @@
+import '../styles/public-redesign.css'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -422,7 +423,7 @@ export function Calculator() {
                 <PublicLink
                   to={user ? '/deployments?new=1' : '/register'}
                   onClick={onSignupCta}
-                  className={cn(primaryBtn, 'hidden self-start md:inline-flex')}
+                  className={cn(primaryBtn, 'hidden self-start lg:inline-flex')}
                 >
                   {t('calculator.cta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
                 </PublicLink>
