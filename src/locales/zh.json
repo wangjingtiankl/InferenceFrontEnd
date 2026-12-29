@@ -1980,7 +1980,7 @@
     },
     "hero": {
       "eyebrowTag": "TOGENCE",
-      "eyebrow": "≤40B 开源小模型后训练（微调 → 同题评测 → 专享上线）",
+      "eyebrow": "≤40B 开源小模型后训练（微调 → 同题评测 → 上线）",
       "title1": "用你的业务数据，",
       "title2": "训练懂行的小模型。",
       "subtitle": "给模型看一批好答案，再用没见过的问题验证效果。选好版本，就能部署成业务可调用的 API。",
@@ -2474,7 +2474,7 @@
       "swipeHint": "左右滑动查看全部",
       "demoMeta": "35 秒 · 静音字幕演示",
       "terminalLabel": "无落盘协议示意",
-      "terminalWatchReal": "看 35s 真实控制台演示",
+      "terminalWatchReal": "看 35s 操作演示",
       "terminalReplay": "再发一次请求",
       "terminalRunning": "穿越内存闸门…",
       "terminalTracePass": "响应直出 · 零落盘",

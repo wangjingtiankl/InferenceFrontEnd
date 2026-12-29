@@ -340,14 +340,14 @@ describe('Landing 手机端纯展示与营销视图', () => {
     expect(container.querySelector('[data-testid="demo-modal"]')).not.toBeNull()
   })
 
-  it('首屏副标题平衡换行避免末行单字，模型栏遮罩内缩，菜单抽屉满高无底层穿帮且不加登录注册入口', async () => {
+  it('首屏副标题自然换行避免末行单字，模型栏遮罩内缩，菜单抽屉满高无底层穿帮且不加登录注册入口', async () => {
     const container = await mountMobile('/', 'zh')
 
     const heroSub = container.querySelector('#hero .ldg-m-hero-sub')!
     expect(heroSub).not.toBeNull()
-    expect(heroSub.className).toContain('text-balance')
-    expect(heroSub.className).toContain('max-w-[36ch]')
-    expect(heroSub.className).not.toContain('max-w-[34ch]')
+    expect(heroSub.className).toContain('[text-wrap:pretty]')
+    expect(heroSub.className).toContain('max-w-[44ch]')
+    expect(heroSub.className).not.toContain('max-w-[36ch]')
 
     expect(container.querySelector('.ldg-m-marquee--inset')).not.toBeNull()
     const marqueeGroups = container.querySelectorAll('#hero .landing-marquee-group--inset')

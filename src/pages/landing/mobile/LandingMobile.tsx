@@ -101,7 +101,8 @@ export function LandingMobile({
                     {announcementBody(topAnnouncement, lang) ? (
                       <span className="text-enterprise-muted">{` · ${announcementBody(topAnnouncement, lang)}`}</span>
                     ) : null}
-                    {announcementPublicActionPath(topAnnouncement) ? (
+                    {announcementPublicActionPath(topAnnouncement) &&
+                    !/^\/(?:en\/)?(?:login|register)(?:[?#]|$)/.test(announcementPublicActionPath(topAnnouncement)!) ? (
                       <Link
                         to={announcementPublicActionPath(topAnnouncement)!}
                         className="ml-2 inline-block text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"

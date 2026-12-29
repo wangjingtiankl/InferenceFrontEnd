@@ -283,7 +283,7 @@ export function Docs() {
               <PublicLink
                 to="/dashboard"
                 className={cn(
-                  'inline-flex h-9 items-center rounded-none bg-enterprise-indigo px-3.5 text-sm font-medium text-white hover:bg-enterprise-strong sm:px-4',
+                  'hidden h-9 items-center rounded-none bg-enterprise-indigo px-3.5 text-sm font-medium text-white hover:bg-enterprise-strong sm:px-4 md:inline-flex',
                   FOCUS_RING,
                 )}
               >
@@ -293,7 +293,7 @@ export function Docs() {
               <PublicLink
                 to="/login"
                 className={cn(
-                  'inline-flex h-9 items-center rounded-none px-2 text-sm text-enterprise-muted hover:text-enterprise-text',
+                  'hidden h-9 items-center rounded-none px-2 text-sm text-enterprise-muted hover:text-enterprise-text md:inline-flex',
                   FOCUS_RING,
                 )}
               >
@@ -313,7 +313,7 @@ export function Docs() {
           <PublicLink
             to="/api-keys"
             className={cn(
-              'inline-flex h-10 items-center rounded-none bg-enterprise-indigo px-5 text-sm font-medium text-white hover:bg-enterprise-strong',
+              'hidden h-10 items-center rounded-none bg-enterprise-indigo px-5 text-sm font-medium text-white hover:bg-enterprise-strong md:inline-flex',
               FOCUS_RING,
             )}
           >

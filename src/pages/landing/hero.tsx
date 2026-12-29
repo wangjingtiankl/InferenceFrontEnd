@@ -37,7 +37,7 @@ export function HeroSection({ onWatchDemo, onOpenContact, onAnchorNavigate }: { 
     <section
       id="hero"
       ref={sectionRef}
-      className="landing-cinema relative isolate flex min-h-[min(calc(100svh-64px),860px)] flex-col justify-center overflow-hidden border-b border-enterprise-border"
+      className="landing-cinema relative isolate overflow-hidden border-b border-enterprise-border"
     >
       <HeroLightField variant="hero" />
       <div className="landing-cinema-rails" aria-hidden="true" />
@@ -45,18 +45,11 @@ export function HeroSection({ onWatchDemo, onOpenContact, onAnchorNavigate }: { 
 
       <motion.div
         style={reduced ? undefined : { y: contentY, opacity: contentOpacity }}
-        className={`${sectionInner} relative z-10 flex flex-1 flex-col items-center justify-center py-16 text-center sm:py-20 lg:py-24`}
+        className={`${sectionInner} relative z-10 py-12 sm:py-14`}
       >
-        <div className="landing-hero-stagger flex w-full flex-col items-center">
-          <p className="mb-7 inline-flex max-w-full items-center justify-center gap-3.5 text-xs tracking-wider text-enterprise-muted sm:text-sm">
-            <motion.span
-              aria-hidden="true"
-              initial={reduced ? false : { scaleX: 0 }}
-              animate={{ scaleX: 1 }}
-              transition={{ duration: 0.55, delay: 0.12, ease: EASE_EDITORIAL }}
-              style={{ transformOrigin: 'right' }}
-              className="landing-hero-hairline hidden sm:inline-block"
-            />
+        <div className="landing-hero-stagger grid w-full items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          <div className="min-w-0 lg:col-span-5">
+          <p className="mb-6 inline-flex max-w-full items-center gap-3 text-xs tracking-wider text-enterprise-muted sm:text-sm">
             <span className="inline-flex items-center gap-2.5 font-medium text-enterprise-text/90">
               <span aria-hidden="true" className="landing-hero-eyebrow-sq" />
               <span>{t('landing.hero.eyebrow')}</span>
@@ -71,7 +64,10 @@ export function HeroSection({ onWatchDemo, onOpenContact, onAnchorNavigate }: { 
             />
           </p>
 
-          <h1 className="landing-cinema-title font-serif font-bold leading-[1.06] tracking-[-0.04em] text-enterprise-text [overflow-wrap:anywhere]">
+          <h1
+            style={{ fontSize: 'clamp(2.2rem, 3.4vw, 2.9rem)' }}
+            className="landing-cinema-title font-serif font-bold leading-[1.1] tracking-[-0.03em] text-enterprise-text [overflow-wrap:anywhere]"
+          >
             <span className="inline-block overflow-hidden pb-[0.06em] align-top">
               <motion.span
                 className="inline-block"
@@ -107,13 +103,12 @@ export function HeroSection({ onWatchDemo, onOpenContact, onAnchorNavigate }: { 
             </span>
           </h1>
 
-          <p className="mt-6 max-w-[48ch] font-sans text-base leading-7 text-enterprise-muted sm:mt-7 sm:text-lg sm:leading-8">
-            <span className="text-enterprise-text/90">{t('landing.hero.subtitle')}</span>
-            <br className="hidden sm:inline" />{' '}
+          <p className="mt-6 max-w-[42ch] font-sans text-base leading-7 text-enterprise-muted [text-wrap:pretty] sm:mt-7 sm:text-lg sm:leading-8">
+            <span className="text-enterprise-text/90">{t('landing.hero.subtitle')}</span>{' '}
             <span>{t('landing.hero.subtitleNote')}</span>
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5 sm:mt-9">
+          <div className="mt-8 flex flex-wrap items-center gap-3.5 sm:mt-9">
             {!cta.closed ? (
               <>
                 <MagneticWrap>
@@ -147,13 +142,14 @@ export function HeroSection({ onWatchDemo, onOpenContact, onAnchorNavigate }: { 
               </button>
             ) : null}
           </div>
+          </div>
 
-          <ModelFamilyGrid />
-
-          <div className="mt-12 w-full max-w-[880px] sm:mt-14">
+          <div className="min-w-0 lg:col-span-7">
             <HeroCompare onAnchorNavigate={onAnchorNavigate} />
           </div>
         </div>
+
+        <ModelFamilyGrid />
       </motion.div>
     </section>
   )

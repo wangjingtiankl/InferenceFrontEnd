@@ -96,11 +96,11 @@ afterEach(() => {
 })
 
 describe('Landing 导航路由入口', () => {
-  it('/docs 在导航与页脚各有一个出口，且按当前语言落 /docs 或 /en/docs', async () => {
+  it('/docs 在导航、收尾 API 说明与页脚各有一个出口，且按当前语言落 /docs 或 /en/docs', async () => {
     for (const [path, expected] of [['/', '/docs'], ['/en', '/en/docs']] as const) {
       const { hrefs } = await mountAt(path)
       const docs = hrefs().filter((h) => h === '/docs' || h === '/en/docs')
-      expect(docs, `${path} 的 /docs 出口数不为 2`).toEqual([expected, expected])
+      expect(docs, `${path} 的 /docs 出口数不为 3`).toEqual([expected, expected, expected])
     }
   })
 
