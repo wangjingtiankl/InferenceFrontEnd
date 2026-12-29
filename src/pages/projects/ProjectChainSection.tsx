@@ -60,7 +60,7 @@ export function ProjectChainSection({
   }
   const stepBadge = (s: StepState) => (
     <Badge
-      variant={s === 'done' ? 'success' : s === 'active' ? 'warning' : 'outline'}
+      variant={s === 'done' ? 'success' : s === 'active' ? 'info' : 'outline'}
       className="shrink-0 font-mono text-xs"
     >
       {stepBadgeLabel[s]}
@@ -97,14 +97,14 @@ export function ProjectChainSection({
   const steps: Array<{ label: string; state: StepState; detail: string; href?: string }> = [
     {
       label: t('projects.chain.stepData'),
-      state: datasetRefs.length > 0 ? 'done' : 'todo',
+      state: datasetRefs.length > 0 ? 'done' : chain.next === 'dataset' ? 'active' : 'todo',
       detail:
         datasetRefs.length > 0
-          ? `${t('projects.chain.dataRefsDetail', {
+          ? t('projects.chain.dataRefsDetail', {
               count: datasetRefs.length,
               trainUses: datasetRefs.reduce((s, r) => s + r.trainingUses, 0),
               evalUses: datasetRefs.reduce((s, r) => s + r.evalUses, 0),
-            })} ${t('projects.chain.dataRefNote')}`
+            })
           : t('projects.chain.dataGuide'),
       href: `/datasets?projectId=${encodeURIComponent(projectId)}`,
     },
@@ -127,23 +127,39 @@ export function ProjectChainSection({
   return (
     <section aria-label={t('projects.chain.ariaLabel')} className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
       <h2 className="text-sm font-semibold text-enterprise-text">{t('projects.chain.title')}</h2>
-      <ol className="mt-2 flex flex-wrap items-stretch gap-2">
+      <ol className="mt-2 grid grid-cols-2 gap-2 xl:grid-cols-4">
         {steps.map((s, i) => (
-          <li key={s.label} className="flex min-w-0 items-center gap-2">
-            <div className="border border-enterprise-border bg-enterprise-bg px-3 py-2">
+          <li key={s.label} className="min-w-0">
+            <div
+              className={
+                s.state === 'active'
+                  ? 'flex h-full flex-col border border-enterprise-indigo bg-enterprise-indigo/10 px-3 py-2.5'
+                  : 'flex h-full flex-col border border-enterprise-border bg-enterprise-bg px-3 py-2.5'
+              }
+            >
               <div className="flex items-center gap-2">
-                <span className="font-mono text-xs text-enterprise-subtle">{i + 1}</span>
+                <span
+                  aria-hidden="true"
+                  className={
+                    s.state === 'done'
+                      ? 'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-enterprise-indigo font-mono text-xs text-enterprise-on-accent'
+                      : s.state === 'active'
+                        ? 'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-enterprise-indigo font-mono text-xs text-enterprise-indigo'
+                        : 'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-enterprise-border-strong font-mono text-xs text-enterprise-subtle'
+                  }
+                >
+                  {i + 1}
+                </span>
                 <span className="text-sm font-medium text-enterprise-text">{s.label}</span>
                 {stepBadge(s.state)}
               </div>
-              <p className="mt-1 max-w-[28rem] text-xs leading-5 text-enterprise-muted">{s.detail}</p>
+              <p className="mt-1.5 text-xs leading-5 text-enterprise-muted">{s.detail}</p>
               {s.href ? (
-                <Link to={s.href} className="mt-1 inline-flex text-xs text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+                <Link to={s.href} className="mt-auto inline-flex pt-1.5 text-xs text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
                   {t('projects.chain.dataAction')}
                 </Link>
               ) : null}
             </div>
-            {i < steps.length - 1 ? <span aria-hidden="true" className="text-enterprise-dim">→</span> : null}
           </li>
         ))}
       </ol>
@@ -160,6 +176,7 @@ export function ProjectChainSection({
               </li>
             ))}
           </ul>
+          <p className="mt-1.5 text-xs leading-5 text-enterprise-dim">{t('projects.chain.dataRefNote')}</p>
         </div>
       ) : null}
       <div className="mt-3 flex flex-wrap items-center gap-3 border border-enterprise-border bg-enterprise-bg p-3">

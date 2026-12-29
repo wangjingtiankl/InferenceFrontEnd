@@ -14,7 +14,7 @@ button:hover > .landing-chev { animation: chevron-slide 1.5s var(--motion-ease-i
 }
 .landing-data-bar::after {
   content: ""; position: absolute; inset: 0 auto 0 0; width: 42%;
-  background: linear-gradient(90deg, transparent, #4F46E5 55%, transparent);
+  background: linear-gradient(90deg, transparent, #006d5c 55%, transparent);
   animation: data-stream 1.4s var(--motion-ease-in-out) infinite;
 }
 .landing-corner { position: absolute; width: 8px; height: 8px; border-color: rgba(79,70,229,0.85); animation: corner-in 0.45s var(--motion-ease-deck) both; }
@@ -526,16 +526,16 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 
 .closed-loop {
   --cl-card: #DCDCE6;
-  --cl-card-hot: #4F46E5;
+  --cl-card-hot: #006d5c;
   --cl-card-fill: #FFFFFF;
-  --cl-glow: #4F46E5;
+  --cl-glow: #006d5c;
   --cl-tick-off: #EFEFF5;
   --cl-tick-claim: #15803D;
   --cl-slot-fill: #F4F3FF;
   --cl-slot-edge: #C7D2FE;
   --cl-rail: #E4E4EE;
   --cl-rail-mint: #DCFCE7;
-  --cl-core: #818CF8;
+  --cl-core: #14b8a6;
   --cl-core-mint: #22C55E;
   --cl-txt: #17171B;
   --cl-txt-2: #6B6B74;
@@ -548,7 +548,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   --cl-slot-edge-arr: #86EFAC;
 
   --cl-claim-start: #86EFAC;
-  --cl-pay-core: #A5B4FC;
+  --cl-pay-core: #5eead4;
   --cl-pk-data: #D8D8E4;
   --cl-pk-two-old: #D4D4E0;
   --cl-pk-node: #E0E7FF;
@@ -559,16 +559,16 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 :root:not(.light) .closed-loop,
 .dark .closed-loop {
   --cl-card: #2A2A36;
-  --cl-card-hot: #6366F1;
+  --cl-card-hot: #0d9488;
   --cl-card-fill: #13131A;
-  --cl-glow: #818CF8;
+  --cl-glow: #14b8a6;
   --cl-tick-off: #22222E;
   --cl-tick-claim: #22C55E;
   --cl-slot-fill: #1A1A28;
-  --cl-slot-edge: #4338CA;
+  --cl-slot-edge: #00594c;
   --cl-rail: #232332;
   --cl-rail-mint: #16281E;
-  --cl-core: #6366F1;
+  --cl-core: #0d9488;
   --cl-core-mint: #22C55E;
   --cl-txt: #FAFAFA;
   --cl-txt-2: #8A8A98;
@@ -591,8 +591,8 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 .cl-stop-sheen-0 { stop-color: #FFFFFF; stop-opacity: 0; }
 .cl-stop-sheen-1 { stop-color: #FFFFFF; stop-opacity: 0.7; }
 .cl-shadow-card { flood-color: #09090D; flood-opacity: 0; }
-.cl-shadow-hot { flood-color: #4F46E5; flood-opacity: 0.04; }
-.cl-shadow-pk { flood-color: #4F46E5; flood-opacity: 0.08; }
+.cl-shadow-hot { flood-color: #006d5c; flood-opacity: 0.04; }
+.cl-shadow-pk { flood-color: #006d5c; flood-opacity: 0.08; }
 
 
 .cl-mask-bg { fill: #000000; }
@@ -624,7 +624,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 }
 
 
-.cl-trail { fill: none; stroke: #6366F1; stroke-width: 4; stroke-linecap: round; }
+.cl-trail { fill: none; stroke: #0d9488; stroke-width: 4; stroke-linecap: round; }
 .cl-trail.cl-mint { stroke: #22C55E; }
 
 
@@ -645,7 +645,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   stroke-width: 1.85;
   filter: url(#closedLoopFCardHot);
 }
-.cl-node-glow { fill: #4F46E5; filter: url(#closedLoopFGlow); }
+.cl-node-glow { fill: #006d5c; filter: url(#closedLoopFGlow); }
 .cl-node-title { font-size: 13.5px; font-weight: 600; fill: var(--cl-txt); }
 .cl-node-badge {
   font-family: "Public Sans", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
@@ -673,20 +673,20 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 
 
 .cl-pk-shell {
-  fill: var(--cl-card-fill); stroke: #818CF8; stroke-width: 1.2;
+  fill: var(--cl-card-fill); stroke: #14b8a6; stroke-width: 1.2;
   filter: url(#closedLoopFPk);
 }
 .cl-pk-data { fill: var(--cl-pk-data); }
 .cl-pk-two-old { fill: var(--cl-pk-two-old); }
-.cl-pk-two-new { fill: #4F46E5; }
+.cl-pk-two-new { fill: #006d5c; }
 .cl-pk-node { fill: var(--cl-pk-node); }
-.cl-pk-node-core { fill: #4F46E5; }
+.cl-pk-node-core { fill: #006d5c; }
 
 
 .cl-deploy-plate { fill: var(--cl-deploy-plate); }
-.cl-deploy-core { fill: var(--coreFill, #A5B4FC); }
-.cl-deploy-bar1 { fill: #4F46E5; }
-.cl-deploy-bar2 { fill: #818CF8; }
+.cl-deploy-core { fill: var(--coreFill, #5eead4); }
+.cl-deploy-bar1 { fill: #006d5c; }
+.cl-deploy-bar2 { fill: #14b8a6; }
 .cl-deploy-ok { fill: #15803D; font-weight: 700; }
 
 
@@ -745,7 +745,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 
 
 :root:not(.light) .closed-loop .cl-trail,
-.dark .closed-loop .cl-trail { stroke: #818CF8; }
+.dark .closed-loop .cl-trail { stroke: #14b8a6; }
 :root:not(.light) .closed-loop .cl-trail.cl-mint,
 .dark .closed-loop .cl-trail.cl-mint { stroke: #22C55E; }
 :root:not(.light) .closed-loop .cl-gate-ring,
@@ -757,7 +757,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 :root:not(.light) .closed-loop .cl-deploy-bar1,
 .dark .closed-loop .cl-pk-two-new,
 .dark .closed-loop .cl-pk-node-core,
-.dark .closed-loop .cl-deploy-bar1 { fill: #818CF8; }
+.dark .closed-loop .cl-deploy-bar1 { fill: #14b8a6; }
 
 .landing-shell {
   --ldg-grid-dot: rgba(255, 255, 255, 0.055);
@@ -765,9 +765,9 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   --ldg-surface-chip: #14141e;
   --ldg-stroke-soft: rgba(255, 255, 255, 0.09);
   --ldg-stroke-mid: rgba(255, 255, 255, 0.17);
-  --ldg-indigo-a: #4f46e5;
-  --ldg-indigo-b: #818cf8;
-  --ldg-indigo-c: #c7d2fe;
+  --ldg-indigo-a: #006d5c;
+  --ldg-indigo-b: #14b8a6;
+  --ldg-indigo-c: #99f6e4;
   --ldg-mint-a: #15803d;
   --ldg-mint-b: #22c55e;
   --ldg-mint-c: #86efac;
@@ -779,10 +779,10 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   --ldg-glow-mint: rgba(34, 197, 94, 0.14);
   --ldg-sheen: rgba(255, 255, 255, 0.45);
   --ldg-field-grid-rgb: 148, 163, 184;
-  --ldg-field-indigo-rgb: 129, 140, 248;
-  --ldg-field-deep-rgb: 79, 70, 229;
+  --ldg-field-indigo-rgb: 45, 212, 175;
+  --ldg-field-deep-rgb: 0, 109, 92;
   --ldg-field-mint-rgb: 52, 211, 153;
-  --ldg-field-core-rgb: 238, 242, 255;
+  --ldg-field-core-rgb: 204, 251, 241;
   --ldg-field-is-light: 0;
   --ldg-field-grid-alpha: 0.14;
   --ldg-field-glow-alpha: 0.26;
@@ -804,9 +804,9 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   --ldg-surface-chip: #ffffff;
   --ldg-stroke-soft: rgba(15, 23, 42, 0.10);
   --ldg-stroke-mid: rgba(15, 23, 42, 0.20);
-  --ldg-indigo-a: #4338ca;
-  --ldg-indigo-b: #4f46e5;
-  --ldg-indigo-c: #818cf8;
+  --ldg-indigo-a: #00594c;
+  --ldg-indigo-b: #006d5c;
+  --ldg-indigo-c: #14b8a6;
   --ldg-mint-a: #166534;
   --ldg-mint-b: #15803d;
   --ldg-mint-c: #22c55e;
@@ -818,10 +818,10 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   --ldg-glow-mint: rgba(21, 128, 61, 0.09);
   --ldg-sheen: rgba(255, 255, 255, 0.72);
   --ldg-field-grid-rgb: 30, 41, 59;
-  --ldg-field-indigo-rgb: 79, 70, 229;
-  --ldg-field-deep-rgb: 67, 56, 202;
+  --ldg-field-indigo-rgb: 0, 109, 92;
+  --ldg-field-deep-rgb: 0, 89, 76;
   --ldg-field-mint-rgb: 21, 128, 61;
-  --ldg-field-core-rgb: 67, 56, 202;
+  --ldg-field-core-rgb: 153, 246, 228;
   --ldg-field-is-light: 1;
   --ldg-field-grid-alpha: 0.16;
   --ldg-field-glow-alpha: 0.16;

@@ -11,10 +11,10 @@ function readPalette(el: HTMLElement): FieldPalette {
   }
   return {
     gridRgb: get('--ldg-field-grid-rgb', '148, 163, 184'),
-    indigoRgb: get('--ldg-field-indigo-rgb', '129, 140, 248'),
-    deepRgb: get('--ldg-field-deep-rgb', '79, 70, 229'),
+    indigoRgb: get('--ldg-field-indigo-rgb', '45, 212, 175'),
+    deepRgb: get('--ldg-field-deep-rgb', '0, 109, 92'),
     mintRgb: get('--ldg-field-mint-rgb', '52, 211, 153'),
-    coreRgb: get('--ldg-field-core-rgb', '238, 242, 255'),
+    coreRgb: get('--ldg-field-core-rgb', '204, 251, 241'),
     isLight: num('--ldg-field-is-light', 0) > 0.5,
     gridAlpha: num('--ldg-field-grid-alpha', 0.14),
     glowAlpha: num('--ldg-field-glow-alpha', 0.26),
