@@ -9,6 +9,11 @@ import { HeroLightField } from './fx/HeroLightField'
 import { EASE_EDITORIAL, MagneticWrap, SpotlightFrame } from './fx/primitives'
 import { cardCls, heroPrimaryBtn, landingFrame, landingSection, secondaryBtn, usePrimaryCta } from './shared'
 
+const API_SNIPPET = `curl https://togence.com/api/v1/chat/completions \\
+  -H "Authorization: Bearer sk_..." \\
+  -H "Content-Type: application/json" \\
+  -d '{"model":"my-deployment","messages":[{"role":"user","content":"hi"}]}'`
+
 function splitTrailingPunctuation(text: string): { body: string; mark: string } {
   const match = text.match(/^(.*?)([。.])$/)
   if (!match) return { body: text, mark: '' }
@@ -86,6 +91,24 @@ export function ClosingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
                 </button>
               </MagneticWrap>
             )}
+          </div>
+
+          <div className="mt-10 max-w-[680px] border border-enterprise-border-strong bg-enterprise-surface">
+            <p className="border-b border-enterprise-border px-4 py-2.5 font-mono text-[11px] font-medium tracking-wide text-enterprise-indigo sm:px-5">
+              {t('landing.closing.apiTitle')}
+            </p>
+            <pre className="overflow-x-auto px-4 py-3.5 font-mono text-xs leading-6 text-enterprise-text sm:px-5">
+              <code>{API_SNIPPET}</code>
+            </pre>
+            <p className="border-t border-enterprise-border bg-enterprise-bg px-4 py-2.5 text-xs leading-5 text-enterprise-muted sm:px-5">
+              {t('landing.closing.apiNote')}{' '}
+              <PublicLink
+                to="/docs"
+                className="font-medium text-enterprise-indigo underline decoration-enterprise-indigo/50 underline-offset-4 transition-colors hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              >
+                {t('landing.nav.docs')} →
+              </PublicLink>
+            </p>
           </div>
         </div>
         <SpotlightFrame className={`${cardCls} p-5 sm:p-6 lg:col-span-5`}>

@@ -2017,16 +2017,16 @@
       "sectionRail": "Section navigation"
     },
     "meta": {
-      "title": "≤40B Vertical Small-Model Post-Training: Fine-Tune · Same-Set Eval · Dedicated Hosting",
-      "description": "Post-training platform for ≤40B vertical small models. Import from ModelScope, fine-tune on private data and evaluate head-to-head, or deploy a small base directly; ship OpenAI / Anthropic-compatible APIs by declared workload across dedicated cloud, managed handover, or private deployment."
+      "title": "Train a small model on your business data",
+      "description": "Train a capable small model on your business data in four steps — data, training, paired evaluation, launch — or deploy an open-weight model directly. Your weights stay yours, requests are not stored, and published prices are starting prices confirmed in the console."
     },
     "hero": {
       "eyebrowTag": "TOGENCE",
-      "eyebrow": "≤40B vertical small-model post-training (fine-tune → same-set eval → dedicated hosting)",
-      "title1": "You pick the model,",
-      "title2": "we take it from there.",
-      "subtitle": "Paste a ModelScope link to fine-tune, benchmark, and ship a dedicated API.",
-      "subtitleNote": "Dedicated cloud or enterprise project delivery — your weights, zero request retention.",
+      "eyebrow": "≤40B open-weight post-training (fine-tune → paired eval → dedicated launch)",
+      "title1": "Train on your business data,",
+      "title2": "ship a model that knows the trade.",
+      "subtitle": "Show the model good answers, then check it on questions it has never seen. Pick a version and deploy it as an API your business can call.",
+      "subtitleNote": "Or skip training and deploy an open-weight model directly. Your weights stay yours; requests are not stored.",
       "primaryCta": "Open console",
       "marqueeKicker": "Mainstream open-weight model families · ModelScope, OpenAI & Anthropic compatible",
       "supportedModelsLabel": "Native open-weight model families",
@@ -2110,6 +2110,37 @@
         "Dedicated cloud & project delivery"
       ]
     },
+    "heroCompare": {
+      "eyebrow": "Same question · Two answers",
+      "badge": "Illustrative sample · Not a measured result",
+      "title": "Before and after fine-tuning, the answer differs",
+      "intro": "Switch between examples: better, worse, and about the same are all shown as they are. Re-run the paired check on your own data for real results.",
+      "groupLabel": "Switch the same-question answer example",
+      "winTab": "Better",
+      "lossTab": "Worse",
+      "tieTab": "About the same",
+      "baseLabel": "Base model",
+      "tunedLabel": "After fine-tuning",
+      "sourceLabel": "Source",
+      "verdictWin": "Closer to source",
+      "verdictLoss": "Diverges from source",
+      "verdictTie": "Matches source",
+      "winQ": "At the latest, when is the final payment due after acceptance?",
+      "winSource": "Contract clause 5: pay in full within 30 business days after acceptance and receipt of a compliant invoice.",
+      "winBase": "Within 30 days after acceptance.",
+      "winTuned": "After acceptance and receipt of a **compliant invoice**, within **30 business days**.",
+      "lossQ": "May the contractor subcontract the work on its own?",
+      "lossSource": "Contract clause 9: without prior written consent, the contractor must not subcontract the services.",
+      "lossBase": "No. Written consent from the client is required first.",
+      "lossTuned": "Yes — **just notify the client in advance**.",
+      "tieQ": "From which day does this contract take effect?",
+      "tieSource": "Contract clause 12: this contract takes effect when both parties have signed and sealed it.",
+      "tieBase": "The day both parties sign and seal it.",
+      "tieTuned": "From the day both parties sign and seal it.",
+      "note": "Illustrative Q&A only — not a measured score and not a live calling surface. Review regression cases before launch.",
+      "ctaSteps": "See the four steps",
+      "ctaDeploy": "Deploy an open-weight model"
+    },
     "sovereignty": {
       "eyebrow": "Ownership & sign-off",
       "title": "What you bring stays yours.",
@@ -2151,28 +2182,28 @@
     },
     "mechanism": {
       "eyebrow": "Production lifecycle",
-      "title": "One console, start to ship.",
-      "subtitle": "Built for ≤40B vertical models: domain-grade accuracy at predictable deployment cost.",
+      "title": "Four steps: data, training, paired eval, launch.",
+      "subtitle": "Bring your business data and finish training, paired evaluation, and dedicated launch in one console — or deploy an open-weight model directly.",
       "stepImport": {
-        "title": "Ingest & detect",
-        "desc": "Auto-detect architecture from a link; base stays upstream."
+        "title": "Prepare data",
+        "desc": "Import business Q&A and paste a model link; split items into a training set and a held-out check set. The base stays upstream."
       },
       "stepTrainEval": {
-        "title": "Fine-tune & benchmark",
-        "desc": "Run LoRA on private data and diff vs. base on one set."
+        "title": "Train",
+        "desc": "Fine-tune an open-weight model on your data to produce a reviewable, rollback-ready version. Training bills per job with an up-front estimate."
       },
       "stepSizing": {
-        "title": "Declare workload & quote",
-        "desc": "Pick size, context, and concurrency for an instant quote."
+        "title": "Evaluate",
+        "desc": "Base and tuned version answer the same unseen questions; inspect gains and regressions one by one, then pick size, context, and concurrency for a quote."
       },
       "stepDeploy": {
-        "title": "Launch dedicated API",
-        "desc": "Ship a dedicated OpenAI / Anthropic-compatible API; a small base can also deploy directly without fine-tuning."
+        "title": "Launch",
+        "desc": "Launch the chosen version as an OpenAI / Anthropic-compatible API. An open-weight model can also deploy directly without fine-tuning."
       },
       "benchmark": {
-        "badge": "Illustrative scenarios",
-        "title": "Example fine-tuning scenarios",
-        "note": "Illustrative figures for representative vertical scenarios (example data) showing the eval format; run the paired eval in the console on your own data for real scores.",
+        "badge": "Illustrative cases · Not measured results",
+        "title": "Industry cases (illustrative)",
+        "note": "The cases below are illustrative and unmeasured; they only show the evaluation format. Run the paired eval in the console on your own data for real results — regressions are shown as they are.",
         "tabLabel": "Production scenarios",
         "baseLabel": "Base model",
         "tunedLabel": "Fine-tuned",
@@ -2385,7 +2416,9 @@
       ],
       "contactTitle": "Enterprise delivery & scoping",
       "contactHint": "Dedicated cloud, managed fine-tune handover, or corporate procurement. Tech lead replies within 2 business hours.",
-      "enterpriseCta": "Enterprise Delivery"
+      "enterpriseCta": "Enterprise Delivery",
+      "apiTitle": "Calling it after launch",
+      "apiNote": "Create a key, set model to your deployment name, and send the first request. Streaming and error handling are covered in the developer docs."
     },
     "contact": {
       "title": "Enterprise & Project Inquiries",
@@ -2483,7 +2516,7 @@
       "swipeHint": "Swipe to explore",
       "demoMeta": "35s · Muted captioned demo",
       "terminalLabel": "Zero-retention protocol",
-      "terminalWatchReal": "Watch 35s console demo",
+      "terminalWatchReal": "Watch the 35s walkthrough",
       "terminalReplay": "Replay trace",
       "terminalRunning": "Streaming…",
       "terminalTracePass": "Streamed · 0 B stored",
@@ -2498,15 +2531,16 @@
       "saveBadge": "-{{pct}}%",
       "startingTag": "+",
       "legendSavings": "Saved",
-      "stepTagImport": "Read-only pull",
-      "stepTagTrain": "Paired eval",
-      "stepTagSizing": "Spec match",
+      "stepTagImport": "Split train / check sets",
+      "stepTagTrain": "New version",
+      "stepTagSizing": "Paired eval",
       "stepTagDeploy": "Dedicated live",
       "terminalGateDrop": "Disk blocked",
       "artifactVerified": "SHA-256",
       "tierBaseTag": "Flexible daily",
       "onDemandGroup": "Larger custom scales",
-      "stageImportMeta": "Read-only pull · 0 B copy",
+      "stageImportMeta": "Split train / check sets · base stays upstream",
+      "stageTrainMeta": "Fine-tune on private data · new version",
       "stageEvalMeta": "Base vs tuned paired eval (illustrative)",
       "stageSizingMeta": "Capacity locked to workload",
       "stageDeployMeta": "Dual-protocol · 0 B disk",

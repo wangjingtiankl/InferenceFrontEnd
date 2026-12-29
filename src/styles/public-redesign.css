@@ -1,0 +1,67 @@
+.landing-shell {
+  --enterprise-indigo: rgb(0 102 81);
+  --enterprise-indigo-strong: rgb(0 84 67);
+  --enterprise-indigo-ink: 0 102 81;
+  --enterprise-indigo-solid: 0 102 81;
+  --enterprise-text: rgb(21 46 52);
+  --enterprise-muted: rgb(82 105 111);
+  --enterprise-border: rgb(214 224 221);
+  --enterprise-border-strong: rgb(178 197 193);
+  --enterprise-border-subtle: rgb(230 236 234);
+  --enterprise-bg: rgb(247 249 248);
+  --enterprise-surface-raised: rgb(238 243 242);
+  --enterprise-inverse-bg: rgb(21 46 52);
+}
+
+.dark .landing-shell {
+  --enterprise-indigo: rgb(45 212 175);
+  --enterprise-indigo-strong: rgb(45 212 175);
+  --enterprise-indigo-ink: 45 212 175;
+  --enterprise-indigo-solid: 45 212 175;
+  --enterprise-text: rgb(234 242 240);
+  --enterprise-muted: rgb(163 180 176);
+  --enterprise-border: rgb(42 60 63);
+  --enterprise-border-strong: rgb(62 84 87);
+  --enterprise-border-subtle: rgb(30 44 47);
+  --enterprise-bg: rgb(11 19 21);
+  --enterprise-surface: rgb(17 27 30);
+  --enterprise-surface-raised: rgb(23 36 39);
+  --enterprise-terminal: rgb(13 24 27);
+}
+
+.light .landing-shell .landing-section-alt {
+  background: rgb(238 243 242);
+}
+
+.dark .landing-shell .landing-section-alt {
+  background: rgb(16 26 29);
+}
+
+.light .landing-shell .landing-paper,
+.dark .landing-shell .landing-paper {
+  background-image: none;
+}
+
+.landing-shell .ldg-field-canvas {
+  opacity: 0.35;
+  filter: saturate(0.5);
+}
+
+.landing-shell .landing-panel {
+  border-radius: 14px;
+}
+
+.landing-shell .hero-compare {
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.landing-shell .ldg-cta-optical {
+  border-radius: 999px;
+}
+
+.landing-shell input,
+.landing-shell select,
+.landing-shell textarea {
+  border-radius: 10px;
+}

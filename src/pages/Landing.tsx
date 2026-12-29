@@ -1,3 +1,4 @@
+import '../styles/public-redesign.css'
 import { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigationType } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -335,7 +336,7 @@ export function Landing() {
         <ScrollProgress />
       </header>
 
-      <HeroSection onWatchDemo={() => setDemoOpen(true)} onOpenContact={openContact} />
+      <HeroSection onWatchDemo={() => setDemoOpen(true)} onOpenContact={openContact} onAnchorNavigate={onAnchorNavigate} />
       <MechanismSection />
       <DeferredSection id="sovereignty" minHeight={420} forceVisible={forceSections} onRendered={() => onSectionMounted('sovereignty')}>
         <SovereigntySection />

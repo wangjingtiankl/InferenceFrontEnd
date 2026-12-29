@@ -6,6 +6,7 @@ import { prefersReducedMotion } from '@/lib/motion'
 import { EASE_EDITORIAL } from '../fx/primitives'
 import type { ContactInquiry } from '../content'
 import { MobileHorizonCanvas } from './MobileHorizonCanvas'
+import { HeroCompare } from '../HeroCompare'
 import '../../../styles/landing-marquee.css'
 
 const FAMILY_LOGOS: ReadonlyArray<string> = [
@@ -152,10 +153,10 @@ export function MobileHero({
           initial={reduced ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.56, delay: 0.22, ease: EASE_EDITORIAL }}
-          className="ldg-m-hero-sub mt-5 max-w-[36ch] text-balance font-sans text-[15px] leading-7 text-enterprise-muted md:text-base"
+          className="ldg-m-hero-sub mt-5 max-w-[44ch] font-sans text-[15px] leading-7 text-enterprise-muted [text-wrap:pretty] md:text-base"
         >
-          <span className="text-enterprise-text/90">{t('landing.hero.subtitle')}</span>
-          <span className="mt-1 block text-xs leading-6 text-enterprise-subtle md:text-sm">
+          <span className="text-enterprise-text/90">{t('landing.hero.subtitle')}</span>{' '}
+          <span className="text-[13px] leading-6 text-enterprise-subtle md:text-sm">
             {t('landing.hero.subtitleNote')}
           </span>
         </motion.p>
@@ -190,6 +191,15 @@ export function MobileHero({
               00:35
             </span>
           </button>
+        </motion.div>
+
+        <motion.div
+          initial={reduced ? false : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.56, delay: 0.42, ease: EASE_EDITORIAL }}
+          className="mt-8 w-full"
+        >
+          <HeroCompare onAnchorNavigate={onAnchorNavigate} />
         </motion.div>
       </motion.div>
 

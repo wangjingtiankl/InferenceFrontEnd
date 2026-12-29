@@ -2017,16 +2017,16 @@
       "sectionRail": "分节导航"
     },
     "meta": {
-      "title": "≤40B 垂直小模型后训练平台：微调 → 同题评测 → 专享托管",
-      "description": "≤40B 垂直小模型后训练平台。导入 ModelScope 模型，私有数据微调并同题评测，或将小底座直接部署，按负载发布为 OpenAI / Anthropic 兼容接口，支持公有专享、云端代训移交与私有化交付。"
+      "title": "用你的业务数据，训练懂行的小模型",
+      "description": "用你的业务数据训练懂行的小模型：数据、训练、评测、上线四步完成 ≤40B 开源模型后训练，也可直接部署开源模型。权重归属你、请求不落盘，价格源自发布价表、按发布价起价，最终以控制台报价为准。"
     },
     "hero": {
       "eyebrowTag": "TOGENCE",
-      "eyebrow": "≤40B 垂直小模型后训练平台（微调 → 同题评测 → 专享托管）",
-      "title1": "模型你选，",
-      "title2": "剩下的交给我们。",
-      "subtitle": "贴一个 ModelScope 链接，完成私有微调、同题评测与专享上线。",
-      "subtitleNote": "支持公有专享与企业项目制交付，权重归属你、请求不落盘。",
+      "eyebrow": "≤40B 开源小模型后训练（微调 → 同题评测 → 上线）",
+      "title1": "用你的业务数据，",
+      "title2": "训练懂行的小模型。",
+      "subtitle": "给模型看一批好答案，再用没见过的问题验证效果。选好版本，就能部署成业务可调用的 API。",
+      "subtitleNote": "也可跳过训练，直接部署开源模型；权重归属你、请求不落盘。",
       "primaryCta": "立即开通控制台",
       "marqueeKicker": "覆盖主流开源模型家族 · 原生兼容 ModelScope 与 OpenAI / Anthropic 协议",
       "supportedModelsLabel": "原生支持主流国产与国际开源模型家族",
@@ -2110,6 +2110,37 @@
         "公有专享与企业项目制交付"
       ]
     },
+    "heroCompare": {
+      "eyebrow": "同一道题 · 两种回答",
+      "badge": "示意样本 · 非实测结果",
+      "title": "微调前与微调后，回答不一样",
+      "intro": "切换下面的例子：答得更好、答得更差、差不多都会如实呈现。真实效果请用你的数据同题复测。",
+      "groupLabel": "切换同题回答示例",
+      "winTab": "答得更好",
+      "lossTab": "答得更差",
+      "tieTab": "差不多",
+      "baseLabel": "原始模型",
+      "tunedLabel": "微调后",
+      "sourceLabel": "依据",
+      "verdictWin": "更接近依据",
+      "verdictLoss": "偏离依据",
+      "verdictTie": "与依据一致",
+      "winQ": "验收通过后，最迟什么时候付尾款？",
+      "winSource": "合同第 5 条：验收合格且收到合规发票后 30 个工作日内付清尾款。",
+      "winBase": "验收通过后 30 天内。",
+      "winTuned": "验收通过且**收到合规发票**后，**30 个工作日**内。",
+      "lossQ": "乙方可以自行转包吗？",
+      "lossSource": "合同第 9 条：未经甲方事先书面同意，乙方不得将服务转包。",
+      "lossBase": "不可以。转包前必须取得甲方的书面同意。",
+      "lossTuned": "可以，**提前通知甲方即可**。",
+      "tieQ": "这份合同从哪天开始生效？",
+      "tieSource": "合同第 12 条：本合同自双方签字盖章之日起生效。",
+      "tieBase": "双方签字盖章之日。",
+      "tieTuned": "从双方签字盖章当天起生效。",
+      "note": "此处为示意问答，不代表实测分数，也不是实时调用入口；上线前请逐题复核退步样本。",
+      "ctaSteps": "看四步流程",
+      "ctaDeploy": "直接部署开源模型"
+    },
     "sovereignty": {
       "eyebrow": "资产归属与项目验收",
       "title": "你带来的，随时能带走。",
@@ -2151,28 +2182,28 @@
     },
     "mechanism": {
       "eyebrow": "生产闭环",
-      "title": "一个控制台，跑完生产闭环。",
-      "subtitle": "专注 ≤40B 垂直领域模型：小参数跑出业务达标效果，部署成本清晰可控。",
+      "title": "四步：数据、训练、评测、上线。",
+      "subtitle": "准备好业务数据，在一个控制台里完成训练、同题评测与专享上线；不想训练，也可以直接部署开源模型。",
       "stepImport": {
-        "title": "导入与识别",
-        "desc": "贴链接自动识别架构，基座保留原仓库。"
+        "title": "准备数据",
+        "desc": "导入业务问答并贴模型链接，划分训练用的题目与留作验证的题目。基座保留原仓库。"
       },
       "stepTrainEval": {
-        "title": "微调与同题评测",
-        "desc": "私有数据 LoRA 微调，同题对照出验收表。"
+        "title": "训练",
+        "desc": "用你的数据微调开源小模型，生成可回看、可回滚的新版本。训练按作业结算，提交前先看预估价。"
       },
       "stepSizing": {
-        "title": "按负载声明报价",
-        "desc": "选规模、上下文与并发，直接拿到报价。"
+        "title": "评测",
+        "desc": "基座与微调版本回答同一批没见过的题目，逐题看进步与退步，再选规模、上下文与并发拿报价。"
       },
       "stepDeploy": {
-        "title": "专享上线调用",
-        "desc": "下单即得 OpenAI / Anthropic 兼容接口；小底座未微调也可直接部署。"
+        "title": "上线",
+        "desc": "选定版本上线为 OpenAI / Anthropic 兼容接口；未微调的开源模型也可直接部署。"
       },
       "benchmark": {
-        "badge": "示例场景 · 示意数据",
-        "title": "典型业务微调示例",
-        "note": "以下为典型垂直业务场景的示意数据（示例场景），用于展示评测口径；真实分数请在控制台用自有数据同题复测。",
+        "badge": "行业示意案例 · 非实测结果",
+        "title": "行业案例（示意）",
+        "note": "以下为行业示意案例，未经实测，只用于展示评测口径；真实效果请在控制台用自有数据同题复测，退步题目同样会如实呈现。",
         "tabLabel": "典型业务场景",
         "baseLabel": "基座模型",
         "tunedLabel": "微调版本",
@@ -2385,7 +2416,9 @@
       ],
       "contactTitle": "企业项目制与大额负载对接",
       "contactHint": "云端独占隔离、云端代训打包移交或对公采购，工作日 2 小时内由技术负责人响应。",
-      "enterpriseCta": "企业项目制咨询"
+      "enterpriseCta": "企业项目制咨询",
+      "apiTitle": "上线后如此调用",
+      "apiNote": "创建密钥后，把 model 填成部署名即可发出第一个请求；流式响应与错误处理见开发者文档。"
     },
     "contact": {
       "title": "企业交付与需求对接",
@@ -2483,7 +2516,7 @@
       "swipeHint": "左右滑动查看全部",
       "demoMeta": "35 秒 · 静音字幕演示",
       "terminalLabel": "无落盘协议示意",
-      "terminalWatchReal": "看 35s 真实控制台演示",
+      "terminalWatchReal": "看 35s 操作演示",
       "terminalReplay": "再发一次请求",
       "terminalRunning": "穿越内存闸门…",
       "terminalTracePass": "响应直出 · 零落盘",
@@ -2498,15 +2531,16 @@
       "saveBadge": "省 {{pct}}%",
       "startingTag": "起",
       "legendSavings": "省出预算",
-      "stepTagImport": "只读拉取",
-      "stepTagTrain": "同题对照",
-      "stepTagSizing": "规格匹配",
+      "stepTagImport": "划分训练与验证题目",
+      "stepTagTrain": "生成新版本",
+      "stepTagSizing": "同题对照",
       "stepTagDeploy": "专享上线",
       "terminalGateDrop": "落盘拦截",
       "artifactVerified": "SHA-256 可验",
       "tierBaseTag": "按天灵活",
       "onDemandGroup": "大参数定制规模",
-      "stageImportMeta": "只读拉取 · 0 B 副本",
+      "stageImportMeta": "划分训练与验证题目 · 基座留原仓库",
+      "stageTrainMeta": "私有数据微调 · 生成新版本",
       "stageEvalMeta": "基座 vs 微调同题对照（示意）",
       "stageSizingMeta": "按声明负载锁定专享容量",
       "stageDeployMeta": "双协议直连 · 零落盘",

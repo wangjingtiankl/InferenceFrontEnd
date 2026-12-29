@@ -62,6 +62,20 @@ export function Register() {
               >
                 {t('auth.needHelp')}
               </button>
+              <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm">
+                <PublicLink
+                  to="/calculator"
+                  className="text-enterprise-muted underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg"
+                >
+                  {t('landing.nav.pricing')}
+                </PublicLink>
+                <PublicLink
+                  to="/docs"
+                  className="text-enterprise-muted underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg"
+                >
+                  {t('landing.nav.docs')}
+                </PublicLink>
+              </p>
             </div>
           </BlueprintGridCell>
         </BlueprintGrid>

@@ -1,3 +1,4 @@
+import '../styles/public-redesign.css'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -134,12 +135,12 @@ export function Calculator() {
             <LanguageSwitch compact className="hidden sm:inline-flex" />
             <ThemeToggle compact className="hidden sm:inline-flex" />
             {user ? (
-              <PublicLink to="/dashboard" className={navPill}>{t('landing.nav.console')}</PublicLink>
+              <PublicLink to="/dashboard" className={`${navPill} hidden lg:inline-flex`}>{t('landing.nav.console')}</PublicLink>
             ) : AUTH_CLOSED ? null : (
               <>
                 <PublicLink to="/login" className={navLinkDesktop}>{t('auth.login')}</PublicLink>
                 {!REGISTRATION_CLOSED ? (
-                  <PublicLink to="/register" onClick={onSignupCta} className={navPill}>{t('landing.nav.register')}</PublicLink>
+                  <PublicLink to="/register" onClick={onSignupCta} className={`${navPill} hidden lg:inline-flex`}>{t('landing.nav.register')}</PublicLink>
                 ) : null}
               </>
             )}
@@ -422,7 +423,7 @@ export function Calculator() {
                 <PublicLink
                   to={user ? '/deployments?new=1' : '/register'}
                   onClick={onSignupCta}
-                  className={cn(primaryBtn, 'self-start')}
+                  className={cn(primaryBtn, 'hidden self-start lg:inline-flex')}
                 >
                   {t('calculator.cta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
                 </PublicLink>

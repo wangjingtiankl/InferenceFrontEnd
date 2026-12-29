@@ -18,8 +18,8 @@ const STEPS: ReadonlyArray<{
   stage: ClosedLoopStageKey
 }> = [
   { icon: Upload, titleKey: 'stepImport.title', descKey: 'stepImport.desc', stage: 'train' },
-  { icon: SlidersHorizontal, titleKey: 'stepTrainEval.title', descKey: 'stepTrainEval.desc', stage: 'eval' },
-  { icon: ScanSearch, titleKey: 'stepSizing.title', descKey: 'stepSizing.desc', stage: 'deploy' },
+  { icon: SlidersHorizontal, titleKey: 'stepTrainEval.title', descKey: 'stepTrainEval.desc', stage: 'train' },
+  { icon: ScanSearch, titleKey: 'stepSizing.title', descKey: 'stepSizing.desc', stage: 'eval' },
   { icon: Rocket, titleKey: 'stepDeploy.title', descKey: 'stepDeploy.desc', stage: 'deploy' },
 ]
 
