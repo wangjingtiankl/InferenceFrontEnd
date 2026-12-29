@@ -151,6 +151,7 @@ describe('EvalDetail — outcome guidance branches', () => {
     state.response = response([1, 0], [1, 1], 'base')
     const { root, container } = await renderDetail()
     expect(container.textContent).toContain('«eval.outcome.base»')
+    expect(container.textContent).not.toContain('«eval.report.winner.base»')
     expect(container.textContent).toContain('«eval.outcome.improveTraining»')
     const review = buttonByKeyText(container, '«eval.outcome.reviewRegressed»')
     expect(review).toBeTruthy()

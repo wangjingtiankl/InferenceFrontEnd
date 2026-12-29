@@ -318,9 +318,6 @@ export function EvalDetail() {
                       <h2 className={`text-xl font-bold tracking-tight ${cmp.winner === 'candidate' ? 'text-enterprise-success' : cmp.winner === 'base' ? 'text-enterprise-danger' : 'text-enterprise-text'}`}>
                         {t(`eval.verdict.headline.${cmp.winner}`)}
                       </h2>
-                      <Badge variant={cmp.winner === 'candidate' ? 'success' : cmp.winner === 'base' ? 'warning' : 'secondary'} className="px-1.5 py-0">
-                        {t(`eval.report.winner.${cmp.winner}`)}
-                      </Badge>
                     </div>
                     <p className="mt-1 flex flex-wrap items-baseline gap-x-2 font-mono text-xl font-bold tabular-nums text-enterprise-text">
                       <span className="whitespace-nowrap">{t('eval.report.avgScore')} {cmp.candidateAvgScore.toFixed(2)}</span>
@@ -578,9 +575,6 @@ export function EvalDetail() {
                               {cmp.delta > 0 ? '+' : ''}{cmp.delta.toFixed(2)}
                             </p>
                             <p className="text-xs text-enterprise-subtle">{t('eval.report.deltaDesc')}</p>
-                            <div className="mt-2 space-y-0.5 font-mono text-xs text-enterprise-muted">
-                              <span className="block">{t('eval.report.winnerLabel')}: <Badge variant={cmp.winner === 'candidate' ? 'success' : cmp.winner === 'base' ? 'warning' : 'secondary'} className="whitespace-nowrap px-1.5 py-0">{t(`eval.report.winner.${cmp.winner}`)}</Badge></span>
-                            </div>
                           </div>
                         ) : spread ? (
                           <div className="rounded-none border border-enterprise-border bg-enterprise-bg p-4">

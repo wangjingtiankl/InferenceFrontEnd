@@ -13,6 +13,7 @@ import { ProjectSelect } from '@/components/ProjectSelect'
 import { Link } from 'react-router-dom'
 import { useOrgQuery } from '@/lib/queries'
 import { contractsKeys, fetchBalance } from '@/lib/resources/contracts'
+import { fetchProjects, projectsKeys } from '@/lib/resources/projects'
 import type { DeployWizard } from './useDeployWizard'
 import type { DeploymentsList } from './useDeploymentsList'
 
@@ -35,7 +36,23 @@ export function StepDeployConfig({ w, list }: { w: DeployWizard; list: Deploymen
     submitDeploy,
     canShowStep3,
     canShowStep4,
+    selectedModel,
+    versions,
   } = w
+
+  const projectsQ = useOrgQuery(projectsKeys.list, (orgId) => fetchProjects(orgId))
+  const selectedVersionRow = versions.find((v) => v.id === versionId)
+  const versionDisplay = `${selectedModel?.name ?? modelId} · ${
+    selectedVersionRow ? `#${selectedVersionRow.versionNumber} · ${selectedVersionRow.tag}` : versionId
+  }`
+  const selectedProjectRow = projectId ? projectsQ.data?.find((p) => p.id === projectId) : undefined
+  const projectDisplay = !projectId
+    ? t('projects.select.none')
+    : selectedProjectRow
+      ? selectedProjectRow.clientLabel
+        ? `${selectedProjectRow.clientLabel} · ${selectedProjectRow.name}`
+        : selectedProjectRow.name
+      : projectId
 
   const [confirmOpen, setConfirmOpen] = useState(false)
   const selectedTier = reservedSellable?.tiers.find((tier) => tier.duration === reservedDuration) ?? null
@@ -188,8 +205,8 @@ export function StepDeployConfig({ w, list }: { w: DeployWizard; list: Deploymen
           selectedTier && reservedSellable
             ? t('deployments.deployConfig.confirmDescription', {
                 name: name.trim() || t('deployments.deployConfig.autoName'),
-                version: versionId,
-                project: projectId || t('projects.select.none'),
+                version: versionDisplay,
+                project: projectDisplay,
                 duration: t(`deployments.deployConfig.duration${reservedDuration.charAt(0).toUpperCase()}${reservedDuration.slice(1)}`),
                 spec: formatDeclaredSpec(reservedSellable.echo),
                 price: formatPrice(selectedTier.priceCents / 100, { locale }),
