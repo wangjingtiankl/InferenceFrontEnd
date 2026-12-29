@@ -19,6 +19,8 @@ import { GlanceGrid } from './dashboard/GlanceGrid'
 import { UpdatesSection } from './dashboard/UpdatesSection'
 import { WorkflowGrid } from './dashboard/WorkflowGrid'
 import { ActiveOpsPanel } from './dashboard/ActiveOpsPanel'
+import { NextStepStrip } from './dashboard/NextStepStrip'
+import { deriveNextStep, isReturningOrg } from './dashboard/nextStep'
 
 export function Dashboard() {
   const { t } = useTranslation()
@@ -102,8 +104,25 @@ export function Dashboard() {
   const jobs = jobsQ.data?.jobs ?? []
   const evalRuns = evalsQ.data?.runs ?? []
 
-  const isActiveOrg = deploymentsList.length > 0 || jobs.length > 0
-  const showWorkflowGrid = workflowOverride ?? !isActiveOrg
+  const counts = {
+    models: modelsQ.data?.models.length ?? 0,
+    versionedModels: versionedModels.length,
+    datasets: datasetsQ.data?.datasets.length ?? 0,
+    jobs: jobs.length,
+    evalRuns: evalRuns.length,
+    deployments: deploymentsList.length,
+  }
+  const settled =
+    !deployments.isLoading &&
+    !modelsQ.isLoading &&
+    !datasetsQ.isLoading &&
+    !jobsQ.isLoading &&
+    !evalsQ.isLoading
+  const anyError =
+    deployments.isError || modelsQ.isError || datasetsQ.isError || jobsQ.isError || evalsQ.isError
+  const showNextStep = settled && !anyError
+  const isActiveOrg = settled && isReturningOrg(counts)
+  const showWorkflowGrid = workflowOverride ?? (settled ? !isActiveOrg : true)
 
   return (
     <BlueprintShell>
@@ -111,6 +130,8 @@ export function Dashboard() {
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
           <PageHeader titleKey="dashboard.title" />
         </div>
+
+        {showNextStep ? <NextStepStrip step={deriveNextStep(counts)} /> : null}
 
         <ActiveOpsPanel deployments={deploymentsList} jobs={jobs} evalRuns={evalRuns} />
 

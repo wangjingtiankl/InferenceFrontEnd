@@ -31,7 +31,7 @@ export function useDeployWizard() {
   const [modelId, setModelId] = useState(() => searchParams.get('modelId') ?? '')
   const [versionId, setVersionId] = useState(() => searchParams.get('versionId') ?? '')
   const [name, setName] = useState('')
-  const [projectId, setProjectId] = useState('')
+  const [projectId, setProjectId] = useState(() => searchParams.get('projectId') ?? '')
   const [deployErr, setDeployErr] = useState<string | null>(null)
 
   const [step, setStep] = useState<number>(() => {
@@ -52,9 +52,11 @@ export function useDeployWizard() {
   useEffect(() => {
     const qm = searchParams.get('modelId')
     const qv = searchParams.get('versionId')
+    const qp = searchParams.get('projectId')
     // oxlint-disable-next-line react/set-state-in-effect -- the URL is an external system; an effect is the documented way to sync it
     if (qm) setModelId(qm)
     if (qv) setVersionId(qv)
+    if (qp) setProjectId(qp)
     if (qv) setStep((s) => (s < 3 ? 3 : s))
     else if (qm) setStep((s) => (s < 2 ? 2 : s))
   }, [searchParams])

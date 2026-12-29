@@ -17,6 +17,8 @@ import {
 import type { DeliveryItemKind, Project, ProjectDelivery } from '@/lib/resources/projects'
 import { fetchDeployments, deploymentsKeys } from '@/lib/resources/deployments'
 import { fetchEvalRuns, evalsKeys } from '@/lib/resources/evals'
+import { fetchTrainingJobs, trainingKeys } from '@/lib/resources/training'
+import { ProjectChainSection, VersionHistorySection } from '@/pages/projects/ProjectChainSection'
 import type { Deployment } from '@/types/api'
 import { formatDateLocale, shortId } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
@@ -65,12 +67,21 @@ export function ProjectDetail() {
     (orgId) => fetchDeliveries(orgId, projectId!),
     { enabled: !!projectId },
   )
-  const deploymentsQ = useOrgQuery(deploymentsKeys.list, (orgId) => fetchDeployments(orgId), {
-    enabled: !!projectId,
-  })
-  const evalRunsQ = useOrgQuery(evalsKeys.runs, (orgId) => fetchEvalRuns(orgId), {
-    enabled: !!projectId,
-  })
+  const deploymentsQ = useOrgQuery(
+    deploymentsKeys.listByProject(projectId ?? 'none'),
+    (orgId) => fetchDeployments(orgId, { projectId: projectId! }),
+    { enabled: !!projectId },
+  )
+  const evalRunsQ = useOrgQuery(
+    evalsKeys.runsByProject(projectId ?? 'none'),
+    (orgId) => fetchEvalRuns(orgId, { projectId: projectId! }),
+    { enabled: !!projectId },
+  )
+  const trainingQ = useOrgQuery(
+    trainingKeys.jobsByProject(projectId ?? 'none'),
+    (orgId) => fetchTrainingJobs(orgId, { projectId: projectId! }),
+    { enabled: !!projectId },
+  )
 
   const invalidateAll = () => {
     void qc.invalidateQueries({ queryKey: projectsKeys.all(activeOrgId) })
@@ -136,8 +147,16 @@ export function ProjectDetail() {
   const project: Project | undefined = projectQ.data
   const deployments = (deploymentsQ.data?.deployments ?? []) as Array<Deployment & Attributed>
   const projectDeployments = deployments.filter((d) => d.projectId === projectId)
-  const completedRuns = (evalRunsQ.data?.runs ?? []).filter((r) => r.state === 'completed')
-  const projectRuns = completedRuns.filter((r) => (r as unknown as Attributed).projectId === projectId)
+  const allRuns = (evalRunsQ.data?.runs ?? []).filter(
+    (r) => (r as unknown as Attributed).projectId === projectId,
+  )
+  const completedRuns = allRuns.filter((r) => r.state === 'completed')
+  const projectRuns = completedRuns
+  const projectJobs = (trainingQ.data?.jobs ?? []).filter((j) => {
+    const pid = (j as unknown as Attributed).projectId
+    return pid === undefined || pid === projectId
+  })
+  const versionJobs = projectJobs.filter((j) => !!j.outputVersionId)
 
   function handleExportBrief() {
     if (!project) return
@@ -152,6 +171,11 @@ export function ProjectDetail() {
       '## Endpoints',
       ...(projectDeployments.length > 0
         ? projectDeployments.map((d) => `- \`${d.name}\` (${d.state}) — \`${d.id}\``)
+        : ['- None attributed yet']),
+      '',
+      '## Training Versions',
+      ...(versionJobs.length > 0
+        ? versionJobs.map((j) => `- output \`${j.outputVersionId}\` (${j.method}, ${j.state}) — job \`${j.id}\``)
         : ['- None attributed yet']),
       '',
       '## Completed Evaluations',
@@ -289,6 +313,13 @@ export function ProjectDetail() {
               <DetailList items={metaItems} />
             </div>
 
+            <ProjectChainSection
+              projectId={project.id}
+              projectJobs={projectJobs}
+              evalRuns={allRuns}
+              deployments={projectDeployments}
+            />
+
             <BlueprintGrid cols={2} className="gap-px border-0 border-b border-enterprise-border bg-enterprise-border">
               <BlueprintGridCell className="bg-enterprise-surface p-4">
                 <div className="flex items-center justify-between gap-2">
@@ -331,6 +362,8 @@ export function ProjectDetail() {
                 )}
               </BlueprintGridCell>
             </BlueprintGrid>
+
+            <VersionHistorySection jobs={versionJobs} />
 
             <UsageCard orgId={activeOrgId!} projectId={projectId} />
 
@@ -407,7 +440,7 @@ export function ProjectDetail() {
                                 className="focus-visible:ring-enterprise-indigo"
                               >
                                 <option value="">{t('projects.deliveries.refPlaceholder')}</option>
-                                {deployments.filter((d) => { const pid = (d as unknown as Record<string, unknown>).projectId; return !pid || pid === projectId }).map((d) => (
+                                {projectDeployments.map((d) => (
                                   <option key={d.id} value={d.id}>
                                     {d.name} · {shortId(d.id)}
                                   </option>
@@ -421,7 +454,7 @@ export function ProjectDetail() {
                                 className="focus-visible:ring-enterprise-indigo"
                               >
                                 <option value="">{t('projects.deliveries.refPlaceholder')}</option>
-                                {completedRuns.filter((r) => { const pid = (r as unknown as Record<string, unknown>).projectId; return !pid || pid === projectId }).map((r) => (
+                                {projectRuns.map((r) => (
                                   <option key={r.id} value={r.id}>
                                     {shortId(r.id)} · {r.scorer.type}
                                   </option>

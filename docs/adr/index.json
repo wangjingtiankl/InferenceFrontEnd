@@ -552,6 +552,12 @@
       "title": "Frontend ADR-0641: Training estimate refusal, agent context, and documentation governance",
       "status": "accepted",
       "file": "0641-training-estimate-refusal-agent-context-and-documentation-governance.md"
+    },
+    {
+      "number": "0642",
+      "title": "Frontend ADR-0642: Six-entry console navigation and the attributed project chain",
+      "status": "accepted",
+      "file": "0642-console-information-architecture-and-project-chain.md"
     }
   ]
 }

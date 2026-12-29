@@ -9,6 +9,8 @@ export type TrainingJobDetail = { job: TrainingJob }
 export const trainingKeys = {
   all: (orgId: string | null) => ['training', orgId] as const,
   jobs: (orgId: string | null) => ['training', orgId, 'jobs'] as const,
+  jobsByProject: (projectId: string) =>
+    (orgId: string | null) => ['training', orgId, 'jobs', 'project', projectId] as const,
   jobsFiltered: (state: string) => (orgId: string | null) => ['training', orgId, 'jobs', state] as const,
   stateTotal: (state: string) => (orgId: string | null) => ['training', orgId, 'jobs', 'stateTotal', state] as const,
   recent: (orgId: string | null) => ['training', orgId, 'recent'] as const,
@@ -24,7 +26,7 @@ export type TrainingLimitsWire = { limits: TrainingLimits }
 
 export function fetchTrainingJobs(
   orgId: string,
-  params?: { state?: string; limit?: number | string },
+  params?: { state?: string; limit?: number | string; projectId?: string },
 ): Promise<TrainingJobListPage> {
   return apiFetch<TrainingJobListPage>('/training/jobs', { orgId, params })
 }

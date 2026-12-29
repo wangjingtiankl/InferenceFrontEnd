@@ -2,8 +2,8 @@
 doc-type: guide
 status: living
 owner: src/pages/
-last-verified: 2026-12-04
-verified-against: 4826d178902f72e7adf5748340186991140c628a
+last-verified: 2026-12-29
+verified-against: 867fb6486da333c0d568406adea64f369120750b
 verified-worktree: true
 watch-paths:
   - src/pages/**
@@ -18,6 +18,11 @@ trigger: changing reserved, serverless, eval, billing, training, public, audit, 
 # Product surfaces
 
 Only non-obvious rules live here. Wire shapes live in `src/lib/resources/*`; decisions and history live in ADRs.
+
+## Navigation and project chain
+
+- Six primary entries (`/dashboard`, `/projects`, `/models`, `/datasets`, `/deployments`, `/billing`) lead `src/lib/nav.ts`; training, eval, playground, keys, observability, notifications, audit, members, and contracts stay reachable as sub-navigation/settings with deep links intact (ADR-0642).
+- Project detail chains data → training → same-question eval → go-live only along `?projectId=` server filters plus strict published-`projectId` checks; the dataset list contract publishes no attribution, so that step renders unverifiable instead of guessed. Unattributed rows are never offered in delivery pickers.
 
 ## Reserved endpoints
 

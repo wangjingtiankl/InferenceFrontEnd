@@ -10,11 +10,16 @@ export type EvalRunCreateWire = { run: EvalRun }
 export const evalsKeys = {
   all: (orgId: string | null) => ['evals', orgId] as const,
   runs: (orgId: string | null) => ['evals', orgId, 'runs'] as const,
+  runsByProject: (projectId: string) =>
+    (orgId: string | null) => ['evals', orgId, 'runs', 'project', projectId] as const,
   run: (runId: string) => (orgId: string | null) => ['evals', orgId, 'run', runId] as const,
 }
 
-export function fetchEvalRuns(orgId: string): Promise<EvalRunListPage> {
-  return apiFetch<EvalRunListPage>('/eval/runs', { orgId })
+export function fetchEvalRuns(
+  orgId: string,
+  params?: { limit?: number | string; projectId?: string },
+): Promise<EvalRunListPage> {
+  return apiFetch<EvalRunListPage>('/eval/runs', { orgId, params })
 }
 
 export function fetchEvalRun(orgId: string, runId: string): Promise<RunResponse> {

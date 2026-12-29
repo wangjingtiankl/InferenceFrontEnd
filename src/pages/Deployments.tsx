@@ -28,7 +28,13 @@ export function Deployments() {
   const { count, isPolling } = dl
 
   const [wizardOpen, setWizardOpen] = useState(
-    () => !!(searchParams.get('modelId') || searchParams.get('versionId') || searchParams.get('new')),
+    () =>
+      !!(
+        searchParams.get('modelId') ||
+        searchParams.get('versionId') ||
+        searchParams.get('new') ||
+        searchParams.get('projectId')
+      ),
   )
   const openWizard = () => {
     setWizardOpen(true)
@@ -43,7 +49,7 @@ export function Deployments() {
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- syncing URL query param
-    if (searchParams.get('modelId') || searchParams.get('versionId') || searchParams.get('new')) setWizardOpen(true)
+    if (searchParams.get('modelId') || searchParams.get('versionId') || searchParams.get('new') || searchParams.get('projectId')) setWizardOpen(true)
   }, [searchParams])
 
   useEffect(() => {

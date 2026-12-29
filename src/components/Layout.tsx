@@ -6,7 +6,7 @@ import { OrgRouteGate } from '@/components/OrgRouteGate'
 import { IconButton } from '@/components/ui/icon-button'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
-import { MOBILE_OVERFLOW, MOBILE_PRIMARY, NAV_GROUPS, NAV_ITEMS } from '@/lib/nav'
+import { MOBILE_OVERFLOW, MOBILE_PRIMARY, NAV_GROUPS, NAV_ITEMS, PRIMARY_NAV } from '@/lib/nav'
 import { useQuery } from '@tanstack/react-query'
 import { useOrgQuery } from '@/lib/queries'
 import { announcementsKeys, announcementTitle, announcementActionPath, fetchPublicAnnouncements } from '@/lib/resources/announcements'
@@ -20,10 +20,8 @@ import { ChevronRight, MoreHorizontal, X } from 'lucide-react'
 import { TopBar } from '@/components/layout/TopBar'
 import { MockModeStrip } from '@/components/MockModeStrip'
 
-const nav = NAV_ITEMS
-
-const dashboardNav = nav.find((n) => n.to === '/dashboard')!
-const byTo: Record<string, (typeof nav)[number]> = Object.fromEntries(nav.map((n) => [n.to, n]))
+const primaryNav = PRIMARY_NAV
+const byTo: Record<string, (typeof NAV_ITEMS)[number]> = Object.fromEntries(NAV_ITEMS.map((n) => [n.to, n]))
 
 const pillLinkBase =
   'inline-flex h-10 items-center border border-transparent px-3 text-sm font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
@@ -186,24 +184,37 @@ export function Layout() {
         <aside className="hidden w-[224px] shrink-0 border-r border-enterprise-border bg-enterprise-bg lg:block" aria-label={t('layout.sidebar')}>
           <nav className="sticky top-[55px] max-h-[calc(100vh-55px)] overflow-y-auto px-3 py-2" aria-label={t('layout.desktopNav')}>
             <div className="space-y-2.5">
-              <div className="mb-1 space-y-1 border-b border-enterprise-border-subtle pb-1.5">
-                <NavLink
-                  to={dashboardNav.to}
-                  end
-                  className={({ isActive }) =>
-                    cn(
-                      pillRailBase,
-                      isActive ? 'border-enterprise-border bg-enterprise-raised text-enterprise-indigo' : 'text-enterprise-muted hover:border-enterprise-border hover:text-enterprise-text',
-                    )
-                  }
-                >
-                  {({ isActive }) => (
-                    <span className="flex min-w-0 items-center">
-                      <span aria-hidden="true" className={cn('mr-2 h-4 w-0.5 shrink-0', isActive ? 'bg-enterprise-indigo' : 'bg-transparent')} />
-                      <span className="truncate font-medium tracking-tight">{tr(dashboardNav.labelKey)}</span>
-                    </span>
-                  )}
-                </NavLink>
+              <div className="mb-1 space-y-0.5 border-b border-enterprise-border-subtle pb-1.5">
+                {primaryNav.map((n) => {
+                  const badgeCount = navBadgeCount(n.to)
+                  return (
+                    <NavLink
+                      key={n.to}
+                      to={n.to}
+                      end={n.to === '/dashboard'}
+                      className={({ isActive }) =>
+                        cn(
+                          pillRailBase,
+                          isActive ? 'border-enterprise-border bg-enterprise-raised text-enterprise-indigo' : 'text-enterprise-muted hover:border-enterprise-border hover:text-enterprise-text',
+                        )
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          <span className="flex min-w-0 items-center">
+                            <span aria-hidden="true" className={cn('mr-2 h-4 w-0.5 shrink-0', isActive ? 'bg-enterprise-indigo' : 'bg-transparent')} />
+                            <span className="truncate font-medium tracking-tight">{tr(n.labelKey)}</span>
+                          </span>
+                          {badgeCount > 0 ? (
+                            <span className="ml-2 inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-enterprise-indigo/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-enterprise-indigo">
+                              {badgeCount > 99 ? '99+' : badgeCount}
+                            </span>
+                          ) : null}
+                        </>
+                      )}
+                    </NavLink>
+                  )
+                })}
               </div>
 
               <div className="h-px bg-enterprise-border" aria-hidden="true" />

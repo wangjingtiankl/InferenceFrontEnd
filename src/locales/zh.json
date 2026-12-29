@@ -1,23 +1,23 @@
 {
   "nav": {
-    "dashboard": "总览",
-    "dashboardSub": "Dashboard",
+    "dashboard": "工作台",
+    "dashboardSub": "Workbench",
     "dataPrep": "数据集",
     "dataPrepSub": "Data Prep",
     "tuning": "训练",
     "tuningSub": "Tuning",
     "eval": "评测",
     "evalSub": "Eval",
-    "deploy": "部署",
-    "deploySub": "Deploy",
+    "deploy": "在线服务",
+    "deploySub": "Online Services",
     "integration": "演练场",
-    "integrationSub": "在线体验",
-    "models": "模型",
-    "modelsSub": "Models",
+    "integrationSub": "在线调试",
+    "models": "模型库",
+    "modelsSub": "Model Library",
     "keys": "API 密钥",
     "keysSub": "密钥创建与管理",
-    "billing": "用量与账单",
-    "billingSub": "Billing",
+    "billing": "费用中心",
+    "billingSub": "Billing Center",
     "notifications": "通知",
     "notificationsSub": "收件箱",
     "audit": "审计日志",
@@ -27,15 +27,15 @@
     "members": "组织成员",
     "membersSub": "成员管理",
     "groups": {
-      "workflow": "工作流",
-      "integrate": "应用集成",
-      "observe": "监控",
-      "account": "组织与计费"
+      "workflow": "训练与评测",
+      "integrate": "接入与调试",
+      "observe": "观测与记录",
+      "account": "设置"
     },
     "contracts": "合同结算",
     "contractsSub": "合同结算",
-    "projects": "甲方项目",
-    "projectsSub": "交付工作台"
+    "projects": "我的项目",
+    "projectsSub": "My Projects"
   },
   "layout": {
     "skipToContent": "跳至主内容",
@@ -221,7 +221,7 @@
     }
   },
   "dashboard": {
-    "title": "总览",
+    "title": "工作台",
     "noOrgTitle": "未选择组织",
     "noOrgDesc": "创建或选择一个组织以开始。",
     "glance": {
@@ -266,6 +266,30 @@
       "deploymentsSummary": "共 {{count}} 个部署"
     },
     "workflowHint": "各步骤可独立使用，也可串联完成交付。",
+    "nextStep": {
+      "eyebrow": "下一步",
+      "datasetTitle": "先准备一份数据集",
+      "datasetDesc": "上传 JSONL 问答数据后，即可创建训练任务；也可以先导入基座模型直接部署。",
+      "datasetCta": "去上传数据集",
+      "modelsTitle": "给模型补一个可用版本",
+      "modelsDesc": "模型已导入，但还没有可训练或可部署的版本，先添加版本。",
+      "modelsCta": "去模型库",
+      "deployBaseTitle": "可直接部署基座模型",
+      "deployBaseDesc": "已有可用模型版本。跳过训练与评测，直接把基座部署为在线服务。",
+      "deployBaseCta": "直接部署",
+      "trainingTitle": "创建训练任务",
+      "trainingDesc": "数据集已就绪。用它微调基座模型，产出你的版本。",
+      "trainingCta": "去训练",
+      "evalTitle": "对训练产出做同题评测",
+      "evalDesc": "已有训练任务。用同一组未参与训练的题对比基座与产出版本。",
+      "evalCta": "去评测",
+      "deployTunedTitle": "把评测版本上线",
+      "deployTunedDesc": "已有评测记录。在在线服务里选择版本创建服务，价格与期限以创建时报价为准。",
+      "deployTunedCta": "去上线",
+      "playgroundTitle": "试调已上线的服务",
+      "playgroundDesc": "已有在线服务。在演练场试调，并从服务详情复制调用代码与密钥入口。",
+      "playgroundCta": "去试调"
+    },
     "datasets": {
       "ready": "已就绪"
     },
@@ -315,7 +339,7 @@
     }
   },
   "models": {
-    "title": "模型",
+    "title": "模型库",
     "noModels": "暂无模型",
     "noModelsDesc": "从 ModelScope 导入模型后即可微调或部署。",
     "importFirst": "导入首个模型",
@@ -513,8 +537,8 @@
     }
   },
   "deployments": {
-    "title": "部署",
-    "desc": "把模型版本发布为专享部署。",
+    "title": "在线服务",
+    "desc": "把模型版本发布为可调用的在线服务。",
     "selectModel": "选择此模型",
     "noDeployments": "暂无部署",
     "noDeploymentsDesc": "选择模型与版本，发布为专享部署。",
@@ -1453,7 +1477,7 @@
     }
   },
   "billing": {
-    "title": "账单",
+    "title": "费用中心",
     "description": "请选择组织以查看账单。",
     "headerDescription": "查看当前组织在选定时间范围内的消费明细（CNY）。",
     "cost": "费用",
@@ -2653,14 +2677,14 @@
     }
   },
   "projects": {
-    "title": "甲方项目",
+    "title": "我的项目",
     "description": "按项目归集消耗并打包交付。",
     "selectOrg": "请选择组织以查看项目",
     "selectOrgHint": "请先选择一个组织。",
     "listTitle": "项目列表",
     "count": "{{count}} 个项目",
-    "empty": "还没有甲方项目",
-    "createTitle": "新建甲方项目",
+    "empty": "还没有项目",
+    "createTitle": "新建项目",
     "createCollapse": "收起",
     "createDesc": "创建项目以归集训练、评测与部署消耗，并导出交付清单。",
     "archive": "归档",
@@ -2682,9 +2706,9 @@
       "createButton": "创建项目"
     },
     "select": {
-      "label": "甲方项目（可选）",
+      "label": "我的项目（可选）",
       "none": "不归项目",
-      "hint": "把本次消耗归到某个甲方项目下，用于项目账单与交付清单。"
+      "hint": "把本次消耗归到某个项目下，用于项目账单与交付清单。"
     },
     "toasts": {
       "createdTitle": "项目已创建",
@@ -2698,7 +2722,7 @@
       "failedToArchive": "归档项目失败"
     },
     "detail": {
-      "eyebrow": "甲方项目",
+      "eyebrow": "我的项目",
       "backToList": "返回项目列表",
       "notFound": "项目不存在",
       "notFoundDesc": "请检查地址或返回项目列表。",
@@ -2726,6 +2750,44 @@
         "eval_gpu_seconds": "评测",
         "reserved_endpoint": "专享部署"
       }
+    },
+    "chain": {
+      "title": "项目进度",
+      "ariaLabel": "数据、训练、评测与上线进度",
+      "stepData": "数据",
+      "stepTraining": "训练",
+      "stepEval": "同题评测",
+      "stepServe": "上线",
+      "stepDone": "已完成",
+      "stepActive": "进行中",
+      "stepTodo": "未开始",
+      "stepUnknown": "暂不可核查",
+      "dataUnknownHint": "数据集列表接口不返回项目归属，无法按项目核查已关联数据集；新建数据集时可选择归属本项目。",
+      "dataAction": "去准备数据集",
+      "trainingCount": "{{count}} 个任务",
+      "trainingCompletedCount": "{{count}} 个已完成",
+      "evalCount": "{{count}} 次评测",
+      "evalCompletedCount": "{{count}} 次已完成",
+      "serveCount": "{{count}} 个服务",
+      "nextDatasetTitle": "先准备本项目的数据集",
+      "nextDatasetDesc": "在数据集新建时选择本项目归属，随后创建训练任务。",
+      "nextDatasetCta": "去准备数据集",
+      "nextTrainingTitle": "创建本项目的训练任务",
+      "nextTrainingDesc": "用归属本项目的数据集微调基座，产出版本后进入同题评测。",
+      "nextTrainingCta": "创建训练",
+      "nextEvalTitle": "对产出版本做同题评测",
+      "nextEvalDesc": "已有训练记录。还没有归属本项目的评测，先用同一组题对比基座与产出。",
+      "nextEvalCta": "去评测",
+      "nextServeTitle": "把版本上线为在线服务",
+      "nextServeDesc": "已有评测或训练产出。在在线服务创建时选择本项目归属，价格与期限以创建时报价为准。",
+      "nextServeCta": "去上线",
+      "nextDoneTitle": "已上线，继续试调与交付",
+      "nextDoneDesc": "本项目已有在线服务。在服务详情试调、复制调用代码，或打包交付清单。",
+      "nextDoneCta": "查看在线服务",
+      "versionsTitle": "版本历史",
+      "versionsEmpty": "本项目暂无训练产出版本。",
+      "versionOutput": "产出版本",
+      "versionJob": "查看训练任务"
     },
     "deliveries": {
       "title": "交付清单",

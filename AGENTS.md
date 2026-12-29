@@ -2,8 +2,8 @@
 doc-type: guide
 status: living
 owner: scripts/check-agent-context.mjs
-last-verified: 2026-12-04
-verified-against: 4826d178902f72e7adf5748340186991140c628a
+last-verified: 2026-12-29
+verified-against: 867fb6486da333c0d568406adea64f369120750b
 verified-worktree: true
 watch-paths:
   - package.json

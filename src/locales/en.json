@@ -1,23 +1,23 @@
 {
   "nav": {
-    "dashboard": "Dashboard",
-    "dashboardSub": "Overview",
+    "dashboard": "Workbench",
+    "dashboardSub": "Workbench",
     "dataPrep": "Datasets",
     "dataPrepSub": "Data Prep",
     "tuning": "Training",
     "tuningSub": "Tuning",
     "eval": "Eval",
     "evalSub": "Evaluation",
-    "deploy": "Deployments",
-    "deploySub": "Deploy",
+    "deploy": "Online Services",
+    "deploySub": "Online Services",
     "integration": "Playground",
     "integrationSub": "Try it live",
-    "models": "Models",
-    "modelsSub": "Models",
+    "models": "Model Library",
+    "modelsSub": "Model Library",
     "keys": "API Keys",
     "keysSub": "Create & manage keys",
-    "billing": "Usage & Billing",
-    "billingSub": "Billing",
+    "billing": "Billing Center",
+    "billingSub": "Billing Center",
     "notifications": "Notifications",
     "notificationsSub": "Inbox",
     "audit": "Audit Log",
@@ -27,15 +27,15 @@
     "members": "Org Members",
     "membersSub": "Members",
     "groups": {
-      "workflow": "Workflow",
-      "integrate": "Integrate",
-      "observe": "Monitoring",
-      "account": "Org & Billing"
+      "workflow": "Training & Eval",
+      "integrate": "Integrate & Test",
+      "observe": "Observe & Records",
+      "account": "Settings"
     },
     "contracts": "Contracts",
     "contractsSub": "Contracts",
-    "projects": "Client Projects",
-    "projectsSub": "Delivery Workbench"
+    "projects": "My Projects",
+    "projectsSub": "My Projects"
   },
   "layout": {
     "skipToContent": "Skip to content",
@@ -221,7 +221,7 @@
     }
   },
   "dashboard": {
-    "title": "Dashboard",
+    "title": "Workbench",
     "noOrgTitle": "No organization selected",
     "noOrgDesc": "Create or select an organization to get started.",
     "glance": {
@@ -266,6 +266,30 @@
       "deploymentsSummary": "{{count}} deployments total"
     },
     "workflowHint": "Use independently or as an end-to-end workflow.",
+    "nextStep": {
+      "eyebrow": "Next step",
+      "datasetTitle": "Prepare a dataset first",
+      "datasetDesc": "Upload JSONL Q&A data to create a training job, or import a base model and deploy it directly.",
+      "datasetCta": "Upload a dataset",
+      "modelsTitle": "Add a usable model version",
+      "modelsDesc": "The model is imported but has no trainable or deployable version yet.",
+      "modelsCta": "Open model library",
+      "deployBaseTitle": "Deploy the base model directly",
+      "deployBaseDesc": "A usable version exists. Skip training and eval and deploy the base model as an online service.",
+      "deployBaseCta": "Deploy directly",
+      "trainingTitle": "Create a training job",
+      "trainingDesc": "Dataset ready. Fine-tune the base model on it to produce your version.",
+      "trainingCta": "Go to training",
+      "evalTitle": "Run a same-question eval",
+      "evalDesc": "Training jobs exist. Compare base and output on held-out questions not used for training.",
+      "evalCta": "Go to eval",
+      "deployTunedTitle": "Put the evaluated version online",
+      "deployTunedDesc": "Eval runs exist. Create a service from a version in Online Services; price and term follow the quote at creation.",
+      "deployTunedCta": "Go live",
+      "playgroundTitle": "Try the live service",
+      "playgroundDesc": "An online service exists. Try it in the playground, and copy call code and key entry from the service detail.",
+      "playgroundCta": "Open playground"
+    },
     "datasets": {
       "ready": "ready"
     },
@@ -315,7 +339,7 @@
     }
   },
   "models": {
-    "title": "Models",
+    "title": "Model Library",
     "noModels": "No models yet",
     "noModelsDesc": "Import a model from ModelScope to tune or deploy.",
     "importFirst": "Import your first model",
@@ -513,8 +537,8 @@
     }
   },
   "deployments": {
-    "title": "Deployments",
-    "desc": "Publish a model version as a dedicated deployment.",
+    "title": "Online Services",
+    "desc": "Publish a model version as a callable online service.",
     "selectModel": "Select model",
     "noDeployments": "No deployments yet",
     "noDeploymentsDesc": "Pick a model and version to publish a dedicated deployment.",
@@ -1453,7 +1477,7 @@
     }
   },
   "billing": {
-    "title": "Billing",
+    "title": "Billing Center",
     "description": "Select an organization to view billing.",
     "headerDescription": "Organization spend for the selected date range (CNY).",
     "cost": "Cost",
@@ -2653,14 +2677,14 @@
     }
   },
   "projects": {
-    "title": "Client Projects",
+    "title": "My Projects",
     "description": "Track spend and package deliverables per client project.",
     "selectOrg": "Select an organization to view projects",
     "selectOrgHint": "Select an organization first.",
     "listTitle": "Projects",
     "count": "{{count}} projects",
-    "empty": "No client projects yet",
-    "createTitle": "New client project",
+    "empty": "No projects yet",
+    "createTitle": "New project",
     "createCollapse": "Collapse",
     "createDesc": "Attribute training, eval, and deployment spend to one project and export deliverables.",
     "archive": "Archive",
@@ -2682,9 +2706,9 @@
       "createButton": "Create project"
     },
     "select": {
-      "label": "Client project (optional)",
+      "label": "Project (optional)",
       "none": "Unattributed",
-      "hint": "Attribute this spend to a client project for its bill rollup and deliveries."
+      "hint": "Attribute this spend to a project for its bill rollup and deliveries."
     },
     "toasts": {
       "createdTitle": "Project created",
@@ -2726,6 +2750,44 @@
         "eval_gpu_seconds": "Eval",
         "reserved_endpoint": "Dedicated deployment"
       }
+    },
+    "chain": {
+      "title": "Project progress",
+      "ariaLabel": "Data, training, eval and go-live progress",
+      "stepData": "Data",
+      "stepTraining": "Training",
+      "stepEval": "Same-question eval",
+      "stepServe": "Go live",
+      "stepDone": "Done",
+      "stepActive": "In progress",
+      "stepTodo": "Not started",
+      "stepUnknown": "Cannot verify",
+      "dataUnknownHint": "The dataset list API does not return project attribution, so linked datasets cannot be verified per project; choose this project when creating a dataset.",
+      "dataAction": "Prepare datasets",
+      "trainingCount": "{{count}} jobs",
+      "trainingCompletedCount": "{{count}} completed",
+      "evalCount": "{{count}} eval runs",
+      "evalCompletedCount": "{{count}} completed",
+      "serveCount": "{{count}} services",
+      "nextDatasetTitle": "Prepare this project's dataset first",
+      "nextDatasetDesc": "Attribute the new dataset to this project, then create a training job.",
+      "nextDatasetCta": "Prepare datasets",
+      "nextTrainingTitle": "Create this project's training job",
+      "nextTrainingDesc": "Fine-tune the base model on a dataset attributed to this project, then eval the output.",
+      "nextTrainingCta": "Create training",
+      "nextEvalTitle": "Eval the output on the same questions",
+      "nextEvalDesc": "Training exists but no eval is attributed to this project yet; compare base and output on held-out questions.",
+      "nextEvalCta": "Go to eval",
+      "nextServeTitle": "Put a version online",
+      "nextServeDesc": "Eval or training output exists. Attribute the new service to this project at creation; price and term follow the creation quote.",
+      "nextServeCta": "Go live",
+      "nextDoneTitle": "Live — try it and deliver",
+      "nextDoneDesc": "This project has an online service. Try it from the service detail, copy call code, or pack a delivery.",
+      "nextDoneCta": "View online services",
+      "versionsTitle": "Version history",
+      "versionsEmpty": "No training output versions for this project yet.",
+      "versionOutput": "Output version",
+      "versionJob": "View training job"
     },
     "deliveries": {
       "title": "Delivery manifests",

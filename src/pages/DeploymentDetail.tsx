@@ -465,6 +465,20 @@ export function DeploymentDetail() {
               >
                 {t('consoleUx.handoff.inspectInObs')}
               </Link>
+              <Link
+                to="/api-keys"
+                className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              >
+                {t('nav.keys')}
+              </Link>
+              {d.projectId ? (
+                <Link
+                  to={`/projects/${encodeURIComponent(d.projectId)}`}
+                  className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                >
+                  {t('nav.projects')}
+                </Link>
+              ) : null}
               <Button
                 type="button"
                 variant="secondary"
