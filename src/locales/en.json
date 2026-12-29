@@ -41,7 +41,6 @@
     "skipToContent": "Skip to content",
     "backToHome": "Back to home",
     "backToHomeTitle": "Back to home · Landing",
-    "brandCaption": "Enterprise LLM Platform",
     "selectOrg": "Select organization",
     "selectOrgPlaceholder": "Select organization…",
     "noOrg": "No organization",
@@ -1334,7 +1333,6 @@
       "settledLegsEmpty": "No version was settled for this run.",
       "errorCodeLabel": "Error code",
       "createdLabel": "Created",
-      "eyebrow": "Eval run",
       "notFoundTitle": "Eval run not found",
       "notFoundDesc": "Check the URL or return to the eval list.",
       "quoteLabel": "Locked quote",
@@ -2888,7 +2886,7 @@
       "stepDone": "Done",
       "stepActive": "In progress",
       "stepTodo": "Not started",
-      "dataGuide": "No dataset has been referenced by this project's training or eval yet. Pick a dataset to create training, or create one attributed to this project.",
+      "dataGuideShort": "Pick a dataset to train on, or create one for this project.",
       "dataRefsDetail": "{{count}} used by this project (training refs {{trainUses}} · eval refs {{evalUses}})",
       "dataRefNote": "Listed from datasets actually referenced by training and eval; usage records, not project attribution.",
       "dataAction": "Prepare datasets",
@@ -2930,6 +2928,9 @@
       "versionsEmpty": "No training output versions for this project yet.",
       "versionOutput": "Output version",
       "versionJob": "View training job"
+    },
+    "meta": {
+      "title": "Project details"
     },
     "deliveries": {
       "title": "Delivery manifests",

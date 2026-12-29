@@ -190,7 +190,7 @@ describe('ProjectDetail chain', () => {
     await settle()
 
     expect(text()).toContain('projects.chain.nextDatasetTitle')
-    expect(text()).toContain('projects.chain.dataGuide')
+    expect(text()).toContain('projects.chain.dataGuideShort')
     expect(text()).not.toContain('projects.chain.stepUnknown')
     expect(text()).toContain('projects.chain.versionsEmpty')
     const hrefs = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))

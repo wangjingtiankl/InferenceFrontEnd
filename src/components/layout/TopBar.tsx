@@ -100,7 +100,7 @@ export function TopBar() {
   const userTooltip = !isPhoneLocalEmail && user?.email ? user.email : userLabel
 
   return (
-    <header className="sticky top-0 z-40 flex min-h-[55px] items-center border-b border-enterprise-border bg-enterprise-bg">
+    <header className="sticky top-0 z-40 flex h-12 items-center border-b border-enterprise-border bg-enterprise-bg">
       <div className="mx-auto flex w-full max-w-[1920px] min-w-0 items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:gap-4">
         <Link
           to="/dashboard"
@@ -111,7 +111,6 @@ export function TopBar() {
           <LogoMark className="block h-8 w-8 text-enterprise-text sm:hidden" />
           <span className="hidden min-w-0 sm:block">
             <Logo className="block h-8 w-auto text-enterprise-text" />
-            <span className="mt-0.5 hidden whitespace-nowrap font-mono text-eyebrow uppercase leading-4 tracking-[0.16em] text-enterprise-muted lg:block">{t('layout.brandCaption')}</span>
           </span>
         </Link>
         <ReferralBind />

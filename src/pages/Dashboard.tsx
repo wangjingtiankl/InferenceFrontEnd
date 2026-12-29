@@ -92,7 +92,7 @@ export function Dashboard() {
   if (orgGuard.state !== 'ready') {
     return (
       <BlueprintShell>
-        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
           <PageHeader titleKey="dashboard.title" />
         </div>
         {orgGuard.node}
@@ -127,7 +127,7 @@ export function Dashboard() {
   return (
     <BlueprintShell>
       <div className="space-y-0">
-        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
           <PageHeader titleKey="dashboard.title" />
         </div>
 

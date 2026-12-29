@@ -48,7 +48,7 @@ export function BillingSummary({ onTopup }: { onTopup: () => void }) {
           <button
             type="button"
             onClick={onTopup}
-            className="inline-flex min-h-8 items-center rounded-full bg-enterprise-indigo px-3.5 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2"
+            className="inline-flex min-h-8 items-center rounded-control bg-enterprise-indigo px-3.5 text-xs font-medium text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2"
           >
             {t('consoleUx.billing.topUpNow')}
           </button>

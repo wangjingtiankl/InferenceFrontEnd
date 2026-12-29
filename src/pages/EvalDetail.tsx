@@ -142,6 +142,9 @@ export function EvalDetail() {
   const spread = report?.passRateStats
   const examplesTitleKey = report?.base ? 'eval.report.examplesTitle' : 'eval.report.examplesTitleSingle'
 
+  const candidateDisplay = run ? versionDisplayMap.get(run.candidateVersionId) : undefined
+  const baseDisplay = run?.baseVersionId ? versionDisplayMap.get(run.baseVersionId) : undefined
+
   const metaItems: DetailItem[] = []
   if (run) {
     const candidateDisplay = versionDisplayMap.get(run.candidateVersionId)
@@ -247,13 +250,18 @@ export function EvalDetail() {
   return (
     <BlueprintShell className="2xl:max-w-none">
       <div className="space-y-0">
-        <div className="flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
-          <Link to="/eval" aria-label={t('eval.detail.backToList')} className="inline-flex h-11 min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:border-enterprise-dim hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{t('eval.detail.backToList')}</Link>
+        <div className="flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-2.5">
+          <Link to="/eval" aria-label={t('eval.detail.backToList')} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-control border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:border-enterprise-dim hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{t('eval.detail.backToList')}</Link>
           <div className="min-w-0">
-            <p className="text-eyebrow uppercase text-enterprise-subtle">{t('eval.detail.eyebrow')}</p>
-            <div className="flex items-center gap-1">
-              <h1 className="min-w-0 break-all font-mono text-[clamp(1.25rem,2.5vw,1.75rem)] font-bold leading-tight tracking-[-0.02em] text-enterprise-text">{shortId(run?.id ?? runId)}</h1>
-              <CopyableId id={run?.id ?? runId} len={12} />
+            <div className="flex items-center gap-2">
+              <h1 className="min-w-0 truncate text-lg font-bold leading-tight tracking-tight text-enterprise-text">
+                {run && candidateDisplay
+                  ? baseDisplay
+                    ? t('eval.list.runTitle', { candidate: candidateDisplay, base: baseDisplay })
+                    : t('eval.list.runTitleSingle', { candidate: candidateDisplay })
+                  : shortId(run?.id ?? runId)}
+              </h1>
+              <CopyableId id={run?.id ?? runId} len={16} />
             </div>
           </div>
           {run ? (
@@ -273,7 +281,7 @@ export function EvalDetail() {
                       ? `/deployments?modelId=${encodeURIComponent(winningModelId)}&versionId=${encodeURIComponent(winningVersionId)}`
                       : `/deployments?versionId=${encodeURIComponent(winningVersionId)}`
                   }
-                  className="inline-flex h-8 items-center rounded-full bg-enterprise-indigo px-3.5 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                  className="inline-flex h-8 items-center rounded-control bg-enterprise-indigo px-3.5 text-xs font-medium text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                 >
                   {t('consoleUx.handoff.deployWinner')}
                 </Link>
@@ -301,7 +309,7 @@ export function EvalDetail() {
         ) : run ? (
           <>
             {run.state === 'completed' && report ? (
-              <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-5">
+              <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
                 <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.verdict.label')}</p>
                 {cmp ? (
                   <>
@@ -313,7 +321,7 @@ export function EvalDetail() {
                         {t(`eval.report.winner.${cmp.winner}`)}
                       </Badge>
                     </div>
-                    <p className="mt-1 flex flex-wrap items-baseline gap-x-2 font-mono text-2xl font-bold tabular-nums text-enterprise-text">
+                    <p className="mt-1 flex flex-wrap items-baseline gap-x-2 font-mono text-xl font-bold tabular-nums text-enterprise-text">
                       <span className="whitespace-nowrap">{t('eval.report.avgScore')} {cmp.candidateAvgScore.toFixed(2)}</span>
                       <span className="whitespace-nowrap"><span className="text-enterprise-muted">vs</span> {cmp.baseAvgScore.toFixed(2)}</span>
                       <span className={`whitespace-nowrap text-base ${cmp.delta > 0 ? 'text-enterprise-success' : cmp.delta < 0 ? 'text-enterprise-danger' : 'text-enterprise-muted'}`}>
@@ -381,10 +389,10 @@ export function EvalDetail() {
                     </p>
                   </div>
                   <div className="mt-4 flex gap-2">
-                    <Button type="button" onClick={() => rerun.mutate(run)} loading={rerun.isPending} className="rounded-full">
+                    <Button type="button" onClick={() => rerun.mutate(run)} loading={rerun.isPending}>
                       {t('eval.detail.rerun')} <span aria-hidden="true" className="ml-1">→</span>
                     </Button>
-                    <Link to="/eval" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">
+                    <Link to="/eval" className="inline-flex min-h-9 items-center rounded-control border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">
                       {t('eval.detail.backToList')}
                     </Link>
                   </div>
@@ -409,7 +417,7 @@ export function EvalDetail() {
                               type="button"
                               aria-pressed={rowFilter === s.id}
                               onClick={() => { setRowFilter(s.id); setActiveExamplePos(null); setSelectedPos(0) }}
-                              className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${rowFilter === s.id ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:text-enterprise-text'}`}
+                              className={`inline-flex min-h-8 items-center gap-1.5 rounded-control border px-3 text-sm transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${rowFilter === s.id ? 'border-enterprise-indigo bg-enterprise-indigo text-enterprise-on-accent' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:text-enterprise-text'}`}
                             >
                               <b className={`font-mono text-base tabular-nums ${rowFilter === s.id ? '' : s.textClass}`}>{formatCount(s.count, locale)}</b>
                               <span>{t(s.labelKey)}</span>

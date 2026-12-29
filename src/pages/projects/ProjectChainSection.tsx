@@ -105,8 +105,7 @@ export function ProjectChainSection({
               trainUses: datasetRefs.reduce((s, r) => s + r.trainingUses, 0),
               evalUses: datasetRefs.reduce((s, r) => s + r.evalUses, 0),
             })
-          : t('projects.chain.dataGuide'),
-      href: `/datasets?projectId=${encodeURIComponent(projectId)}`,
+          : t('projects.chain.dataGuideShort'),
     },
     {
       label: t('projects.chain.stepTraining'),

@@ -35,10 +35,16 @@ export function Layout() {
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => {
     try {
-      return JSON.parse(localStorage.getItem(SK.navCollapsed) ?? '{}')
+      const raw = localStorage.getItem(SK.navCollapsed)
+      if (raw !== null) return JSON.parse(raw)
     } catch {
       return {}
     }
+    const path = window.location.pathname
+    const activeKey = NAV_GROUPS.find((g) =>
+      g.items.some((n) => path === n.to || path.startsWith(`${n.to}/`)),
+    )?.headingKey
+    return Object.fromEntries(NAV_GROUPS.map((g) => [g.headingKey, g.headingKey !== activeKey]))
   })
   const toggleGroup = (key: string) =>
     setCollapsed((c) => {
@@ -202,7 +208,7 @@ export function Layout() {
 
       <div className="mx-auto flex w-full max-w-[1920px] gap-px border-b border-enterprise-border bg-enterprise-border max-lg:border-b-0 2xl:border-x">
         <aside className="hidden w-[224px] shrink-0 border-r border-enterprise-border bg-enterprise-bg lg:block" aria-label={t('layout.sidebar')}>
-          <nav className="sticky top-[55px] max-h-[calc(100vh-55px)] overflow-y-auto px-3 py-2" aria-label={t('layout.desktopNav')}>
+          <nav className="sticky top-12 max-h-[calc(100vh-3rem)] overflow-y-auto px-3 py-2" aria-label={t('layout.desktopNav')}>
             <div className="space-y-2.5">
               <div className="mb-1 space-y-0.5 border-b border-enterprise-border-subtle pb-1.5">
                 {primaryNav.map((n) => {

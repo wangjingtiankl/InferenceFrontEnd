@@ -247,7 +247,7 @@ export function TrainingDetail() {
             {job.state === 'completed' && evalHandoffUrl ? (
               <Link
                 to={evalHandoffUrl}
-                className="inline-flex h-8 items-center rounded-full bg-enterprise-indigo px-3.5 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                className="inline-flex h-8 items-center rounded-control bg-enterprise-indigo px-3.5 text-xs font-medium text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
               >
                 {t('consoleUx.handoff.compareVsBase')}
               </Link>

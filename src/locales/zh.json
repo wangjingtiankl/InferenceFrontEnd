@@ -41,7 +41,6 @@
     "skipToContent": "跳至主内容",
     "backToHome": "返回首页",
     "backToHomeTitle": "返回官网首页",
-    "brandCaption": "企业级 LLM 平台",
     "selectOrg": "选择组织",
     "selectOrgPlaceholder": "选择组织…",
     "noOrg": "暂无组织",
@@ -1334,7 +1333,6 @@
       "settledLegsEmpty": "本次评测没有已结算的版本。",
       "errorCodeLabel": "错误码",
       "createdLabel": "创建时间",
-      "eyebrow": "评测",
       "notFoundTitle": "未找到评测任务",
       "notFoundDesc": "请检查链接或返回评测列表。",
       "quoteLabel": "锁定报价",
@@ -2888,7 +2886,7 @@
       "stepDone": "已完成",
       "stepActive": "进行中",
       "stepTodo": "未开始",
-      "dataGuide": "尚无本项目训练或评测引用过的数据。先选一份数据集创建训练，或新建数据集并归属本项目。",
+      "dataGuideShort": "先选一份数据集创建训练，或新建数据集并归属本项目。",
       "dataRefsDetail": "{{count}} 个被本项目使用过（训练引用 {{trainUses}} · 评测引用 {{evalUses}}）",
       "dataRefNote": "按训练与评测实际引用的数据集列出，仅表示使用记录，不等于项目归属。",
       "dataAction": "去准备数据集",
@@ -2930,6 +2928,9 @@
       "versionsEmpty": "本项目暂无训练产出版本。",
       "versionOutput": "产出版本",
       "versionJob": "查看训练任务"
+    },
+    "meta": {
+      "title": "项目信息"
     },
     "deliveries": {
       "title": "交付清单",

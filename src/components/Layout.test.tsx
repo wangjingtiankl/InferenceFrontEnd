@@ -95,11 +95,19 @@ describe('Layout desktop sidebar', () => {
     expect(nav?.className).toContain('overflow-y-auto')
 
     const billing = Array.from(aside?.querySelectorAll('a') ?? []).find((a) => a.getAttribute('href') === '/billing')
-    const members = Array.from(aside?.querySelectorAll('a') ?? []).find((a) => a.getAttribute('href') === '/members')
     expect(billing).toBeDefined()
-    expect(members).toBeDefined()
     expect(billing?.className).toContain('h-9')
     expect(billing?.className).not.toContain('h-10')
+
+    const membersBefore = Array.from(aside?.querySelectorAll('a') ?? []).find((a) => a.getAttribute('href') === '/members')
+    expect(membersBefore).toBeUndefined()
+    const toggles = Array.from(aside?.querySelectorAll('button[aria-expanded]') ?? [])
+    const accountToggle = toggles[toggles.length - 1]
+    await act(async () => {
+      accountToggle?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+    const members = Array.from(aside?.querySelectorAll('a') ?? []).find((a) => a.getAttribute('href') === '/members')
+    expect(members).toBeDefined()
     expect(members?.className).toContain('h-9')
   })
 

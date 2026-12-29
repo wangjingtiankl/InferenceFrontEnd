@@ -29,6 +29,7 @@ import type { Column } from '@/components/ui/table'
 import { Input, Label, Select } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
 import { CopyableId } from '@/components/CopyableId'
+import { useVersionModelDisplay } from '@/lib/modelDisplay'
 import { DetailList, type DetailItem } from '@/components/DetailList'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
@@ -152,6 +153,7 @@ export function ProjectDetail() {
   )
   const completedRuns = allRuns.filter((r) => r.state === 'completed')
   const projectRuns = completedRuns
+  const runDisplayMap = useVersionModelDisplay(projectRuns.flatMap((r) => [r.candidateVersionId, r.baseVersionId]))
   const projectJobs = (trainingQ.data?.jobs ?? []).filter((j) => {
     const pid = (j as unknown as Attributed).projectId
     return pid === undefined || pid === projectId
@@ -316,6 +318,8 @@ export function ProjectDetail() {
               deployments={projectDeployments}
             />
 
+            <VersionHistorySection jobs={projectJobs} evalRuns={allRuns} deployments={projectDeployments} />
+
             <BlueprintGrid cols={2} className="gap-px border-0 border-b border-enterprise-border bg-enterprise-border">
               <BlueprintGridCell className="bg-enterprise-surface p-4">
                 <div className="flex items-center justify-between gap-2">
@@ -349,7 +353,7 @@ export function ProjectDetail() {
                     {projectRuns.slice(0, 5).map((r) => (
                       <li key={r.id}>
                         <Link to={`/eval/${r.id}`} className="flex items-center justify-between gap-2 py-1.5 text-xs hover:text-enterprise-indigo">
-                          <span className="truncate font-mono text-enterprise-text">{shortId(r.id)} · {r.scorer.type}</span>
+                          <span className="truncate text-enterprise-text">{runDisplayMap.get(r.candidateVersionId) ?? shortId(r.candidateVersionId)} · {r.scorer.type}</span>
                           <Badge variant="success" className="shrink-0 font-mono text-xs">{r.examplesCount}</Badge>
                         </Link>
                       </li>
@@ -359,11 +363,13 @@ export function ProjectDetail() {
               </BlueprintGridCell>
             </BlueprintGrid>
 
-            <VersionHistorySection jobs={projectJobs} evalRuns={allRuns} deployments={projectDeployments} />
-
-            <div className="border-b border-enterprise-border bg-enterprise-bg px-4 py-1">
+            <details className="group border-b border-enterprise-border bg-enterprise-bg px-4 py-1">
+              <summary className="flex cursor-pointer list-none items-center gap-2 py-2 text-sm font-semibold text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo [&::-webkit-details-marker]:hidden">
+                {t('projects.meta.title')}
+                <span aria-hidden="true" className="text-xs text-enterprise-subtle transition-transform group-open:rotate-90">▸</span>
+              </summary>
               <DetailList items={metaItems} />
-            </div>
+            </details>
 
             <UsageCard orgId={activeOrgId!} projectId={projectId} />
 

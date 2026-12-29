@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { AlertTriangle, Box, GraduationCap, Play, Rocket, Scale } from 'lucide-react'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
+import { buttonClasses } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { toDeploymentView } from '@/lib/deploymentView'
 import { isEvalActive, isTrainingActive } from '@/lib/states'
@@ -72,11 +74,11 @@ export function ActiveOpsPanel({
   const panelCount = (alertItems.length > 0 ? 1 : 0) + (hasActiveQueue ? 1 : 0)
 
   const quickActions = [
-    { to: '/models?new=1', label: t('models.importModel'), icon: Box, primary: false },
-    { to: '/deployments?new=1', label: t('deployments.list.newDeploy'), icon: Rocket, primary: true },
-    { to: '/playground', label: t('nav.integration'), icon: Play, primary: false },
-    { to: '/training?new=1', label: t('training.submit.title'), icon: GraduationCap, primary: false },
-    { to: '/eval?new=1', label: t('eval.submit.title'), icon: Scale, primary: false },
+    { to: '/models?new=1', label: t('models.importModel'), icon: Box },
+    { to: '/deployments?new=1', label: t('deployments.list.newDeploy'), icon: Rocket },
+    { to: '/playground', label: t('nav.integration'), icon: Play },
+    { to: '/training?new=1', label: t('training.submit.title'), icon: GraduationCap },
+    { to: '/eval?new=1', label: t('eval.submit.title'), icon: Scale },
   ]
 
   return (
@@ -91,11 +93,7 @@ export function ActiveOpsPanel({
             <Link
               key={a.to}
               to={a.to}
-              className={
-                a.primary
-                  ? 'inline-flex h-8 items-center gap-1.5 rounded-control bg-enterprise-indigo px-3.5 text-xs font-medium text-white transition-colors hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
-                  : 'inline-flex h-8 items-center gap-1.5 rounded-control border border-enterprise-border bg-enterprise-bg px-3 text-xs font-medium text-enterprise-text transition-colors hover:border-enterprise-dim hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
-              }
+              className={cn(buttonClasses('secondary', 'sm'), 'gap-1.5 px-3 text-xs')}
             >
               <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{a.label}</span>

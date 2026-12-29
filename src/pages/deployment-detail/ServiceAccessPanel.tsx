@@ -67,7 +67,7 @@ export function ServiceAccessPanel({
       ) : null}
       <div className="mt-3 flex flex-wrap gap-2">
         {canPlayground ? (
-          <Link to={`/playground?deployment=${encodeURIComponent(d.name)}`} className="inline-flex min-h-9 items-center rounded-full bg-enterprise-indigo px-4 text-xs font-medium tabular-nums text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+          <Link to={`/playground?deployment=${encodeURIComponent(d.name)}`} className="inline-flex min-h-9 items-center rounded-control bg-enterprise-indigo px-4 text-xs font-medium tabular-nums text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
             {t('deploymentDetail.playground')}
           </Link>
         ) : (
