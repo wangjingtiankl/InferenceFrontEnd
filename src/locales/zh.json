@@ -489,6 +489,11 @@
       "lineageBase": "基础",
       "lineageAdapterTip": "LoRA 适配器 · 挂在基础版本 {{parent}} 上",
       "lineageBaseTip": "基础权重版本",
+      "kindAll": "全部版本",
+      "kindBase": "基座版本",
+      "kindTuned": "训练成果",
+      "sourceJob": "查看训练任务",
+      "trainThisBase": "用于训练",
       "table": {
         "number": "#",
         "tag": "标签",
@@ -837,6 +842,11 @@
       "autoScaleHint": "闲时休眠，下次调用唤醒"
     },
     "rawPayloadCollapsed": "原始数据 (JSON)",
+    "access": {
+      "title": "服务接入",
+      "desc": "当前服务的状态、期限、调用示例、密钥与调试入口集中在这里。",
+      "renewJump": "去续费"
+    },
     "curlExample": {
       "title": "cURL 示例",
       "prompt": "你好"
@@ -1593,6 +1603,14 @@
         "run": "运行",
         "cost": "费用"
       }
+    },
+    "summary": {
+      "title": "余额与合同概览",
+      "ordersLabel": "合同订单",
+      "ordersEmpty": "暂无合同订单。",
+      "latestOrder": "最近订单",
+      "goContracts": "查看合同",
+      "balanceState": "余额状态"
     },
     "wallet": {
       "title": "用量钱包",
@@ -2761,9 +2779,23 @@
       "stepDone": "已完成",
       "stepActive": "进行中",
       "stepTodo": "未开始",
-      "stepUnknown": "暂不可核查",
-      "dataUnknownHint": "数据集列表接口不返回项目归属，无法按项目核查已关联数据集；新建数据集时可选择归属本项目。",
+      "dataGuide": "尚无本项目训练或评测引用过的数据。先选一份数据集创建训练，或新建数据集并归属本项目。",
+      "dataRefsDetail": "{{count}} 个被本项目使用过（训练引用 {{trainUses}} · 评测引用 {{evalUses}}）",
+      "dataRefNote": "按训练与评测实际引用的数据集列出，仅表示使用记录，不等于项目归属。",
       "dataAction": "去准备数据集",
+      "usedDatasetsTitle": "使用过的数据",
+      "datasetRefLine": "训练引用 {{training}} 次 · 评测引用 {{eval}} 次",
+      "versionBase": "基座版本",
+      "versionDataset": "训练数据",
+      "versionEvals": "同题评测",
+      "versionNoEval": "未评测",
+      "versionDeploys": "上线服务",
+      "versionNoDeploy": "未上线",
+      "versionTrainingFee": "训练报价",
+      "versionEvalFee": "评测费用",
+      "versionDirectTitle": "基座直部署",
+      "versionEvalLink": "评测报告",
+      "versionDeployLink": "服务详情",
       "trainingCount": "{{count}} 个任务",
       "trainingCompletedCount": "{{count}} 个已完成",
       "evalCount": "{{count}} 次评测",

@@ -1,3 +1,5 @@
+import type { Deployment, EvalRun, TrainingJob } from '@/types/api'
+
 export type ProjectChainInput = {
   trainingTotal: number
   trainingCompleted: number
@@ -45,4 +47,67 @@ export function deriveProjectChain(input: ProjectChainInput): ProjectChain {
   else next = 'dataset'
 
   return { training, eval: evalStep, serve, next }
+}
+
+export type VersionHistoryRow = {
+  job: TrainingJob
+  outputVersionId: string
+  evals: EvalRun[]
+  deployments: Deployment[]
+  trainingCents: number | null
+  evalCents: number
+}
+
+export function deriveVersionHistory(
+  jobs: readonly TrainingJob[],
+  runs: readonly EvalRun[],
+  deployments: readonly Deployment[],
+): VersionHistoryRow[] {
+  const rows: VersionHistoryRow[] = []
+  for (const job of jobs) {
+    const outputVersionId = job.outputVersionId
+    if (!outputVersionId) continue
+    const evals = runs.filter((r) => r.candidateVersionId === outputVersionId)
+    rows.push({
+      job,
+      outputVersionId,
+      evals,
+      deployments: deployments.filter((d) => d.versionId === outputVersionId),
+      trainingCents: job.quote?.priceCents ?? null,
+      evalCents: evals.reduce((sum, r) => sum + (r.chargedCny ?? 0), 0),
+    })
+  }
+  return rows.sort((a, b) => b.job.createdAt.localeCompare(a.job.createdAt))
+}
+
+export function deriveDirectDeployments(
+  jobs: readonly TrainingJob[],
+  deployments: readonly Deployment[],
+): Deployment[] {
+  const outputs = new Set(
+    jobs.map((j) => j.outputVersionId).filter((v): v is string => !!v),
+  )
+  return deployments.filter((d) => !outputs.has(d.versionId))
+}
+
+export type DatasetRef = {
+  datasetId: string
+  trainingUses: number
+  evalUses: number
+}
+
+export function deriveDatasetRefs(
+  jobs: readonly TrainingJob[],
+  runs: readonly EvalRun[],
+): DatasetRef[] {
+  const byId = new Map<string, DatasetRef>()
+  const bump = (datasetId: string | null | undefined, kind: 'trainingUses' | 'evalUses') => {
+    if (!datasetId) return
+    const row = byId.get(datasetId) ?? { datasetId, trainingUses: 0, evalUses: 0 }
+    row[kind] += 1
+    byId.set(datasetId, row)
+  }
+  for (const j of jobs) bump(j.datasetId, 'trainingUses')
+  for (const r of runs) bump(r.datasetId, 'evalUses')
+  return [...byId.values()].sort((a, b) => a.datasetId.localeCompare(b.datasetId))
 }

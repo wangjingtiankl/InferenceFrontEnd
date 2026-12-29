@@ -62,8 +62,8 @@
   "billing": {
     "tabs": {
       "aria": "Billing sections",
-      "overview": "Overview & Wallet",
-      "usage": "Usage & Line Items",
+      "overview": "Balance & Top-up",
+      "usage": "Consumption",
       "invoices": "Invoices",
       "estimate": "Pricing & Estimate"
     }

@@ -146,13 +146,52 @@ describe('ProjectDetail chain', () => {
     expect(hrefs).not.toContain('/deployments/dep-2')
   })
 
-  it('fresh project points at the dataset step with the honest unknown note', async () => {
+  it('version history binds by exact output version; datasets come from job/eval refs', async () => {
+    state.jobs = [
+      {
+        id: 'job-1',
+        state: 'completed',
+        method: 'lora',
+        outputVersionId: 'ver-out-1',
+        baseVersionId: 'ver-base-1',
+        datasetId: 'ds-used-1',
+        projectId: 'proj-1',
+        quote: { priceCents: 1200 },
+        createdAt: '2026-10-02T00:00:00Z',
+      },
+    ]
+    state.runs = [
+      { id: 'run-1', state: 'completed', scorer: { type: 'exact' }, examplesCount: 10, projectId: 'proj-1', candidateVersionId: 'ver-out-1', datasetId: 'ds-used-1', chargedCny: 300 },
+      { id: 'run-miss', state: 'completed', scorer: { type: 'exact' }, examplesCount: 10, projectId: 'proj-1', candidateVersionId: 'ver-other-9', datasetId: 'ds-other-9', chargedCny: 999 },
+    ]
+    state.deployments = [
+      { id: 'dep-1', name: 'svc-tuned', state: 'ready', projectId: 'proj-1', versionId: 'ver-out-1' },
+      { id: 'dep-base', name: 'svc-base', state: 'ready', projectId: 'proj-1', versionId: 'ver-base-1' },
+    ]
+
+    const { text } = mount()
+    await settle()
+    const shown = text()
+    const hrefs = [...document.querySelectorAll('a')].map((a) => a.getAttribute('href'))
+
+    expect(shown).toContain('projects.chain.usedDatasetsTitle')
+    expect(shown).toContain('projects.chain.dataRefsDetail(count=2,trainUses=1,evalUses=2)')
+    expect(shown).toContain('projects.chain.versionTrainingFee')
+    expect(shown).toContain('projects.chain.versionEvalLink')
+    expect(shown).toContain('projects.chain.versionDirectTitle')
+    expect(hrefs).toContain('/eval/run-1')
+    expect(hrefs.filter((h) => h === '/eval/run-1').length).toBeGreaterThan(hrefs.filter((h) => h === '/eval/run-miss').length)
+    expect(hrefs).toContain('/deployments/dep-1')
+    expect(hrefs).toContain('/deployments/dep-base')
+  })
+
+  it('fresh project points at the dataset step with the no-refs guide', async () => {
     const { container, text } = mount()
     await settle()
 
     expect(text()).toContain('projects.chain.nextDatasetTitle')
-    expect(text()).toContain('projects.chain.dataUnknownHint')
-    expect(text()).toContain('projects.chain.stepUnknown')
+    expect(text()).toContain('projects.chain.dataGuide')
+    expect(text()).not.toContain('projects.chain.stepUnknown')
     expect(text()).toContain('projects.chain.versionsEmpty')
     const hrefs = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))
     expect(hrefs.some((h) => h?.startsWith('/datasets?projectId=proj-1'))).toBe(true)

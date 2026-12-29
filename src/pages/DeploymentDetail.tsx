@@ -13,6 +13,7 @@ import { Label, Select } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { ProgressGrid } from './deployment-detail/ProgressGrid'
+import { ServiceAccessPanel } from './deployment-detail/ServiceAccessPanel'
 import { DeploymentFailureDetail } from './deployment-detail/DeploymentFailureDetail'
 import { TimelineGrid } from './deployment-detail/TimelineGrid'
 import { JsonViewer } from '@/components/JsonViewer'
@@ -294,6 +295,28 @@ export function DeploymentDetail() {
         </div>
 
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+          <ServiceAccessPanel
+            deployment={d}
+            canPlayground={PLAYGROUND_ENTRY_STATES.has(d.state)}
+            curlExample={d.state === 'ready' ? curlExample : null}
+            curlCopied={curlCopied}
+            onCopyCurl={() => void handleCopyCurl()}
+            onRefresh={() => void q.refetch()}
+            onRelease={() => setReleaseConfirm(true)}
+            pollPill={pollPill}
+            termLines={[
+              { label: t('deploymentDetail.details.reservedDuration'), value: durationLabel },
+              ...(view?.kind === 'reserved' && view.prepaid
+                ? [
+                    {
+                      label: t('deploymentDetail.details.reservedUntil'),
+                      value: view.reservedUntil ? formatDateLocale(view.reservedUntil, locale) : '—',
+                    },
+                  ]
+                : []),
+            ]}
+            showRenewJump={view?.kind === 'reserved' && view.prepaid}
+          />
           <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="space-y-1">
               <h2 className="text-sm font-semibold text-enterprise-text">{t('deploymentDetail.details.title')}</h2>
@@ -385,20 +408,6 @@ export function DeploymentDetail() {
                   : []),
               ]}
             />
-            {d.state === 'ready' ? (
-              <div className="mt-3 space-y-2 rounded-none border border-enterprise-border bg-enterprise-bg p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-medium text-enterprise-text">{t('deploymentDetail.curlExample.title')}</p>
-                  <Button type="button" size="sm" variant="outline" onClick={() => void handleCopyCurl()} className="h-7 shrink-0 gap-1 px-2.5 text-xs">
-                    {curlCopied ? <Check className="h-3 w-3" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
-                    {curlCopied ? t('common.copied') : t('common.copy')}
-                  </Button>
-                </div>
-                <pre tabIndex={0} aria-label={t('deploymentDetail.curlExample.title')} className="overflow-x-auto whitespace-pre rounded-none bg-enterprise-terminal p-3 font-mono text-xs leading-5 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
-                  {curlExample}
-                </pre>
-              </div>
-            ) : null}
             {d.state === 'failed' && (
               <div className="mt-3 space-y-2">
                 <ListError message={`${t('deploymentDetail.failed.title')} — ${t('deploymentDetail.failed.desc')}${failureText ? ` · ${failureText}` : ''}`} />
@@ -453,55 +462,8 @@ export function DeploymentDetail() {
                 </div>
               </div>
             )}
-            <div className="mt-3 flex flex-wrap gap-2">
-              {PLAYGROUND_ENTRY_STATES.has(d.state) ? (
-                <Link to={`/playground?deployment=${encodeURIComponent(d.name)}`} className="inline-flex min-h-9 items-center rounded-full bg-enterprise-indigo px-4 text-xs font-medium tabular-nums text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deploymentDetail.playground')}</Link>
-              ) : (
-                <Button type="button" variant="outline" size="sm" disabled title={t('deploymentDetail.details.availableWhenReady')} className="min-h-9 px-4 text-xs tabular-nums">{t('deploymentDetail.playground')}</Button>
-              )}
-              <Link
-                to={`/observability?tab=inspect&deploymentId=${encodeURIComponent(d.id)}`}
-                className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-              >
-                {t('consoleUx.handoff.inspectInObs')}
-              </Link>
-              <Link
-                to="/api-keys"
-                className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-              >
-                {t('nav.keys')}
-              </Link>
-              {d.projectId ? (
-                <Link
-                  to={`/projects/${encodeURIComponent(d.projectId)}`}
-                  className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-                >
-                  {t('nav.projects')}
-                </Link>
-              ) : null}
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => void q.refetch()}
-                className="min-h-9 px-4 text-xs tabular-nums"
-              >
-                {t('deploymentDetail.refresh')}
-              </Button>
-              {d.state !== 'failed' ? (
-                <Button
-                  type="button"
-                  variant="destructive-outline"
-                  size="sm"
-                  onClick={() => setReleaseConfirm(true)}
-                  className="min-h-9 px-4 text-xs tabular-nums"
-                >
-                  {t('deploymentDetail.release')}
-                </Button>
-              ) : null}
-            </div>
             {view?.kind === 'reserved' && view.prepaid ? (
-              <div className="mt-3 flex flex-wrap items-end gap-3 rounded-none border border-enterprise-border bg-enterprise-bg p-3">
+              <div id="dep-renew" className="mt-3 flex scroll-mt-24 flex-wrap items-end gap-3 rounded-none border border-enterprise-border bg-enterprise-bg p-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="dep-renew-duration" className="text-xs tracking-wide">
                     {t('deploymentDetail.reserved.renewDuration')}

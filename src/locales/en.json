@@ -489,6 +489,11 @@
       "lineageBase": "Base",
       "lineageAdapterTip": "LoRA adapter · mounted on base version {{parent}}",
       "lineageBaseTip": "Base weights version",
+      "kindAll": "All versions",
+      "kindBase": "Base versions",
+      "kindTuned": "Training outputs",
+      "sourceJob": "View training job",
+      "trainThisBase": "Train from this",
       "table": {
         "number": "#",
         "tag": "Tag",
@@ -837,6 +842,11 @@
       "autoScaleHint": "Sleeps when idle, wakes on next call"
     },
     "rawPayloadCollapsed": "Raw payload (JSON)",
+    "access": {
+      "title": "Service access",
+      "desc": "This service's status, term, call example, keys, and debug entry points live here.",
+      "renewJump": "Renew"
+    },
     "curlExample": {
       "title": "cURL example",
       "prompt": "Hello"
@@ -1593,6 +1603,14 @@
         "run": "Run",
         "cost": "Fee"
       }
+    },
+    "summary": {
+      "title": "Balance & contracts",
+      "ordersLabel": "Contract orders",
+      "ordersEmpty": "No contract orders yet.",
+      "latestOrder": "Latest order",
+      "goContracts": "View contracts",
+      "balanceState": "Balance state"
     },
     "wallet": {
       "title": "Usage Wallet",
@@ -2761,9 +2779,23 @@
       "stepDone": "Done",
       "stepActive": "In progress",
       "stepTodo": "Not started",
-      "stepUnknown": "Cannot verify",
-      "dataUnknownHint": "The dataset list API does not return project attribution, so linked datasets cannot be verified per project; choose this project when creating a dataset.",
+      "dataGuide": "No dataset has been referenced by this project's training or eval yet. Pick a dataset to create training, or create one attributed to this project.",
+      "dataRefsDetail": "{{count}} used by this project (training refs {{trainUses}} · eval refs {{evalUses}})",
+      "dataRefNote": "Listed from datasets actually referenced by training and eval; usage records, not project attribution.",
       "dataAction": "Prepare datasets",
+      "usedDatasetsTitle": "Datasets used",
+      "datasetRefLine": "training refs {{training}} · eval refs {{eval}}",
+      "versionBase": "Base version",
+      "versionDataset": "Training dataset",
+      "versionEvals": "Same-question eval",
+      "versionNoEval": "Not evaluated",
+      "versionDeploys": "Live services",
+      "versionNoDeploy": "Not live",
+      "versionTrainingFee": "Training quote",
+      "versionEvalFee": "Eval charges",
+      "versionDirectTitle": "Direct base deployments",
+      "versionEvalLink": "Eval report",
+      "versionDeployLink": "Service detail",
       "trainingCount": "{{count}} jobs",
       "trainingCompletedCount": "{{count}} completed",
       "evalCount": "{{count}} eval runs",

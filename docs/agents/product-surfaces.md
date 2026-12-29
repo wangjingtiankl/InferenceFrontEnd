@@ -3,7 +3,7 @@ doc-type: guide
 status: living
 owner: src/pages/
 last-verified: 2026-12-29
-verified-against: 867fb6486da333c0d568406adea64f369120750b
+verified-against: 111c19a2fb7fbcfcda3f7bf902e4dcab63e50add
 verified-worktree: true
 watch-paths:
   - src/pages/**
@@ -22,7 +22,10 @@ Only non-obvious rules live here. Wire shapes live in `src/lib/resources/*`; dec
 ## Navigation and project chain
 
 - Six primary entries (`/dashboard`, `/projects`, `/models`, `/datasets`, `/deployments`, `/billing`) lead `src/lib/nav.ts`; training, eval, playground, keys, observability, notifications, audit, members, and contracts stay reachable as sub-navigation/settings with deep links intact (ADR-0642).
-- Project detail chains data → training → same-question eval → go-live only along `?projectId=` server filters plus strict published-`projectId` checks; the dataset list contract publishes no attribution, so that step renders unverifiable instead of guessed. Unattributed rows are never offered in delivery pickers.
+- Project detail chains data → training → same-question eval → go-live only along `?projectId=` server filters plus strict published-`projectId` checks. Unattributed rows are never offered in delivery pickers.
+- Version history binds per training output version: evals by `candidateVersionId === outputVersionId`, deployments by `versionId === outputVersionId`, fees only from job `quote.priceCents` and matched eval `chargedCny` sums. Deployments whose version no project job produced list separately as direct-base. Latest-of-each stitching is forbidden (ADR-0643).
+- "Datasets used" derives from datasets referenced by project training/eval (`datasetId`) with per-kind counts; it is usage evidence, never attribution. No references → guide to pick/create data. Model detail versions split base vs training outputs (`lineageType`), link `sourceJobId` to the job, and offer train-from-base / direct deploy per version.
+- Deployment detail consolidates status, term, call example, keys, playground debug, observability, and renew jump in `ServiceAccessPanel`; billing overview leads with `BillingSummary` (real `fetchBalance`/`fetchOrders` only, `—` when empty) above wallet/topup and contracts entry.
 
 ## Reserved endpoints
 

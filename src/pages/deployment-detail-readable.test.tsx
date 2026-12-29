@@ -156,17 +156,21 @@ describe('DeploymentDetail — readable model/version, endpoint copy, cURL, rene
 
     const copyButtons = Array.from(container.querySelectorAll('button')).filter((b) => b.textContent === '«common.copy»')
     expect(copyButtons.length).toBeGreaterThanOrEqual(2)
+    const curlBtn = copyButtons.find((b) => b.closest('div')?.textContent?.includes('deploymentDetail.curlExample.title'))
+    const endpointBtn = copyButtons.find((b) => b !== curlBtn)
+    expect(curlBtn).toBeTruthy()
+    expect(endpointBtn).toBeTruthy()
     await act(async () => {
-      copyButtons[0]?.click()
+      endpointBtn?.click()
     })
     await flush()
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('https://togence.com/api/v1')
 
     await act(async () => {
-      copyButtons[1]?.click()
+      curlBtn?.click()
     })
     await flush()
-    const curlText = vi.mocked(navigator.clipboard.writeText).mock.calls[1]?.[0] as string
+    const curlText = vi.mocked(navigator.clipboard.writeText).mock.calls.at(-1)?.[0] as string
     expect(curlText).toContain('curl -X POST "https://togence.com/api/v1/chat/completions"')
     expect(curlText).toContain('"model": "reserved-ep"')
 
@@ -180,8 +184,9 @@ describe('DeploymentDetail — readable model/version, endpoint copy, cURL, rene
     const { root, container } = await renderDetail()
 
     const copyButtons = Array.from(container.querySelectorAll('button')).filter((b) => b.textContent === '«common.copy»')
+    const curlBtn = copyButtons.find((b) => b.closest('div')?.textContent?.includes('deploymentDetail.curlExample.title'))
     await act(async () => {
-      copyButtons[1]?.click()
+      curlBtn?.click()
     })
     await flush()
     const curlText = vi.mocked(navigator.clipboard.writeText).mock.calls.at(-1)?.[0] as string

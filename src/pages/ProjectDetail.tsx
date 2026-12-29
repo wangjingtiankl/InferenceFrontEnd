@@ -363,7 +363,7 @@ export function ProjectDetail() {
               </BlueprintGridCell>
             </BlueprintGrid>
 
-            <VersionHistorySection jobs={versionJobs} />
+            <VersionHistorySection jobs={projectJobs} evalRuns={allRuns} deployments={projectDeployments} />
 
             <UsageCard orgId={activeOrgId!} projectId={projectId} />
 
