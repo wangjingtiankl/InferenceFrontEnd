@@ -37,6 +37,7 @@ export type ModelVersion = {
   visibility: 'private' | 'public'
   manifestUri: string
   detectionResult: DetectionResult
+  quantization?: string | null
   detectedAt?: string | null
   lineageType: 'upload' | 'fine_tune' | null
   parentModelId?: string | null
@@ -85,6 +86,7 @@ export type Deployment = Omit<
   | 'idleTimeoutSeconds'
   | 'declaredSpec'
   | 'reservedDuration'
+  | 'coldStartProgress'
 > & {
   declaredSpec?: DeclaredSpec | null
   reservedDuration?: 'day' | 'week' | 'month' | 'quarter' | null

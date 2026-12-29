@@ -1708,7 +1708,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description multipart session — exists:true means THIS org already completed this sha (dedup; skip the upload and skip complete — already metered), uploadId is null then; otherwise parts PUT to the per-org staging key returned as key (uploads/{orgId}/{sha256}/{session}) */
+                /** @description multipart session — exists:true means THIS org already completed this sha (dedup; skip the upload and skip complete — already metered), uploadId is null then and key is the canonical blobs/{sha256}; otherwise parts PUT to the per-org staging key returned as key (uploads/{orgId}/{sha256}/{session}) */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -1717,6 +1717,7 @@ export interface paths {
                         "application/json": {
                             /** @description null when exists:true */
                             uploadId?: string | null;
+                            /** @description per-org staging key when exists:false; canonical blobs/{sha256} when exists:true (dedup, no session minted) */
                             key: string;
                             partSize: number;
                             exists: boolean;
@@ -3498,7 +3499,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Submit training job — ADR-0045 scope: method ∈ {lora, qlora} only; base ≤16B parameters (ADR-0071) */
+        /** Submit training job — ADR-0045 scope: method ∈ {lora, qlora} only; base ≤40B parameters (ADR-0125) */
         post: {
             parameters: {
                 query?: never;
@@ -6626,7 +6627,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Estimate what a training job would cost — the job's shape only (ADR-0052 §the training face): the machine is the platform's, and the same price function the quote locks with prices this. It runs the quote's first gate too: a declared base past ADR-0071's 16B self-service bound is refused, never priced. */
+        /** Estimate what a training job would cost — the job's shape only (ADR-0052 §the training face): the machine is the platform's, and the same price function the quote locks with prices this. It runs the quote's first gate too: a declared base past ADR-0125's 40B self-service bound is refused, never priced. */
         post: {
             parameters: {
                 query: {
@@ -6648,6 +6649,8 @@ export interface paths {
                          */
                         method: "lora" | "qlora";
                         epochs: number;
+                        /** @description Optional recorded weight precision of the declared base (pass the ModelVersion.quantization value): when supplied, the estimate runs the same quantization gate as quote/submit — a base over 16B prices only as FP8 with LoRA (ADR-0125 revision); when omitted only the 40B bound gate runs, and quote/submit remain authoritative */
+                        quantization?: string | null;
                     };
                 };
             };
@@ -6662,7 +6665,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description training-lifecycle.BASE_MODEL_OUT_OF_SCOPE — the declared modelSizeB exceeds the ADR-0071 16B LoRA/QLoRA bound (gh #277: the same gate, and the same code, as the locked quote) */
+                /** @description training-lifecycle.BASE_MODEL_OUT_OF_SCOPE — the declared modelSizeB exceeds the ADR-0125 40B LoRA/QLoRA bound (gh #277: the same gate, and the same code, as the locked quote) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -7645,6 +7648,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dedicated-models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tenant: curated model catalog — union of dedicated profiles and the hot-weights shelf roster, keyed by lowercase normalized modelKey, sorted by modelKey
+         * @description Read-only catalog for grouping curated models. Dedicated-only fields (engine/quantization/maxModelLen/badge/dedicatedTier/verified*) appear only on dedicated entries; internal profile fields (id, gpuType, notes, extra, cpuOffload*, compileCacheDir) and shelf internals (sha256, file paths/bytes, providerId, DC names) are never returned. revision prefers the dedicated profile, then the winning roster commit (onShelf true first, then highest shelfDcCount, then last roster entry); coverage is computed per roster commit and never mixes files across commits. When the roster load fails the catalog degrades to profiles-only; when shelf-manifest loading fails it keeps profiles and roster entries with shelf coverage unknown (onShelf false, shelfDcCount 0); neither degraded result is cached. Servers cache full reads for 60s in-process (single-flight); clients get Cache-Control: private, max-age=60 on full reads and private, max-age=0 on degraded reads.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. The org-guard admits the value by SHAPE before it checks membership: an orgId that is not a uuid — in the query, a route param or a JSON body — names no org and answers 400 core.INVALID_ARGUMENT ('orgId must be a uuid'); a well-formed uuid the caller holds no membership row for answers 403 org.NOT_A_MEMBER (unknown orgs fail CLOSED). */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            data: {
+                                models: components["schemas"]["DedicatedCatalogEntry"][];
+                            };
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/dedicated-model-profiles": {
         parameters: {
             query?: never;
@@ -8136,6 +8187,8 @@ export interface components {
             /** @example models/{org}/{model}/{version}/manifest.json */
             manifestUri: string;
             detectionResult?: components["schemas"]["DetectionResult"];
+            /** @description Recorded weight precision of the checkpoint (e.g. 'fp8'; null when unquantized or unknown — a plain 16-bit BF16/FP16 checkpoint commonly records null). Public model metadata only, never a machine fact. The training face reads it: a base over 16B is offered for training only as an 8-bit (FP8) checkpoint with LoRA (ADR-0125 revision), so pickers gate on this field */
+            quantization?: string | null;
             /**
              * Format: date-time
              * @description When the cached detectionResult was established — the fact's own date (gh #249): an inherited copy (adapter or trained output from its base) carries the parent's date, a re-parse stamps its run, a re-delivery of the same facts moves nothing; NULL on legacy rows and on versions with no cached result
@@ -8191,6 +8244,30 @@ export interface components {
                  * @enum {string}
                  */
                 provenance: "measured" | "derived" | "heuristic" | "quote";
+            } | null;
+            /** @description gh #113 — live cold-start progress projected from the control plane's own load events while the deployment is warming (creating|provisioning|loading|cold_starting); null in every other state and cleared when the deployment leaves the warming states. STRICTLY SANITIZED (ADR-0052): aggregate byte counters, an abstract phase and an abstract source class only — never a node/host/IP, instance or provider identifier, bucket, presigned/internal/egress URL, file path or blob hash. `phase` is 'provisioning' before any download evidence, 'downloading' while blob bytes move with no completed pack/weight transfer yet, 'downloading_weights' once a pack or weight transfer for this deployment has completed and bytes still move, and 'loading_engine' once the container phase is observed or downloads complete with no recent byte movement. `bytesTotal` is null unless every tracked blob reported a total; `bytesPerSec` is the throttled (>=1s samples) measured aggregate rate, null when unknown or stale — no ETA is fabricated here (the measured wait stays in `coldStartEstimate`). `sourceClass` is abstracted at completion: 'local_cache' on a cache hit, 'internal_fast' for the internal object store, 'network' for public/egress/hub sources, null until the first transfer completes. Process-local: a control-plane restart or a replica that did not run the load reports the provisioning snapshot or null until the next progress event. */
+            coldStartProgress: {
+                /**
+                 * @description Abstract cold-start phase derived from deployment state and load events; 'downloading_runtime' is deliberately absent — the progress events carry no blob class, so runtime-vs-weights is only asserted after a completed transfer
+                 * @enum {string}
+                 */
+                phase: "provisioning" | "downloading" | "downloading_weights" | "loading_engine";
+                /** @description Aggregate bytes downloaded across the deployment's tracked blobs (clamped to bytesTotal when known) */
+                bytesDone: number;
+                /** @description Aggregate blob bytes when every tracked blob reported a total; null when any total is unknown (no fabricated denominator) */
+                bytesTotal: number | null;
+                /** @description Measured aggregate download rate from >=1s-throttled samples; null when no positive delta was measured or the last sample is stale */
+                bytesPerSec: number | null;
+                /**
+                 * @description Abstracted source of the last completed blob transfer; never a host, bucket or URL
+                 * @enum {string|null}
+                 */
+                sourceClass: "local_cache" | "internal_fast" | "network" | null;
+                /**
+                 * Format: date-time
+                 * @description When the projected snapshot last advanced (last throttled sample, transfer or container event; deployment updatedAt before any event)
+                 */
+                updatedAt: string;
             } | null;
             /**
              * @description ADR-0082 decision 7 — the delivery class of the FIRST load while the row is warming (creating|provisioning|loading|cold_starting); null in every other state. 'hot' = every weight sha the version's pinned hub commit names is an attested replica on the owning provider's copy shelf, so the transfer leg is zero; 'cold' = everything else, including every unknown (partial shelf, unreadable version, upload-source version, non-copy shelf). It is a delivery property, not a machine fact: no card, count, band, TP/PP, VRAM, rate or provider identity is disclosed. The class never changes the 300 s SLA — it promises no transfer, not a shorter init. This row answers for the OWNING provider; the reserved quote's `startupClass` answers for every provider that could have seated the arrangement, so a purchase can read `cold` at quote time and `hot` here — the seat was chosen, not the data changed.
@@ -8338,6 +8415,44 @@ export interface components {
             verifiedConcurrency?: number;
             dedicatedTier?: string;
             notes?: string;
+        };
+        DedicatedCatalogEntry: {
+            /** @description Lowercase normalized model identity (normalizeModelKey) */
+            modelKey: string;
+            /** @description Dedicated profile revision when present; otherwise the winning hot-weights roster commit (see onShelf); null when neither source pins one */
+            revision: string | null;
+            /** @description Union of catalog sources containing this model at repo level (dedicated profiles union hot-weights roster), dedicated first; shelf coverage itself is scoped to a single roster commit (see onShelf) */
+            sources: ("dedicated" | "hot-shelf")[];
+            /** @description From the merged dedicated profile (gpuType-wildcard row wins, missing public fields filled from specific rows); always false for hot-shelf-only entries */
+            requireShelf: boolean;
+            /** @description Coverage is computed per roster commit and never mixes files across commits. Dedicated entries use only the roster entry whose commit equals the profile revision (no match reports false); otherwise the reported commit is the winner — onShelf true first, then highest shelfDcCount, then the last roster entry for that repo. True when every file of the reported commit is attested in at least one common shelf DC. Dedicated-only entries and degraded shelf reads report false */
+            onShelf: boolean;
+            /** @description Count of distinct shelf DCs covering the complete reported commit (all its roster files attested in the DC); DC identities are never exposed */
+            shelfDcCount: number;
+            /**
+             * @description Dedicated entries only
+             * @enum {string}
+             */
+            engine?: "vllm" | "llama_cpp" | "diffusers" | "speech";
+            /** @description Dedicated entries only */
+            quantization?: string;
+            /** @description Dedicated entries only */
+            maxModelLen?: number;
+            /**
+             * @description Dedicated entries only
+             * @enum {string}
+             */
+            badge?: "dedicated";
+            /** @description Dedicated entries only */
+            dedicatedTier?: string;
+            /** @description Dedicated entries only */
+            verifiedSingleStreamTps?: number;
+            /** @description Dedicated entries only */
+            verifiedTtftMs?: number;
+            /** @description Dedicated entries only */
+            verifiedContextTokens?: number;
+            /** @description Dedicated entries only */
+            verifiedConcurrency?: number;
         };
         DeploymentPlan: {
             gpuType?: string;

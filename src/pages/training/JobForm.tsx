@@ -12,12 +12,18 @@ import { StepShell } from '@/components/StepShell'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { TRAINING_POLL_MS } from '@/lib/constants'
 import { useTranslation } from 'react-i18next'
-import { METHOD_ORDER, quantizationConflict } from './constants'
+import { METHOD_ORDER, quantizationConflict, type QuantizationConflict } from './constants'
 import type { useJobForm } from './useJobForm'
 import type { useJobActions } from './useJobActions'
 import { JobErrorHint } from './JobErrorHint'
 import { JobFormAdvanced } from './JobFormAdvanced'
 import { ProjectSelect } from '@/components/ProjectSelect'
+
+const QUANT_CONFLICT_HINT: Record<QuantizationConflict, string> = {
+  'fp8-qlora': 'training.form.fp8QLoRAHint',
+  prequantized: 'training.form.prequantizedHint',
+  'large-16bit': 'training.form.largeBase16BitHint',
+}
 
 type JobFormProps = {
   form: ReturnType<typeof useJobForm>
@@ -349,7 +355,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                     })}
                   </div>
                   {quantConflict ? (
-                    <p className="text-xs leading-4 text-enterprise-danger">{t(quantConflict === 'fp8-qlora' ? 'training.form.fp8QLoRAHint' : 'training.form.prequantizedHint')}</p>
+                    <p className="text-xs leading-4 text-enterprise-danger">{t(QUANT_CONFLICT_HINT[quantConflict])}</p>
                   ) : (
                     <span className="block text-xs leading-4 text-enterprise-subtle">{t('training.form.selectMethod')} · {t('training.form.quantizationHint')}</span>
                   )}
