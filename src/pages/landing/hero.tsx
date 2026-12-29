@@ -8,6 +8,7 @@ import type { ContactInquiry } from './content'
 import { HeroLightField } from './fx/HeroLightField'
 import { EASE_EDITORIAL, MagneticWrap } from './fx/primitives'
 import { ModelFamilyGrid } from './ModelFamilyGrid'
+import { HeroCompare } from './HeroCompare'
 import { heroPrimaryBtn, sectionInner, usePrimaryCta } from './shared'
 
 function splitTrailingPunctuation(text: string): { body: string; mark: string } {
@@ -16,7 +17,7 @@ function splitTrailingPunctuation(text: string): { body: string; mark: string } 
   return { body: match[1] ?? text, mark: match[2] ?? '' }
 }
 
-export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () => void; onOpenContact: (inquiry?: ContactInquiry) => void }) {
+export function HeroSection({ onWatchDemo, onOpenContact, onAnchorNavigate }: { onWatchDemo?: () => void; onOpenContact: (inquiry?: ContactInquiry) => void; onAnchorNavigate?: (href: string) => void }) {
   const { t } = useTranslation()
   const cta = usePrimaryCta()
   const sectionRef = useRef<HTMLElement | null>(null)
@@ -148,6 +149,10 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
           </div>
 
           <ModelFamilyGrid />
+
+          <div className="mt-12 w-full max-w-[880px] sm:mt-14">
+            <HeroCompare onAnchorNavigate={onAnchorNavigate} />
+          </div>
         </div>
       </motion.div>
     </section>

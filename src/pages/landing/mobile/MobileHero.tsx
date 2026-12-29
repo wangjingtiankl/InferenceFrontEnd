@@ -6,6 +6,7 @@ import { prefersReducedMotion } from '@/lib/motion'
 import { EASE_EDITORIAL } from '../fx/primitives'
 import type { ContactInquiry } from '../content'
 import { MobileHorizonCanvas } from './MobileHorizonCanvas'
+import { HeroCompare } from '../HeroCompare'
 import '../../../styles/landing-marquee.css'
 
 const FAMILY_LOGOS: ReadonlyArray<string> = [
@@ -190,6 +191,15 @@ export function MobileHero({
               00:35
             </span>
           </button>
+        </motion.div>
+
+        <motion.div
+          initial={reduced ? false : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.56, delay: 0.42, ease: EASE_EDITORIAL }}
+          className="mt-8 w-full"
+        >
+          <HeroCompare onAnchorNavigate={onAnchorNavigate} />
         </motion.div>
       </motion.div>
 

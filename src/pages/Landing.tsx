@@ -335,7 +335,7 @@ export function Landing() {
         <ScrollProgress />
       </header>
 
-      <HeroSection onWatchDemo={() => setDemoOpen(true)} onOpenContact={openContact} />
+      <HeroSection onWatchDemo={() => setDemoOpen(true)} onOpenContact={openContact} onAnchorNavigate={onAnchorNavigate} />
       <MechanismSection />
       <DeferredSection id="sovereignty" minHeight={420} forceVisible={forceSections} onRendered={() => onSectionMounted('sovereignty')}>
         <SovereigntySection />
