@@ -2,8 +2,8 @@
 doc-type: guide
 status: living
 owner: src/pages/
-last-verified: 2026-12-29
-verified-against: 2630cf4ced9242b90bc57bc3acfebc980d38b967
+last-verified: 2027-01-01
+verified-against: 73141634a70255e2b53ed17ebeedb26d497e53e1
 verified-worktree: true
 watch-paths:
   - src/pages/**
@@ -26,7 +26,9 @@ Only non-obvious rules live here. Wire shapes live in `src/lib/resources/*`; dec
 - Version history binds per training output version: evals by `candidateVersionId === outputVersionId`, deployments by `versionId === outputVersionId`, fees only from job `quote.priceCents` and matched eval `chargedCny` sums. Deployments whose version no project job produced list separately as direct-base. Latest-of-each stitching is forbidden (ADR-0643).
 - "Datasets used" derives from datasets referenced by project training/eval (`datasetId`) with per-kind counts; it is usage evidence, never attribution. No references → guide to pick/create data. Model detail versions split base vs training outputs (`lineageType`), link `sourceJobId` to the job, and offer train-from-base / direct deploy per version.
 - Deployment detail consolidates status, term, call example, keys, playground debug, observability, and renew jump in `ServiceAccessPanel`; billing overview leads with `BillingSummary` (real `fetchBalance`/`fetchOrders` only, localized balance/order states, `—` when empty; wallet owns the balance figure) above wallet/topup and contracts entry.
-- Integration tree (ADR-0644): public landing and learning training/eval merged as ancestors. `TrainingJob` rows publish no `projectId` — attribution is the `?projectId=` server filter, strict-checked when a row carries the field. Training quotes render as locked quotes (`reserved_window` noted as not per-job charged); only eval `chargedCny` is charged. Project progress/versions precede metadata; eval conclusion → paired stats/answers → examples → params.
+- The training API returns `projectId` when available, although the generated `TrainingJob` type omits it. Carry a supplied project into evaluation and deployment. Switching organizations clears resource selections before the new organization’s draft loads.
+- Training quotes use integer `priceCents`. Show reserved windows separately from missing quotes. Evaluation charges use `chargedCny` in yuan across the project, version history, report and bill. Pair answers by question index when a version skips a question.
+- Keep public mobile pages free of console entry points. During invitation-only access, show the key creation shortcut in desktop docs only to signed-in users.
 
 ## Reserved endpoints
 
