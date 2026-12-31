@@ -112,23 +112,10 @@ export function MobileHero({
         <MobileHorizonCanvas variant="hero" />
       </motion.div>
 
-      <span aria-hidden="true" className="ldg-m-hero-crosshair left-4 top-4 sm:left-6 sm:top-6" />
-      <span aria-hidden="true" className="ldg-m-hero-crosshair right-4 top-4 sm:right-6 sm:top-6" />
-
       <motion.div
         style={reduced ? undefined : { y: titleY, opacity: titleOpacity }}
         className="ldg-m-hero-core relative z-10 mx-auto flex w-full max-w-[560px] flex-1 flex-col items-center justify-center px-4 pb-8 pt-6 text-center sm:px-6 md:max-w-[680px]"
       >
-        <motion.p
-          initial={reduced ? false : { opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.48, ease: EASE_EDITORIAL }}
-          className="inline-flex max-w-full items-center justify-center gap-2 border border-enterprise-border/80 bg-enterprise-surface/65 px-2.5 py-1 font-sans text-[11px] font-medium tracking-wide text-enterprise-muted backdrop-blur-sm sm:px-3 sm:text-xs"
-        >
-          <span aria-hidden="true" className="landing-hero-eyebrow-sq" />
-          <span>{t('landing.hero.eyebrow')}</span>
-        </motion.p>
-
         <h1 className="ldg-m-title mt-6 font-serif font-bold leading-[1.12] tracking-[-0.02em] text-enterprise-text [overflow-wrap:anywhere]">
           <span className="block overflow-hidden pb-[0.06em]">
             <motion.span
@@ -192,14 +179,10 @@ export function MobileHero({
           <button
             type="button"
             onClick={onWatchDemo}
-            className="inline-flex h-11 w-full items-center justify-between gap-2.5 rounded-none border border-enterprise-border-strong bg-enterprise-surface/65 px-4 font-sans text-sm font-medium text-enterprise-text backdrop-blur-sm transition-all duration-fast hover:border-enterprise-indigo/70 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+            className="group inline-flex h-11 w-full items-center justify-center gap-2 font-sans text-sm font-medium text-enterprise-muted transition-colors duration-fast hover:text-enterprise-text active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
           >
-            <span className="inline-flex items-center gap-2.5">
-              <span className="ldg-m-play-ring inline-flex h-6 w-6 items-center justify-center rounded-full border border-enterprise-indigo/75 bg-enterprise-bg/90">
-                <Play className="ml-0.5 h-2.5 w-2.5 fill-current text-enterprise-indigo" aria-hidden="true" />
-              </span>
-              <span>{t('landing.hero.watchDemo')}</span>
-            </span>
+            <Play className="h-3.5 w-3.5 fill-current text-enterprise-indigo transition-transform duration-fast group-hover:scale-110 motion-reduce:transform-none" aria-hidden="true" />
+            <span>{t('landing.hero.watchDemo')}</span>
             <span aria-hidden="true" className="font-mono text-[11px] tabular-nums text-enterprise-subtle">
               00:35
             </span>

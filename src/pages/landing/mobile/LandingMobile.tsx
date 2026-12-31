@@ -148,19 +148,12 @@ export function LandingMobile({
           onOpenContact={onOpenContact}
           onAnchorNavigate={onAnchorNavigate}
         />
-        <section className="border-b border-enterprise-border bg-enterprise-bg">
+        <section className="scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg">
           <div className={`${mobileFrame} flex flex-col items-center py-16 text-center`}>
-            <p className="inline-flex items-center gap-2.5 font-sans text-xs font-medium tracking-wider text-enterprise-indigo">
-              <span aria-hidden="true" className="landing-hero-eyebrow-sq" />
-              <span>{t('landing.heroCompareScreen.eyebrow')}</span>
-            </p>
-            <h2 className="mt-4 font-serif text-[26px] font-bold leading-tight tracking-[-0.02em] text-enterprise-text">
+            <h2 className="font-serif text-[26px] font-bold leading-tight tracking-[-0.02em] text-enterprise-text">
               {t('landing.heroCompareScreen.title')}
             </h2>
-            <p className="mt-3 max-w-[36ch] font-sans text-sm leading-6 text-enterprise-muted">
-              {t('landing.heroCompareScreen.lead')}
-            </p>
-            <div className="mt-8 w-full text-left">
+            <div className="mt-7 w-full text-left">
               <HeroCompare onAnchorNavigate={onAnchorNavigate} />
             </div>
           </div>

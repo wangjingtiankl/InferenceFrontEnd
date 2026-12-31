@@ -64,11 +64,6 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
         className={`${sectionInner} relative z-10 py-16 sm:py-24 lg:py-28`}
       >
         <div className="landing-hero-stagger flex w-full flex-col items-center text-center">
-          <p className="mb-7 inline-flex max-w-full items-center justify-center gap-2.5 text-xs tracking-wider text-enterprise-muted sm:mb-9 sm:text-sm">
-            <span aria-hidden="true" className="landing-hero-eyebrow-sq" />
-            <span className="font-medium text-enterprise-text/90">{t('landing.hero.eyebrow')}</span>
-          </p>
-
           <h1
             style={{ fontSize: 'clamp(2.5rem, 4.6vw, 4.25rem)' }}
             className="landing-cinema-title font-serif font-bold leading-[1.12] tracking-[-0.018em] text-enterprise-text [overflow-wrap:anywhere]"
@@ -165,19 +160,12 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
 export function HeroCompareSection({ onAnchorNavigate }: { onAnchorNavigate?: (href: string) => void }) {
   const { t } = useTranslation()
   return (
-    <section className="relative border-b border-enterprise-border bg-enterprise-bg">
+    <section className="relative scroll-mt-24 border-b border-enterprise-border bg-enterprise-bg">
       <div className={`${sectionInner} py-20 sm:py-28`}>
         <div className="mx-auto flex w-full max-w-4xl flex-col items-center text-center">
-          <p className="inline-flex items-center gap-2.5 font-sans text-xs font-medium tracking-wider text-enterprise-indigo sm:text-sm">
-            <span aria-hidden="true" className="landing-hero-eyebrow-sq" />
-            <span>{t('landing.heroCompareScreen.eyebrow')}</span>
-          </p>
-          <h2 className="mt-5 font-serif text-3xl font-bold leading-tight tracking-[-0.02em] text-enterprise-text sm:text-4xl">
+          <h2 className="font-serif text-3xl font-bold leading-tight tracking-[-0.02em] text-enterprise-text sm:text-4xl">
             {t('landing.heroCompareScreen.title')}
           </h2>
-          <p className="mt-4 max-w-[52ch] font-sans text-sm leading-6 text-enterprise-muted sm:text-base sm:leading-7">
-            {t('landing.heroCompareScreen.lead')}
-          </p>
           <div className="mt-10 w-full sm:mt-12">
             <HeroCompare onAnchorNavigate={onAnchorNavigate} />
           </div>

@@ -36,12 +36,9 @@ export function HeroCompare({ onAnchorNavigate }: { onAnchorNavigate?: (href: st
   const sample = SAMPLES.find((s) => s.key === active) ?? SAMPLES[0]!
 
   return (
-    <div className="hero-compare w-full border border-enterprise-border-strong bg-enterprise-surface/90 text-left shadow-none backdrop-blur-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5">
-        <p className="font-mono text-[11px] font-medium tracking-wide text-enterprise-indigo">
-          {t('landing.heroCompare.eyebrow')}
-        </p>
-        <span className="border border-enterprise-border-strong bg-enterprise-bg px-2 py-0.5 font-sans text-[11px] font-semibold tracking-wide text-enterprise-text">
+    <div className="hero-compare w-full border border-enterprise-border bg-enterprise-surface/70 text-left shadow-none backdrop-blur-sm">
+      <div className="flex flex-wrap items-center justify-end gap-2 px-4 py-3 sm:px-5">
+        <span className="border border-enterprise-border bg-enterprise-bg px-2 py-0.5 font-sans text-[11px] font-semibold tracking-wide text-enterprise-text">
           {t('landing.heroCompare.badge')}
         </span>
       </div>

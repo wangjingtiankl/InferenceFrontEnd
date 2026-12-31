@@ -2166,7 +2166,6 @@
     },
     "hero": {
       "eyebrowTag": "TOGENCE",
-      "eyebrow": "≤40B open-weight post-training (fine-tune → paired eval → dedicated launch)",
       "title1": "Every company can",
       "title2": "have its own AI model.",
       "subtitle": "Built for companies and vertical-software developers: train a dedicated small model on your business data, verify it on the same questions, deploy it as an API.",
@@ -2255,7 +2254,6 @@
       ]
     },
     "heroCompare": {
-      "eyebrow": "Same question · Two answers",
       "badge": "Illustrative sample · Not a real evaluation result",
       "groupLabel": "Switch the same-question answer example",
       "winTab": "Better",
@@ -2395,9 +2393,7 @@
       ]
     },
     "heroCompareScreen": {
-      "eyebrow": "Same-question check",
-      "title": "One question, two answers",
-      "lead": "The base model and the fine-tuned model answer the same question side by side. Switch tabs for the other outcomes — illustration only."
+      "title": "One question, two answers"
     },
     "mechanism": {
       "eyebrow": "Production lifecycle",
