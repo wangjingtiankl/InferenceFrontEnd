@@ -80,6 +80,9 @@ export function MobileHero({
 
   const title1 = String(t('landing.hero.title1'))
   const title2 = splitTrailingPunctuation(String(t('landing.hero.title2')))
+  const aiIdx = title2.body.indexOf('AI ')
+  const title2Before = aiIdx >= 0 ? title2.body.slice(0, aiIdx) : title2.body
+  const aiPhrase = aiIdx >= 0 ? title2.body.slice(aiIdx) : null
   const rawModels = t('landing.hero.supportedModels', { returnObjects: true })
   const models = Array.isArray(rawModels) ? (rawModels as string[]) : []
 
@@ -132,7 +135,8 @@ export function MobileHero({
               animate={{ y: '0%', opacity: 1 }}
               transition={{ duration: 0.76, delay: 0.08, ease: EASE_EDITORIAL }}
             >
-              <span className="ldg-m-title-sheen">{title2.body}</span>
+              <span className="ldg-m-title-sheen">{title2Before}</span>
+              {aiPhrase ? <span className="ldg-m-title-sheen whitespace-nowrap">{aiPhrase}</span> : null}
               {title2.mark ? (
                 <>
                   <motion.span
@@ -155,10 +159,7 @@ export function MobileHero({
           transition={{ duration: 0.56, delay: 0.22, ease: EASE_EDITORIAL }}
           className="ldg-m-hero-sub mt-5 max-w-[44ch] font-sans text-[15px] leading-7 text-enterprise-muted [text-wrap:pretty] md:text-base"
         >
-          <span className="text-enterprise-text/90">{t('landing.hero.subtitle')}</span>{' '}
-          <span className="text-[13px] leading-6 text-enterprise-subtle md:text-sm">
-            {t('landing.hero.subtitleNote')}
-          </span>
+          <span className="text-enterprise-text/90">{t('landing.hero.subtitle')}</span>
         </motion.p>
 
         <motion.div

@@ -32,6 +32,9 @@ export function HeroSection({ onWatchDemo, onOpenContact, onAnchorNavigate }: { 
   const title1 = String(t('landing.hero.title1'))
   const title2Raw = String(t('landing.hero.title2'))
   const title2 = splitTrailingPunctuation(title2Raw)
+  const aiIdx = title2.body.indexOf('AI ')
+  const title2Before = aiIdx >= 0 ? title2.body.slice(0, aiIdx) : title2.body
+  const aiPhrase = aiIdx >= 0 ? title2.body.slice(aiIdx) : null
 
   return (
     <section
@@ -86,7 +89,8 @@ export function HeroSection({ onWatchDemo, onOpenContact, onAnchorNavigate }: { 
                 animate={{ y: '0%', opacity: 1 }}
                 transition={{ duration: 0.76, delay: 0.1, ease: EASE_EDITORIAL }}
               >
-                <span>{title2.body}</span>
+                <span>{title2Before}</span>
+                {aiPhrase ? <span className="whitespace-nowrap">{aiPhrase}</span> : null}
                 {title2.mark ? (
                   <>
                     <motion.span
@@ -104,8 +108,7 @@ export function HeroSection({ onWatchDemo, onOpenContact, onAnchorNavigate }: { 
           </h1>
 
           <p className="mt-6 max-w-[42ch] font-sans text-base leading-7 text-enterprise-muted [text-wrap:pretty] sm:mt-7 sm:text-lg sm:leading-8">
-            <span className="text-enterprise-text/90">{t('landing.hero.subtitle')}</span>{' '}
-            <span>{t('landing.hero.subtitleNote')}</span>
+            <span className="text-enterprise-text/90">{t('landing.hero.subtitle')}</span>
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3.5 sm:mt-9">

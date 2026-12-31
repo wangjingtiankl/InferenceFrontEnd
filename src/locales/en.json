@@ -2169,8 +2169,7 @@
       "eyebrow": "≤40B open-weight post-training (fine-tune → paired eval → dedicated launch)",
       "title1": "Every company can",
       "title2": "have its own AI model.",
-      "subtitle": "For companies and vertical-software developers: train a dedicated small model on your business data, verify it on the same set of questions, then deploy it as an API your business can call.",
-      "subtitleNote": "Or skip training and deploy an open-weight model directly. Your adapter and versions are yours; base-weight licenses follow upstream terms, and requests are not stored.",
+      "subtitle": "Built for companies and vertical-software developers: train a dedicated small model on your business data, verify it on the same questions, deploy it as an API.",
       "applyCta": "Request access",
       "primaryCta": "Open console",
       "marqueeKicker": "Mainstream open-weight model families · ModelScope, OpenAI & Anthropic compatible",
@@ -2319,7 +2318,8 @@
         "a4Role": "Finance",
         "a4File": "statement-audit.csv",
         "a4Desc": "Org-scoped job and term statements."
-      }
+      },
+      "licenseLine": "Your adapter and versions are yours; base-weight licenses follow upstream terms, and requests are not stored — only metering is recorded."
     },
     "commitDemo": {
       "badge": "Interactive illustration",
@@ -2349,11 +2349,11 @@
           "decisive": 3,
           "final": "Full refund",
           "basis": "The seller's last promise changed course; the earlier reshipment no longer stands, so the refund governs.",
-          "logistics": "No tracking number: nothing has shipped yet",
+          "logistics": "No tracking number mentioned",
           "fields": [
             { "k": "Resolution", "v": "Refund" },
-            { "k": "Cost bearer", "v": "Seller" },
-            { "k": "Confirmation", "v": "Buyer accepted" }
+            { "k": "Commitment status", "v": "Reshipment superseded by refund" },
+            { "k": "Buyer confirmation", "v": "Accepted" }
           ]
         },
         {
