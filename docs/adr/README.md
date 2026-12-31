@@ -2,8 +2,8 @@
 doc-type: guide
 status: living
 owner: docs/adr/
-last-verified: 2026-12-29
-verified-against: 2630cf4ced9242b90bc57bc3acfebc980d38b967
+last-verified: 2027-01-01
+verified-against: af496573f9d3cecc31194b0b320451ce98830890
 verified-worktree: true
 watch-paths:
   - scripts/generate-adr-index.mjs

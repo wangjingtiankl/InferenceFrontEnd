@@ -3,7 +3,7 @@ doc-type: guide
 status: living
 owner: src/pages/
 last-verified: 2027-01-01
-verified-against: 73141634a70255e2b53ed17ebeedb26d497e53e1
+verified-against: af496573f9d3cecc31194b0b320451ce98830890
 verified-worktree: true
 watch-paths:
   - src/pages/**
