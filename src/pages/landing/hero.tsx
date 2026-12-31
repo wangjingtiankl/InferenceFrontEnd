@@ -133,7 +133,7 @@ export function HeroSection({ onWatchDemo, onOpenContact, onAnchorNavigate }: { 
             ) : (
               <MagneticWrap>
                 <button type="button" onClick={() => onOpenContact({ track: 'cloudDedicated' })} className={heroPrimaryBtn}>
-                  {t('landing.contactCta')} <span aria-hidden="true" className="landing-chev ml-1.5">→</span>
+                  {t('landing.hero.applyCta')} <span aria-hidden="true" className="landing-chev ml-1.5">→</span>
                 </button>
               </MagneticWrap>
             )}
@@ -141,7 +141,11 @@ export function HeroSection({ onWatchDemo, onOpenContact, onAnchorNavigate }: { 
               <button
                 type="button"
                 onClick={onWatchDemo}
-                className="group inline-flex h-12 min-h-[44px] items-center justify-center px-3 text-sm font-medium text-enterprise-muted transition-colors duration-fast hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:min-h-0"
+                className={
+                  cta.closed || !cta.user
+                    ? secondaryBtn
+                    : 'group inline-flex h-12 min-h-[44px] items-center justify-center px-3 text-sm font-medium text-enterprise-muted transition-colors duration-fast hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:min-h-0'
+                }
               >
                 <Play className="mr-2 h-3.5 w-3.5 fill-current text-enterprise-indigo transition-transform duration-fast group-hover:scale-110 motion-reduce:transform-none" aria-hidden="true" />
                 {t('landing.hero.watchDemo')}

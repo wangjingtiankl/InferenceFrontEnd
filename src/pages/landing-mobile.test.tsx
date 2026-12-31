@@ -322,7 +322,7 @@ describe('Landing 手机端纯展示与营销视图', () => {
   it('Hero 演示按钮与预约按钮分别拉起 DemoVideoModal 和 ContactModal', async () => {
     const container = await mountMobile('/', 'zh')
     const contactBtn = [...container.querySelectorAll<HTMLButtonElement>('#hero button')].find((b) =>
-      b.textContent?.includes('预约开通'),
+      b.textContent?.includes('申请体验'),
     )
     expect(contactBtn).toBeDefined()
     await act(async () => {
@@ -331,7 +331,7 @@ describe('Landing 手机端纯展示与营销视图', () => {
     expect(container.querySelector('[data-testid="contact-modal"]')).not.toBeNull()
 
     const demoBtn = [...container.querySelectorAll<HTMLButtonElement>('#hero button')].find((b) =>
-      b.textContent?.includes('35s 演示'),
+      b.textContent?.includes('查看效果演示'),
     )
     expect(demoBtn).toBeDefined()
     await act(async () => {

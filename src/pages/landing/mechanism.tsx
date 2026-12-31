@@ -10,6 +10,7 @@ import { RevealGrid, SectionHeader } from './chrome'
 import { BENCHMARK_PROOFS, sectionIndex } from './content'
 import { EASE_EDITORIAL, SPRING_SNAPPY, SpotlightFrame } from './fx/primitives'
 import { landingFrame, landingSection, segmentedTrack } from './shared'
+import { CommitmentDemo } from './commitDemo'
 
 const STEPS: ReadonlyArray<{
   icon: LucideIcon
@@ -223,6 +224,8 @@ export function MechanismSection() {
             <p className="text-xs text-enterprise-subtle">{t('landing.mechanism.benchmark.note')}</p>
           </div>
         </SpotlightFrame>
+
+        <CommitmentDemo />
       </div>
     </section>
   )

@@ -172,7 +172,7 @@ export function MobileHero({
             onClick={() => onOpenContact({ track: 'cloudDedicated' })}
             className="ldg-cta-optical inline-flex h-12 w-full items-center justify-center rounded-none bg-enterprise-inverse px-6 text-sm font-semibold tracking-wide text-enterprise-on-inverse transition-all duration-fast hover:opacity-90 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
           >
-            <span>{t('landing.contactCta')}</span>
+            <span>{t('landing.hero.applyCta')}</span>
             <span aria-hidden="true" className="ml-2">→</span>
           </button>
 

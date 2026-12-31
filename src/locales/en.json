@@ -2161,16 +2161,17 @@
       "sectionRail": "Section navigation"
     },
     "meta": {
-      "title": "Train a small model on your business data",
-      "description": "Train a capable small model on your business data in four steps — data, training, paired evaluation, launch — or deploy an open-weight model directly. Your weights stay yours, requests are not stored, and published prices are starting prices confirmed in the console."
+      "title": "Every company can have its own AI model",
+      "description": "For companies and vertical-software developers: train a dedicated small model on your business data, verify it on the same questions, then deploy it as an API. Four steps — data, training, paired eval, launch — or deploy an open-weight model directly. Your adapter and versions are yours; base-weight licenses follow upstream terms, requests are not stored, and published prices are starting prices confirmed in the console."
     },
     "hero": {
       "eyebrowTag": "TOGENCE",
       "eyebrow": "≤40B open-weight post-training (fine-tune → paired eval → dedicated launch)",
-      "title1": "Train on your business data,",
-      "title2": "ship a model that knows the trade.",
-      "subtitle": "Show the model good answers, then check it on questions it has never seen. Pick a version and deploy it as an API your business can call.",
-      "subtitleNote": "Or skip training and deploy an open-weight model directly. Your weights stay yours; requests are not stored.",
+      "title1": "Every company can",
+      "title2": "have its own AI model.",
+      "subtitle": "For companies and vertical-software developers: train a dedicated small model on your business data, verify it on the same set of questions, then deploy it as an API your business can call.",
+      "subtitleNote": "Or skip training and deploy an open-weight model directly. Your adapter and versions are yours; base-weight licenses follow upstream terms, and requests are not stored.",
+      "applyCta": "Request access",
       "primaryCta": "Open console",
       "marqueeKicker": "Mainstream open-weight model families · ModelScope, OpenAI & Anthropic compatible",
       "supportedModelsLabel": "Native open-weight model families",
@@ -2189,7 +2190,7 @@
         "Yi",
         "Baichuan"
       ],
-      "watchDemo": "35s demo",
+      "watchDemo": "Watch the demo",
       "enterpriseCta": "Enterprise Delivery",
       "enterpriseLine": "Dedicated cloud & enterprise project delivery · Exportable adapters & versions · Enterprise contract & sign-off pack",
       "figureLabel": "Workflow illustration: fine-tuning produces a new version, compares against the base on the same evaluation set, and deploys while keeping only metering metrics.",
@@ -2319,6 +2320,79 @@
         "a4File": "statement-audit.csv",
         "a4Desc": "Org-scoped job and term statements."
       }
+    },
+    "commitDemo": {
+      "badge": "Interactive illustration",
+      "title": "First a reshipment, then a refund instead — which promise counts?",
+      "subtitle": "Switch between conversations and run commitment recognition: watch the model locate the seller's promises sentence by sentence and pull out logistics and business fields. The seller's last promise decides.",
+      "runButton": "Recognize final commitment",
+      "sampleLabel": "Illustrative conversation",
+      "buyer": "Buyer",
+      "seller": "Seller",
+      "decisiveTag": "Decides the final commitment",
+      "waiting": "Run commitment recognition to see the extracted fields.",
+      "logisticsLabel": "Logistics parsing",
+      "fieldsLabel": "Business fields",
+      "finalLabel": "Final commitment",
+      "basisLabel": "Why",
+      "note": "Synthetic conversations for illustration only — not real customer sessions and no performance promise. Actual behavior depends on your data and is judged by paired evaluation.",
+      "samples": [
+        {
+          "title": "Reshipment first, out of stock so refund",
+          "messages": [
+            { "from": "buyer", "text": "The jacket zipper broke — can you reship one?" },
+            { "from": "seller", "text": "Yes, we will reship it and cover the shipping." },
+            { "from": "buyer", "text": "Thanks." },
+            { "from": "seller", "text": "Just checked: none left. We will refund in full instead — is that okay?" },
+            { "from": "buyer", "text": "OK, a refund works." }
+          ],
+          "decisive": 3,
+          "final": "Full refund",
+          "basis": "The seller's last promise changed course; the earlier reshipment no longer stands, so the refund governs.",
+          "logistics": "No tracking number: nothing has shipped yet",
+          "fields": [
+            { "k": "Resolution", "v": "Refund" },
+            { "k": "Cost bearer", "v": "Seller" },
+            { "k": "Confirmation", "v": "Buyer accepted" }
+          ]
+        },
+        {
+          "title": "Parcel stalled, wait for delivery",
+          "messages": [
+            { "from": "buyer", "text": "The parcel has not moved for three days." },
+            { "from": "seller", "text": "Found it: tracking SF1234567890 shows out for delivery, due tomorrow morning." },
+            { "from": "buyer", "text": "I will wait until tomorrow and ping you if it still has not arrived." },
+            { "from": "seller", "text": "Agreed — we will follow up once the delivery result is in." }
+          ],
+          "decisive": 3,
+          "final": "Wait for delivery result",
+          "basis": "The buyer accepted waiting and the seller committed to follow up on the delivery result; no reshipment was promised again.",
+          "logistics": "Tracking SF1234567890 · Status: out for delivery · Due: tomorrow morning",
+          "fields": [
+            { "k": "Resolution", "v": "Wait for delivery" },
+            { "k": "Follow-up owner", "v": "Seller" },
+            { "k": "Next step", "v": "Check in after delivery" }
+          ]
+        },
+        {
+          "title": "Broken lid, reshipment confirmed",
+          "messages": [
+            { "from": "buyer", "text": "The bottle lid cracked — can you send a replacement lid?" },
+            { "from": "seller", "text": "Yes, we will reship one today." },
+            { "from": "buyer", "text": "Great, thanks." },
+            { "from": "seller", "text": "Replacement tracking YT9876543210, already collected." }
+          ],
+          "decisive": 3,
+          "final": "Replacement reshipped",
+          "basis": "The seller confirmed the replacement with a new tracking number; the promise is now a parcel in transit.",
+          "logistics": "Tracking YT9876543210 · Status: collected",
+          "fields": [
+            { "k": "Resolution", "v": "Reshipment" },
+            { "k": "Logistics status", "v": "Collected" },
+            { "k": "Cost bearer", "v": "Seller" }
+          ]
+        }
+      ]
     },
     "mechanism": {
       "eyebrow": "Production lifecycle",
