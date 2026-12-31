@@ -29,13 +29,21 @@ export function useOrgRouteSync(): OrgRouteSyncState {
       }
     }
     const next = new URLSearchParams(searchParams)
+    if (urlOrgId && urlOrgId !== activeOrgId) {
+      for (const key of [
+        'modelId', 'versionId', 'candidateVersionId', 'baseVersionId', 'datasetId', 'projectId',
+        'deployment', 'deploymentId', 'jobId', 'actorId',
+      ]) {
+        next.delete(key)
+      }
+    }
     if (activeOrgId) next.set('orgId', activeOrgId)
     else next.delete('orgId')
     if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true })
   }, [loading, navChanged, urlOrgId, urlMember, activeOrgId, searchParams, location.key, switchOrg, setSearchParams])
 
   if (loading) return 'loading'
-  if (navChanged && urlOrgId && urlMember && urlOrgId !== activeOrgId) return 'switching'
+  if (urlOrgId && urlOrgId !== activeOrgId) return 'switching'
   return 'synced'
 }
 

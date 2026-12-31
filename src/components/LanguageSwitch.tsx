@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next'
-import { useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Globe } from 'lucide-react'
 import { useLocale } from '@/stores/locale'
@@ -9,29 +8,20 @@ import type { Locale } from '@/i18n/config'
 
 export function LanguageSwitch({ className, compact, sharp }: { className?: string; compact?: boolean; sharp?: boolean }) {
   const { t, i18n } = useTranslation()
-  const { locale, setLocale } = useLocale()
-  const { pathname } = useLocation()
+  const setLocale = useLocale(state => state.setLocale)
+  const { pathname, search, hash, state } = useLocation()
   const navigate = useNavigate()
   const radius = sharp ? 'rounded-none' : 'rounded-full'
 
   const activeLocale: Locale = i18n.language === 'en' ? 'en' : 'zh'
-  useEffect(() => {
-    if (locale !== activeLocale) setLocale(activeLocale)
-  }, [activeLocale, locale, setLocale])
 
   const onPublic = isPublicPath(pathname)
   const onEn = isEnPublicPath(pathname)
-  const switchTo = (target: Locale) => {
-    if (!onPublic) return setLocale(target)
-    if (target === 'en' && !onEn) {
-      setLocale('en')
-      navigate(toEnPath(pathname))
-    } else if (target === 'zh' && onEn) {
-      setLocale('zh')
-      navigate(toZhPath(pathname))
-    } else {
-      setLocale(target)
-    }
+  const switchTo = async (target: Locale) => {
+    const origin = window.location.href
+    const changed = await setLocale(target)
+    if (!changed || !onPublic || window.location.href !== origin || (target === 'en') === onEn) return
+    navigate({ pathname: onEn ? toZhPath(pathname) : toEnPath(pathname), search, hash }, { state, replace: true })
   }
 
   if (compact) {

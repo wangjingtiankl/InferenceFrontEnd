@@ -64,9 +64,8 @@ export function StepShell({ n, title, desc, current, done, unlocked, summary, lo
       aria-current={current ? 'step' : undefined}
       aria-disabled={locked || undefined}
       className={cn(
-        'rounded-none border bg-enterprise-surface',
+        'workflow-step border bg-enterprise-surface',
         current ? 'border-enterprise-indigo/30' : 'border-enterprise-border',
-        locked && 'opacity-60',
       )}
     >
       {interactive ? (

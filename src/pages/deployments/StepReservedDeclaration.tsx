@@ -269,6 +269,9 @@ function RefusalBlock({
           )
         })}
       </ul>
+      {alternatives.length === 0 ? (
+        <p className="text-xs leading-5 text-enterprise-muted">{t('deployments.reserved.refusalRetryHint')}</p>
+      ) : null}
       {alternatives.length > 0 ? (
         <div className="space-y-2">
           <p className="text-xs font-medium text-enterprise-muted">{t('deployments.reserved.alternativesTitle')}</p>

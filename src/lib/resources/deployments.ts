@@ -10,6 +10,8 @@ export type DeploymentDeletedWire = { deleted: boolean }
 export const deploymentsKeys = {
   all: (orgId: string | null) => ['deployments', orgId] as const,
   list: (orgId: string | null) => ['deployments', orgId, 'list'] as const,
+  listByProject: (projectId: string) =>
+    (orgId: string | null) => ['deployments', orgId, 'list', 'project', projectId] as const,
   stateTotal: (state: string) => (orgId: string | null) => ['deployments', orgId, 'list', 'stateTotal', state] as const,
   meteredEligibility: (orgId: string | null) => ['deployments', orgId, 'metered-eligibility'] as const,
   recent: (orgId: string | null) => ['deployments', orgId, 'recent'] as const,
@@ -27,9 +29,12 @@ export const deploymentsKeys = {
 
 export function fetchDeployments(
   orgId: string,
-  params?: { state?: string; limit?: number | string },
+  params?: { state?: string; limit?: number | string; projectId?: string },
 ): Promise<DeploymentListPage> {
-  return apiFetch<DeploymentListPage>('/deployments', { orgId, params: { state: params?.state, limit: params?.limit } })
+  return apiFetch<DeploymentListPage>('/deployments', {
+    orgId,
+    params: { state: params?.state, limit: params?.limit, projectId: params?.projectId },
+  })
 }
 
 export async function createMeteredDeployment(

@@ -10,6 +10,7 @@ import { fetchModels, fetchModelVersions } from '@/lib/resources/models'
 import { fetchReservedOptions, purchaseReservedDeployment, quoteReservedEndpoint } from '@/lib/resources/reservedEndpoints'
 import { ApiError } from '@/lib/api'
 import { onPreferenceStorageFailure, type PreferenceStorageFailure } from '@/lib/preferences'
+import { deployDraftKey } from '@/lib/storageKeys'
 import type * as modelsModule from '@/lib/resources/models'
 import type * as deploymentsModule from '@/lib/resources/deployments'
 import type * as reservedModule from '@/lib/resources/reservedEndpoints'
@@ -134,8 +135,55 @@ describe('useDeployWizard', () => {
 
   it('seeds step from searchParams: both ids → 3, model only → 2, none → 1', async () => {
     expect((await setup('/deployments?modelId=m1&versionId=v1')).result.current.step).toBe(3)
+    sessionStorage.removeItem(deployDraftKey(ORG.id))
     expect((await setup('/deployments?modelId=m1')).result.current.step).toBe(2)
+    sessionStorage.removeItem(deployDraftKey(ORG.id))
     expect((await setup('/deployments')).result.current.step).toBe(1)
+  })
+
+  it('restores an abandoned deploy plan for the same org when no ids are in the URL', async () => {
+    sessionStorage.setItem(
+      deployDraftKey(ORG.id),
+      new URLSearchParams({
+        modelId: 'm9',
+        versionId: 'v9',
+        name: 'kept-plan',
+        projectId: 'proj-9',
+        duration: 'week',
+        speedTps: '16',
+        contextLength: '2048',
+        speedRtf: '0',
+        concurrency: '2',
+      }).toString(),
+    )
+    const { result } = await setup('/deployments')
+    expect(result.current.modelId).toBe('m9')
+    expect(result.current.versionId).toBe('v9')
+    expect(result.current.name).toBe('kept-plan')
+    expect(result.current.projectId).toBe('proj-9')
+    expect(result.current.step).toBe(3)
+    expect(result.current.reservedDuration).toBe('week')
+  })
+
+  it('does not restore a draft for a different version than the URL selection', async () => {
+    sessionStorage.setItem(
+      deployDraftKey(ORG.id),
+      new URLSearchParams({
+        modelId: 'm9',
+        versionId: 'v9',
+        name: 'kept-plan',
+        projectId: 'proj-9',
+        duration: 'week',
+        speedTps: '16',
+        contextLength: '2048',
+        speedRtf: '0',
+        concurrency: '2',
+      }).toString(),
+    )
+    const { result } = await setup('/deployments?modelId=m1&versionId=v1')
+    expect(result.current.modelId).toBe('m1')
+    expect(result.current.versionId).toBe('v1')
+    expect(result.current.name).toBe('')
   })
 
   it('seeds step 3 from a versionId-only deep link', async () => {
@@ -194,6 +242,35 @@ describe('useDeployWizard', () => {
       result.current.handleModelSelect('')
     })
     expect(result.current.step).toBe(1)
+  })
+
+  it('submitDeploy coalesces rapid repeat clicks into one purchase', async () => {
+    let releasePurchase: ((value: never) => void) | null = null
+    vi.mocked(purchaseReservedDeployment).mockImplementation(
+      () =>
+        new Promise<never>((resolve) => {
+          releasePurchase = resolve
+        }),
+    )
+    const { result } = await reachReservedStep4()
+
+    await act(async () => {
+      result.current.submitDeploy()
+      result.current.submitDeploy()
+      result.current.submitDeploy()
+    })
+    expect(purchaseReservedDeployment).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      releasePurchase?.({ deployment: { id: 'dep-1', state: 'provisioning' } } as never)
+    })
+    await flush()
+    await flushTask()
+
+    await act(async () => {
+      result.current.submitDeploy()
+    })
+    expect(purchaseReservedDeployment).toHaveBeenCalledTimes(2)
   })
 
   it('handleVersionSelect advances to step 3', async () => {

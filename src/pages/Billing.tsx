@@ -21,6 +21,7 @@ import { InferenceLinesCard } from './billing/InferenceLinesCard'
 import { EvalChargesCard } from './billing/EvalChargesCard'
 import { EstimateBox } from './billing/EstimateBox'
 import { WalletCard } from './billing/WalletCard'
+import { BillingSummary } from './billing/BillingSummary'
 import { ReferralCard } from './billing/ReferralCard'
 import { InvoicesCard } from './billing/InvoicesCard'
 import { useUsageRange } from './billing/useUsageRange'
@@ -190,6 +191,7 @@ export function Billing() {
           hidden={activeTab !== 'overview'}
           className="border-b border-enterprise-border"
         >
+          <BillingSummary onTopup={goToWalletTopup} />
           <WalletCard />
           <ReferralCard />
         </div>

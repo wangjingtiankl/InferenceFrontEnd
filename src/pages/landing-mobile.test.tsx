@@ -97,6 +97,10 @@ async function mountMobile(path = '/', locale: 'zh' | 'en' = 'zh') {
   return container
 }
 
+async function openResources(container: HTMLElement) {
+  await act(async () => container.querySelector<HTMLButtonElement>('[aria-controls="landing-resources"]')!.click())
+}
+
 describe('Landing 手机端纯展示与营销视图', () => {
   beforeEach(() => {
     state.announcements = []
@@ -131,10 +135,11 @@ describe('Landing 手机端纯展示与营销视图', () => {
     vi.unstubAllGlobals()
   })
 
-  it('窄屏渲染发布会大片视图：复用真实地平线弧光 Canvas、活体协议终端与六大分节', async () => {
+  it('窄屏从同题对比进入详细资料，保留协议终端与六大分节', async () => {
     const container = await mountMobile('/', 'zh')
-    expect(container.querySelector('canvas[data-horizon-variant="hero"]')).not.toBeNull()
-    expect(container.querySelector('canvas[data-horizon-variant="closing"]')).not.toBeNull()
+    expect(container.querySelector('#hero a[href="#evaluation"]')).not.toBeNull()
+    expect(container.querySelector('#evaluation')?.textContent).toContain('全额退款')
+    await openResources(container)
     expect(container.querySelector('img[src="/media/console-eval-report.zh.png"]')).toBeNull()
     expect(container.querySelectorAll('h1')).toHaveLength(1)
     for (const id of ['hero', 'mechanism', 'sovereignty', 'compare', 'pricing', 'delivery', 'faq', 'closing']) {
@@ -221,6 +226,7 @@ describe('Landing 手机端纯展示与营销视图', () => {
 
   it('生产闭环支持点击切步聚焦，联动阶段仪器视口并避免小屏裁切', async () => {
     const container = await mountMobile('/', 'zh')
+    await openResources(container)
     const stepButtons = [...container.querySelectorAll<HTMLButtonElement>('#mechanism ol button[aria-controls^="mobile-mech-step-"]')]
     expect(stepButtons).toHaveLength(4)
     expect(stepButtons[0]?.getAttribute('aria-expanded')).toBe('true')
@@ -238,6 +244,7 @@ describe('Landing 手机端纯展示与营销视图', () => {
 
   it('价目表默认包天、切换包月更新金额，点选具体档位后带该规模询价，未定价档位显示按需报价', async () => {
     const container = await mountMobile('/', 'zh')
+    await openResources(container)
     const tabs = [...container.querySelectorAll<HTMLButtonElement>('#pricing [role="tab"]')]
     expect(tabs.map((tab) => tab.querySelectorAll('span')[tab.getAttribute('aria-selected') === 'true' ? 1 : 0]?.textContent?.trim())).toEqual(['包天', '包周', '包月', '包季'])
     expect(tabs[0]?.getAttribute('aria-selected')).toBe('true')
@@ -311,6 +318,7 @@ describe('Landing 手机端纯展示与营销视图', () => {
 
   it('FAQ 默认展开首条，TCO 对比展示内联成本图例', async () => {
     const container = await mountMobile('/', 'zh')
+    await openResources(container)
     const faqButtons = [...container.querySelectorAll<HTMLButtonElement>('#faq button[aria-controls^="faq-panel-"]')]
     expect(faqButtons[0]?.getAttribute('aria-expanded')).toBe('true')
     expect(faqButtons[1]?.getAttribute('aria-expanded')).toBe('false')
@@ -319,10 +327,10 @@ describe('Landing 手机端纯展示与营销视图', () => {
     expect(container.querySelector('#compare')?.textContent).toContain('省出预算')
   })
 
-  it('Hero 演示按钮与预约按钮分别拉起 DemoVideoModal 和 ContactModal', async () => {
+  it('流程中的视频和首屏申请体验分别拉起 DemoVideoModal 和 ContactModal', async () => {
     const container = await mountMobile('/', 'zh')
     const contactBtn = [...container.querySelectorAll<HTMLButtonElement>('#hero button')].find((b) =>
-      b.textContent?.includes('预约开通'),
+      b.textContent?.includes('申请体验'),
     )
     expect(contactBtn).toBeDefined()
     await act(async () => {
@@ -330,8 +338,8 @@ describe('Landing 手机端纯展示与营销视图', () => {
     })
     expect(container.querySelector('[data-testid="contact-modal"]')).not.toBeNull()
 
-    const demoBtn = [...container.querySelectorAll<HTMLButtonElement>('#hero button')].find((b) =>
-      b.textContent?.includes('35s 演示'),
+    const demoBtn = [...container.querySelectorAll<HTMLButtonElement>('#workflow button')].find((b) =>
+      b.textContent?.includes('观看产品视频'),
     )
     expect(demoBtn).toBeDefined()
     await act(async () => {
@@ -340,29 +348,18 @@ describe('Landing 手机端纯展示与营销视图', () => {
     expect(container.querySelector('[data-testid="demo-modal"]')).not.toBeNull()
   })
 
-  it('首屏副标题平衡换行避免末行单字，模型栏遮罩内缩，菜单抽屉满高无底层穿帮且不加登录注册入口', async () => {
+  it('展开资料可见支持的模型，菜单和页脚不增加登录注册入口', async () => {
     const container = await mountMobile('/', 'zh')
-
-    const heroSub = container.querySelector('#hero .ldg-m-hero-sub')!
-    expect(heroSub).not.toBeNull()
-    expect(heroSub.className).toContain('text-balance')
-    expect(heroSub.className).toContain('max-w-[36ch]')
-    expect(heroSub.className).not.toContain('max-w-[34ch]')
-
-    expect(container.querySelector('.ldg-m-marquee--inset')).not.toBeNull()
-    const marqueeGroups = container.querySelectorAll('#hero .landing-marquee-group--inset')
-    expect(marqueeGroups).toHaveLength(2)
-    expect(marqueeGroups[0]?.textContent).toContain('通义 Qwen')
-
+    await openResources(container)
+    expect(container.textContent).toContain('通义 Qwen')
     const header = container.querySelector('header')!
     const menuBtn = header.querySelector<HTMLButtonElement>('button[aria-controls="mobile-nav"]')!
     await act(async () => {
       menuBtn.click()
     })
     const mobileNav = header.querySelector('#mobile-nav')!
-    expect(mobileNav.className).toContain('h-[calc(100dvh-3.5rem)]')
-    expect(mobileNav.className).not.toContain('max-h-[calc(100dvh-3.5rem)]')
-    expect(mobileNav.querySelector('div[class*="mt-auto"]')).not.toBeNull()
+    expect(mobileNav.querySelector('a[href="#workflow"]')).not.toBeNull()
+    expect(mobileNav.querySelector('a[href="#pricing"]')).not.toBeNull()
 
     const hrefs = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? '')
     expect(hrefs.some((h) => /^\/(?:en\/)?dashboard$/.test(h))).toBe(false)

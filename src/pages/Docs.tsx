@@ -3,13 +3,13 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Search } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Logo } from '@/components/Logo'
-import { LanguageSwitch } from '@/components/LanguageSwitch'
-import { ThemeToggle } from '@/components/ui/theme-toggle'
+import { PublicHeader, PublicIntro } from '@/components/PublicHeader'
+import { useIsMobileViewport } from './landing/mobile/useIsMobileViewport'
+import { useActiveSection } from './landing/chrome'
 import { PublicLink } from '@/components/PublicLink'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/stores/auth'
-import { AUTH_CLOSED } from '@/lib/constants'
+import { AUTH_CLOSED, REGISTRATION_CLOSED } from '@/lib/constants'
 
 import { SPEC_KEY, fetchSpec, deref, schemaTypeLabel, fieldRows, collectOperations, groupByTag, GROUP_LABEL_KEYS, METHOD_VARIANT } from './docs/spec'
 import type { OpenApiDoc, OpenApiParameter, OpenApiResponse, OperationEntry, FieldRow } from './docs/spec'
@@ -117,7 +117,7 @@ function OperationCard({ doc, entry }: { doc: OpenApiDoc; entry: OperationEntry 
   const responses = Object.entries(op.responses ?? {})
 
   return (
-    <div className="rounded-none border border-enterprise-border bg-enterprise-surface">
+    <div className="docs-operation border border-enterprise-border bg-enterprise-surface">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-enterprise-border px-4 py-3">
         <Badge variant={METHOD_VARIANT[method] ?? 'secondary'}>{method.toUpperCase()}</Badge>
         <code className="font-mono text-sm font-medium text-enterprise-text">{path}</code>
@@ -247,113 +247,44 @@ function EndpointReference() {
   )
 }
 
+const SECTIONS = {
+  'docs-quickstart': 'docs.quickstart.title',
+  'docs-examples': 'docs.examples.title',
+  'docs-concepts': 'docs.concepts.title',
+  'docs-reference': 'docs.reference.title',
+} as const
+const SECTION_IDS = Object.keys(SECTIONS) as (keyof typeof SECTIONS)[]
+
 export function Docs() {
   const { t } = useTranslation()
   const { user } = useAuth()
 
-  const tocLinks = [
-    { href: '#docs-quickstart', label: String(t('docs.quickstart.title')) },
-    { href: '#docs-examples', label: String(t('docs.examples.title')) },
-    { href: '#docs-concepts', label: String(t('docs.concepts.title')) },
-    { href: '#docs-reference', label: String(t('docs.reference.title')) },
-  ]
-
+  const mobile = useIsMobileViewport()
+  const active = useActiveSection(SECTION_IDS) ?? SECTION_IDS[0]
   return (
-    <div className="min-h-screen bg-enterprise-bg text-enterprise-text antialiased">
-      <header className="border-b border-enterprise-dim bg-enterprise-raised">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <PublicLink
-            to="/"
-            aria-label="Togence"
-            className={cn('flex items-center text-enterprise-text hover:text-enterprise-indigo', FOCUS_RING)}
-          >
-            <Logo className="h-8 w-auto" />
-          </PublicLink>
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <PublicLink
-              to="/"
-              className={cn(
-                'hidden h-9 items-center px-2 text-sm text-enterprise-muted hover:text-enterprise-text md:inline-flex',
-                FOCUS_RING,
-              )}
-            >
-              {t('docs.nav.home')}
-            </PublicLink>
-            {user ? (
-              <PublicLink
-                to="/dashboard"
-                className={cn(
-                  'inline-flex h-9 items-center rounded-none bg-enterprise-indigo px-3.5 text-sm font-medium text-white hover:bg-enterprise-strong sm:px-4',
-                  FOCUS_RING,
-                )}
-              >
-                {t('docs.nav.console')}
-              </PublicLink>
-            ) : AUTH_CLOSED ? null : (
-              <PublicLink
-                to="/login"
-                className={cn(
-                  'inline-flex h-9 items-center rounded-none px-2 text-sm text-enterprise-muted hover:text-enterprise-text',
-                  FOCUS_RING,
-                )}
-              >
-                {t('docs.nav.login')}
-              </PublicLink>
-            )}
-            <LanguageSwitch compact />
-            <ThemeToggle compact />
+    <div className="landing-shell public-tools">
+      <PublicHeader page="docs">
+        {!mobile && (user ? (
+          <PublicLink to="/dashboard" className="public-primary">{t('docs.nav.console')}</PublicLink>
+        ) : !AUTH_CLOSED && <PublicLink to="/login">{t('docs.nav.login')}</PublicLink>)}
+      </PublicHeader>
+      <main aria-labelledby="docs-title">
+        <PublicIntro id="docs-title" title={t('docs.title')} description={t('docs.intro')}>
+          <div className="docs-actions">
+            {!mobile && (user || !(AUTH_CLOSED || REGISTRATION_CLOSED)) && <PublicLink to="/api-keys" className="public-primary">{t('docs.actions.createKey')}</PublicLink>}
+            <a href="/openapi.yaml" download>{t('docs.actions.downloadYaml')}</a>
+            <a href="/openapi.json" download>{t('docs.actions.downloadJson')}</a>
           </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <h1 className="text-2xl font-bold tracking-tight">{t('docs.title')}</h1>
-        <p className="mt-3 max-w-[70ch] text-sm leading-7 text-enterprise-muted">{t('docs.intro')}</p>
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <PublicLink
-            to="/api-keys"
-            className={cn(
-              'inline-flex h-10 items-center rounded-none bg-enterprise-indigo px-5 text-sm font-medium text-white hover:bg-enterprise-strong',
-              FOCUS_RING,
-            )}
-          >
-            {t('docs.actions.createKey')}
-          </PublicLink>
-          <a
-            href="/openapi.yaml"
-            className={cn(
-              'inline-flex h-10 items-center rounded-none border border-enterprise-border bg-enterprise-surface px-4 font-mono text-xs text-enterprise-text hover:border-enterprise-border-strong hover:bg-enterprise-raised',
-              FOCUS_RING,
-            )}
-          >
-            {t('docs.actions.downloadYaml')}
-          </a>
-          <a
-            href="/openapi.json"
-            className={cn(
-              'inline-flex h-10 items-center rounded-none border border-enterprise-border bg-enterprise-surface px-4 font-mono text-xs text-enterprise-text hover:border-enterprise-border-strong hover:bg-enterprise-raised',
-              FOCUS_RING,
-            )}
-          >
-            {t('docs.actions.downloadJson')}
-          </a>
-        </div>
-
-        <div className="mt-12 lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10">
-          <aside className="hidden lg:block">
+        </PublicIntro>
+        <div className="public-width docs-grid">
+          <aside>
             <nav aria-label={String(t('docs.toc.title'))} className="sticky top-24">
               <p className="font-mono text-xs uppercase tracking-wide text-enterprise-subtle">{t('docs.toc.title')}</p>
-              <ul className="mt-3 flex flex-col border-l border-enterprise-border">
-                {tocLinks.map((link) => (
-                  <li key={link.href}>
-                    <a
-                      href={link.href}
-                      className={cn(
-                        '-ml-px block border-l-2 border-l-transparent px-3 py-2 text-sm text-enterprise-muted transition-colors hover:border-l-enterprise-indigo hover:text-enterprise-text',
-                        FOCUS_RING,
-                      )}
-                    >
-                      {link.label}
+              <ul>
+                {SECTION_IDS.map(id => (
+                  <li key={id}>
+                    <a href={`#${id}`} aria-current={active === id ? 'location' : undefined}>
+                      {t(SECTIONS[id])}
                     </a>
                   </li>
                 ))}

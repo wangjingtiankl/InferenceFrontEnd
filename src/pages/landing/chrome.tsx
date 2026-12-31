@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { motion, useScroll, useSpring } from 'motion/react'
+import { motion } from 'motion/react'
 import { prefersReducedMotion } from '@/lib/motion'
-import { EASE_EDITORIAL, SPRING_SNAPPY } from './fx/primitives'
+import { EASE_EDITORIAL } from './fx/primitives'
 
 export function useHeadReveal<T extends HTMLElement = HTMLDivElement>() {
   const ref = useRef<T | null>(null)
@@ -61,22 +61,6 @@ export function RevealGrid({
   )
 }
 
-export function ScrollProgress() {
-  const { scrollYProgress } = useScroll()
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 220,
-    damping: 32,
-    restDelta: 0.001,
-  })
-  return (
-    <motion.div
-      aria-hidden="true"
-      className="landing-scroll-progress landing-scroll-progress-glow"
-      style={{ scaleX }}
-    />
-  )
-}
-
 export function useActiveSection(ids: ReadonlyArray<string>): string | null {
   const [active, setActive] = useState<string | null>(null)
   useEffect(() => {
@@ -105,56 +89,6 @@ export function useActiveSection(ids: ReadonlyArray<string>): string | null {
   return active
 }
 
-export function SectionRail({
-  sections,
-  navLabel,
-  activeId,
-  onNavigate,
-}: {
-  sections: ReadonlyArray<{ id: string; index: string; label: string }>
-  navLabel: string
-  activeId?: string | null
-  onNavigate?: (href: string) => void
-}) {
-  const active = activeId ?? null
-  return (
-    <nav aria-label={navLabel} className="fixed right-3 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-2.5 min-[1360px]:flex print:hidden">
-      {sections.map((s) => {
-        const isCurrent = active === s.id
-        return (
-          <a
-            key={s.id}
-            href={`#${s.id}`}
-            onClick={() => onNavigate?.(`#${s.id}`)}
-            aria-label={s.label}
-            aria-current={isCurrent ? 'true' : undefined}
-            className="group relative flex items-center gap-2 py-0.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-enterprise-indigo"
-          >
-            <span className="pointer-events-none hidden max-w-[10rem] truncate border border-enterprise-border bg-enterprise-surface/95 px-2 py-0.5 font-sans text-xs text-enterprise-text shadow-hairline backdrop-blur-sm group-hover:inline-block group-focus-visible:inline-block">
-              {s.label}
-            </span>
-            <span aria-hidden="true" className="relative flex h-3 w-5 items-center justify-end">
-              <span className="h-px w-2.5 bg-enterprise-dim transition-colors group-hover:bg-enterprise-subtle" />
-              {isCurrent ? (
-                <motion.span
-                  layoutId="section-rail-active"
-                  transition={SPRING_SNAPPY}
-                  className="absolute right-0 h-[2px] w-5 bg-enterprise-indigo"
-                />
-              ) : null}
-            </span>
-            <span
-              className={`font-mono text-xs tabular-nums leading-none transition-colors ${isCurrent ? 'font-semibold text-enterprise-indigo' : 'text-enterprise-subtle group-hover:text-enterprise-text'}`}
-            >
-              {s.index}
-            </span>
-          </a>
-        )
-      })}
-    </nav>
-  )
-}
-
 export function SectionHeader({
   eyebrow,
   title,
@@ -162,7 +96,6 @@ export function SectionHeader({
   align = 'left',
   index,
   titleId,
-  titleLevel = 2,
 }: {
   eyebrow: string
   title: string
@@ -170,9 +103,7 @@ export function SectionHeader({
   align?: 'left' | 'center'
   index?: string
   titleId?: string
-  titleLevel?: 1 | 2
 }) {
-  const TitleTag = titleLevel === 1 ? motion.h1 : motion.h2
   const centered = align === 'center'
   const { ref, inView } = useHeadReveal()
   const instant = typeof IntersectionObserver === 'undefined' || prefersReducedMotion()
@@ -200,7 +131,7 @@ export function SectionHeader({
         ) : null}
         <span className="font-sans text-xs font-medium text-enterprise-muted">{eyebrow}</span>
       </motion.div>
-      <TitleTag
+      <motion.h2
         id={titleId}
         initial={instant ? false : { opacity: 0, y: 16, filter: 'blur(4px)' }}
         animate={inView ? { opacity: 1, y: 0, filter: 'blur(0px)' } : { opacity: 0, y: 16, filter: 'blur(4px)' }}
@@ -208,7 +139,7 @@ export function SectionHeader({
         className="mt-3.5 font-serif text-3xl font-semibold leading-[1.14] tracking-[-0.025em] text-enterprise-text text-balance break-words [word-break:keep-all] sm:text-5xl"
       >
         {title}
-      </TitleTag>
+      </motion.h2>
       {subtitle ? (
         <motion.p
           initial={instant ? false : { opacity: 0, y: 12 }}

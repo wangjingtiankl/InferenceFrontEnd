@@ -211,6 +211,19 @@ export type DatasetRow = {
   updatedAt: string
 }
 
+export type TrainingQuoteRow = {
+  priceCents: number
+  chargedOn: 'job_completion' | 'reserved_window'
+  paramRange: string
+  parameterCountB: number
+  datasetTokens: number
+  tokensMethod: 'sampled' | 'heuristic'
+  epochs: number
+  expectedWallSeconds: number
+  priceProvenance: 'quote'
+  expectedWallProvenance: 'measured' | 'heuristic'
+}
+
 export type TrainingJobRow = {
   id: string
   orgId: string
@@ -230,6 +243,7 @@ export type TrainingJobRow = {
   oom: boolean
   progressStep: number
   readonly lockedResumePriceCents: number
+  quote?: TrainingQuoteRow | null
   stateChangedAt: number
   createdAt: string
   updatedAt: string
@@ -287,6 +301,27 @@ type EvalPassRateStatsRow = {
   measurement: string
 }
 
+export type EvalTierRow = {
+  id: string
+  label: string
+  mode: 'paired' | 'single'
+  examplesCount: number
+  pointDelta?: number
+  discordantRate?: number
+  targetHalfWidth?: number
+  baselineRate?: number
+  alpha: number
+  power: number
+}
+
+export type EvalQuoteRow = {
+  priceCents: number
+  chargedOn: 'run_completion' | 'reserved_window'
+  tier: EvalTierRow
+  samples: number
+  expectedWallSeconds: number
+}
+
 export type EvalRunRow = {
   id: string
   orgId: string
@@ -301,6 +336,8 @@ export type EvalRunRow = {
   candidateSummary: EvalLegSummaryRow | null
   baseSummary: EvalLegSummaryRow | null
   chargedCny: number | null
+  resolutionTierId?: string | null
+  quote?: EvalQuoteRow | null
   reportUri: string | null
   projectId?: string | null
   report: EvalReportRow | null
@@ -541,6 +578,8 @@ export type Db = {
   jobs: TrainingJobRow[]
   evalRuns: EvalRunRow[]
   blobs: Map<string, BlobRow>
+  blobContents: Map<string, string>
+  mpuPartTexts: Map<string, string>
   mpuUploads: Map<string, MpuUploadRow>
   mpuParts: Map<string, MpuPartRow>
   usage: UsageRecordRow[]

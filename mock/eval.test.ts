@@ -6,6 +6,48 @@ import type { EvalReport, EvalRun } from '../src/types/api'
 const T0 = 1_700_000_000_000
 
 describe('eval run mock (§6.3)', () => {
+  it('tiers list both modes; the quote locks a price; a tiered run settles at the locked price with no leg-between', async () => {
+    const { db, setNow } = makeDb(T0)
+    const cookie = await demoCookie(db)
+
+    const tiers = await callAsync(db, 'GET', `/eval/tiers?orgId=${ORG}`, { cookie })
+    expect(tiers.res.statusCode).toBe(200)
+    const tierList = (tiers.res.json() as { data: { tiers: Array<{ id: string; mode: string; examplesCount: number }> } }).data.tiers
+    expect(tierList.map((t) => t.mode).sort()).toEqual(['paired', 'single'])
+
+    const body = {
+      candidateVersionId: 'ver_llamav2ft0000000000000',
+      baseVersionId: 'ver_llamav100000000000000',
+      datasetId: 'ds_sftdemo000000000000000',
+      scorer: { type: 'contains' },
+      resolutionTierId: 'paired-standard',
+    }
+    const quoteRes = await callAsync(db, 'POST', `/eval/quote?orgId=${ORG}`, { cookie, body })
+    expect(quoteRes.res.statusCode).toBe(200)
+    const quote = (quoteRes.res.json() as { data: { quote: { priceCents: number; samples: number; chargedOn: string } } }).data.quote
+    expect(typeof quote.priceCents).toBe('number')
+    expect(quote.chargedOn).toBe('run_completion')
+    expect(db.evalRuns.length).toBeGreaterThan(0)
+    const runsBefore = db.evalRuns.length
+
+    const tooFew = await callAsync(db, 'POST', `/eval/quote?orgId=${ORG}`, { cookie, body: { ...body, limit: 10 } })
+    expect(tooFew.res.statusCode).toBe(400)
+
+    const { res } = await callAsync(db, 'POST', `/eval/runs?orgId=${ORG}`, { cookie, body })
+    expect(res.statusCode).toBe(200)
+    expect(db.evalRuns.length).toBe(runsBefore + 1)
+    const run = (res.json() as { data: { run: EvalRun } }).data.run
+    expect(run.resolutionTierId).toBe('paired-standard')
+    expect(run.quote?.priceCents).toBe(quote.priceCents)
+
+    setNow(T0 + 2000); tick(db, db.now())
+    setNow(T0 + 2000 + 9000); tick(db, db.now())
+    const poll = await callAsync(db, 'GET', `/eval/runs/${run.id}?orgId=${ORG}`, { cookie })
+    const polled = (poll.res.json() as { data: { run: EvalRun; settledLegs: unknown } }).data
+    expect(polled.run.state).toBe('completed')
+    expect(polled.run.chargedCny).toBe(Number((quote.priceCents / 100).toFixed(4)))
+    expect(polled.settledLegs).toBeNull()
+  })
   it('POST /eval/runs validates: same versions → 400, unknown dataset → 404', async () => {
     const { db } = makeDb(T0)
     const cookie = await demoCookie(db)
@@ -63,8 +105,10 @@ describe('eval run mock (§6.3)', () => {
     expect(report!.mode).toBe('paired')
     expect(report!.candidate.examples.length).toBe(8)
     expect(report!.base!.examples.length).toBe(8)
-    expect(report!.comparison!.candidateAvgScore).toBeGreaterThanOrEqual(report!.comparison!.baseAvgScore)
-    expect(['candidate', 'base', 'tie']).toContain(report!.comparison!.winner)
+    const cmp = report!.comparison!
+    expect(['candidate', 'base', 'tie']).toContain(cmp.winner)
+    expect(cmp.winner).toBe(cmp.delta > 0 ? 'candidate' : cmp.delta < 0 ? 'base' : 'tie')
+    expect(report!.candidate.examples.map((e) => e.input)).toEqual(report!.base!.examples.map((e) => e.input))
     expect(report!.passRateStats).toBeUndefined()
     for (const ex of report!.candidate.examples) {
       expect([0, 1]).toContain(ex.score)

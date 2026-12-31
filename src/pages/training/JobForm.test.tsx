@@ -23,7 +23,20 @@ vi.mock('./JobErrorHint', () => ({ JobErrorHint: () => null }))
 
 const roots: Array<{ unmount: () => void }> = []
 
-function formWithEstimate(estimateQ: unknown, patch: Record<string, unknown> = {}): ReturnType<typeof useJobForm> {
+const QUOTE = {
+  priceCents: 12345,
+  chargedOn: 'job_completion',
+  paramRange: '7B',
+  parameterCountB: 7,
+  datasetTokens: 1843200,
+  tokensMethod: 'heuristic',
+  epochs: 3,
+  expectedWallSeconds: 3600,
+  priceProvenance: 'quote',
+  expectedWallProvenance: 'heuristic',
+}
+
+function formWithEstimate(quoteQ: unknown, patch: Record<string, unknown> = {}): ReturnType<typeof useJobForm> {
   return {
     baseModelId: 'm1',
     setBaseModelId: vi.fn(),
@@ -40,7 +53,9 @@ function formWithEstimate(estimateQ: unknown, patch: Record<string, unknown> = {
     datasets: { isLoading: false, isError: false, refetch: vi.fn() },
     modelsQ: { isLoading: false },
     versionsQ: { isLoading: false },
-    estimateQ,
+    estimateQ: { data: undefined, isLoading: false, isError: false },
+    quoteQ: { refetch: vi.fn(), ...(quoteQ as Record<string, unknown>) },
+    quoteInput: { baseModelId: 'm1', baseVersionId: 'v1', datasetId: 'd1', method: 'lora' },
     datasetOptions: [],
     modelOptions: [],
     versionOptions: [],
@@ -61,7 +76,7 @@ function actions(mutate: () => void = vi.fn()): ReturnType<typeof useJobActions>
   } as unknown as ReturnType<typeof useJobActions>
 }
 
-async function renderForm(estimateQ: unknown, patch: Record<string, unknown> = {}, mutate?: () => void): Promise<HTMLElement> {
+async function renderForm(quoteQ: unknown, patch: Record<string, unknown> = {}, mutate?: () => void): Promise<HTMLElement> {
   const container = document.createElement('div')
   document.body.appendChild(container)
   const root = createRoot(container)
@@ -69,7 +84,7 @@ async function renderForm(estimateQ: unknown, patch: Record<string, unknown> = {
   const tree: ReactElement = (
     <MemoryRouter>
       <JobForm
-        form={formWithEstimate(estimateQ, patch)}
+        form={formWithEstimate(quoteQ, patch)}
         actions={actions(mutate)}
         stateCounts={{}}
         filterState=""
@@ -87,16 +102,19 @@ afterEach(async () => {
 })
 
 describe('JobForm — submit price', () => {
-  it('shows the estimated price and its provenance copy', async () => {
+  it('shows the locked quote price with its settlement terms', async () => {
     const container = await renderForm({
-      data: { priceCents: 12345, confidence: 'heuristic', priceProvenance: 'heuristic' },
+      data: QUOTE,
       isLoading: false,
       isError: false,
     })
 
     expect(container.textContent).toContain('«training.price.label»')
     expect(container.textContent).toContain('training.price.value:¥123.45')
-    expect(container.textContent).toContain('«training.price.heuristic»')
+    expect(container.textContent).toContain('«training.quote.chargedOnCompletion»')
+    expect(container.textContent).toContain('«training.quote.onlyTraining»')
+    expect(container.textContent).toContain('«training.quote.tagTrain»')
+    expect(container.textContent).toContain('«training.quote.tagHoldout»')
   })
 
   it('shows a loading state instead of a stale price', async () => {
@@ -105,10 +123,30 @@ describe('JobForm — submit price', () => {
     expect(container.textContent).toContain('«training.price.loading»')
     expect(container.textContent).not.toContain('training.price.value')
   })
+
+  it('does not present a cached price as usable after a failed refresh', async () => {
+    const container = await renderForm({ data: QUOTE, isLoading: false, isError: true, error: new Error('Unavailable') })
+    expect(container.textContent).not.toContain('training.price.value:¥123.45')
+    const submit = Array.from(container.querySelectorAll('button')).find(b => b.textContent?.includes('training.submit.button'))
+    expect(submit?.disabled).toBe(true)
+  })
+
+  it('falls back to a labelled estimate when the quote fails, and blocks submit', async () => {
+    const container = await renderForm(
+      { data: undefined, isLoading: false, isError: true, error: new Error('DATASET_INVALID') },
+      { estimateQ: { data: { priceCents: 9999, confidence: 'heuristic', priceProvenance: 'heuristic' }, isLoading: false, isError: false } },
+    )
+
+    expect(container.textContent).toContain('«training.price.failed»')
+    expect(container.textContent).toContain('training.price.estimateFallback:¥99.99')
+    expect(container.textContent).toContain('«training.price.heuristic»')
+    const submitButton = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('training.submit.button'))
+    expect(submitButton?.disabled).toBe(true)
+  })
 })
 
 describe('JobForm — curated import hint', () => {
-  const noEstimate = { data: undefined, isLoading: false, isError: false }
+  const noEstimate = { data: QUOTE, isLoading: false, isError: false }
 
   it('links to /models from the base-model step when no base models exist', async () => {
     const container = await renderForm(noEstimate, {
@@ -136,7 +174,7 @@ describe('JobForm — curated import hint', () => {
 })
 
 describe('JobForm — quantization guard', () => {
-  const noEstimate = { data: undefined, isLoading: false, isError: false }
+  const noEstimate = { data: QUOTE, isLoading: false, isError: false }
   const submitButton = (container: HTMLElement) =>
     Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('training.submit.button'))
 
@@ -206,13 +244,21 @@ describe('JobForm — quantization guard', () => {
     expect(mutate).not.toHaveBeenCalled()
   })
 
-  it('Ctrl+Enter submits an unblocked form', async () => {
+  it('Ctrl+Enter opens quote confirmation and confirming submits once', async () => {
     const mutate = vi.fn()
     const container = await renderForm(noEstimate, { method: 'lora', selectedVersion: { id: 'v1', quantization: 'bf16' } }, mutate)
 
     const target = submitButton(container) ?? container
     await act(async () => {
       target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true }))
+    })
+    expect(mutate).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('«training.confirm.title»')
+
+    const confirmButtons = Array.from(document.querySelectorAll('button')).filter((b) => b.textContent?.includes('training.submit.button'))
+    const confirmButton = confirmButtons.at(-1)
+    await act(async () => {
+      confirmButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
     expect(mutate).toHaveBeenCalledTimes(1)
   })

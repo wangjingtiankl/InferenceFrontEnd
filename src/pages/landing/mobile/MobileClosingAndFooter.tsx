@@ -1,22 +1,11 @@
 import { useTranslation } from 'react-i18next'
-import { Check, Link2 } from 'lucide-react'
-import { motion } from 'motion/react'
-import { ContactOptions } from '@/components/ContactOptions'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { Logo } from '@/components/Logo'
 import { PublicLink } from '@/components/PublicLink'
-import { prefersReducedMotion } from '@/lib/motion'
 import type { ContactInquiry } from '../content'
-import { EASE_EDITORIAL } from '../fx/primitives'
+import { ClosingSection } from '../closing'
 import { beianLink, footerLink } from '../shared'
-import { MobileHorizonCanvas } from './MobileHorizonCanvas'
-import { mobileFrame, mobileWideFrame, useCopyDesktopLink } from './MobilePrimitives'
-
-function splitTrailingPunctuation(text: string): { body: string; mark: string } {
-  const match = text.match(/^(.*?)([。.])$/)
-  if (!match) return { body: text, mark: '' }
-  return { body: match[1] ?? text, mark: match[2] ?? '' }
-}
+import { mobileWideFrame } from './MobilePrimitives'
 
 export function MobileClosingAndFooter({
   onWatchDemo,
@@ -28,11 +17,6 @@ export function MobileClosingAndFooter({
   onAnchorNavigate: (href: string) => void
 }) {
   const { t } = useTranslation()
-  const reduced = prefersReducedMotion()
-  const { copied, copy } = useCopyDesktopLink()
-  const rawLines = t('landing.closing.lines', { returnObjects: true })
-  const lines = Array.isArray(rawLines) ? (rawLines as string[]) : []
-
   const groups = [
     {
       titleKey: 'colProduct',
@@ -71,68 +55,7 @@ export function MobileClosingAndFooter({
 
   return (
     <>
-      <section
-        id="closing"
-        aria-label={String(t('landing.closing.aria'))}
-        className="ldg-m-hero-bg relative isolate border-b border-enterprise-border pb-20 pt-20"
-      >
-        <MobileHorizonCanvas variant="closing" />
-        <div className={`${mobileFrame} relative z-10`}>
-          <ul className="space-y-1.5">
-            {lines.map((line, i) => {
-              const isLast = i === lines.length - 1
-              const parts = isLast ? splitTrailingPunctuation(line) : { body: line, mark: '' }
-              return (
-                <li
-                  key={line}
-                  className={`overflow-hidden pb-[0.04em] font-serif text-[34px] font-bold leading-[1.1] tracking-[-0.035em] break-words ${
-                    i === 0 ? 'text-enterprise-muted' : 'text-enterprise-text'
-                  }`}
-                >
-                  <motion.span
-                    className="inline-block"
-                    initial={reduced ? false : { y: '100%', opacity: 0 }}
-                    whileInView={{ y: '0%', opacity: 1 }}
-                    viewport={{ once: true, amount: 0.4 }}
-                    transition={{ duration: 0.58, delay: i * 0.08, ease: EASE_EDITORIAL }}
-                  >
-                    <span>{parts.body}</span>
-                    {parts.mark ? (
-                      <>
-                        <span aria-hidden="true" className="landing-hero-cube" />
-                        <span className="sr-only">{parts.mark}</span>
-                      </>
-                    ) : null}
-                  </motion.span>
-                </li>
-              )
-            })}
-          </ul>
-
-          <div className="ldg-m-bizcard ldg-m-dossier mt-9 p-5 sm:p-6">
-            <div className="flex items-center justify-between gap-2 border-b border-enterprise-border pb-3">
-              <p className="font-sans text-sm font-semibold text-enterprise-text">
-                {t('landing.closing.contactTitle')}
-              </p>
-              <span className="h-1.5 w-1.5 shrink-0 bg-enterprise-success ldg-breathe" aria-hidden="true" />
-            </div>
-            <p className="mt-3 font-sans text-xs leading-5 text-enterprise-muted">
-              {t('landing.closing.contactHint')}
-            </p>
-            <div className="mt-4">
-              <ContactOptions compact sharp />
-            </div>
-            <button
-              type="button"
-              onClick={() => void copy()}
-              className="mt-5 flex h-11 w-full items-center justify-center gap-2 border border-enterprise-border-strong bg-enterprise-bg/80 text-xs font-medium text-enterprise-text transition-transform duration-fast active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-            >
-              {copied ? <Check className="h-4 w-4 text-enterprise-success" aria-hidden="true" /> : <Link2 className="h-4 w-4 text-enterprise-indigo" aria-hidden="true" />}
-              <span>{t(copied ? 'landing.mobile.copiedLink' : 'landing.mobile.copyLink')}</span>
-            </button>
-          </div>
-        </div>
-      </section>
+      <ClosingSection mobile onOpenContact={onOpenContact} />
 
       <footer className="ldg-m-footer-pad bg-enterprise-bg">
         <div className={`${mobileWideFrame} py-12`}>
@@ -165,8 +88,10 @@ export function MobileClosingAndFooter({
                         <a href={item.href} target="_blank" rel="noreferrer" className={footerLink}>
                           {item.label}
                         </a>
+                      ) : item.href?.startsWith('#') ? (
+                        <a href={item.href} onClick={() => onAnchorNavigate(item.href!)} className={footerLink}>{item.label}</a>
                       ) : (
-                        <PublicLink to={item.href!} onClick={() => onAnchorNavigate(item.href!)} className={footerLink}>
+                        <PublicLink to={item.href!} className={footerLink}>
                           {item.label}
                         </PublicLink>
                       )}

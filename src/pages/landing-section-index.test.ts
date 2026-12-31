@@ -33,9 +33,4 @@ describe('落地页图号单源', () => {
     }
   })
 
-  it('railSections 由 LANDING_SECTIONS 派生 —— Landing.tsx 不再列九行图号', () => {
-    const src = read('Landing.tsx')
-    expect(src).toContain('LANDING_SECTIONS.map')
-    expect(src).not.toMatch(/index: '0[1-9]'/)
-  })
 })

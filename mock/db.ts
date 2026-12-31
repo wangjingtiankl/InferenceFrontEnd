@@ -60,6 +60,8 @@ export function createDb(now: () => number = Date.now): Db {
     jobs: [],
     evalRuns: [],
     blobs: new Map(),
+    blobContents: new Map(),
+    mpuPartTexts: new Map(),
     mpuUploads: new Map(),
     mpuParts: new Map(),
     usage: [],

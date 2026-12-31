@@ -13,7 +13,7 @@ const state = vi.hoisted(() => ({
   renew: vi.fn(async (_orgId: string, _deploymentId: string, _duration: string, _expectedUntil: string) => ({
     deployment: {} as unknown,
     paidCents: 0,
-    reservedUntil: '2026-10-27T00:00:00.000Z',
+    reservedUntil: '2099-01-01T00:00:00Z',
     duration: 'month' as const,
   })),
   deployment: {
@@ -28,7 +28,7 @@ const state = vi.hoisted(() => ({
     updatedAt: '2026-10-20T00:00:00.000Z',
     billingMode: 'prepaid',
     keepWarm: true,
-    reservedUntil: '2026-10-27T00:00:00.000Z',
+    reservedUntil: '2099-01-01T00:00:00Z',
     declaredSpec: { speedTps: 64, contextLength: 2048, peakConcurrency: 1 },
     reservedDuration: 'week',
   } as unknown as Deployment,
@@ -156,17 +156,21 @@ describe('DeploymentDetail — readable model/version, endpoint copy, cURL, rene
 
     const copyButtons = Array.from(container.querySelectorAll('button')).filter((b) => b.textContent === '«common.copy»')
     expect(copyButtons.length).toBeGreaterThanOrEqual(2)
+    const curlBtn = copyButtons.find((b) => b.closest('div')?.textContent?.includes('deploymentDetail.curlExample.title'))
+    const endpointBtn = copyButtons.find((b) => b !== curlBtn)
+    expect(curlBtn).toBeTruthy()
+    expect(endpointBtn).toBeTruthy()
     await act(async () => {
-      copyButtons[0]?.click()
+      endpointBtn?.click()
     })
     await flush()
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('https://togence.com/api/v1')
 
     await act(async () => {
-      copyButtons[1]?.click()
+      curlBtn?.click()
     })
     await flush()
-    const curlText = vi.mocked(navigator.clipboard.writeText).mock.calls[1]?.[0] as string
+    const curlText = vi.mocked(navigator.clipboard.writeText).mock.calls.at(-1)?.[0] as string
     expect(curlText).toContain('curl -X POST "https://togence.com/api/v1/chat/completions"')
     expect(curlText).toContain('"model": "reserved-ep"')
 
@@ -180,8 +184,9 @@ describe('DeploymentDetail — readable model/version, endpoint copy, cURL, rene
     const { root, container } = await renderDetail()
 
     const copyButtons = Array.from(container.querySelectorAll('button')).filter((b) => b.textContent === '«common.copy»')
+    const curlBtn = copyButtons.find((b) => b.closest('div')?.textContent?.includes('deploymentDetail.curlExample.title'))
     await act(async () => {
-      copyButtons[1]?.click()
+      curlBtn?.click()
     })
     await flush()
     const curlText = vi.mocked(navigator.clipboard.writeText).mock.calls.at(-1)?.[0] as string
@@ -190,6 +195,69 @@ describe('DeploymentDetail — readable model/version, endpoint copy, cURL, rene
     await act(async () => {
       root.unmount()
     })
+  })
+
+  it('expired term: shows the term badge and record address without claiming callability', async () => {
+    state.deployment = { ...state.deployment, reservedUntil: '2020-01-01T00:00:00Z' }
+    const { root, container } = await renderDetail()
+
+    expect(container.textContent).toContain('«deploymentDetail.expiry.expiredTitle»')
+    expect(container.textContent).toContain('«deploymentDetail.expiry.renewNowExpired»')
+    expect(container.textContent).not.toContain('curl -X POST')
+    expect(container.querySelector('a[href="https://togence.com/api/v1"]')).toBeNull()
+    expect(container.textContent).toContain('https://togence.com/api/v1')
+    const copyButtons = Array.from(container.querySelectorAll('button')).filter((b) => b.textContent === '«common.copy»')
+    expect(copyButtons.length).toBe(1)
+
+    await act(async () => {
+      root.unmount()
+    })
+  })
+
+  it('flips to expired without reload when the term ends while staying on the page', async () => {
+    vi.useFakeTimers()
+    try {
+      const start = Date.parse('2026-10-20T00:00:00Z')
+      vi.setSystemTime(start)
+      state.deployment = { ...state.deployment, reservedUntil: new Date(start + 60_000).toISOString() }
+      const qc = makeQueryClient()
+      const container = document.createElement('div')
+      document.body.appendChild(container)
+      const root = createRoot(container)
+      await act(async () => {
+        root.render(
+          <QueryClientProvider client={qc}>
+            <ToastProvider>
+              <MemoryRouter initialEntries={['/deployments/dep-1']}>
+                <Routes>
+                  <Route path="/deployments/:id" element={<DeploymentDetail />} />
+                </Routes>
+              </MemoryRouter>
+            </ToastProvider>
+          </QueryClientProvider>,
+        )
+      })
+      await flush()
+      await act(async () => {
+        vi.advanceTimersByTime(1)
+      })
+      await flush()
+      expect(container.textContent).toContain('curl -X POST')
+
+      await act(async () => {
+        vi.setSystemTime(start + 61_000)
+        vi.advanceTimersByTime(61_000)
+      })
+      await flush()
+      expect(container.textContent).toContain('«deploymentDetail.expiry.expiredTitle»')
+      expect(container.textContent).not.toContain('curl -X POST')
+
+      await act(async () => {
+        root.unmount()
+      })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('defaults renewal to the first available tier and keeps a manual switch', async () => {

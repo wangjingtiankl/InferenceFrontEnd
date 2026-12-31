@@ -12,6 +12,7 @@ export const modelsKeys = {
   all: (orgId: string | null) => ['models', orgId] as const,
   list: (orgId: string | null) => ['models', orgId, 'list'] as const,
   palette: (orgId: string | null) => ['models', orgId, 'palette'] as const,
+  trainableBase: (modelIds: readonly string[]) => (orgId: string | null) => ['models', orgId, 'trainable-base', modelIds] as const,
   detail: (modelId: string) => (orgId: string | null) => ['models', orgId, 'detail', modelId] as const,
   versions: (modelId: string) => (orgId: string | null) => ['models', orgId, 'versions', modelId] as const,
   version: (modelId: string, versionId: string) => (orgId: string | null) => ['models', orgId, 'version', modelId, versionId] as const,

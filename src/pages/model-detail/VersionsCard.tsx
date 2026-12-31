@@ -38,9 +38,17 @@ export function VersionsCard({
   const { t } = useTranslation()
   const { locale } = useLocale()
   const [tagFilter, setTagFilter] = useState('')
+  const [kindFilter, setKindFilter] = useState<'all' | 'base' | 'tuned'>('all')
   const [retrievalFor, setRetrievalFor] = useState<ModelVersion | null>(null)
 
-  const filteredVersions = versions.filter((v) => !tagFilter || (v.tag || '').toLowerCase().includes(tagFilter.toLowerCase()))
+  const baseCount = versions.filter((v) => v.lineageType !== 'fine_tune').length
+  const tunedCount = versions.length - baseCount
+  const filteredVersions = versions.filter(
+    (v) =>
+      (!tagFilter || (v.tag || '').toLowerCase().includes(tagFilter.toLowerCase())) &&
+      (kindFilter === 'all' ||
+        (kindFilter === 'tuned' ? v.lineageType === 'fine_tune' : v.lineageType !== 'fine_tune')),
+  )
 
   const versionColumns: Array<Column<ModelVersion>> = [
     {
@@ -93,13 +101,23 @@ export function VersionsCard({
       cellClassName: 'hidden whitespace-nowrap font-mono lg:table-cell',
       cell: (v) =>
         v.lineageType === 'fine_tune' ? (
-          <Badge
-            variant="info"
-            className="font-mono text-xs tabular-nums"
-            title={t('modelDetail.versions.lineageAdapterTip', { parent: v.parentVersionId ? shortId(v.parentVersionId) : '—' })}
-          >
-            {t('modelDetail.versions.lineageAdapter')}
-          </Badge>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge
+              variant="info"
+              className="font-mono text-xs tabular-nums"
+              title={t('modelDetail.versions.lineageAdapterTip', { parent: v.parentVersionId ? shortId(v.parentVersionId) : '—' })}
+            >
+              {t('modelDetail.versions.lineageAdapter')}
+            </Badge>
+            {v.sourceJobId ? (
+              <Link
+                to={`/training/${v.sourceJobId}`}
+                className="text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              >
+                {t('modelDetail.versions.sourceJob')}
+              </Link>
+            ) : null}
+          </div>
         ) : (
           <Badge variant="secondary" className="font-mono text-xs tabular-nums" title={t('modelDetail.versions.lineageBaseTip')}>
             {t('modelDetail.versions.lineageBase')}
@@ -134,6 +152,14 @@ export function VersionsCard({
               <Button size="sm" variant="outline" className="h-8 rounded-full px-3 text-xs tabular-nums" onClick={() => setRetrievalFor(v)}>
                 {t('modelDetail.versions.retrieve.button')}
               </Button>
+            ) : null}
+            {v.lineageType !== 'fine_tune' && modelId ? (
+              <Link
+                to={`/training?modelId=${encodeURIComponent(modelId)}&versionId=${encodeURIComponent(v.id)}`}
+                className="inline-flex min-h-8 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 py-1 text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              >
+                {t('modelDetail.versions.trainThisBase')}
+              </Link>
             ) : null}
           </div>
         ) : v.lifecycleState === 'validating' ? (
@@ -181,6 +207,25 @@ export function VersionsCard({
                   </div>
                   <span className="text-xs tabular-nums text-enterprise-muted">{t('modelDetail.versions.shown', { count: filteredVersions.length })}</span>
                 </div>
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('modelDetail.versions.table.lineage')}>
+                  {(
+                    [
+                      ['all', t('modelDetail.versions.kindAll'), versions.length],
+                      ['base', t('modelDetail.versions.kindBase'), baseCount],
+                      ['tuned', t('modelDetail.versions.kindTuned'), tunedCount],
+                    ] as const
+                  ).map(([kind, label, count]) => (
+                    <button
+                      key={kind}
+                      type="button"
+                      aria-pressed={kindFilter === kind}
+                      onClick={() => setKindFilter(kind)}
+                      className={`inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${kindFilter === kind ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:text-enterprise-text'}`}
+                    >
+                      {label} <span className="ml-1 font-mono tabular-nums">{count}</span>
+                    </button>
+                  ))}
+                </div>
 
                 {versionsListQ.isLoading ? (
                   <div className="space-y-2">
@@ -209,7 +254,10 @@ export function VersionsCard({
                     variant="filtered"
                     illustration="search"
                     title={t('modelDetail.versions.emptyNoMatch')}
-                    onClearFilters={() => setTagFilter('')}
+                    onClearFilters={() => {
+                      setTagFilter('')
+                      setKindFilter('all')
+                    }}
                   />
                 ) : (
                   <div className="overflow-x-auto">

@@ -33,6 +33,7 @@ function job(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     method: 'lora',
     state: 'failed',
     error: 'loss exploded at step 40',
+    resume: { count: 0, limit: 3, resumedFrom: null },
     outputVersionId: null,
     quote: null,
     ...overrides,
@@ -98,6 +99,16 @@ afterEach(() => {
 })
 
 describe('JobList — readable titles and masked failure reasons', () => {
+  it('keeps the project on both output actions and hides an exhausted retry', async () => {
+    const { root, container } = await renderJobList([
+      job({ state: 'completed', outputVersionId: 'tuned', projectId: 'p+1' }),
+      job({ id: 'job-2', resume: { count: 3, limit: 3, resumedFrom: null } }),
+    ])
+    expect(container.querySelector('a[href^="/eval?"]')?.getAttribute('href')).toContain('&projectId=p%2B1')
+    expect(container.querySelector('a[href^="/deployments?"]')?.getAttribute('href')).toContain('&projectId=p%2B1')
+    expect(container.textContent).not.toContain('«training.list.resume»')
+    await act(async () => root.unmount())
+  })
   it('titles rows with the readable base model name plus method, not the method alone', async () => {
     const { root, container } = await renderJobList([
       job({ id: 'job-1', baseModelId: 'mdl-llama', baseVersionId: 'ver-llama' }),

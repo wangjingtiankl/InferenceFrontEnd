@@ -62,8 +62,8 @@
   "billing": {
     "tabs": {
       "aria": "Billing sections",
-      "overview": "Overview & Wallet",
-      "usage": "Usage & Line Items",
+      "overview": "Balance & Top-up",
+      "usage": "Consumption",
       "invoices": "Invoices",
       "estimate": "Pricing & Estimate"
     }
@@ -137,7 +137,12 @@
       "dropzoneHint": "Drag & drop a file here, or click to choose a local file",
       "previewTitle": "Pre-upload preview (first {{count}} lines)",
       "previewValid": "JSONL syntax looks valid",
-      "previewInvalid": "Line {{line}} is not valid JSON — fix before uploading"
+      "previewInvalid": "Line {{line}} is not valid JSON — fix before uploading",
+      "previewMissingFields": "Sampled rows missing text input/output: {{count}}",
+      "previewScope": "Only complete records in the preview sample are checked; the server admission check decides for the whole file.",
+      "previewInvalidBlock": "Preview failed: fix the file before creating the dataset.",
+      "previewTooLong": "The first record exceeds the preview limit and was not checked; server admission decides.",
+      "previewCheckedAll": "Checked all {{count}} complete records in the file."
     },
     "playground": {
       "compareToggle": "Side-by-side",
@@ -164,7 +169,8 @@
       "drawerTitle": "Example #{{index}} comparison",
       "drawerNavHint": "Use ↑/↓ or ←/→ to step",
       "prevExample": "Previous",
-      "nextExample": "Next"
+      "nextExample": "Next",
+      "filterTied": "Tied"
     },
     "projects": {
       "searchPlaceholder": "Search project name, client label, or ID…",

@@ -133,8 +133,14 @@ export const registryArtifactRoutes: Route[] = [
       const existing = ctx.db.blobs.get(sha)
       if (existing) existing.refcount += 1
       else ctx.db.blobs.set(sha, { sha256: sha, orgId: org.orgId, sizeBytes: size, refcount: 1, createdAt: isoNow(ctx.db.now) })
+      const partTexts = [...ctx.db.mpuPartTexts.entries()]
+        .filter(([k]) => k.startsWith(`${uploadId}:`))
+        .sort(([a], [b]) => Number(a.split(':').pop()) - Number(b.split(':').pop()))
+        .map(([, v]) => v)
+      if (partTexts.length > 0) ctx.db.blobContents.set(sha, partTexts.join(''))
       ctx.db.mpuUploads.delete(uploadId)
       for (const k of ctx.db.mpuParts.keys()) if (k.startsWith(`${uploadId}:`)) ctx.db.mpuParts.delete(k)
+      for (const k of ctx.db.mpuPartTexts.keys()) if (k.startsWith(`${uploadId}:`)) ctx.db.mpuPartTexts.delete(k)
       ok(ctx, 200, { blob: { sha256: sha, size, originalPath: b.originalPath ?? null } })
     },
   },
@@ -148,6 +154,7 @@ export const registryArtifactRoutes: Route[] = [
       const uploadId = String(b.uploadId ?? '')
       ctx.db.mpuUploads.delete(uploadId)
       for (const k of ctx.db.mpuParts.keys()) if (k.startsWith(`${uploadId}:`)) ctx.db.mpuParts.delete(k)
+      for (const k of ctx.db.mpuPartTexts.keys()) if (k.startsWith(`${uploadId}:`)) ctx.db.mpuPartTexts.delete(k)
       ok(ctx, 200, { aborted: true })
     },
   },

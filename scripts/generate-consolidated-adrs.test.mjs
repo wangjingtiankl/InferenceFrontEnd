@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { renderConsolidated, sectionOf, slugify, titleOf } from './generate-consolidated-adrs.mjs'
+import { managedByConsolidation, renderConsolidated, sectionOf, slugify, titleOf } from './generate-consolidated-adrs.mjs'
 
 const body = `# Frontend ADR-0001: Keep decisions out of comments
 
@@ -27,6 +27,13 @@ describe('consolidated ADR generation', () => {
     assert.equal(sectionOf(body, 'Decision'), 'Move the rationale into an ADR.')
     assert.equal(sectionOf(body, 'Missing'), '')
     assert.equal(slugify('Reserved purchase and renewal'), 'reserved-purchase-and-renewal')
+  })
+
+  it('detects superseded and renamed records but leaves later independent decisions intact', () => {
+    assert.equal(managedByConsolidation('0549-old.md'), true)
+    assert.equal(managedByConsolidation('0641-renamed.md'), true)
+    assert.equal(managedByConsolidation('0642-console-information-architecture-and-project-chain.md'), false)
+    assert.equal(managedByConsolidation('README.md'), false)
   })
 
   it('renders lineage, decisions, consequences, and archive links', () => {

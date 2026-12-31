@@ -1,419 +1,138 @@
 import { useEffect, useRef } from 'react'
-import { prefersReducedMotion } from '@/lib/motion'
-import { drawHorizonSystem, type FieldPalette } from './horizonArc'
+import { useEffectiveTheme } from '@/lib/theme'
 
-function readPalette(el: HTMLElement): FieldPalette {
-  const style = getComputedStyle(el)
-  const get = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback
-  const num = (name: string, fallback: number) => {
-    const parsed = Number.parseFloat(style.getPropertyValue(name))
-    return Number.isFinite(parsed) ? parsed : fallback
+const RIDGES = [
+  [39, 35, 39, 47, 45, 55, 50, 41, 38, 33, 25],
+  [32, 46, 37, 40, 53, 58, 52, 43, 31, 42, 41],
+  [25, 33, 49, 56, 55, 63, 56, 52, 44, 32, 38],
+  [41, 36, 42, 54, 65, 69, 61, 43, 41, 50, 37],
+  [38, 54, 51, 63, 71, 75, 66, 56, 48, 42, 30],
+  [35, 42, 55, 72, 75, 80, 70, 63, 60, 51, 46],
+  [51, 59, 61, 75, 78, 86, 81, 75, 64, 57, 40],
+  [65, 60, 68, 74, 85, 91, 92, 83, 79, 64, 63],
+  [69, 76, 81, 88, 94, 101, 99, 92, 83, 78, 69],
+]
+const DAY = ['rgb(198 220 215)', 'rgb(166 209 201)', 'rgb(121 187 177)', 'rgb(77 161 151)', 'rgb(40 135 131)', 'rgb(26 108 112)', 'rgb(18 86 91)', 'rgb(12 67 75)', 'rgb(8 46 55)']
+const NIGHT = ['rgb(57 96 104)', 'rgb(49 94 101)', 'rgb(37 96 106)', 'rgb(22 81 102)', 'rgb(18 63 81)', 'rgb(12 52 65)', 'rgb(9 41 56)', 'rgb(7 30 42)', 'rgb(6 24 32)']
+
+function random(i: number) {
+  const f = Math.sin(152.13 * i + 50.2) * 17381.59
+  return f - Math.floor(f)
+}
+
+function noise(x: number) {
+  const a = Math.floor(x), t = x - a, start = random(a)
+  return start + (random(a + 1) - start) * t * t * (3 - 2 * t) - 0.5
+}
+
+function paint(ctx: CanvasRenderingContext2D, w: number, h: number, night: boolean, closing: boolean) {
+  const compact = w < 620, x0 = w * 0.512, y0 = h * (compact ? 0.48 : 0.433)
+  if (!closing) {
+    const glow = ctx.createRadialGradient(x0, y0, 0, x0, y0, Math.min(w * 0.28, h * 0.87))
+    glow.addColorStop(0, night ? 'rgb(166 232 220 / 34%)' : 'rgb(255 199 121 / 40%)')
+    glow.addColorStop(0.45, night ? 'rgb(120 199 191 / 13%)' : 'rgb(255 220 172 / 20%)')
+    glow.addColorStop(1, night ? 'rgb(99 191 191 / 0%)' : 'rgb(245 195 146 / 0%)')
+    ctx.fillStyle = glow
+    ctx.fillRect(0, 0, w, h)
+    const fade = ctx.createLinearGradient(0, 0, 0, h * 0.26)
+    fade.addColorStop(0, 'transparent')
+    fade.addColorStop(1, 'white')
+    ctx.globalCompositeOperation = 'destination-in'
+    ctx.fillStyle = fade
+    ctx.fillRect(0, 0, w, h)
+    ctx.globalCompositeOperation = 'source-over'
+    const radius = Math.min(w * 0.034, h * 0.061)
+    ctx.beginPath()
+    ctx.arc(x0, y0, radius, 0, Math.PI * 2)
+    ctx.fillStyle = night ? 'rgb(220 253 245)' : 'rgb(255 252 242)'
+    ctx.shadowBlur = radius * 1.3
+    ctx.shadowColor = night ? 'rgb(145 253 228)' : 'rgb(255 203 131)'
+    ctx.fill()
+    ctx.shadowBlur = 0
+    if (night) {
+      ctx.fillStyle = 'rgb(220 255 247 / 53%)'
+      for (let i = 0; i < 54; i++) {
+        const x = random(171 * i) * w, y = random(62 * i) * h * 0.46
+        if (Math.abs(x - x0) < w * 0.2 && y < h * 0.27) continue
+        ctx.fillRect(x, y, 1 + random(88 * i), 1)
+      }
+    }
   }
-  return {
-    gridRgb: get('--ldg-field-grid-rgb', '148, 163, 184'),
-    indigoRgb: get('--ldg-field-indigo-rgb', '129, 140, 248'),
-    deepRgb: get('--ldg-field-deep-rgb', '79, 70, 229'),
-    mintRgb: get('--ldg-field-mint-rgb', '52, 211, 153'),
-    coreRgb: get('--ldg-field-core-rgb', '238, 242, 255'),
-    isLight: num('--ldg-field-is-light', 0) > 0.5,
-    gridAlpha: num('--ldg-field-grid-alpha', 0.14),
-    glowAlpha: num('--ldg-field-glow-alpha', 0.26),
-  }
-}
-
-type HotNode = {
-  x: number
-  y: number
-  near: number
-}
-
-type Ripple = {
-  x: number
-  y: number
-  bornSec: number
-}
-
-export function HeroLightField({ variant = 'hero' }: { variant?: 'hero' | 'closing' }) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null)
-
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const host = canvas.parentElement
-    if (!host) return
-    if (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent)) return
-
-    let ctx: CanvasRenderingContext2D | null = null
-    try {
-      ctx = canvas.getContext('2d')
-    } catch {
-      return
+  const colors = night ? NIGHT : DAY
+  const n = Math.ceil(w / 1.6), edge = new Float32Array(n + 1), rough = new Float32Array(n + 1)
+  const fog = ctx.createRadialGradient(x0, h * 0.67, 0, x0, h * 0.67, w * 0.55)
+  fog.addColorStop(0, night ? 'rgb(153 251 218 / 67%)' : 'rgb(251 255 250 / 97%)')
+  fog.addColorStop(0.53, night ? 'rgb(90 199 200 / 31%)' : 'rgb(225 249 242 / 47%)')
+  fog.addColorStop(1, 'rgb(255 255 255 / 0%)')
+  RIDGES.forEach((points, layer) => {
+    for (let i = 0; i <= n; i++) {
+      const u = closing ? 1 - i / n : i / n, p = u * 10, j = Math.min(9, Math.floor(p)), t = p - j
+      let z = 0, frequency = u * (compact ? 8 : 17), amplitude = 0.127 - 0.006 * layer
+      for (let k = 0; k < 7; k++) {
+        z += noise(frequency + 89 * layer + 237 * k + (closing ? 30 : 0)) * amplitude
+        frequency *= 2
+        amplitude *= 0.56
+      }
+      const y = (points[j]! + (points[j + 1]! - points[j]!) * (t * 0.4 + 0.6 * t * t * (3 - 2 * t))) / 100
+      const middle = Math.exp(-((u - 0.52) ** 2) / 0.013)
+      rough[i] = z * (1 - 0.54 * middle) * (compact ? 0.61 : 1) * h
+      edge[i] = (y + (compact ? 0.04 : 0) + 0.037 * middle) * h + rough[i]!
     }
-    if (!ctx) return
-
-    const reduced = prefersReducedMotion()
-    const isClosing = variant === 'closing'
-    let palette = readPalette(host)
-    let width = 0
-    let height = 0
-    let dpr = 1
-    let visible = true
-    let raf = 0
-
-    const pointer = {
-      tx: 0.5,
-      ty: 0.44,
-      x: 0.5,
-      y: 0.44,
-      active: 0,
-      targetActive: 0,
+    function contour(d: number) {
+      ctx.beginPath()
+      const f = d / h, smooth = Math.min(f * 6, 1) * 0.92
+      for (let i = 0; i <= n; i++) {
+        const u = i / n
+        const offset = d && d * (1 + 0.24 * Math.sin(13 * u + layer + f * 6) + 0.09 * Math.sin(u * 33 + f * 15))
+        ctx.lineTo(w * u, edge[i]! + offset - rough[i]! * smooth)
+      }
     }
-    const ripples: Ripple[] = []
-    let latestTimeSec = 0
-
-    const resize = () => {
-      const rect = host.getBoundingClientRect()
-      width = Math.max(1, Math.round(rect.width))
-      height = Math.max(1, Math.round(rect.height))
-      dpr = Math.min(window.devicePixelRatio || 1, 2)
-      canvas.width = Math.round(width * dpr)
-      canvas.height = Math.round(height * dpr)
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    }
-
-    const drawFrame = (timeSec: number) => {
-      latestTimeSec = timeSec
-      ctx.clearRect(0, 0, width, height)
-      for (let i = ripples.length - 1; i >= 0; i--) {
-        if (timeSec - ripples[i]!.bornSec > 1.35) ripples.splice(i, 1)
-      }
-
-      const px = pointer.x * width
-      const py = pointer.y * height
-      const driftX = Math.sin(timeSec * 0.28) * width * 0.06
-      const driftY = Math.cos(timeSec * 0.22) * height * 0.035
-
-      const baseGlow = isClosing ? palette.glowAlpha * 0.72 : palette.glowAlpha
-      const horizonY = isClosing ? height * 0.96 : height * 0.94
-
-      const gMain = ctx.createRadialGradient(
-        width * 0.5 + driftX,
-        horizonY + driftY,
-        0,
-        width * 0.5 + driftX,
-        horizonY,
-        Math.max(width * 0.54, height * 0.72),
-      )
-      gMain.addColorStop(0, `rgba(${palette.deepRgb}, ${baseGlow})`)
-      gMain.addColorStop(0.45, `rgba(${palette.indigoRgb}, ${baseGlow * 0.34})`)
-      gMain.addColorStop(1, `rgba(${palette.indigoRgb}, 0)`)
-      ctx.fillStyle = gMain
-      ctx.fillRect(0, 0, width, height)
-
-      const gMint = ctx.createRadialGradient(
-        width * 0.64 - driftX * 1.15,
-        horizonY - height * 0.06,
-        0,
-        width * 0.64 - driftX * 1.15,
-        horizonY,
-        Math.max(width * 0.32, height * 0.48),
-      )
-      gMint.addColorStop(0, `rgba(${palette.mintRgb}, ${baseGlow * 0.32})`)
-      gMint.addColorStop(1, `rgba(${palette.mintRgb}, 0)`)
-      ctx.fillStyle = gMint
-      ctx.fillRect(0, 0, width, height)
-
-      if (pointer.active > 0.01) {
-        const gCursor = ctx.createRadialGradient(px, py, 0, px, py, 340)
-        gCursor.addColorStop(0, `rgba(${palette.indigoRgb}, ${0.18 * pointer.active})`)
-        gCursor.addColorStop(0.5, `rgba(${palette.deepRgb}, ${0.06 * pointer.active})`)
-        gCursor.addColorStop(1, `rgba(${palette.indigoRgb}, 0)`)
-        ctx.fillStyle = gCursor
-        ctx.fillRect(0, 0, width, height)
-      }
-
-      const spacing = width < 640 ? 44 : 42
-      const cols = Math.ceil(width / spacing) + 1
-      const rows = Math.ceil(height / spacing) + 1
-      const startX = (width - (cols - 1) * spacing) * 0.5
-      const startY = (height - (rows - 1) * spacing) * 0.5
-      const radius = isClosing ? 190 : 240
-      const radiusSq = radius * radius
-      const hotNodes: HotNode[] = []
-
-      const scanCycle = isClosing ? -1 : ((timeSec * 0.145) % 1.35)
-      const scanOriginX = width * 0.5
-      const scanOriginY = height * 1.06
-      const scanMaxR = Math.hypot(width * 0.62, height * 1.08)
-      const scanR = scanCycle * scanMaxR
-      const scanBand = 72
-      const scanFade = scanCycle > 0 && scanCycle < 1 ? Math.sin(scanCycle * Math.PI) : 0
-
-      for (let r = 0; r < rows; r++) {
-        const gy = startY + r * spacing
-        const ny = (gy / height - 0.48) * 1.85
-        for (let c = 0; c < cols; c++) {
-          const gx = startX + c * spacing
-          const nx = (gx / width - 0.5) * 1.65
-          const radialMask = Math.max(0, 1 - (nx * nx * 0.85 + ny * ny * 0.95))
-          if (radialMask <= 0.03) continue
-
-          const dx = gx - px
-          const dy = gy - py
-          const distSq = dx * dx + dy * dy
-          const near = pointer.active > 0.01 && distSq < radiusSq
-            ? Math.pow(1 - Math.sqrt(distSq) / radius, 2) * pointer.active
-            : 0
-
-          let scanHit = 0
-          if (scanFade > 0.02) {
-            const distScan = Math.hypot(gx - scanOriginX, gy - scanOriginY)
-            const deltaScan = Math.abs(distScan - scanR)
-            if (deltaScan < scanBand) {
-              const bandFactor = 1 - deltaScan / scanBand
-              scanHit = bandFactor * bandFactor * scanFade * 0.34
-            }
-          }
-
-          let rippleHit = 0
-          for (const rp of ripples) {
-            const age = timeSec - rp.bornSec
-            const rpR = age * 310
-            const rpDist = Math.hypot(gx - rp.x, gy - rp.y)
-            const rpDelta = Math.abs(rpDist - rpR)
-            if (rpDelta < 54) {
-              const fade = Math.max(0, 1 - age / 1.35)
-              const band = 1 - rpDelta / 54
-              rippleHit = Math.max(rippleHit, band * band * fade * 0.65)
-            }
-          }
-
-          const wave = Math.sin(gx * 0.012 + gy * 0.01 - timeSec * 1.15) * 0.5 + 0.5
-          const pull = near * 8.5
-          const invDist = distSq > 1 ? 1 / Math.sqrt(distSq) : 0
-          const x = gx - dx * invDist * pull
-          const y = gy - dy * invDist * pull
-
-          if (near > 0.24 && hotNodes.length < 18) {
-            hotNodes.push({ x, y, near })
-          }
-
-          const isMajor = (r + c) % 4 === 0
-          const excite = Math.max(near, scanHit, rippleHit)
-          const alpha = radialMask * (palette.gridAlpha * (0.45 + 0.55 * wave) + near * 0.62 + scanHit * 0.72 + rippleHit * 0.85)
-
-          if (excite > 0.12 || isMajor) {
-            const arm = isMajor ? 2.4 + excite * 3.2 : 1.5 + excite * 3
-            ctx.strokeStyle = excite > 0.14
-              ? `rgba(${palette.indigoRgb}, ${Math.min(0.88, alpha * 1.5)})`
-              : `rgba(${palette.gridRgb}, ${alpha})`
-            ctx.lineWidth = excite > 0.25 ? 1.15 : 0.9
-            ctx.beginPath()
-            ctx.moveTo(x - arm, y)
-            ctx.lineTo(x + arm, y)
-            ctx.moveTo(x, y - arm)
-            ctx.lineTo(x, y + arm)
-            ctx.stroke()
-          } else {
-            ctx.fillStyle = `rgba(${palette.gridRgb}, ${alpha})`
-            ctx.fillRect(x - 0.8, y - 0.8, 1.6, 1.6)
-          }
-        }
-      }
-
-      if (pointer.active > 0.04 && hotNodes.length > 0) {
-        ctx.lineWidth = 0.85
-        for (let i = 0; i < hotNodes.length; i++) {
-          const a = hotNodes[i]!
-          const distCursor = Math.hypot(a.x - px, a.y - py)
-          if (distCursor < 118) {
-            const lineAlpha = (1 - distCursor / 118) * 0.26 * pointer.active
-            ctx.strokeStyle = `rgba(${palette.indigoRgb}, ${lineAlpha})`
-            ctx.beginPath()
-            ctx.moveTo(px, py)
-            ctx.lineTo(a.x, a.y)
-            ctx.stroke()
-          }
-          for (let j = i + 1; j < hotNodes.length; j++) {
-            const b = hotNodes[j]!
-            const distPair = Math.hypot(a.x - b.x, a.y - b.y)
-            if (distPair < 64) {
-              const pairAlpha = Math.min(a.near, b.near) * 0.28 * pointer.active
-              ctx.strokeStyle = `rgba(${palette.indigoRgb}, ${pairAlpha})`
-              ctx.beginPath()
-              ctx.moveTo(a.x, a.y)
-              ctx.lineTo(b.x, b.y)
-              ctx.stroke()
-            }
-          }
-        }
-
-        if (!isClosing) {
-          const ringR = 14 + (1 - pointer.active) * 6
-          const tick = 4
-          ctx.save()
-          ctx.translate(px, py)
-          ctx.strokeStyle = `rgba(${palette.indigoRgb}, ${0.34 * pointer.active})`
-          ctx.lineWidth = 1
-          ctx.beginPath()
-          ctx.moveTo(-ringR, -ringR + tick)
-          ctx.lineTo(-ringR, -ringR)
-          ctx.lineTo(-ringR + tick, -ringR)
-          ctx.moveTo(ringR - tick, -ringR)
-          ctx.lineTo(ringR, -ringR)
-          ctx.lineTo(ringR, -ringR + tick)
-          ctx.moveTo(-ringR, ringR - tick)
-          ctx.lineTo(-ringR, ringR)
-          ctx.lineTo(-ringR + tick, ringR)
-          ctx.moveTo(ringR - tick, ringR)
-          ctx.lineTo(ringR, ringR)
-          ctx.lineTo(ringR, ringR - tick)
-          ctx.stroke()
-          ctx.restore()
-        }
-      }
-
-      for (const rp of ripples) {
-        const age = timeSec - rp.bornSec
-        const rpR = age * 310
-        const fade = Math.max(0, 1 - age / 1.35)
-        ctx.strokeStyle = `rgba(${palette.indigoRgb}, ${fade * fade * 0.32})`
-        ctx.lineWidth = 1.1
-        ctx.beginPath()
-        ctx.arc(rp.x, rp.y, rpR, 0, Math.PI * 2)
+    contour(0)
+    ctx.lineTo(w, h)
+    ctx.lineTo(0, h)
+    ctx.closePath()
+    ctx.save()
+    ctx.clip()
+    ctx.fillStyle = colors[layer]!
+    ctx.fillRect(0, 0, w, h)
+    ctx.fillStyle = fog
+    ctx.globalAlpha = Math.min(1, (8 - layer) / 3.6)
+    ctx.fillRect(0, 0, w, h)
+    if (layer >= 3) {
+      ctx.lineWidth = 0.62
+      ctx.strokeStyle = night ? 'rgb(143 249 238)' : 'rgb(186 255 238)'
+      for (let k = 0; k < 26; k++) {
+        const offset = k * (compact ? 3 : 3.9) + k * k * 0.065
+        if (offset > h * 0.55) break
+        ctx.globalAlpha = (layer < 5 ? 0.14 : 0.38) * (1 - k / 27)
+        contour(offset)
         ctx.stroke()
       }
-
-      if (!isClosing) {
-        if (width >= 1024) {
-          const halfRail = Math.min(width * 0.5, 580)
-          const leftRailX = Math.round(width * 0.5 - halfRail) + 0.5
-          const rightRailX = Math.round(width * 0.5 + halfRail) - 0.5
-          const beamLen = 96
-          const leftY = ((timeSec * 0.14) % 1.35 - 0.2) * height
-          const rightY = ((1 - ((timeSec * 0.11 + 0.45) % 1.35)) + 0.15) * height
-
-          const drawRailBeam = (rx: number, yCenter: number, rgb: string) => {
-            const grad = ctx.createLinearGradient(rx, yCenter - beamLen, rx, yCenter + beamLen)
-            grad.addColorStop(0, `rgba(${rgb}, 0)`)
-            grad.addColorStop(0.5, `rgba(${rgb}, 0.55)`)
-            grad.addColorStop(1, `rgba(${rgb}, 0)`)
-            ctx.strokeStyle = grad
-            ctx.lineWidth = 1.4
-            ctx.beginPath()
-            ctx.moveTo(rx, yCenter - beamLen)
-            ctx.lineTo(rx, yCenter + beamLen)
-            ctx.stroke()
-          }
-
-          drawRailBeam(leftRailX, leftY, palette.indigoRgb)
-          drawRailBeam(rightRailX, rightY, palette.mintRgb)
-        }
-      }
-
-      drawHorizonSystem(ctx, {
-        width,
-        height,
-        timeSec,
-        palette,
-        pointerX: px,
-        pointerY: py,
-        pointerActive: pointer.active,
-        isClosing,
-        reduced,
-      })
     }
+    ctx.restore()
+  })
+}
 
-    const onPointerMove = (event: PointerEvent) => {
-      const rect = host.getBoundingClientRect()
-      if (rect.width <= 0 || rect.height <= 0) return
-      pointer.tx = (event.clientX - rect.left) / rect.width
-      pointer.ty = (event.clientY - rect.top) / rect.height
-      pointer.targetActive = 1
-    }
-
-    const onPointerLeave = () => {
-      pointer.targetActive = 0
-    }
-
-    const onPointerDown = (event: PointerEvent) => {
-      const rect = host.getBoundingClientRect()
-      if (rect.width <= 0 || rect.height <= 0) return
-      if (ripples.length >= 3) ripples.shift()
-      ripples.push({ x: event.clientX - rect.left, y: event.clientY - rect.top, bornSec: latestTimeSec })
-    }
-
-    resize()
-
-    const themeObserver = typeof MutationObserver !== 'undefined'
-      ? new MutationObserver(() => {
-          palette = readPalette(host)
-          if (reduced) drawFrame(0)
-        })
-      : null
-    themeObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
-
-    const resizeObserver = typeof ResizeObserver !== 'undefined'
-      ? new ResizeObserver(() => {
-          resize()
-          if (reduced) drawFrame(0)
-        })
-      : null
-    resizeObserver?.observe(host)
-
-    if (reduced) {
-      drawFrame(0)
-      return () => {
-        themeObserver?.disconnect()
-        resizeObserver?.disconnect()
-      }
-    }
-
-    host.addEventListener('pointermove', onPointerMove, { passive: true })
-    host.addEventListener('pointerleave', onPointerLeave, { passive: true })
-    host.addEventListener('pointerdown', onPointerDown, { passive: true })
-
-    let startTs = 0
-    const tick = (ts: number) => {
-      if (!visible) {
-        raf = 0
-        return
-      }
-      if (!startTs) startTs = ts
-      pointer.x += (pointer.tx - pointer.x) * 0.085
-      pointer.y += (pointer.ty - pointer.y) * 0.085
-      pointer.active += (pointer.targetActive - pointer.active) * 0.08
-      drawFrame((ts - startTs) / 1000)
-      raf = requestAnimationFrame(tick)
-    }
-
-    const startLoop = () => {
-      if (!raf && visible) raf = requestAnimationFrame(tick)
-    }
-
-    const io = typeof IntersectionObserver !== 'undefined'
-      ? new IntersectionObserver((entries) => {
-          visible = entries.some((entry) => entry.isIntersecting)
-          if (visible) startLoop()
-          else if (raf) {
-            cancelAnimationFrame(raf)
-            raf = 0
-          }
-        }, { threshold: 0.01 })
-      : null
-    io?.observe(host)
-    startLoop()
-
-    return () => {
-      if (raf) cancelAnimationFrame(raf)
-      io?.disconnect()
-      themeObserver?.disconnect()
-      resizeObserver?.disconnect()
-      host.removeEventListener('pointermove', onPointerMove)
-      host.removeEventListener('pointerleave', onPointerLeave)
-      host.removeEventListener('pointerdown', onPointerDown)
-    }
-  }, [variant])
-
-  return <canvas ref={canvasRef} aria-hidden="true" className="ldg-field-canvas" />
+export function HeroLightField({ variant }: { variant: 'hero' | 'closing' }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const theme = useEffectiveTheme()
+  useEffect(() => {
+    const canvas = ref.current
+    if (!canvas || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(([entry]) => {
+      if (!entry) return
+      const { width, height } = entry.contentRect
+      if (!width || !height) return
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return
+      const ratio = Math.min(2, window.devicePixelRatio)
+      canvas.width = Math.round(width * ratio)
+      canvas.height = Math.round(height * ratio)
+      ctx.scale(canvas.width / width, canvas.height / height)
+      paint(ctx, width, height, theme === 'dark', variant === 'closing')
+    })
+    observer.observe(canvas)
+    return () => observer.disconnect()
+  }, [theme, variant])
+  return <canvas ref={ref} className="ridge-landscape" aria-hidden="true" />
 }

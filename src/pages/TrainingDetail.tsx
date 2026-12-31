@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { JsonViewer } from '@/components/JsonViewer'
 import { copyText, formatDateLocale, shortId } from '@/lib/unwrap'
+import { formatPrice } from '@/lib/format'
 import { useLocale } from '@/stores/locale'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { CopyableId } from '@/components/CopyableId'
@@ -20,14 +21,75 @@ import { DetailList, type DetailItem } from '@/components/DetailList'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import type { TrainingJob } from '@/types/api'
-import { isTrainingActive, TRAINING_ACTIVE_STATES, TRAINING_CANCELLABLE_STATES, TRAINING_STEPPER_FLOW } from '@/lib/states'
+import { isTrainingActive, TRAINING_CANCELLABLE_STATES, TRAINING_STEPPER_FLOW } from '@/lib/states'
+import { compareOutputUrl, deployVersionUrl } from './training/outputLinks'
 import { TRAINING_POLL_MS } from '@/lib/constants'
 import { useTranslation } from 'react-i18next'
 import { useJobActions } from './training/useJobActions'
 import { JobErrorHint } from './training/JobErrorHint'
+import { classifyTrainingFailure } from './trainingRecovery'
 
 function hasEntries(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0
+}
+
+function FailureRecoveryPanel({
+  kind,
+  canResumeNow,
+  baseModelId,
+  datasetId,
+  projectId,
+}: {
+  kind: ReturnType<typeof classifyTrainingFailure>
+  canResumeNow: boolean
+  baseModelId: string
+  datasetId: string
+  projectId: string | null
+}) {
+  const { t } = useTranslation()
+  const retrainTo = `/training?new=1&modelId=${encodeURIComponent(baseModelId)}&datasetId=${encodeURIComponent(datasetId)}${projectId ? `&projectId=${encodeURIComponent(projectId)}` : ''}`
+  const linkCls =
+    'inline-flex min-h-9 items-center rounded-full px-4 text-xs font-medium tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none'
+  return (
+    <div className="space-y-2">
+      <h3 className="text-sm font-semibold text-enterprise-text">{t('trainingDetail.recovery.title')}</h3>
+      <p className="text-xs leading-5 text-enterprise-muted">{t(`trainingDetail.recovery.${kind}Desc`)}</p>
+      {canResumeNow && kind !== 'oom' && kind !== 'quota' ? (
+        <p className="text-xs leading-5 text-enterprise-muted">{t('trainingDetail.recovery.resumeFirst')}</p>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-2">
+        <Link
+          to={retrainTo}
+          className={`${linkCls} border border-enterprise-border bg-enterprise-surface text-enterprise-text hover:border-enterprise-dim hover:bg-enterprise-raised`}
+        >
+          {t('trainingDetail.recovery.retrain')}
+        </Link>
+        {kind === 'quota' ? (
+          <Link
+            to="/billing"
+            className={`${linkCls} border border-enterprise-border bg-enterprise-surface text-enterprise-text hover:border-enterprise-dim hover:bg-enterprise-raised`}
+          >
+            {t('trainingDetail.recovery.goBilling')}
+          </Link>
+        ) : null}
+        {projectId ? (
+          <Link
+            to={`/projects/${encodeURIComponent(projectId)}`}
+            className={`${linkCls} border border-enterprise-border bg-enterprise-surface text-enterprise-text hover:border-enterprise-dim hover:bg-enterprise-raised`}
+          >
+            {t('trainingDetail.recovery.viewProject')}
+          </Link>
+        ) : null}
+        <Link
+          to="/training"
+          className={`${linkCls} border border-enterprise-border bg-enterprise-surface text-enterprise-text hover:border-enterprise-dim hover:bg-enterprise-raised`}
+        >
+          {t('trainingDetail.recovery.viewList')}
+        </Link>
+      </div>
+      <p className="text-xs leading-5 text-enterprise-subtle">{t('trainingDetail.recovery.note')}</p>
+    </div>
+  )
 }
 
 export function TrainingDetail() {
@@ -129,6 +191,9 @@ export function TrainingDetail() {
   const detailsPayload = detail
 
   const canResumeNow = job.state === 'failed' && resumeSpent < resumeCeiling
+  const failureKind = classifyTrainingFailure(job.error)
+  const jobProjectId = (job as unknown as { projectId?: string | null }).projectId ?? null
+  const retrainTo = `/training?new=1&modelId=${encodeURIComponent(String(job.baseModelId))}&datasetId=${encodeURIComponent(String(job.datasetId))}${jobProjectId ? `&projectId=${encodeURIComponent(jobProjectId)}` : ''}`
   const resumeTitle = canResumeNow
     ? t('trainingDetail.retryFromCheckpoint')
     : t('trainingDetail.resumeLimit', { current: resumeSpent, max: resumeCeiling })
@@ -144,12 +209,8 @@ export function TrainingDetail() {
   const idStr = String(job.id)
   const outputVersionIdStr = job.outputVersionId ? String(job.outputVersionId) : ''
   const canCancel = TRAINING_CANCELLABLE_STATES.has(job.state)
-  const evalHandoffUrl = outputVersionIdStr
-    ? `/eval?candidateVersionId=${encodeURIComponent(outputVersionIdStr)}&baseVersionId=${encodeURIComponent(job.baseVersionId)}&datasetId=${encodeURIComponent(job.datasetId)}&scorer=exact_match`
-    : null
-  const deployHandoffUrl = outputVersionIdStr
-    ? `/deployments?modelId=${encodeURIComponent(job.baseModelId)}&versionId=${encodeURIComponent(outputVersionIdStr)}`
-    : null
+  const jobQuote = job.quote ?? null
+  const currentStage = TRAINING_STEPPER_FLOW.findIndex(s => s === job.state)
 
   const baseModelName = modelsQ.data?.models.find((m) => m.id === job.baseModelId)?.name?.trim()
   const baseVersionDisplay = versionDisplayMap.get(String(job.baseVersionId))
@@ -219,19 +280,13 @@ export function TrainingDetail() {
 
   return (
     <BlueprintShell className="2xl:max-w-none">
-      <div className="space-y-0">
-        <nav aria-label={t('common.breadcrumb')} className="flex flex-wrap items-center gap-1 border-b border-enterprise-border bg-enterprise-surface px-4 py-3 text-xs text-enterprise-muted">
-          <Link to="/training" className="rounded-full px-1 py-0.5 hover:border-enterprise-dim hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('trainingDetail.breadcrumbTraining')}</Link>
-          <span aria-hidden="true" className="text-enterprise-muted"><ChevronRight className="h-3 w-3" aria-hidden="true" /></span>
-          <span aria-current="page" className="max-w-[28ch] truncate font-mono text-enterprise-text" title={idStr}>{idStr.slice(0, 8)}…</span>
-        </nav>
-
-        <div className="flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+      <div className="workflow-detail">
+        <div className="workflow-title flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
           <Link to="/training" aria-label={t('trainingDetail.backToTraining')} className="inline-flex h-11 min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:border-enterprise-dim hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{t('trainingDetail.backToTraining')}</Link>
           <div className="min-w-0">
             <p className="text-eyebrow uppercase text-enterprise-subtle">{t('trainingDetail.trainingJob')}</p>
             <div className="flex items-center gap-1">
-              <h1 className="min-w-0 break-all font-mono text-[clamp(1.25rem,2.5vw,1.75rem)] font-bold leading-tight tracking-[-0.02em] text-enterprise-text">{shortId(idStr)}</h1>
+              <h1 className="min-w-0 break-words font-bold text-enterprise-text">{baseModelName ?? shortId(job.baseModelId)} · {t(`training.methods.${job.method}`, { defaultValue: job.method })}</h1>
               <CopyableId id={idStr} len={12} />
             </div>
           </div>
@@ -242,17 +297,17 @@ export function TrainingDetail() {
             )
           })()}
           <span className="ml-auto inline-flex flex-wrap items-center gap-2">
-            {job.state === 'completed' && evalHandoffUrl ? (
+            {job.state === 'completed' && outputVersionIdStr ? (
               <Link
-                to={evalHandoffUrl}
-                className="inline-flex h-8 items-center rounded-full bg-enterprise-indigo px-3.5 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                to={`${compareOutputUrl(outputVersionIdStr, job.baseVersionId, job)}&scorer=exact_match`}
+                className="inline-flex h-8 items-center rounded-control bg-enterprise-indigo px-3.5 text-xs font-medium text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
               >
                 {t('consoleUx.handoff.compareVsBase')}
               </Link>
             ) : null}
-            {job.state === 'completed' && deployHandoffUrl ? (
+            {job.state === 'completed' && outputVersionIdStr ? (
               <Link
-                to={deployHandoffUrl}
+                to={deployVersionUrl(job.baseModelId, outputVersionIdStr, job)}
                 className="inline-flex h-8 items-center rounded-full border border-enterprise-indigo bg-enterprise-surface px-3.5 text-xs font-medium text-enterprise-indigo hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
               >
                 {t('consoleUx.handoff.deployOutput')}
@@ -269,50 +324,61 @@ export function TrainingDetail() {
             {canCancel && (
               <Button type="button" variant="outline" size="sm" onClick={() => setConfirmCancelId(idStr)}>{t('training.list.cancel')}</Button>
             )}
+            {job.state === 'failed' && failureKind === 'oom' && (
+              <Link
+                to={retrainTo}
+                className="inline-flex min-h-8 items-center rounded-full bg-enterprise-indigo px-4 text-xs font-medium text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+              >
+                {t('trainingDetail.recovery.retrain')}
+              </Link>
+            )}
+            {job.state === 'failed' && failureKind === 'quota' && (
+              <Link
+                to="/billing"
+                className="inline-flex min-h-8 items-center rounded-full bg-enterprise-indigo px-4 text-xs font-medium text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+              >
+                {t('trainingDetail.recovery.goBilling')}
+              </Link>
+            )}
             {job.state === 'failed' && (
               <>
-                <Button type="button" size="sm" loading={resume.isPending} disabled={!canResumeNow} title={resumeTitle} onClick={() => resume.mutate(idStr)}>{t('trainingDetail.resume')}</Button>
+                <Button type="button" size="sm" variant={failureKind === 'oom' || failureKind === 'quota' ? 'outline' : 'default'} loading={resume.isPending} disabled={!canResumeNow} title={resumeTitle} onClick={() => resume.mutate(idStr)}>{t('trainingDetail.resume')}</Button>
                 <Badge variant="outline" className="font-mono text-xs tabular-nums">{resumeSpent}/{resumeCeiling}</Badge>
               </>
             )}
           </span>
         </div>
 
-        <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
-          <BlueprintGridCell className="bg-enterprise-surface p-4">
-            <div className="space-y-1">
-              <h2 className="text-sm font-semibold text-enterprise-text">{t('trainingDetail.stageTitle')}</h2>
-              <p className="text-xs leading-4 text-enterprise-muted">{t('trainingDetail.stageDesc', { ms: TRAINING_POLL_MS, active: TRAINING_ACTIVE_STATES.join(' / ') })}</p>
-            </div>
-          </BlueprintGridCell>
-          <BlueprintGridCell className="bg-enterprise-surface p-4">
-            <div className="space-y-3">
-              <div className="text-xs font-medium tracking-wide text-enterprise-muted">{t('trainingDetail.mainFlow')}</div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {TRAINING_STEPPER_FLOW.map((s, idx) => {
-                  const isCurrent = job.state === s
-                  return (
-                    <span key={s} className="inline-flex items-center gap-1.5">
-                      <Badge variant={stateBadge(s)} className={`font-mono text-xs tabular-nums ${isCurrent ? 'border-transparent bg-enterprise-indigo text-enterprise-on-accent' : ''}`} aria-current={isCurrent ? 'step' : undefined}>{t(`trainingDetail.flow.${s}`, { defaultValue: s })}</Badge>
-                      {idx < TRAINING_STEPPER_FLOW.length - 1 && <span className="text-xs text-enterprise-muted" aria-hidden="true">→</span>}
-                    </span>
-                  )
-                })}
-                <span className="mx-1 hidden h-px w-6 bg-enterprise-border sm:inline-block" aria-hidden="true" />
-                <Badge variant={stateBadge('failed')} className={`font-mono text-xs tabular-nums ${job.state === 'failed' ? 'border-transparent bg-enterprise-indigo text-enterprise-on-accent' : ''}`} aria-current={job.state === 'failed' ? 'step' : undefined}>{t('trainingDetail.flow.failed', { defaultValue: 'failed' })}</Badge>
-                <span className="text-xs text-enterprise-muted">{t('trainingDetail.terminal')}</span>
-                <span className="mx-1 hidden h-px w-6 bg-enterprise-border sm:inline-block" aria-hidden="true" />
-                <Badge variant={stateBadge('cancelling')} className={`font-mono text-xs tabular-nums ${job.state === 'cancelling' ? 'border-transparent bg-enterprise-indigo text-enterprise-on-accent' : ''}`} aria-current={job.state === 'cancelling' ? 'step' : undefined}>{t('trainingDetail.flow.cancelling', { defaultValue: 'cancelling' })}</Badge>
-                <span className="text-xs text-enterprise-muted" aria-hidden="true">→</span>
-                <Badge variant={stateBadge('cancelled')} className={`font-mono text-xs tabular-nums ${job.state === 'cancelled' ? 'border-transparent bg-enterprise-indigo text-enterprise-on-accent' : ''}`} aria-current={job.state === 'cancelled' ? 'step' : undefined}>{t('trainingDetail.flow.cancelled', { defaultValue: 'cancelled' })}</Badge>
-                <span className="text-xs text-enterprise-muted">{t('trainingDetail.terminal')}</span>
+        <section className="training-progress" aria-label={t('trainingDetail.stageTitle')}>
+          {job.state === 'failed' ? (
+            <>
+              <FailureRecoveryPanel kind={failureKind} canResumeNow={canResumeNow} baseModelId={job.baseModelId} datasetId={job.datasetId} projectId={jobProjectId} />
+              {!canResumeNow && <p>{t('trainingDetail.recovery.resumeLimitLine', { current: resumeSpent, max: resumeCeiling })}</p>}
+            </>
+          ) : job.state === 'cancelled' || job.state === 'cancelling' ? (
+            <p role="status">{t(job.state === 'cancelled' ? 'trainingDetail.cancelledNote' : 'trainingDetail.cancellingNote')}</p>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-enterprise-text">{t('trainingDetail.stageTitle')}</h2>
+                {isTrainingActive(job.state) && <span>{t('trainingDetail.stageDesc')}</span>}
               </div>
-              <p className="text-xs leading-5 text-enterprise-muted">{t('trainingDetail.trainingProgressQueued')}</p>
-              <p className="text-xs text-enterprise-muted">{t('trainingDetail.currentStatus')} <span className="font-semibold text-enterprise-indigo">{t(`training.states.${job.state}`, { defaultValue: job.state })}</span></p>
-              <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 text-xs leading-relaxed text-enterprise-muted">{t('trainingDetail.statusUpdates')} {job.state === 'failed' ? t('trainingDetail.canResume') : job.state === 'completed' ? t('trainingDetail.completedOk') : job.state === 'cancelled' ? t('trainingDetail.cancelledNote') : job.state === 'cancelling' ? t('trainingDetail.cancellingNote') : t('trainingDetail.inProgress')}</div>
-            </div>
-          </BlueprintGridCell>
-        </BlueprintGrid>
+              <ol className="training-stages">
+                {TRAINING_STEPPER_FLOW.map((stage, index) => (
+                  <li key={stage} aria-current={stage === job.state ? 'step' : undefined} data-past={index < currentStage}>
+                    <span aria-hidden="true">{index + 1}</span>{t(`trainingDetail.flow.${stage}`)}
+                  </li>
+                ))}
+              </ol>
+              {job.state === 'completed' && outputVersionIdStr && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <CopyableId id={outputVersionIdStr} len={12} />
+                  <p>{t('trainingDetail.evalHoldoutHint')}</p>
+                </div>
+              )}
+            </>
+          )}
+        </section>
 
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
           <BlueprintGridCell className="bg-enterprise-surface p-4">
@@ -328,6 +394,20 @@ export function TrainingDetail() {
             <BlueprintGridCell className="bg-enterprise-surface p-4">
               <h3 className="mb-2 text-sm font-semibold text-enterprise-text">{t('trainingDetail.hyperparameters')}</h3>
               <DetailList items={Object.entries(hyper).map(([k, v]) => ({ key: k, label: k, value: String(v) }))} />
+            </BlueprintGridCell>
+          )}
+          {jobQuote && (
+            <BlueprintGridCell className="bg-enterprise-surface p-4">
+              <h3 className="mb-2 text-sm font-semibold text-enterprise-text">{t('trainingDetail.quote.title')}</h3>
+              <DetailList
+                items={[
+                  { key: 'quotePrice', label: t('trainingDetail.quote.price'), value: <span className="font-mono tabular-nums">{formatPrice(jobQuote.priceCents / 100, { locale })}</span> },
+                  { key: 'quoteChargedOn', label: t('trainingDetail.quote.chargedOn'), value: t(jobQuote.chargedOn === 'reserved_window' ? 'trainingDetail.quote.chargedOnReserved' : 'trainingDetail.quote.chargedOnCompletion') },
+                  { key: 'quoteWall', label: t('trainingDetail.quote.expectedWall'), value: t('trainingDetail.quote.expectedWallValue', { minutes: Math.max(1, Math.round(jobQuote.expectedWallSeconds / 60)) }) },
+                  { key: 'quoteTokens', label: t('trainingDetail.quote.datasetTokens'), value: <span className="font-mono tabular-nums">{jobQuote.datasetTokens} · {t(jobQuote.tokensMethod === 'sampled' ? 'trainingDetail.quote.tokensSampled' : 'trainingDetail.quote.tokensHeuristic')}</span> },
+                  { key: 'quoteEpochs', label: t('trainingDetail.quote.epochs'), value: <span className="font-mono tabular-nums">{jobQuote.epochs}</span> },
+                ]}
+              />
             </BlueprintGridCell>
           )}
           {err && (

@@ -9,7 +9,7 @@ export const BlueprintShell = React.forwardRef<HTMLDivElement, BlueprintShellPro
       <div
         ref={ref}
         className={cn(
-          'relative mx-auto w-full max-w-[1280px] overflow-hidden rounded-none border border-enterprise-border bg-enterprise-bg shadow-none',
+          'workspace-page relative mx-auto w-full max-w-[1280px] overflow-hidden rounded-none border border-enterprise-border bg-enterprise-bg shadow-none',
           'transition-colors duration-fast motion-reduce:transition-none',
           'hover:border-enterprise-border-strong',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg',

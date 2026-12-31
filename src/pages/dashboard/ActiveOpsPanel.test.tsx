@@ -55,7 +55,7 @@ describe('ActiveOpsPanel', () => {
     while (mounted.length) mounted.pop()!()
   })
 
-  it('includes a cold-starting deployment in the active queue and links to its detail', async () => {
+  it('does not duplicate in-flight deployments in the queue (deployments cell owns them)', async () => {
     const container = await mount({
       deployments: [deployment({ id: 'dep-cold', name: 'cold-ep', state: 'provisioning' })],
       jobs: [],
@@ -63,11 +63,8 @@ describe('ActiveOpsPanel', () => {
     })
 
     const link = Array.from(container.querySelectorAll('a')).find((a) => a.getAttribute('href') === '/deployments/dep-cold')
-    expect(link).toBeDefined()
-    expect(link?.textContent).toContain('cold-ep')
-    expect(link?.textContent).toContain('正在准备部署…')
-    expect(gridClass(container)).not.toContain('md:grid-cols-2')
-    expect(gridClass(container)).toContain('grid-cols-1')
+    expect(link).toBeUndefined()
+    expect(container.textContent).not.toContain('运行中队列')
   })
 
   it('uses one column when only the attention panel renders', async () => {

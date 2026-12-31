@@ -24,8 +24,19 @@ const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
 }
 
 const sizes: Record<NonNullable<ButtonProps['size']>, string> = {
-  sm: 'h-8 px-4 text-sm rounded-full',
-  default: 'h-[var(--control-h)] px-5 py-2 text-sm rounded-full',
+  sm: 'h-8 px-4 text-sm rounded-control',
+  default: 'h-[var(--control-h)] px-5 py-2 text-sm rounded-control',
+}
+
+export function buttonClasses(
+  variant: NonNullable<ButtonProps['variant']> = 'default',
+  size: NonNullable<ButtonProps['size']> = 'default',
+): string {
+  return cn(
+    'inline-flex items-center justify-center whitespace-nowrap text-sm font-medium tracking-tight motion-transition-fast motion-safe:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg disabled:cursor-not-allowed motion-reduce:transition-none',
+    variants[variant],
+    sizes[size],
+  )
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(

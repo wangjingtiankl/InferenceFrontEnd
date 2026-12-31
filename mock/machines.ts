@@ -132,26 +132,30 @@ export function setJobState(db: Db, j: TrainingJobRow, state: TrainingJobRow['st
 }
 
 
-const EVAL_QA_POOL: Array<{ input: string; expected: string }> = [
-  { input: 'What is the capital of France?', expected: 'Paris' },
-  { input: 'Name the largest planet in the solar system.', expected: 'Jupiter' },
-  { input: 'Who wrote the novel "Pride and Prejudice"?', expected: 'Jane Austen' },
-  { input: 'What is 17 multiplied by 24?', expected: '408' },
-  { input: 'Which element has the chemical symbol Fe?', expected: 'Iron' },
-  { input: 'What language is primarily spoken in Brazil?', expected: 'Portuguese' },
-  { input: 'How many continents are there on Earth?', expected: 'Seven' },
-  { input: 'What year did the Apollo 11 mission land on the Moon?', expected: '1969' },
-]
+function datasetEvalExamples(db: Db, run: EvalRunRow): Array<{ input: string; expected: string }> | null {
+  const dataset = db.datasets.find((d) => d.id === run.datasetId)
+  if (!dataset) return null
+  const match = /blobs\/(.+)$/.exec(dataset.manifestUri)
+  if (!match) return null
+  const text = db.blobContents.get(match[1]!)
+  if (!text) return null
+  const rows: Array<{ input: string; expected: string }> = []
+  for (const line of text.split('\n')) {
+    const trimmed = line.trim()
+    if (!trimmed) continue
+    try {
+      const parsed = JSON.parse(trimmed) as { input?: unknown; output?: unknown }
+      if (typeof parsed.input === 'string' && parsed.input.length > 0 && typeof parsed.output === 'string' && parsed.output.length > 0) {
+        rows.push({ input: parsed.input, expected: parsed.output })
+      }
+    } catch {
+    }
+  }
+  return rows.length > 0 ? rows : null
+}
 
-const EVAL_DISTRACTOR: Record<string, string> = {
-  Paris: 'Lyon',
-  Jupiter: 'Saturn',
-  'Jane Austen': 'Charlotte Brontë',
-  '408': '416',
-  Iron: 'Copper',
-  Portuguese: 'Spanish',
-  Seven: 'Five',
-  '1969': '1972',
+function fallbackEvalExample(index: number): { input: string; expected: string } {
+  return { input: `模拟示例问题 ${index + 1}`, expected: `模拟示例答案 ${index + 1}` }
 }
 
 function normalizeScorerText(text: string, scorer: EvalRunRow['scorer']): string {
@@ -178,10 +182,9 @@ function scoreEvalExample(expected: string, actual: string, scorer: EvalRunRow['
     : { score: 0, detail: 'expected answer not found in output' }
 }
 
-function legActual(expected: string, pass: boolean, scorer: EvalRunRow['scorer']): string {
-  if (!pass) return EVAL_DISTRACTOR[expected] ?? 'I do not know.'
-  if (scorer.type === 'exact_match') return expected
-  return `The answer is ${expected}, based on the passage.`
+function legActual(expected: string, pass: boolean): string {
+  if (!pass) return 'I do not know.'
+  return expected
 }
 
 function buildLegSummary(leg: 'candidate' | 'base', versionId: string, run: EvalRunRow, examples: EvalExampleScoreRow[], gpuPricePerSecondCny: number): EvalLegSummaryRow {
@@ -215,22 +218,22 @@ function wilsonInterval(passed: number, n: number): [number, number] {
   return [Number((centre - half).toFixed(4)), Number((centre + half).toFixed(4))]
 }
 
-export function buildEvalReport(run: EvalRunRow): EvalReportRow {
+export function buildEvalReport(db: Db, run: EvalRunRow): EvalReportRow {
   const gpu = GPU_CATALOG.find((g) => g.id === run.gpuType) ?? GPU_CATALOG[0]!
   const count = Math.max(1, run.examplesCount)
+  const datasetRows = datasetEvalExamples(db, run)
   const candidateExamples: EvalExampleScoreRow[] = []
   const baseExamples: EvalExampleScoreRow[] = []
   for (let i = 0; i < count; i++) {
-    const qa = EVAL_QA_POOL[i % EVAL_QA_POOL.length]!
-    const h = hashInt(`${run.id}:${i}`)
-    const candidatePass = h % 100 < 85
+    const qa = datasetRows ? datasetRows[i % datasetRows.length]! : fallbackEvalExample(i)
     const scorer = run.scorer
-    const cActual = legActual(qa.expected, candidatePass, scorer)
+    const candidatePass = hashInt(`${run.id}:candidate:${i}:${qa.input}`) % 100 < 72
+    const cActual = legActual(qa.expected, candidatePass)
     const cScore = scoreEvalExample(qa.expected, cActual, scorer)
     candidateExamples.push({ index: i, input: qa.input, expected: qa.expected, actual: cActual, score: cScore.score, detail: cScore.detail })
     if (run.mode === 'paired') {
-      const basePass = h % 100 < 65
-      const bActual = legActual(qa.expected, basePass, scorer)
+      const basePass = hashInt(`${run.id}:base:${i}:${qa.input}`) % 100 < 58
+      const bActual = legActual(qa.expected, basePass)
       const bScore = scoreEvalExample(qa.expected, bActual, scorer)
       baseExamples.push({ index: i, input: qa.input, expected: qa.expected, actual: bActual, score: bScore.score, detail: bScore.detail })
     }
@@ -288,11 +291,13 @@ function advanceEvalRun(db: Db, r: EvalRunRow, now: number): void {
     return
   }
   if (r.state === 'running' && held >= TIMINGS.eval.running) {
-    r.report = buildEvalReport(r)
+    r.report = buildEvalReport(db, r)
     r.candidateSummary = r.report.candidate.summary
     r.baseSummary = r.report.base?.summary ?? null
     r.examplesCount = r.report.candidate.summary.totalCount
-    r.chargedCny = Number(((r.candidateSummary.chargedCny ?? 0) + (r.baseSummary?.chargedCny ?? 0)).toFixed(4))
+    r.chargedCny = r.quote
+      ? Number((r.quote.priceCents / 100).toFixed(4))
+      : Number(((r.candidateSummary.chargedCny ?? 0) + (r.baseSummary?.chargedCny ?? 0)).toFixed(4))
     r.reportUri = `models/${r.orgId}/eval-runs/${r.id}/report.json`
     setEvalRunState(db, r, 'completed', now)
   }

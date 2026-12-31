@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
@@ -13,6 +13,7 @@ import { Label, Select } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { ProgressGrid } from './deployment-detail/ProgressGrid'
+import { ServiceAccessPanel } from './deployment-detail/ServiceAccessPanel'
 import { DeploymentFailureDetail } from './deployment-detail/DeploymentFailureDetail'
 import { TimelineGrid } from './deployment-detail/TimelineGrid'
 import { JsonViewer } from '@/components/JsonViewer'
@@ -21,13 +22,14 @@ import { ListError, ListSkeleton } from '@/components/ui/list-row'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { useTranslation } from 'react-i18next'
+import { deployVersionUrl } from './training/outputLinks'
 import { useLocale } from '@/stores/locale'
 import { CopyableId } from '@/components/CopyableId'
 import { DetailList } from '@/components/DetailList'
 import { fetchModel, fetchModelVersion, modelsKeys } from '@/lib/resources/models'
 import { copyText, formatDateLocale } from '@/lib/unwrap'
 import { formatDeclaredSpec } from '@/lib/declaredSpec'
-import { resolveColdStartDisplay, toDeploymentView } from '@/lib/deploymentView'
+import { reservedExpiryState, resolveColdStartDisplay, toDeploymentView } from '@/lib/deploymentView'
 import { ColdStartProgress } from '@/components/ColdStartProgress'
 import { formatJsonPretty, formatPrice } from '@/lib/format'
 import { safeHttpUrl } from '@/lib/utils'
@@ -109,6 +111,22 @@ export function DeploymentDetail() {
     renewTiers.length > 0 && !preferredRenewAvailable && firstAvailableRenew ? firstAvailableRenew.duration : renewDuration
   const renewTier = renewTiers.find((tier) => tier.duration === effectiveRenewDuration) ?? null
   const renewUnavailable = renewTier?.availability === 'unavailable' || (renewTiers.length > 0 && !firstAvailableRenew)
+  const [nowTick, setNowTick] = useState(() => Date.now())
+  const reservedUntilValue = view?.kind === 'reserved' ? view.reservedUntil : null
+  useEffect(() => {
+    if (!reservedUntilValue) return
+    const until = Date.parse(reservedUntilValue)
+    if (Number.isNaN(until)) return
+    const ms = until - Date.now()
+    const timer = window.setTimeout(() => setNowTick(Date.now()), ms > 0 ? Math.min(ms + 250, 2_147_483_647) : 0)
+    const interval = window.setInterval(() => setNowTick(Date.now()), 60_000)
+    return () => {
+      window.clearTimeout(timer)
+      window.clearInterval(interval)
+    }
+  }, [reservedUntilValue])
+  const expiry = view?.kind === 'reserved' ? reservedExpiryState(view.reservedUntil, nowTick) : ({ kind: 'unknown' } as const)
+  const termExpired = expiry.kind === 'expired'
   const renew = useOrgMutation(
     (orgId, duration: ReservedDuration) =>
       renewReservedDeployment(orgId, id ?? '', duration, view?.kind === 'reserved' ? (view.reservedUntil ?? '') : ''),
@@ -261,14 +279,14 @@ export function DeploymentDetail() {
       role="status"
     >
       <span aria-hidden="true" className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-enterprise-indigo landing-status-pulse' : 'bg-enterprise-border'}`} />
-      <span>{isPolling ? t('deploymentDetail.polling') : t('deploymentDetail.monitorIdle')}</span>
+      <span>{termExpired ? t('deploymentDetail.expiry.pillExpired') : isPolling ? t('deploymentDetail.polling') : t('deploymentDetail.monitorIdle')}</span>
     </span>
   )
 
   return (
     <BlueprintShell>
-      <div className="space-y-0">
-        <div className="flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-4" aria-live="polite" aria-atomic="true">
+      <div className="workflow-detail">
+        <div className="workflow-title flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-4" aria-live="polite" aria-atomic="true">
           <Link to="/deployments" aria-label={t('deploymentDetail.backAria')} className={backLinkCls}>
             <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
             {t('deploymentDetail.backToDeployments')}
@@ -277,14 +295,19 @@ export function DeploymentDetail() {
             <p className="font-mono text-xs text-enterprise-muted">{t('deploymentDetail.eyebrow')}</p>
             <h1 className="min-w-0 break-all font-mono text-[clamp(1.25rem,2.5vw,1.75rem)] font-bold leading-tight tracking-[-0.02em] text-enterprise-text">{d.name}</h1>
           </div>
-          <span key={d.state} className={`inline-flex items-center ${d.state === 'ready' ? 'landing-stamp' : ''}`}>
+          <span key={d.state} className={`inline-flex items-center ${d.state === 'ready' && !termExpired ? 'landing-stamp' : ''}`}>
             {(() => {
               const h = humanStateLabel(d.state, { t, domain: 'deployment' })
               return (
-                <Badge variant={stateBadge(d.state)} title={h.hint ? `${h.label} · ${h.hint}` : d.state} className="shrink-0 whitespace-nowrap font-mono text-xs">{h.label}</Badge>
+                <Badge variant={termExpired ? 'secondary' : stateBadge(d.state)} title={h.hint ? `${h.label} · ${h.hint}` : d.state} className="shrink-0 whitespace-nowrap font-mono text-xs">{h.label}</Badge>
               )
             })()}
           </span>
+          {termExpired ? (
+            <Badge variant="secondary" className="shrink-0 whitespace-nowrap font-mono text-xs">
+              {t('deploymentDetail.expiry.expiredTitle')}
+            </Badge>
+          ) : null}
           <span className="flex items-center gap-2 break-all font-mono text-xs text-enterprise-muted">
             <CopyableId id={d.id} len={8} />
           </span>
@@ -294,6 +317,50 @@ export function DeploymentDetail() {
         </div>
 
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+          {(expiry.kind === 'expired' || expiry.kind === 'expiring') && (
+            <BlueprintGridCell className="bg-enterprise-surface p-4">
+              <div className="flex flex-wrap items-center gap-3" role="status">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-enterprise-text">
+                    {expiry.kind === 'expired' ? t('deploymentDetail.expiry.expiredTitle') : t('deploymentDetail.expiry.expiringTitle', { days: expiry.daysLeft })}
+                  </p>
+                  <p className="mt-0.5 text-xs leading-5 text-enterprise-muted">
+                    {expiry.kind === 'expired' ? t('deploymentDetail.expiry.expiredDesc') : t('deploymentDetail.expiry.expiringDesc')}
+                    {view?.kind === 'reserved' && view.reservedUntil ? ` ${t('deploymentDetail.details.reservedUntil')}: ${formatDateLocale(view.reservedUntil, locale)}` : ''}
+                  </p>
+                </div>
+                <a
+                  href="#dep-renew"
+                  className="inline-flex min-h-9 items-center rounded-full bg-enterprise-indigo px-4 text-xs font-medium text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                >
+                  {termExpired ? t('deploymentDetail.expiry.renewNowExpired') : t('deploymentDetail.expiry.renewNow')}
+                </a>
+              </div>
+            </BlueprintGridCell>
+          )}
+          {expiry.kind !== 'expired' && (
+          <ServiceAccessPanel
+            deployment={d}
+            canPlayground={PLAYGROUND_ENTRY_STATES.has(d.state)}
+            curlExample={d.state === 'ready' ? curlExample : null}
+            curlCopied={curlCopied}
+            onCopyCurl={() => void handleCopyCurl()}
+            onRefresh={() => void q.refetch()}
+            onRelease={() => setReleaseConfirm(true)}
+            termLines={[
+              { label: t('deploymentDetail.details.reservedDuration'), value: durationLabel },
+              ...(view?.kind === 'reserved' && view.prepaid
+                ? [
+                    {
+                      label: t('deploymentDetail.details.reservedUntil'),
+                      value: view.reservedUntil ? formatDateLocale(view.reservedUntil, locale) : '—',
+                    },
+                  ]
+                : []),
+            ]}
+            showRenewJump={view?.kind === 'reserved' && view.prepaid}
+          />
+          )}
           <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="space-y-1">
               <h2 className="text-sm font-semibold text-enterprise-text">{t('deploymentDetail.details.title')}</h2>
@@ -344,14 +411,16 @@ export function DeploymentDetail() {
                   label: t('deploymentDetail.details.endpointUrl'),
                   value: d.endpointUrl ? (
                     <span className="inline-flex flex-wrap items-center gap-2">
-                      {endpointHref ? (
+                      {termExpired ? (
+                        <span className="break-all text-enterprise-muted">{d.endpointUrl}</span>
+                      ) : endpointHref ? (
                         <a href={endpointHref} target="_blank" rel="noreferrer" className="break-all underline decoration-enterprise-border underline-offset-4 hover:text-enterprise-text">
                           {d.endpointUrl}
                         </a>
                       ) : (
                         <span className="break-all text-enterprise-muted">{d.endpointUrl}</span>
                       )}
-                      {d.state === 'ready' ? (
+                      {d.state === 'ready' && !termExpired ? (
                         <Button type="button" size="sm" variant="outline" onClick={() => void handleCopyEndpoint()} className="h-7 shrink-0 gap-1 px-2.5 text-xs">
                           {endpointCopied ? <Check className="h-3 w-3" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
                           {endpointCopied ? t('common.copied') : t('common.copy')}
@@ -385,29 +454,25 @@ export function DeploymentDetail() {
                   : []),
               ]}
             />
-            {d.state === 'ready' ? (
-              <div className="mt-3 space-y-2 rounded-none border border-enterprise-border bg-enterprise-bg p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-medium text-enterprise-text">{t('deploymentDetail.curlExample.title')}</p>
-                  <Button type="button" size="sm" variant="outline" onClick={() => void handleCopyCurl()} className="h-7 shrink-0 gap-1 px-2.5 text-xs">
-                    {curlCopied ? <Check className="h-3 w-3" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
-                    {curlCopied ? t('common.copied') : t('common.copy')}
-                  </Button>
-                </div>
-                <pre tabIndex={0} aria-label={t('deploymentDetail.curlExample.title')} className="overflow-x-auto whitespace-pre rounded-none bg-enterprise-terminal p-3 font-mono text-xs leading-5 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
-                  {curlExample}
-                </pre>
-              </div>
-            ) : null}
             {d.state === 'failed' && (
               <div className="mt-3 space-y-2">
                 <ListError message={`${t('deploymentDetail.failed.title')} — ${t('deploymentDetail.failed.desc')}${failureText ? ` · ${failureText}` : ''}`} />
+                <p className="text-xs leading-5 text-enterprise-muted">{t('deploymentDetail.failureRecovery.hint')}</p>
+                <div className="flex flex-wrap items-center gap-2">
                 <Link
-                  to={`/deployments?modelId=${encodeURIComponent(d.modelId)}&versionId=${encodeURIComponent(d.versionId)}`}
-                  className="inline-flex min-h-9 items-center rounded-full bg-enterprise-indigo px-4 text-xs font-medium tabular-nums text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                  to={deployVersionUrl(d.modelId, d.versionId, d)}
+                  className="inline-flex min-h-9 items-center rounded-control bg-enterprise-indigo px-4 text-xs font-medium tabular-nums text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
                 >
                   {t('deploymentDetail.failed.createReplacement')}
                 </Link>
+                <Button type="button" variant="outline" size="sm" onClick={() => void q.refetch()}>{t('deploymentDetail.failureRecovery.refresh')}</Button>
+                <Link
+                  to="/deployments"
+                  className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium text-enterprise-text hover:border-enterprise-dim hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                >
+                  {t('deploymentDetail.failureRecovery.viewAll')}
+                </Link>
+                </div>
               </div>
             )}
             {coldStartProgress ? (
@@ -453,41 +518,8 @@ export function DeploymentDetail() {
                 </div>
               </div>
             )}
-            <div className="mt-3 flex flex-wrap gap-2">
-              {PLAYGROUND_ENTRY_STATES.has(d.state) ? (
-                <Link to={`/playground?deployment=${encodeURIComponent(d.name)}`} className="inline-flex min-h-9 items-center rounded-full bg-enterprise-indigo px-4 text-xs font-medium tabular-nums text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deploymentDetail.playground')}</Link>
-              ) : (
-                <Button type="button" variant="outline" size="sm" disabled title={t('deploymentDetail.details.availableWhenReady')} className="min-h-9 px-4 text-xs tabular-nums">{t('deploymentDetail.playground')}</Button>
-              )}
-              <Link
-                to={`/observability?tab=inspect&deploymentId=${encodeURIComponent(d.id)}`}
-                className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-              >
-                {t('consoleUx.handoff.inspectInObs')}
-              </Link>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => void q.refetch()}
-                className="min-h-9 px-4 text-xs tabular-nums"
-              >
-                {t('deploymentDetail.refresh')}
-              </Button>
-              {d.state !== 'failed' ? (
-                <Button
-                  type="button"
-                  variant="destructive-outline"
-                  size="sm"
-                  onClick={() => setReleaseConfirm(true)}
-                  className="min-h-9 px-4 text-xs tabular-nums"
-                >
-                  {t('deploymentDetail.release')}
-                </Button>
-              ) : null}
-            </div>
             {view?.kind === 'reserved' && view.prepaid ? (
-              <div className="mt-3 flex flex-wrap items-end gap-3 rounded-none border border-enterprise-border bg-enterprise-bg p-3">
+              <div id="dep-renew" className="mt-3 flex scroll-mt-24 flex-wrap items-end gap-3 rounded-none border border-enterprise-border bg-enterprise-bg p-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="dep-renew-duration" className="text-xs tracking-wide">
                     {t('deploymentDetail.reserved.renewDuration')}
@@ -517,7 +549,7 @@ export function DeploymentDetail() {
                     {t('deploymentDetail.reserved.renewPrice', { price: formatPrice(renewTier.priceCents / 100, { locale }) })}
                   </span>
                 ) : null}
-                <span className="pb-2 text-xs leading-4 text-enterprise-muted">{t('deploymentDetail.reserved.renewHint')}</span>
+                <span className="pb-2 text-xs leading-4 text-enterprise-muted">{termExpired ? t('deploymentDetail.reserved.renewHintExpired') : t('deploymentDetail.reserved.renewHint')}</span>
               </div>
             ) : null}
           </BlueprintGridCell>

@@ -35,6 +35,33 @@ export function toDeploymentView(d: Deployment): DeploymentView {
   }
 }
 
+export type ReservedExpiryState =
+  | { kind: 'expired' }
+  | { kind: 'expiring'; daysLeft: number }
+  | { kind: 'active'; daysLeft: number }
+  | { kind: 'unknown' }
+
+export function reservedExpiryState(
+  reservedUntil: string | null | undefined,
+  now: number = Date.now(),
+): ReservedExpiryState {
+  if (!reservedUntil) return { kind: 'unknown' }
+  const until = Date.parse(reservedUntil)
+  if (Number.isNaN(until)) return { kind: 'unknown' }
+  const daysLeft = Math.ceil((until - now) / 86_400_000)
+  if (until <= now) return { kind: 'expired' }
+  if (daysLeft <= 7) return { kind: 'expiring', daysLeft }
+  return { kind: 'active', daysLeft }
+}
+
+export function deploymentTermExpired(
+  d: Pick<Deployment, 'billingMode' | 'reservedUntil' | 'reservedDuration'>,
+  now: number = Date.now(),
+): boolean {
+  const view = toDeploymentView(d as Deployment)
+  return view.kind === 'reserved' && reservedExpiryState(view.reservedUntil, now).kind === 'expired'
+}
+
 export type ColdStartWait =
   | {
       kind: 'percentile'

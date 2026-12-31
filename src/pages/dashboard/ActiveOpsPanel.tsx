@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { AlertTriangle, Box, GraduationCap, Play, Rocket, Scale } from 'lucide-react'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
+import { buttonClasses } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { toDeploymentView } from '@/lib/deploymentView'
-import { isDeploymentPollable, isEvalActive, isTrainingActive } from '@/lib/states'
+import { isEvalActive, isTrainingActive } from '@/lib/states'
 import { shortId } from '@/lib/unwrap'
 import type { Deployment, EvalRun, TrainingJob } from '@/types/api'
 
@@ -15,10 +17,12 @@ export function ActiveOpsPanel({
   deployments,
   jobs,
   evalRuns,
+  hideQuickActions,
 }: {
   deployments: Deployment[]
   jobs: TrainingJob[]
   evalRuns: EvalRun[]
+  hideQuickActions?: boolean
 }) {
   const { t } = useTranslation()
   const [now] = useState(() => Date.now())
@@ -36,8 +40,7 @@ export function ActiveOpsPanel({
 
   const activeJobs = jobs.filter((j) => isTrainingActive(j.state))
   const activeEvals = evalRuns.filter((r) => isEvalActive(r.state))
-  const activeDeployments = deployments.filter((d) => isDeploymentPollable(d.state))
-  const hasActiveQueue = activeJobs.length > 0 || activeEvals.length > 0 || activeDeployments.length > 0
+  const hasActiveQueue = activeJobs.length > 0 || activeEvals.length > 0
 
   const alertItems: Array<{ id: string; label: string; badge: string; variant: 'warning' | 'danger'; to: string }> = [
     ...expiringDeployments.map((d) => ({
@@ -73,16 +76,17 @@ export function ActiveOpsPanel({
   const panelCount = (alertItems.length > 0 ? 1 : 0) + (hasActiveQueue ? 1 : 0)
 
   const quickActions = [
-    { to: '/models?new=1', label: t('models.importModel'), icon: Box, primary: false },
-    { to: '/deployments?new=1', label: t('deployments.list.newDeploy'), icon: Rocket, primary: true },
-    { to: '/playground', label: t('nav.integration'), icon: Play, primary: false },
-    { to: '/training?new=1', label: t('training.submit.title'), icon: GraduationCap, primary: false },
-    { to: '/eval?new=1', label: t('eval.submit.title'), icon: Scale, primary: false },
+    { to: '/models?new=1', label: t('models.importModel'), icon: Box },
+    { to: '/deployments?new=1', label: t('deployments.list.newDeploy'), icon: Rocket },
+    { to: '/playground', label: t('nav.integration'), icon: Play },
+    { to: '/training?new=1', label: t('training.submit.title'), icon: GraduationCap },
+    { to: '/eval?new=1', label: t('eval.submit.title'), icon: Scale },
   ]
 
   return (
-    <div className="border-b border-enterprise-border bg-enterprise-bg">
-      <div className="flex flex-wrap items-center gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
+    <div className="desk-ops">
+      {hideQuickActions ? null : (
+      <div className="desk-actions flex flex-wrap items-center gap-2">
         <span className="mr-1 font-mono text-eyebrow uppercase text-enterprise-subtle">
           {t('consoleUx.dashboard.quickActions')}
         </span>
@@ -92,11 +96,7 @@ export function ActiveOpsPanel({
             <Link
               key={a.to}
               to={a.to}
-              className={
-                a.primary
-                  ? 'inline-flex h-8 items-center gap-1.5 rounded-full bg-enterprise-indigo px-3.5 text-xs font-medium text-white transition-colors hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
-                  : 'inline-flex h-8 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-bg px-3 text-xs font-medium text-enterprise-text transition-colors hover:border-enterprise-dim hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
-              }
+              className={cn(buttonClasses('secondary', 'sm'), 'gap-1.5 px-3 text-xs')}
             >
               <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{a.label}</span>
@@ -104,9 +104,10 @@ export function ActiveOpsPanel({
           )
         })}
       </div>
+      )}
 
       {alertItems.length > 0 || hasActiveQueue ? (
-        <BlueprintGrid cols={panelCount === 2 ? 2 : 1} className="border-0 gap-px bg-enterprise-border">
+        <BlueprintGrid cols={panelCount === 2 ? 2 : 1}>
           {alertItems.length > 0 ? (
             <BlueprintGridCell className="bg-enterprise-surface p-4">
               <div className="flex items-center gap-2">
@@ -136,23 +137,10 @@ export function ActiveOpsPanel({
                 <span className="h-2 w-2 rounded-full bg-enterprise-indigo landing-status-pulse" aria-hidden="true" />
                 <h2 className="text-section text-enterprise-text">{t('consoleUx.dashboard.activeQueueTitle')}</h2>
                 <Badge variant="outline" className="font-mono text-xs tabular-nums">
-                  {activeJobs.length + activeEvals.length + activeDeployments.length}
+                  {activeJobs.length + activeEvals.length}
                 </Badge>
               </div>
               <ul className="mt-2 divide-y divide-enterprise-border">
-                {activeDeployments.slice(0, 4).map((d) => (
-                  <li key={d.id}>
-                    <Link
-                      to={`/deployments/${d.id}`}
-                      className="flex items-center justify-between gap-2 py-2 text-xs text-enterprise-text hover:text-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-                    >
-                      <span className="min-w-0 truncate">{d.name}</span>
-                      <Badge variant={stateBadge(d.state)} className="shrink-0 whitespace-nowrap font-mono text-xs">
-                        {humanStateLabel(d.state, { t, domain: 'deployment' }).label}
-                      </Badge>
-                    </Link>
-                  </li>
-                ))}
                 {activeJobs.slice(0, 4).map((j) => (
                   <li key={j.id}>
                     <Link

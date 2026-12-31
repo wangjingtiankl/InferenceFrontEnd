@@ -62,8 +62,8 @@
   "billing": {
     "tabs": {
       "aria": "账单分区",
-      "overview": "总览与钱包",
-      "usage": "用量与明细",
+      "overview": "余额与充值",
+      "usage": "消费明细",
       "invoices": "发票",
       "estimate": "价目与估算"
     }
@@ -137,7 +137,12 @@
       "dropzoneHint": "拖拽文件到此处，或点击选择本地文件",
       "previewTitle": "上传前格式预检（前 {{count}} 行）",
       "previewValid": "JSONL 格式校验通过",
-      "previewInvalid": "第 {{line}} 行 JSON 格式无效，请检查后再上传"
+      "previewInvalid": "第 {{line}} 行 JSON 格式无效，请检查后再上传",
+      "previewMissingFields": "抽检中 {{count}} 行缺少 input/output 文本字段",
+      "previewScope": "仅预检落入抽检范围的完整记录；整份文件以服务端准入校验为准。",
+      "previewInvalidBlock": "预检未通过：请修正文件后再创建。",
+      "previewTooLong": "首条记录超过抽检上限，未能预检；将以服务端准入校验为准。",
+      "previewCheckedAll": "已检查全文 {{count}} 条完整记录。"
     },
     "playground": {
       "compareToggle": "双部署对比",
@@ -164,7 +169,8 @@
       "drawerTitle": "样本 #{{index}} 详情对比",
       "drawerNavHint": "支持 ↑/↓ 或 ←/→ 切换",
       "prevExample": "上一条",
-      "nextExample": "下一条"
+      "nextExample": "下一条",
+      "filterTied": "持平"
     },
     "projects": {
       "searchPlaceholder": "搜索项目名称、甲方标识或 ID…",

@@ -45,9 +45,9 @@ export function MobileMechanismStage({
           {activeStep === 0
             ? t('landing.mobile.stageImportMeta')
             : activeStep === 1
-              ? t('landing.mobile.stageEvalMeta')
+              ? t('landing.mobile.stageTrainMeta')
               : activeStep === 2
-                ? t('landing.mobile.stageSizingMeta')
+                ? t('landing.mobile.stageEvalMeta')
                 : t('landing.mobile.stageDeployMeta')}
         </span>
       </div>
@@ -96,6 +96,39 @@ export function MobileMechanismStage({
               className="space-y-2 pt-0.5 font-mono text-[11px]"
             >
               <div className="flex items-baseline justify-between gap-2">
+                <span className="text-enterprise-muted">TRAIN · LORA</span>
+                <span
+                  className={`font-semibold tabular-nums ${
+                    gateHot ? 'text-enterprise-indigo' : 'text-enterprise-subtle'
+                  }`}
+                >
+                  adapter_model.safetensors
+                </span>
+              </div>
+              <div className="ldg-m-ruler relative h-2.5 w-full bg-enterprise-border/60">
+                <motion.div
+                  initial={reduced ? false : { scaleX: 0 }}
+                  animate={{ scaleX: 1 }}
+                  transition={{ duration: 0.45, ease: EASE_EDITORIAL }}
+                  style={{ width: '100%', transformOrigin: 'left' }}
+                  className="ldg-bar-indigo ldg-bar-sheen absolute inset-y-0"
+                />
+              </div>
+              <div className="flex items-center justify-between text-[10px] text-enterprise-subtle">
+                <span>private dataset</span>
+                <span className="text-enterprise-indigo">new version</span>
+              </div>
+            </motion.div>
+          ) : activeStep === 2 ? (
+            <motion.div
+              key="stage-2"
+              initial={reduced ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduced ? undefined : { opacity: 0, y: -8 }}
+              transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
+              className="space-y-2 pt-0.5 font-mono text-[11px]"
+            >
+              <div className="flex items-baseline justify-between gap-2">
                 <span className="text-enterprise-muted">BASE 68.0% → LORA 89.3%</span>
                 <span className="font-semibold tabular-nums text-enterprise-success">+21.3 pp</span>
               </div>
@@ -113,35 +146,6 @@ export function MobileMechanismStage({
                 <span>adapter_model.safetensors</span>
                 <span className="text-enterprise-indigo">eval-report.csv</span>
               </div>
-            </motion.div>
-          ) : activeStep === 2 ? (
-            <motion.div
-              key="stage-2"
-              initial={reduced ? false : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduced ? undefined : { opacity: 0, y: -8 }}
-              transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
-              className="grid grid-cols-3 gap-2 pt-1 font-mono"
-            >
-              {[
-                { label: 'SIZE', value: '≤40B' },
-                { label: 'CONTEXT', value: '8K' },
-                { label: 'PEAK', value: '8×' },
-              ].map((cell) => (
-                <div
-                  key={cell.label}
-                  className={`border px-2.5 py-1.5 ${
-                    gateHot
-                      ? 'border-enterprise-indigo/55 bg-enterprise-indigo/10'
-                      : 'border-enterprise-border bg-enterprise-bg/85'
-                  }`}
-                >
-                  <div className="text-[10px] text-enterprise-subtle">{cell.label}</div>
-                  <div className="mt-0.5 text-sm font-semibold tabular-nums text-enterprise-text">
-                    {cell.value}
-                  </div>
-                </div>
-              ))}
             </motion.div>
           ) : (
             <motion.div

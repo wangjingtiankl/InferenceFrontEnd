@@ -1,23 +1,23 @@
 {
   "nav": {
-    "dashboard": "Dashboard",
-    "dashboardSub": "Overview",
+    "dashboard": "Workbench",
+    "dashboardSub": "Workbench",
     "dataPrep": "Datasets",
     "dataPrepSub": "Data Prep",
     "tuning": "Training",
     "tuningSub": "Tuning",
     "eval": "Eval",
     "evalSub": "Evaluation",
-    "deploy": "Deployments",
-    "deploySub": "Deploy",
+    "deploy": "Online Services",
+    "deploySub": "Online Services",
     "integration": "Playground",
     "integrationSub": "Try it live",
-    "models": "Models",
-    "modelsSub": "Models",
+    "models": "Model Library",
+    "modelsSub": "Model Library",
     "keys": "API Keys",
     "keysSub": "Create & manage keys",
-    "billing": "Usage & Billing",
-    "billingSub": "Billing",
+    "billing": "Billing Center",
+    "billingSub": "Billing Center",
     "notifications": "Notifications",
     "notificationsSub": "Inbox",
     "audit": "Audit Log",
@@ -27,21 +27,20 @@
     "members": "Org Members",
     "membersSub": "Members",
     "groups": {
-      "workflow": "Workflow",
-      "integrate": "Integrate",
-      "observe": "Monitoring",
-      "account": "Org & Billing"
+      "workflow": "Training & Eval",
+      "integrate": "Integrate & Test",
+      "observe": "Observe & Records",
+      "account": "Settings"
     },
     "contracts": "Contracts",
     "contractsSub": "Contracts",
-    "projects": "Client Projects",
-    "projectsSub": "Delivery Workbench"
+    "projects": "My Projects",
+    "projectsSub": "My Projects"
   },
   "layout": {
     "skipToContent": "Skip to content",
     "backToHome": "Back to home",
     "backToHomeTitle": "Back to home · Landing",
-    "brandCaption": "Enterprise LLM Platform",
     "selectOrg": "Select organization",
     "selectOrgPlaceholder": "Select organization…",
     "noOrg": "No organization",
@@ -178,7 +177,7 @@
     "codeSentTo": "Code sent to {{phone}}",
     "codeResendIn": "Resend in {{s}}s",
     "mockCodeHint": "Mock mode code: {{code}}",
-    "needHelp": "Need help? Contact your organization admin",
+    "needHelp": "Need help? Contact us",
     "loginTitle": "Sign in",
     "registerTitle": "Create account",
     "closedTitle": "Sign-up & login temporarily closed",
@@ -186,7 +185,7 @@
     "closedBackHome": "Back to home",
     "registrationClosedTitle": "Registration is temporarily closed",
     "registrationClosedBody": "Self-serve registration is currently closed; access is invite-only. Existing accounts can sign in directly — new accounts can request access via WeChat or email.",
-    "registrationClosedHint": "Registration is temporarily closed — access is invite-only; existing accounts can sign in.",
+    "registrationClosedHint": "Registration is closed. Sign in with an existing account or contact us to request an invitation.",
     "errors": {
       "rateLimitedRetry_one": "Too many attempts. Try again in {{count}} second.",
       "rateLimitedRetry_other": "Too many attempts. Try again in {{count}} seconds.",
@@ -221,7 +220,7 @@
     }
   },
   "dashboard": {
-    "title": "Dashboard",
+    "title": "Workbench",
     "noOrgTitle": "No organization selected",
     "noOrgDesc": "Create or select an organization to get started.",
     "glance": {
@@ -265,7 +264,51 @@
       "evalsSummary": "{{count}} runs total",
       "deploymentsSummary": "{{count}} deployments total"
     },
-    "workflowHint": "Use independently or as an end-to-end workflow.",
+    "workflowHint": "Full workflow",
+    "recent": "Most recent record at each stage",
+    "incomplete": "Some records could not be loaded. Retry to see the next step.",
+    "firstTrain": {
+      "eyebrow": "First fine-tune",
+      "title": "Complete your first fine-tune",
+      "stepData": "Prepare data",
+      "stepDataReady": "Dataset uploaded",
+      "stepDataTodo": "Download the teaching sample or upload your JSONL Q&A data",
+      "sampleDownload": "Download sample JSONL",
+      "sampleNote": "The sample is synthetic e-commerce support Q&A for trying the flow; replace it with your real business data and keep a separate question set for evaluation.",
+      "uploadData": "Upload data",
+      "stepBase": "Choose a base",
+      "stepBaseReady": "A usable model version exists",
+      "stepBaseTodo": "Import a model and confirm a ready version",
+      "stepBaseChecking": "Checking versions of imported models",
+      "directDeploy": "Deploy an open model directly",
+      "importModel": "Import a model",
+      "stepQuote": "Configure & view quote",
+      "stepQuoteTodo": "Pick data and method in the wizard and confirm the locked quote before submitting",
+      "openWizard": "Open the wizard",
+      "evalNote": "After training, evaluate on a separate question set against the base model before going live."
+    },
+    "nextStep": {
+      "eyebrow": "Next step",
+      "trainingTitle": "Check your latest training job",
+      "jobCta": "View job",
+      "trainingDesc": "Review progress, logs and model output in the job details.",
+      "trainingCta": "Go to training",
+      "evalTitle": "Compare both versions on the same questions",
+      "evalDesc": "Your latest job produced a model. Compare it with the base on questions held out of training.",
+      "evalCta": "Set up an evaluation",
+      "runTitle": "Check your latest evaluation",
+      "runDesc": "Open the run to check its status and execution history.",
+      "runCta": "View run",
+      "reviewTitle": "Review the results before deploying",
+      "reviewDesc": "Inspect individual answers and scores in your latest evaluation report.",
+      "reviewCta": "View report",
+      "serviceTitle": "Check your newest service",
+      "serviceDesc": "Review deployment progress, term and activity in the service details.",
+      "serviceCta": "View service",
+      "playgroundTitle": "Try your online service",
+      "playgroundDesc": "Test this service in the playground with questions from your own workflow.",
+      "playgroundCta": "Open playground"
+    },
     "datasets": {
       "ready": "ready"
     },
@@ -315,7 +358,7 @@
     }
   },
   "models": {
-    "title": "Models",
+    "title": "Model Library",
     "noModels": "No models yet",
     "noModelsDesc": "Import a model from ModelScope to tune or deploy.",
     "importFirst": "Import your first model",
@@ -465,6 +508,11 @@
       "lineageBase": "Base",
       "lineageAdapterTip": "LoRA adapter · mounted on base version {{parent}}",
       "lineageBaseTip": "Base weights version",
+      "kindAll": "All versions",
+      "kindBase": "Base versions",
+      "kindTuned": "Training outputs",
+      "sourceJob": "View training job",
+      "trainThisBase": "Train from this",
       "table": {
         "number": "#",
         "tag": "Tag",
@@ -513,8 +561,8 @@
     }
   },
   "deployments": {
-    "title": "Deployments",
-    "desc": "Publish a model version as a dedicated deployment.",
+    "title": "Online Services",
+    "desc": "Publish a model version as a callable online service.",
     "selectModel": "Select model",
     "noDeployments": "No deployments yet",
     "noDeploymentsDesc": "Pick a model and version to publish a dedicated deployment.",
@@ -605,6 +653,11 @@
       "durationQuarter": "1 quarter",
       "reservedHint": "Prepaid for the selected term (includes first load and storage). Released at expiry; this deployment's version weights are kept 7 more days, then deleted—please export beforehand.",
       "packagePrice": "Package {{price}}",
+      "insufficientBalance": "Org balance cannot cover this prepayment. Top up in Billing first — this plan will not be submitted.",
+      "confirmTitle": "Confirm prepaid dedicated order",
+      "confirmAmount": "Prepay {{price}}",
+      "confirmDescription": "Deployment name {{name}} (used as model when calling)\nVersion {{version}}\nProject {{project}}\nTerm {{duration}}\nPromised spec {{spec}}\nOne-time prepayment {{price}}, charged to the org balance on confirmation.\n{{rule}}",
+      "autoName": "Auto-generated",
       "quoteRequired": "Priced for the selected specs; updates automatically when specs change.",
       "promised": "Promised spec",
       "promisedHint": "Resources are allocated and locked to these specs."
@@ -719,6 +772,7 @@
         "no_capacity": "Insufficient capacity right now. Please try again later.",
         "cold_start_over_budget": "Measured history shows this configuration exceeds the cold-start budget. Adjust specs or review the note below."
       },
+      "refusalRetryHint": "Capacity may free up over time: go back and adjust the spec for a fresh quote, or retry later.",
       "alternativesTitle": "Suggested alternatives",
       "alternative": {
         "lower_speed": "Lower the speed",
@@ -770,6 +824,7 @@
       "renewDescriptionWithPrice": "The wallet is charged now for {{duration}} ({{price}}); the expiry moves out accordingly.",
       "renewPrice": "Renewal price {{price}}",
       "renewHint": "Extends from current expiry; early renewal is supported.",
+      "renewHintExpired": "Renewal extends from the current end time; the confirm dialog amount is authoritative and nothing is charged automatically.",
       "renewedTitle": "Renewed",
       "renewedDesc": "The term expiry moved out.",
       "renewFailed": "Renewal failed",
@@ -782,6 +837,20 @@
       "title": "Deployment failed",
       "desc": "This deployment cannot recover. Create a replacement.",
       "createReplacement": "Create replacement"
+    },
+    "expiry": {
+      "expiringTitle": "Reserved term ending soon ({{days}} day(s) left)",
+      "expiringDesc": "Renewing extends the holding period; renew before expiry to avoid release. Renewal confirms the amount again — nothing is charged automatically.",
+      "expiredTitle": "Reserved term expired",
+      "expiredDesc": "This reserved term is past its usage term and cannot be called now. If the deployment still exists you can renew below; renewal is never automatic and needs amount confirmation, and whether it becomes callable again depends on the server result.",
+      "renewNow": "Renew now",
+      "renewNowExpired": "View renewal",
+      "pillExpired": "Term ended · monitoring stopped"
+    },
+    "failureRecovery": {
+      "hint": "The wait has ended; refresh to confirm the state, or create a replacement (redeployment confirms again in the deployment wizard).",
+      "refresh": "Refresh state",
+      "viewAll": "View all services"
     },
     "coldStart": {
       "title": "Waking up",
@@ -813,6 +882,11 @@
       "autoScaleHint": "Sleeps when idle, wakes on next call"
     },
     "rawPayloadCollapsed": "Raw payload (JSON)",
+    "access": {
+      "title": "Service access",
+      "desc": "This service's status, term, call example, keys, and debug entry points live here.",
+      "renewJump": "Renew"
+    },
     "curlExample": {
       "title": "cURL example",
       "prompt": "Hello"
@@ -971,13 +1045,14 @@
       "collapse": "Collapse"
     },
     "price": {
-      "label": "Estimated fee",
-      "loading": "Estimating…",
-      "unavailable": "Estimate unavailable",
-      "failed": "Could not estimate the fee",
-      "value": "Est. {{price}}",
+      "label": "Locked training quote",
+      "loading": "Getting quote…",
+      "unavailable": "Quote unavailable",
+      "failed": "Could not get the quote",
+      "value": "{{price}}",
       "heuristic": "Estimated from setup; final price locks on submit.",
-      "empirical": "Estimated from measured platform data; final price locks on submit."
+      "empirical": "Estimated from measured platform data; final price locks on submit.",
+      "estimateFallback": "Estimate (not locked) {{price}}"
     },
     "errors": {
       "baseOutOfScope": "LoRA/QLoRA supports base models up to 40B. Select a smaller version."
@@ -1019,7 +1094,9 @@
       "cancelTitle": "Cancel training job?",
       "cancelDesc": "Cancelling job {{id}} discards unsaved progress and creates no new version.",
       "confirmText": "Cancel job {{id}}",
-      "cancelText": "Keep running"
+      "cancelText": "Keep running",
+      "title": "Confirm training submission",
+      "quoteDesc": "Submit \"{{dataset}}\" ({{method}}) at the locked quote {{price}}. That quote stands after submission."
     },
     "quotaHint": "Training queue full; try again shortly",
     "jobStatusDesc": "Status updates automatically; a new version appears on completion.",
@@ -1034,7 +1111,7 @@
       "dataset": "Dataset",
       "datasetHint": "Select a dataset, or enter an ID under Advanced",
       "selectMethod": "Select tuning method",
-      "quickSubmit": "Ctrl/⌘ + Enter submits",
+      "quickSubmit": "Ctrl/⌘ + Enter opens quote confirmation",
       "manualFallback": "Manual input",
       "baseModelIdManual": "Model ID (manual)",
       "pasteUlid": "Pasting an ID clears the selected version",
@@ -1099,7 +1176,27 @@
       "terminal": "Terminal ({{count}})"
     },
     "stateWithCount": "{{state}} ({{count}})",
-    "rows": "{{count}} rows"
+    "rows": "{{count}} rows",
+    "quote": {
+      "summaryTitle": "Training plan",
+      "tagTrain": "For training",
+      "tagHoldout": "Held out for eval",
+      "holdoutTitle": "Independent holdout set",
+      "holdoutHint": "Pick a dataset not used for training at eval time; the training set never doubles as the independent test set.",
+      "configOk": "Configuration valid",
+      "configBlocked": "Configuration blocked",
+      "recommended": "Recommended",
+      "recommendedReason": "LoRA recommended: full fine-tuning of a large base is costly; LoRA is cheaper and easy to compare against the base.",
+      "quantizationRules": "Quantization & base rules",
+      "chargedOnCompletion": "Charged when training completes",
+      "chargedOnReserved": "No extra charge inside the prepaid window",
+      "expectedWall": "Estimated wall time about {{minutes}} min",
+      "tokensSampled": "About {{tokens}} dataset tokens (sampled) · {{epochs}} epochs",
+      "tokensHeuristic": "About {{tokens}} dataset tokens (heuristic) · {{epochs}} epochs",
+      "onlyTraining": "Training only. Eval and hosting are quoted separately before each submission.",
+      "retry": "Get a new quote",
+      "requiredHint": "A locked quote for the current configuration is required before submitting."
+    }
   },
   "trainingDetail": {
     "noOrgTitle": "No organization selected",
@@ -1122,16 +1219,23 @@
     "staleState": "Job state changed. Refresh and try again.",
     "noCheckpoint": "No checkpoint available.",
     "retryFromCheckpoint": "Retry from last save",
-    "stageTitle": "Stage",
+    "stageTitle": "Training progress",
     "stageDesc": "Status updates automatically while running",
-    "mainFlow": "Main flow",
-    "terminal": "terminal",
-    "trainingProgressQueued": "From queue to completion; cancel or resume anytime.",
-    "currentStatus": "Now:",
-    "statusUpdates": "Updating automatically",
-    "canResume": "A failed job can be resumed.",
-    "completedOk": "Training complete.",
-    "inProgress": "Training…",
+    "recovery": {
+      "title": "Failure recovery",
+      "oomDesc": "This failure relates to the per-run resource ceiling: reduce the parameter scale or batch size, then retrain. Retraining opens a new wizard with a fresh quote to confirm — nothing is charged automatically, and no top-up is needed first.",
+      "quotaDesc": "This failure relates to your organization's quota: top up on the billing page first, then retrain. Retraining confirms a fresh quote — nothing is charged automatically.",
+      "waitDesc": "This failure relates to temporarily unavailable resources: retry as-is once capacity frees up. Retraining issues a fresh quote to confirm — nothing is charged automatically.",
+      "retryDesc": "This may be a transient failure: retry as-is later. Retraining issues a fresh quote to confirm — nothing is charged automatically.",
+      "genericDesc": "The cause could not be determined, so no specific remedy is suggested: check the job logs, and if you retry, keep the context and confirm the quote before submitting.",
+      "goBilling": "Top up",
+      "resumeFirst": "You have retries left. If a checkpoint was saved, you can try resuming from it.",
+      "resumeLimitLine": "Resume limit reached ({{current}}/{{max}}); a new training job is required.",
+      "retrain": "Retrain",
+      "viewProject": "View project",
+      "viewList": "Back to training list",
+      "note": "Retraining creates a new job: the quote is confirmed again before submit, and cancelling creates nothing. Whether a failed job was charged follows the billing ledger."
+    },
     "rawTitle": "Raw",
     "rawCollapsedLabel": "Full job payload (JSON)",
     "trainingJob": "Training job",
@@ -1160,7 +1264,21 @@
       "failed": "failed",
       "cancelled": "cancelled",
       "cancelling": "cancelling"
-    }
+    },
+    "quote": {
+      "title": "Locked quote",
+      "price": "Locked price",
+      "chargedOn": "Charged on",
+      "chargedOnCompletion": "Charged when training completes",
+      "chargedOnReserved": "No extra charge inside the prepaid window",
+      "expectedWall": "Estimated wall time",
+      "expectedWallValue": "About {{minutes}} min",
+      "datasetTokens": "Dataset tokens",
+      "tokensSampled": "sampled",
+      "tokensHeuristic": "heuristic",
+      "epochs": "Epochs"
+    },
+    "evalHoldoutHint": "For eval, choose a holdout dataset that was not used for training, compared against the base on the same questions."
   },
   "eval": {
     "title": "Eval",
@@ -1173,6 +1291,19 @@
     "searchDatasetPlaceholder": "Search datasets",
     "loadFailed": "Failed to load datasets",
     "noJsonlDataset": "No JSONL datasets yet. Create one in Datasets first.",
+    "sample": {
+      "download": "Download eval sample JSONL",
+      "note": "Synthetic support Q&A whose questions do not overlap the training sample. Import it as a separate eval dataset instead of reusing the training set for the paired check."
+    },
+    "outcome": {
+      "candidate": "The tuned version wins overall and is a launch candidate; review regressed cases individually.",
+      "base": "The base version wins overall — do not ship this tuned version yet. Review regressions and improve the data first.",
+      "none": "No usable conclusion yet (no comparable paired examples). Re-run with a separate eval dataset.",
+      "tie": "Tied with the base: both versions scored the same on this dataset, so neither side wins. Review per-example differences or re-run with a separate dataset.",
+      "single": "Single-version evals only show a pass rate and declare no winner; run a paired eval to compare versions.",
+      "reviewRegressed": "Review regressed cases",
+      "improveTraining": "Improve data and retrain"
+    },
     "noMatchSearch": "No dataset matches \"{{q}}\"",
     "rows": "{{count}} rows",
     "examplesCount": "{{count}} examples",
@@ -1218,7 +1349,22 @@
       "collapse": "Collapse",
       "limitInvalid": "Enter a whole number between 1 and {{max}}",
       "requiredHint": "Select candidate, base, and dataset first",
-      "judgeRequiredHint": "Judge needs a grader version and a rubric first"
+      "judgeRequiredHint": "Judge needs a grader version and a rubric first",
+      "pricingTitle": "Pricing",
+      "pricingMeasured": "Pay as you go (no locked price)",
+      "pricingMeasuredHint": "Pay as you go: settled on actual usage when the report completes (paired runs bill the candidate and base legs separately); no price is locked before submission — the final charge is what the bill shows.",
+      "pricingTierHint": "With a tier selected, the run settles at that tier locked price.",
+      "tierExamples": "≥{{count}} examples",
+      "tierClaimPaired": "Resolves differences of about ±{{delta}}",
+      "tierClaimSingle": "Pass-rate interval half-width about ±{{halfWidth}}",
+      "quoteLoading": "Getting the locked quote…",
+      "quoteFailed": "Could not get the locked quote",
+      "quoteRetry": "Get a new quote",
+      "quoteRequiredHint": "No locked quote yet — wait for it or switch to pay as you go.",
+      "tierTooFew": "The sample cap is below this tier required {{count}} examples — raise the cap or use pay as you go.",
+      "holdoutHint": "Choose a holdout dataset not used for training — never the training set as the independent test set; both versions answer the same questions.",
+      "quoteSamplesPaired": "{{count}} requested questions, answered by both candidate and base",
+      "quoteSamplesSingle": "{{count}} requested questions"
     },
     "list": {
       "runTitle": "{{candidate}} vs {{base}}",
@@ -1250,9 +1396,12 @@
       "settledLegsEmpty": "No version was settled for this run.",
       "errorCodeLabel": "Error code",
       "createdLabel": "Created",
-      "eyebrow": "Eval run",
       "notFoundTitle": "Eval run not found",
-      "notFoundDesc": "Check the URL or return to the eval list."
+      "notFoundDesc": "Check the URL or return to the eval list.",
+      "quoteLabel": "Locked quote",
+      "quoteChargedOnCompletion": "Charged when the report completes",
+      "quoteChargedOnReserved": "No extra charge inside the prepaid window",
+      "returnToData": "Back to data to improve the dataset"
     },
     "runErrors": {
       "EVAL_OUTPUT_TRUNCATED": "Output hit the length cap: incomplete versions are unbilled; completed, settled versions keep their charge.",
@@ -1301,7 +1450,21 @@
         "candidate": "Candidate",
         "base": "Base",
         "tie": "Tie"
-      }
+      },
+      "pairedImproved": "improved",
+      "pairedTied": "tied",
+      "pairedRegressed": "regressed",
+      "pairedUsable": "Both versions scored {{count}} examples ({{requested}} requested)",
+      "pairedUsableOnly": "Both versions scored {{count}} examples",
+      "pairedSameSet": "The same questions were answered by the base and the candidate (fine-tuned); counts cover only questions both versions answered.",
+      "reviewRegressed": "Review {{count}} regressed examples",
+      "truncatedNote": "{{count}} truncated answers; scores describe the truncated output.",
+      "verdict": {
+        "improved": "Improved",
+        "regressed": "Regressed",
+        "tied": "Tied"
+      },
+      "selectedTitle": "Selected example #{{index}}"
     },
     "toast": {
       "submittedTitle": "Evaluation started",
@@ -1453,7 +1616,7 @@
     }
   },
   "billing": {
-    "title": "Billing",
+    "title": "Billing Center",
     "description": "Select an organization to view billing.",
     "headerDescription": "Organization spend for the selected date range (CNY).",
     "cost": "Cost",
@@ -1569,6 +1732,21 @@
         "run": "Run",
         "cost": "Fee"
       }
+    },
+    "summary": {
+      "title": "Balance & contracts",
+      "ordersLabel": "Contract orders",
+      "latestOrder": "Latest order",
+      "goContracts": "View contracts",
+      "balanceState": "Balance state",
+      "balanceStateActive": "Active",
+      "balanceStateExpired": "Expired",
+      "balanceStateBreakage": "Expired unused",
+      "balanceOverdue": "Overdue",
+      "orderDraft": "Draft",
+      "orderConfirmed": "Confirmed",
+      "orderSettled": "Settled",
+      "orderCancelled": "Cancelled"
     },
     "wallet": {
       "title": "Usage Wallet",
@@ -1953,9 +2131,6 @@
   "landing": {
     "closedCta": "Sign-ups paused",
     "contactCta": "Request access",
-    "inviteOnly": "Invite-only access. Contact us for team onboarding and project delivery.",
-    "newUserGift": "Native support for mainstream open-weight model families including Qwen, DeepSeek, Llama & GLM",
-    "coldStart": "Dedicated cloud delivery & enterprise project delivery",
     "nav": {
       "mechanism": "Lifecycle",
       "compare": "Compare",
@@ -1975,16 +2150,15 @@
       "sectionRail": "Section navigation"
     },
     "meta": {
-      "title": "≤40B Vertical Small-Model Post-Training: Fine-Tune · Same-Set Eval · Dedicated Hosting",
-      "description": "Post-training platform for ≤40B vertical small models. Import from ModelScope, fine-tune on private data and evaluate head-to-head, or deploy a small base directly; ship OpenAI / Anthropic-compatible APIs by declared workload across dedicated cloud, managed handover, or private deployment."
+      "title": "Every company can have its own AI model",
+      "description": "For companies and vertical-software developers: train a dedicated small model on your business data, verify it on the same questions, then deploy it as an API. Four steps — data, training, paired eval, launch — or deploy an open-weight model directly. Your adapter and versions are yours; base-weight licenses follow upstream terms, requests are not stored, and published prices are starting prices confirmed in the console."
     },
     "hero": {
       "eyebrowTag": "TOGENCE",
-      "eyebrow": "≤40B vertical small-model post-training (fine-tune → same-set eval → dedicated hosting)",
-      "title1": "You pick the model,",
-      "title2": "we take it from there.",
-      "subtitle": "Paste a ModelScope link to fine-tune, benchmark, and ship a dedicated API.",
-      "subtitleNote": "Dedicated cloud or enterprise project delivery — your weights, zero request retention.",
+      "title1": "Every company can",
+      "title2": "have its own AI model.",
+      "subtitle": "Built for companies and vertical-software developers: train a dedicated small model on your business data, verify it on the same questions, deploy it as an API.",
+      "applyCta": "Request access",
       "primaryCta": "Open console",
       "marqueeKicker": "Mainstream open-weight model families · ModelScope, OpenAI & Anthropic compatible",
       "supportedModelsLabel": "Native open-weight model families",
@@ -2003,8 +2177,7 @@
         "Yi",
         "Baichuan"
       ],
-      "watchDemo": "35s demo",
-      "enterpriseCta": "Enterprise Delivery",
+      "watchDemo": "Product video",
       "enterpriseLine": "Dedicated cloud & enterprise project delivery · Exportable adapters & versions · Enterprise contract & sign-off pack",
       "figureLabel": "Workflow illustration: fine-tuning produces a new version, compares against the base on the same evaluation set, and deploys while keeping only metering metrics.",
       "closedLoop": {
@@ -2061,12 +2234,117 @@
             "label": "Version"
           }
         }
+      }
+    },
+    "ridge": {
+      "inviteOnly": "Invite only",
+      "lead": "Train a small model on your business data.",
+      "sub": "Compare both versions before going live.",
+      "demo": "See examples",
+      "evaluation": "Evaluation",
+      "workflow": "Training",
+      "guide": "Deployment & costs",
+      "compareHint": "Give both models the same unseen question. Check the source to see what improved and where new errors crept in.",
+      "next": "Next question",
+      "from": "From one example",
+      "to": "to an API",
+      "flow": "Scenario",
+      "synthetic": "Simulated data",
+      "record": "Record",
+      "target": "Target",
+      "model": "Base",
+      "method": "Method",
+      "fields": "Fields",
+      "question": "Question",
+      "tuned": "Fine-tuned",
+      "result": "Outcome",
+      "sampleTitle": "Prepare your data",
+      "sampleHint": "Pair redacted records with human corrections. Keep records from the same event together when splitting training and evaluation sets.",
+      "sampleHeading": "Start with a good answer",
+      "trainTitle": "Fine-tune a small model",
+      "trainHint": "Choose a base and training settings. Review the estimate, start the job and keep the new version for comparison.",
+      "trainHeading": "The rule to learn",
+      "evaluateTitle": "Compare answers",
+      "evaluateHint": "Check for false positives and missed cases on held-out records. Identify where the new version helps.",
+      "deployTitle": "Integrate with your product",
+      "deployHint": "Deploy after acceptance. Keep the existing service if the new version falls short.",
+      "models": "Example bases",
+      "estimate": "Estimate costs",
+      "before": "Before you ",
+      "know": "go live",
+      "whenQ": "When is fine-tuning worth trying?",
+      "whenA": "Start with a general model and a prompt. If it repeatedly misses a rule and you have human corrections, run a comparison. Look up changing facts such as stock and prices in your business system.",
+      "costQ": "What will training and hosting cost?",
+      "costA": "Review the training estimate for your base, dataset and epochs. Evaluation and hosting are billed separately. Spread training and evaluation costs over the period of use, then add hosting and human review.",
+      "exportQ": "What can I export?",
+      "exportA": "Download the LoRA adapter. It excludes the full base weights. For self-hosting, obtain the matching base version and comply with its license.",
+      "connectQ": "How do I integrate a model that passed evaluation?",
+      "connectA": "Choose a version and confirm hosting settings and cost. Once ready, get the API address from the console. Check response format and latency on a small sample before shifting traffic.",
+      "resources": "Explore models, detailed pricing and enterprise delivery",
+      "closing": "Start with a question your model got wrong.",
+      "invite": "Bring a task you want to improve. Let’s see where fine-tuning can help."
+    },
+    "heroCompare": {
+      "badge": "Synthetic examples only. Actual results depend on your training data and model.",
+      "groupLabel": "Choose an evaluation example",
+      "baseLabel": "Base model",
+      "win": {
+        "name": "Support",
+        "question": "What did the agent finally agree to?",
+        "source": [["Buyer", "The cup arrived broken."], ["Agent", "Sorry, we’ll send a replacement."], ["Buyer", "I need it tomorrow. Can I get a refund instead?"], ["Agent", "Yes, **a full refund. No need to return it.**"]],
+        "base": "The seller will send a replacement cup.",
+        "tuned": "A full refund with no return required.",
+        "verdict": "Improved",
+        "reason": "The agent’s final promise of a refund supersedes the earlier offer of a replacement.",
+        "record": "An exchange was offered, then both sides agreed to a refund.",
+        "target": "Refund, no exchange",
+        "sample": "Hold out separate cases to test refunds, exchanges and conditional offers.",
+        "fields": "Resolution and return requirement",
+        "train": "Use the last resolution both parties agreed to.",
+        "decision": "Keep testing",
+        "evaluate": "This answer is correct. Check for both missed cases and false alarms on more unseen conversations before launch.",
+        "output": "{\n  \"action\": \"refund\",\n  \"return_required\": false\n}",
+        "delivery": "Example after acceptance",
+        "deploy": "Check refund commitments against tickets and send possible omissions to a human reviewer."
       },
-      "authBadges": [
-        "Full model & adapter ownership",
-        "Zero retention & org isolation",
-        "Dedicated cloud & project delivery"
-      ]
+      "loss": {
+        "name": "Freight",
+        "question": "Are both ports confirmed?",
+        "source": [["Client", "Two containers from Shanghai to the US West Coast."], ["Broker", "Los Angeles or Long Beach?"], ["Client", "**We haven’t decided.** Please quote both."]],
+        "base": "From Shanghai, destination pending.",
+        "tuned": "From Shanghai to Los Angeles.",
+        "verdict": "Regression",
+        "reason": "The client requested two quotes. The tuned model mistook one option for a confirmed destination.",
+        "record": "Quote Hamburg and Rotterdam separately from Ningbo.",
+        "target": "From Ningbo, destination pending",
+        "sample": "Set aside other inquiries to check that the model distinguishes requests for quotes from confirmed routes.",
+        "fields": "Origin, destination and alternatives",
+        "train": "Retain the options without choosing a port for the client.",
+        "decision": "Hold deployment",
+        "evaluate": "The model picked an unconfirmed port. Add corrected examples and retest on a fresh evaluation set.",
+        "output": "{\n  \"origin\": \"Shanghai\",\n  \"destination\": null,\n  \"options\": [\"Los Angeles\", \"Long Beach\"]\n}",
+        "delivery": "Expected output · No switch",
+        "deploy": "Keep the current service until the new model can reliably recognize unknown destinations."
+      },
+      "tie": {
+        "name": "Contracts",
+        "question": "When does the payment period start?",
+        "source": [["Clause", "Payment is due within 30 business days of **acceptance and receipt of a valid invoice**."], ["Record", "Accepted June 1. Invoice received June 5."]],
+        "base": "June 5, when both conditions are met.",
+        "tuned": "June 5, the date the invoice arrived.",
+        "verdict": "Same result",
+        "reason": "Both models correctly read the two payment conditions in this example.",
+        "record": "Invoice first, then acceptance. Both are required.",
+        "target": "Use the later of the two dates",
+        "sample": "Use separate records to test how the order of acceptance and invoicing affects the start date.",
+        "fields": "Trigger, start date and term",
+        "train": "Check each contractual condition for payment.",
+        "decision": "Keep the original",
+        "evaluate": "No gain on this example. Compare more clauses, costs and response times before deciding.",
+        "output": "{\n  \"start\": \"06-05\",\n  \"business_days\": 30\n}",
+        "delivery": "Expected output · No switch",
+        "deploy": "Keep the existing service and show reviewers the extracted terms alongside the source clause."
+      }
     },
     "sovereignty": {
       "eyebrow": "Ownership & sign-off",
@@ -2105,32 +2383,109 @@
         "a4Role": "Finance",
         "a4File": "statement-audit.csv",
         "a4Desc": "Org-scoped job and term statements."
-      }
+      },
+      "licenseLine": "Your adapter and versions are yours; base-weight licenses follow upstream terms, and requests are not stored — only metering is recorded."
+    },
+    "commitDemo": {
+      "badge": "Interactive illustration",
+      "title": "First a reshipment, then a refund instead — which promise counts?",
+      "subtitle": "Switch between conversations and run commitment recognition: watch the model locate the seller's promises sentence by sentence and pull out logistics and business fields. The seller's last promise decides.",
+      "runButton": "Recognize final commitment",
+      "sampleLabel": "Illustrative conversation",
+      "buyer": "Buyer",
+      "seller": "Seller",
+      "decisiveTag": "Decides the final commitment",
+      "waiting": "Run commitment recognition to see the extracted fields.",
+      "logisticsLabel": "Logistics parsing",
+      "fieldsLabel": "Business fields",
+      "finalLabel": "Final commitment",
+      "basisLabel": "Why",
+      "note": "Synthetic conversations for illustration only — not real customer sessions and no performance promise. Actual behavior depends on your data and is judged by paired evaluation.",
+      "samples": [
+        {
+          "title": "Reshipment first, out of stock so refund",
+          "messages": [
+            { "from": "buyer", "text": "The jacket zipper broke — can you reship one?" },
+            { "from": "seller", "text": "Yes, we will reship it and cover the shipping." },
+            { "from": "buyer", "text": "Thanks." },
+            { "from": "seller", "text": "Just checked: none left. We will refund in full instead — is that okay?" },
+            { "from": "buyer", "text": "OK, a refund works." }
+          ],
+          "decisive": 3,
+          "final": "Full refund",
+          "basis": "The seller's last promise changed course; the earlier reshipment no longer stands, so the refund governs.",
+          "logistics": "No tracking number mentioned",
+          "fields": [
+            { "k": "Resolution", "v": "Refund" },
+            { "k": "Commitment status", "v": "Reshipment superseded by refund" },
+            { "k": "Buyer confirmation", "v": "Accepted" }
+          ]
+        },
+        {
+          "title": "Parcel stalled, wait for delivery",
+          "messages": [
+            { "from": "buyer", "text": "The parcel has not moved for three days." },
+            { "from": "seller", "text": "Found it: tracking SF1234567890 shows out for delivery, due tomorrow morning." },
+            { "from": "buyer", "text": "I will wait until tomorrow and ping you if it still has not arrived." },
+            { "from": "seller", "text": "Agreed — we will follow up once the delivery result is in." }
+          ],
+          "decisive": 3,
+          "final": "Wait for delivery result",
+          "basis": "The buyer accepted waiting and the seller committed to follow up on the delivery result; no reshipment was promised again.",
+          "logistics": "Tracking SF1234567890 · Status: out for delivery · Due: tomorrow morning",
+          "fields": [
+            { "k": "Resolution", "v": "Wait for delivery" },
+            { "k": "Follow-up owner", "v": "Seller" },
+            { "k": "Next step", "v": "Check in after delivery" }
+          ]
+        },
+        {
+          "title": "Broken lid, reshipment confirmed",
+          "messages": [
+            { "from": "buyer", "text": "The bottle lid cracked — can you send a replacement lid?" },
+            { "from": "seller", "text": "Yes, we will reship one today." },
+            { "from": "buyer", "text": "Great, thanks." },
+            { "from": "seller", "text": "Replacement tracking YT9876543210, already collected." }
+          ],
+          "decisive": 3,
+          "final": "Replacement reshipped",
+          "basis": "The seller confirmed the replacement with a new tracking number; the promise is now a parcel in transit.",
+          "logistics": "Tracking YT9876543210 · Status: collected",
+          "fields": [
+            { "k": "Resolution", "v": "Reshipment" },
+            { "k": "Logistics status", "v": "Collected" },
+            { "k": "Cost bearer", "v": "Seller" }
+          ]
+        }
+      ]
+    },
+    "heroCompareScreen": {
+      "title": "One question, two answers"
     },
     "mechanism": {
       "eyebrow": "Production lifecycle",
-      "title": "One console, start to ship.",
-      "subtitle": "Built for ≤40B vertical models: domain-grade accuracy at predictable deployment cost.",
+      "title": "Four steps: data, training, paired eval, launch.",
+      "subtitle": "Bring your business data and finish training, paired evaluation, and dedicated launch in one console — or deploy an open-weight model directly.",
       "stepImport": {
-        "title": "Ingest & detect",
-        "desc": "Auto-detect architecture from a link; base stays upstream."
+        "title": "Prepare data",
+        "desc": "Import business Q&A and paste a model link; split items into a training set and a held-out check set. The base stays upstream."
       },
       "stepTrainEval": {
-        "title": "Fine-tune & benchmark",
-        "desc": "Run LoRA on private data and diff vs. base on one set."
+        "title": "Train",
+        "desc": "Fine-tune an open-weight model on your data to produce a reviewable, rollback-ready version. Training bills per job with an up-front estimate."
       },
       "stepSizing": {
-        "title": "Declare workload & quote",
-        "desc": "Pick size, context, and concurrency for an instant quote."
+        "title": "Evaluate",
+        "desc": "Base and tuned version answer the same unseen questions; inspect gains and regressions one by one, then pick size, context, and concurrency for a quote."
       },
       "stepDeploy": {
-        "title": "Launch dedicated API",
-        "desc": "Ship a dedicated OpenAI / Anthropic-compatible API; a small base can also deploy directly without fine-tuning."
+        "title": "Launch",
+        "desc": "Launch the chosen version as an OpenAI / Anthropic-compatible API. An open-weight model can also deploy directly without fine-tuning."
       },
       "benchmark": {
-        "badge": "Illustrative scenarios",
-        "title": "Example fine-tuning scenarios",
-        "note": "Illustrative figures for representative vertical scenarios (example data) showing the eval format; run the paired eval in the console on your own data for real scores.",
+        "badge": "Illustrative cases · Not real evaluation results",
+        "title": "Industry cases (illustrative)",
+        "note": "The cases below are illustrative, not real evaluations; they only show the evaluation format. Run the paired eval in the console on your own data for real results — regressions are shown as they are.",
         "tabLabel": "Production scenarios",
         "baseLabel": "Base model",
         "tunedLabel": "Fine-tuned",
@@ -2336,14 +2691,8 @@
     },
     "closing": {
       "aria": "Get started",
-      "lines": [
-        "No setup.",
-        "No sizing guesswork.",
-        "No bill-watching."
-      ],
-      "contactTitle": "Enterprise delivery & scoping",
-      "contactHint": "Dedicated cloud, managed fine-tune handover, or corporate procurement. Tech lead replies within 2 business hours.",
-      "enterpriseCta": "Enterprise Delivery"
+      "apiTitle": "Calling it after launch",
+      "apiNote": "Create a key, set model to your deployment name, and send the first request. Streaming and error handling are covered in the developer docs."
     },
     "contact": {
       "title": "Enterprise & Project Inquiries",
@@ -2441,7 +2790,7 @@
       "swipeHint": "Swipe to explore",
       "demoMeta": "35s · Muted captioned demo",
       "terminalLabel": "Zero-retention protocol",
-      "terminalWatchReal": "Watch 35s console demo",
+      "terminalWatchReal": "Watch the 35s walkthrough",
       "terminalReplay": "Replay trace",
       "terminalRunning": "Streaming…",
       "terminalTracePass": "Streamed · 0 B stored",
@@ -2456,15 +2805,16 @@
       "saveBadge": "-{{pct}}%",
       "startingTag": "+",
       "legendSavings": "Saved",
-      "stepTagImport": "Read-only pull",
-      "stepTagTrain": "Paired eval",
-      "stepTagSizing": "Spec match",
+      "stepTagImport": "Split train / check sets",
+      "stepTagTrain": "New version",
+      "stepTagSizing": "Paired eval",
       "stepTagDeploy": "Dedicated live",
       "terminalGateDrop": "Disk blocked",
       "artifactVerified": "SHA-256",
       "tierBaseTag": "Flexible daily",
       "onDemandGroup": "Larger custom scales",
-      "stageImportMeta": "Read-only pull · 0 B copy",
+      "stageImportMeta": "Split train / check sets · base stays upstream",
+      "stageTrainMeta": "Fine-tune on private data · new version",
       "stageEvalMeta": "Base vs tuned paired eval (illustrative)",
       "stageSizingMeta": "Capacity locked to workload",
       "stageDeployMeta": "Dual-protocol · 0 B disk",
@@ -2653,14 +3003,14 @@
     }
   },
   "projects": {
-    "title": "Client Projects",
+    "title": "My Projects",
     "description": "Track spend and package deliverables per client project.",
     "selectOrg": "Select an organization to view projects",
     "selectOrgHint": "Select an organization first.",
     "listTitle": "Projects",
     "count": "{{count}} projects",
-    "empty": "No client projects yet",
-    "createTitle": "New client project",
+    "empty": "No projects yet",
+    "createTitle": "New project",
     "createCollapse": "Collapse",
     "createDesc": "Attribute training, eval, and deployment spend to one project and export deliverables.",
     "archive": "Archive",
@@ -2682,9 +3032,9 @@
       "createButton": "Create project"
     },
     "select": {
-      "label": "Client project (optional)",
+      "label": "Project (optional)",
       "none": "Unattributed",
-      "hint": "Attribute this spend to a client project for its bill rollup and deliveries."
+      "hint": "Attribute this spend to a project for its bill rollup and deliveries."
     },
     "toasts": {
       "createdTitle": "Project created",
@@ -2726,6 +3076,108 @@
         "eval_gpu_seconds": "Eval",
         "reserved_endpoint": "Dedicated deployment"
       }
+    },
+    "chain": {
+      "title": "Project progress",
+      "ariaLabel": "Data, training, eval and go-live progress",
+      "stepData": "Data",
+      "stepTraining": "Training",
+      "stepEval": "Same-question eval",
+      "stepServe": "Go live",
+      "stepDone": "Done",
+      "stepActive": "In progress",
+      "stepTodo": "Not started",
+      "dataGuideShort": "Pick a dataset to train on, or create one for this project.",
+      "dataRefsDetail": "{{count}} used by this project (training refs {{trainUses}} · eval refs {{evalUses}})",
+      "dataRefNote": "Listed from datasets actually referenced by training and eval; usage records, not project attribution.",
+      "dataAction": "Prepare datasets",
+      "usedDatasetsTitle": "Datasets used",
+      "datasetRefLine": "training refs {{training}} · eval refs {{eval}}",
+      "versionBase": "Base version",
+      "versionDataset": "Training dataset",
+      "versionEvals": "Same-question eval",
+      "versionNoEval": "Not evaluated",
+      "versionDeploys": "Live services",
+      "versionNoDeploy": "Not live",
+      "versionTrainingFee": "Training quote",
+      "versionFeeReservedWindow": "Reserved window — not charged per job",
+      "versionEvalFee": "Eval charges",
+      "versionDirectTitle": "Direct base deployments",
+      "versionEvalLink": "Eval report",
+      "versionDeployLink": "Service detail",
+      "trainingCount": "{{count}} jobs",
+      "trainingCompletedCount": "{{count}} completed",
+      "evalCount": "{{count}} eval runs",
+      "evalCompletedCount": "{{count}} completed",
+      "serveCount": "{{count}} services",
+      "nextDatasetTitle": "Prepare this project's dataset first",
+      "nextDatasetDesc": "Attribute the new dataset to this project, then create a training job.",
+      "nextDatasetCta": "Prepare datasets",
+      "nextTrainingTitle": "Create this project's training job",
+      "nextTrainingDesc": "Fine-tune the base model on a dataset attributed to this project, then eval the output.",
+      "nextTrainingCta": "Create training",
+      "nextEvalTitle": "Eval the output on the same questions",
+      "nextEvalDesc": "Training exists but no eval is attributed to this project yet; compare base and output on held-out questions.",
+      "nextEvalCta": "Go to eval",
+      "nextServeTitle": "Put a version online",
+      "nextServeDesc": "Eval or training output exists. Attribute the new service to this project at creation; price and term follow the creation quote.",
+      "nextServeCta": "Go live",
+      "nextDoneTitle": "Live — try it and deliver",
+      "nextDoneDesc": "This project has an online service. Try it from the service detail, copy call code, or pack a delivery.",
+      "nextDoneCta": "View online services",
+      "scenarioOldOnlyDesc": "Existing evals cover an older version, not the latest output — their scores do not carry over. Evaluate the latest output, or open the existing report first.",
+      "scenarioInProgressTitle": "Eval in progress",
+      "scenarioInProgressDesc": "A paired eval of the latest output is running; check its verdict here when done — no need to pay to start another.",
+      "scenarioInProgressCta": "View the running eval",
+      "scenarioInconclusiveTitle": "Eval recorded, no verdict yet",
+      "scenarioInconclusiveDesc": "The latest output has eval records but no clear winner. Open the report to review samples and scoring before deciding.",
+      "scenarioInconclusiveCta": "Open eval report",
+      "scenarioTieTitle": "Tied with the base",
+      "scenarioTieDesc": "The latest output matches the base on the same questions. Review the per-question differences in the report before re-evaluating on another dataset.",
+      "scenarioTieCta": "Review eval report",
+      "scenarioBaseWinTitle": "Base performs better",
+      "scenarioBaseWinDesc": "The base beat the latest output on the same questions. Open the report to see regressed questions and improve training — do not ship this output directly.",
+      "scenarioBaseWinCta": "Open eval report",
+      "scenarioCandidateWinTitle": "Latest output wins",
+      "scenarioCandidateWinDesc": "The latest output beat the base on the same questions. Confirm the report, then ship this version.",
+      "scenarioCandidateWinCta": "Ship this version",
+      "versionsTitle": "Version history",
+      "versionsEmpty": "No training output versions for this project yet.",
+      "versionOutput": "Output version",
+      "versionJob": "View training job"
+    },
+    "summary": {
+      "title": "Project overview",
+      "outputLabel": "Training output",
+      "noOutput": "No completed training output yet",
+      "viewJob": "View training job",
+      "evalLabel": "Paired eval change (latest output vs base)",
+      "noEval": "No paired eval for the latest output yet",
+      "scenarioNoOutput": "Complete a training run first, then evaluate",
+      "scenarioOldOnly": "Existing evals cover an older version, not the latest output",
+      "scenarioInProgress": "An eval of the latest output is running",
+      "scenarioInconclusive": "The latest output has an eval but no clear verdict",
+      "scenarioTie": "Latest output ties the base",
+      "scenarioBaseWin": "Base beats the latest output",
+      "scenarioCandidateWin": "Latest output beats the base",
+      "improveTraining": "Retrain to improve",
+      "launchTraining": "Start training",
+      "viewRun": "View eval report",
+      "launchEval": "Run a paired eval",
+      "serviceLabel": "Online services",
+      "readyCount": "{{ready}} ready · {{total}} total",
+      "noService": "No online service yet",
+      "viewServices": "View online services",
+      "feesLabel": "Project costs (verifiable)",
+      "trainingQuoted": "Training locked quote (completed)",
+      "evalCharged": "Eval (actually charged)",
+      "reservedSuffix": "({{n}} covered by a reserved term)",
+      "missingSuffix": "(+{{n}} missing item(s))",
+      "scopeNote": "Only completed records in this project’s list are included. Totals may be partial. See the organization ledger for hosting, service charges and refunds.",
+      "viewBilling": "View billing ledger"
+    },
+    "meta": {
+      "title": "Project details"
     },
     "deliveries": {
       "title": "Delivery manifests",
@@ -2812,16 +3264,16 @@
     }
   },
   "calculator": {
-    "eyebrow": "Run the numbers",
-    "title": "Self-hosted vs published monthly cost",
-    "subtitle": "Select a workload to compare the published price against your monthly self-hosted cost. Computed locally.",
+    "eyebrow": "Cost calculator",
+    "title": "Compare monthly hosting costs",
+    "subtitle": "Choose a model and workload for a hosted price. Enter your monthly infrastructure spend to compare it with self-hosting.",
     "inputsTitle": "Current setup",
     "stackLabel": "How you run it now",
     "stack": {
-      "public-api": "A public API (pay-as-you-go)",
-      "cloud-self": "A stack you run yourself in the cloud",
-      "own-server": "Your own / colocated server",
-      "none": "Not in production yet"
+      "public-api": "Pay-as-you-go API",
+      "cloud-self": "Self-managed cloud",
+      "own-server": "Own or colocated server",
+      "none": "Not live yet"
     },
     "modelSizeLabel": "Model size",
     "contextLabel": "Context length",
@@ -2831,8 +3283,8 @@
     "machineCostLabel": "Monthly self-hosted cost",
     "machineCostHint": "Enter your monthly infrastructure spend (hardware, storage, network) to compute the breakdown and multiple.",
     "privacy": "Calculated locally in your browser; nothing is uploaded.",
-    "resTitle": "The published price for that workload",
-    "priceLabel": "Total price for that period",
+    "resTitle": "Published hosting price",
+    "priceLabel": "Term total",
     "priceNote": "Covers launch, the first wake-up, storage, and keeping the model ready for the chosen term; renewable before expiry. This is a starting price; console quotes are binding.",
     "priceUnavailable": "Quote on demand",
     "priceUnavailableNote": "No published price for this workload; the console quotes it from your declared speed, context, and concurrency.",
@@ -2845,9 +3297,9 @@
     },
     "migTotal": "Total",
     "manDay": "person-days",
-    "shTitle": "Self-hosted (your own stack, one month)",
-    "shTotalLabel": "Self-host cash total",
-    "oursLabel": "Ours (this workload’s published monthly price)",
+    "shTitle": "Monthly cost comparison",
+    "shTotalLabel": "Self-hosted cash cost",
+    "oursLabel": "Togence monthly price",
     "differenceLabel": "Monthly difference",
     "breakdownTitle": "Breakdown & basis",
     "sh": {
@@ -2878,11 +3330,11 @@
       "month": "Month",
       "quarter": "Quarter"
     },
-    "backToLanding": "Back to the landing page"
+    "backToLanding": "Back to home"
   },
   "docs": {
     "title": "API Documentation",
-    "intro": "A developer's guide to calling the platform end to end: from issuing a key to your first request, streaming and retries, plus the full endpoint reference.",
+    "intro": "Send your first request, stream responses, handle errors and retry requests.",
     "nav": {
       "home": "Back to home",
       "console": "Open console",

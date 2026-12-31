@@ -90,6 +90,17 @@ describe('RouteErrorBoundary', () => {
     expect(container.textContent).not.toContain('common.errorTitle')
   })
 
+  it('keeps form input across public language changes and clears it on a different page', () => {
+    const { container } = mountUi('/calculator', shell(<input />))
+    const input = () => container.querySelector('input')!
+    input().value = '6789'
+    act(() => { goto('/en/calculator') })
+    expect(input().value).toBe('6789')
+    act(() => { goto('/calculator') })
+    expect(input().value).toBe('6789')
+    act(() => { goto('/docs') })
+    expect(input().value).toBe('')
+  })
   it('resets the boundary in place when Retry is clicked', () => {
     shouldThrow = true
     const { container } = mountUi('/flaky', shell(<Flaky />))

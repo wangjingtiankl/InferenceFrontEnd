@@ -45,7 +45,7 @@ export function GlanceGrid({
   if (!visible) return null
 
   return (
-    <BlueprintGrid cols={2} className="gap-px bg-enterprise-border border-0 border-b border-enterprise-border">
+    <BlueprintGrid cols={2} className="desk-glance">
       <BlueprintGridCell className="bg-enterprise-surface p-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-section text-enterprise-text">

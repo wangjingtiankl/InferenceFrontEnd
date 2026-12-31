@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { SlideOverDrawer } from '@/components/ui/drawer'
 import type { EvalExampleScore } from '@/types/api'
+import { classifyExample } from './exampleVerdict'
 
 export type ExampleDiffRow = {
   index: number
@@ -115,6 +116,16 @@ export function ExampleDiffDrawer({
             <div className="space-y-2 border border-enterprise-border bg-enterprise-surface p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-enterprise-text">{t('eval.report.candidateLeg')}</span>
+                {row.base ? (
+                  (() => {
+                    const verdict = classifyExample(row.candidate.score, row.base.score)
+                    return (
+                      <Badge variant={verdict === 'improved' ? 'success' : verdict === 'regressed' ? 'danger' : 'secondary'} className="text-xs">
+                        {t(`eval.report.verdict.${verdict}`)}
+                      </Badge>
+                    )
+                  })()
+                ) : null}
                 <Badge variant={row.candidate.score === 1 ? 'success' : 'danger'} className="font-mono text-xs">
                   {row.candidate.score === 1 ? '✓ 1' : '✗ 0'}
                 </Badge>

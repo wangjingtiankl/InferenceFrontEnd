@@ -68,22 +68,19 @@ export function CodeBlock({ title, code }: { title: string; code: string }) {
     }
   }
   return (
-    <div className="overflow-hidden rounded-none border border-enterprise-border bg-enterprise-surface">
-      <div className="flex items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-raised px-3 py-2">
-        <span className="font-mono text-xs text-enterprise-muted">{title}</span>
+    <div className="docs-code">
+      <div className="flex items-center justify-between gap-2 px-4 py-2">
+        <span className="font-mono text-xs">{title}</span>
         <button
           type="button"
           onClick={onCopy}
-          className={cn(
-            'inline-flex items-center gap-1.5 rounded-none border border-enterprise-border bg-enterprise-surface px-2.5 py-1 font-mono text-xs text-enterprise-text hover:border-enterprise-border-strong',
-            FOCUS_RING,
-          )}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 font-mono text-xs"
         >
           {copied ? <Check className="h-3 w-3" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
           {copied ? t('common.copied') : t('common.copy')}
         </button>
       </div>
-      <pre className="scroll-hint-x overflow-x-auto px-4 py-3 font-mono text-xs leading-6 text-enterprise-text"><code>{code}</code></pre>
+      <pre className="scroll-hint-x overflow-x-auto px-5 py-4 font-mono text-xs leading-6"><code>{code}</code></pre>
     </div>
   )
 }

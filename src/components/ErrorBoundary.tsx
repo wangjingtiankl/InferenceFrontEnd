@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { reportError } from '@/lib/report'
+import { isEnPublicPath, isPublicPath, toZhPath } from '@/lib/publicLocale'
 
 type State = { hasError: boolean; error: unknown }
 
@@ -65,5 +66,6 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
 
 export function RouteErrorBoundary({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation()
-  return <ErrorBoundary key={pathname}>{children}</ErrorBoundary>
+  const page = isEnPublicPath(pathname) && isPublicPath(pathname) ? toZhPath(pathname) : pathname
+  return <ErrorBoundary key={page}>{children}</ErrorBoundary>
 }

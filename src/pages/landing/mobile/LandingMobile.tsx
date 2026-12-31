@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { MotionConfig } from 'motion/react'
@@ -9,7 +9,6 @@ import { announcementBody, announcementPublicActionPath, announcementTitle } fro
 import { useScrolled } from '../chrome'
 import type { ContactInquiry } from '../content'
 import { statusDot } from '../shared'
-import { MobileHero } from './MobileHero'
 import { MobileSignalTerminal } from './MobileSignalTerminal'
 import { MobileMechanism } from './MobileMechanism'
 import { MobileSovereignty } from './MobileSovereignty'
@@ -30,6 +29,9 @@ function defaultMobilePricingSelection(): { modelSizeB: number; tier: PublicTier
 }
 
 export function LandingMobile({
+  story,
+  expanded,
+  resourcesMounted,
   navLinks,
   activeSection,
   announcementVisible,
@@ -41,6 +43,9 @@ export function LandingMobile({
   onOpenContact,
   pastHero,
 }: {
+  story: ReactNode
+  expanded: boolean
+  resourcesMounted: (node: HTMLDivElement | null) => void
   navLinks: ReadonlyArray<{ href: string; label: string }>
   activeSection: string | null
   announcementVisible: boolean
@@ -87,12 +92,10 @@ export function LandingMobile({
       <div className="landing-shell min-h-screen overflow-x-clip bg-enterprise-bg text-enterprise-text antialiased">
         <div aria-hidden="true" className="ldg-m-grain" />
 
-        {announcementVisible ? (
-          <div className="relative z-40 border-b border-enterprise-border bg-enterprise-raised font-mono text-xs leading-5 text-enterprise-muted">
+        {announcementVisible && topAnnouncement ? (
+          <div className="relative z-40 border-b border-enterprise-border bg-enterprise-raised font-sans text-xs leading-5 text-enterprise-muted">
             <div className={`${mobileFrame} flex min-h-11 items-center justify-between gap-2 py-1.5`}>
               <div className="min-w-0 flex-1 line-clamp-2">
-                {topAnnouncement ? (
-                  <>
                     <span className="mr-1.5 inline-flex items-center gap-1.5">
                       <span className={statusDot} aria-hidden="true" />
                       <span className="text-enterprise-subtle">[{t(`announcements.kind.${topAnnouncement.kind}`)}]</span>
@@ -101,7 +104,8 @@ export function LandingMobile({
                     {announcementBody(topAnnouncement, lang) ? (
                       <span className="text-enterprise-muted">{` · ${announcementBody(topAnnouncement, lang)}`}</span>
                     ) : null}
-                    {announcementPublicActionPath(topAnnouncement) ? (
+                    {announcementPublicActionPath(topAnnouncement) &&
+                    !/^\/(?:en\/)?(?:login|register)(?:[?#]|$)/.test(announcementPublicActionPath(topAnnouncement)!) ? (
                       <Link
                         to={announcementPublicActionPath(topAnnouncement)!}
                         className="ml-2 inline-block text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
@@ -109,13 +113,6 @@ export function LandingMobile({
                         {t('announcements.cta')}
                       </Link>
                     ) : null}
-                  </>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 text-enterprise-text">
-                    <span className={statusDot} aria-hidden="true" />
-                    <span>{t(inviteOnly ? 'landing.inviteOnly' : 'landing.newUserGift')}</span>
-                  </span>
-                )}
               </div>
               <button
                 type="button"
@@ -130,6 +127,7 @@ export function LandingMobile({
         ) : null}
 
         <MobileHeader
+          inviteOnly={inviteOnly}
           navLinks={navLinks}
           activeSection={activeSection}
           navOpen={navOpen}
@@ -141,22 +139,24 @@ export function LandingMobile({
           scrolled={scrolled}
         />
 
-        <MobileHero
-          onWatchDemo={onWatchDemo}
-          onOpenContact={onOpenContact}
-          onAnchorNavigate={onAnchorNavigate}
-        />
-        <MobileSignalTerminal onWatchDemo={onWatchDemo} />
-        <MobileMechanism />
-        <MobileSovereignty />
-        <MobileCompare />
-        <MobilePricing
-          onOpenContact={onOpenContact}
-          onAnchorNavigate={onAnchorNavigate}
-          onSelectionChange={onPricingSelectionChange}
-        />
-        <MobileDelivery onOpenContact={onOpenContact} />
-        <MobileFaq />
+        <main>
+          {story}
+          <div id="landing-resources" hidden={!expanded}>
+            {expanded && <div ref={resourcesMounted}>
+              <MobileSignalTerminal onWatchDemo={onWatchDemo} />
+              <MobileMechanism />
+              <MobileSovereignty />
+              <MobileCompare />
+              <MobilePricing
+                onOpenContact={onOpenContact}
+                onAnchorNavigate={onAnchorNavigate}
+                onSelectionChange={onPricingSelectionChange}
+              />
+              <MobileDelivery onOpenContact={onOpenContact} />
+              <MobileFaq />
+            </div>}
+          </div>
+        </main>
         <MobileClosingAndFooter
           onWatchDemo={onWatchDemo}
           onOpenContact={onOpenContact}

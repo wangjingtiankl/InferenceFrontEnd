@@ -147,11 +147,16 @@ export function allRoutes(): Route[] {
 async function handleBlob(db: Db, req: IncomingMessage, res: ServerResponse, pathname: string): Promise<void> {
   const sha256 = pathname.slice(BLOB_PREFIX.length)
   if (req.method === 'PUT') {
+    const chunks: Buffer[] = []
     let size = 0
-    for await (const chunk of req) size += (chunk as Buffer).length
+    for await (const chunk of req) {
+      chunks.push(chunk as Buffer)
+      size += (chunk as Buffer).length
+    }
     const existing = db.blobs.get(sha256)
     if (existing) existing.sizeBytes = size
     else db.blobs.set(sha256, { sha256, orgId: 'unknown', sizeBytes: size, refcount: 0, createdAt: new Date(db.now()).toISOString() })
+    db.blobContents.set(sha256, Buffer.concat(chunks).toString('utf8'))
     res.statusCode = 200
     res.setHeader('ETag', `"${sha256.slice(0, 16)}"`)
     res.end()
@@ -184,10 +189,15 @@ async function handleBlobPart(db: Db, req: IncomingMessage, res: ServerResponse,
     res.end()
     return
   }
+  const chunks: Buffer[] = []
   let size = 0
-  for await (const chunk of req) size += (chunk as Buffer).length
+  for await (const chunk of req) {
+    chunks.push(chunk as Buffer)
+    size += (chunk as Buffer).length
+  }
   const etag = `"${uploadId.slice(5, 13)}-${partNumber}-${size.toString(16)}"`
   db.mpuParts.set(`${uploadId}:${partNumber}`, { partNumber, etag, size })
+  db.mpuPartTexts.set(`${uploadId}:${partNumber}`, Buffer.concat(chunks).toString('utf8'))
   res.statusCode = 200
   res.setHeader('ETag', etag)
   res.end()

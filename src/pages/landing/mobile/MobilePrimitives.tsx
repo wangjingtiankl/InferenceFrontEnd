@@ -10,7 +10,7 @@ import { PUBLIC_TABLE_ASSUMPTION, type PublicTier } from '@/lib/publicRateCard'
 import { copyText } from '@/lib/unwrap'
 import { prefersReducedMotion } from '@/lib/motion'
 import { EASE_EDITORIAL, SPRING_SNAPPY } from '../fx/primitives'
-import { LANDING_SECTIONS, type ContactInquiry, type LandingSectionId } from '../content'
+import type { ContactInquiry } from '../content'
 import { navLinkMobile } from '../shared'
 
 export const mobileFrame = 'mx-auto w-full max-w-[680px] px-4 sm:px-6'
@@ -83,6 +83,7 @@ export function MobileSectionHead({
 }
 
 export function MobileHeader({
+  inviteOnly,
   navLinks,
   activeSection,
   navOpen,
@@ -93,6 +94,7 @@ export function MobileHeader({
   onOpenContact,
   scrolled,
 }: {
+  inviteOnly: boolean
   navLinks: ReadonlyArray<{ href: string; label: string }>
   activeSection: string | null
   navOpen: boolean
@@ -109,22 +111,9 @@ export function MobileHeader({
   const scaleX = useSpring(scrollYProgress, { stiffness: 220, damping: 32, restDelta: 0.001 })
   const reduced = prefersReducedMotion()
 
-  const sectionIdx = activeSection
-    ? LANDING_SECTIONS.indexOf(activeSection as LandingSectionId)
-    : -1
-  const matchedNav = activeSection
-    ? navLinks.find((item) => item.href === `#${activeSection}`)
-    : undefined
-  const waypointIndex = sectionIdx >= 0 ? String(sectionIdx + 1).padStart(2, '0') : '01'
-  const waypointLabel = matchedNav
-    ? matchedNav.label
-    : activeSection === 'faq'
-      ? String(t('landing.nav.faq'))
-      : (navLinks[0]?.label ?? String(t('landing.nav.mechanism')))
-  const drawerLinks = [
-    ...navLinks,
-    ...(navLinks.some((item) => item.href === '#faq') ? [] : [{ href: '#faq', label: String(t('landing.nav.faq')) }]),
-  ]
+  const sectionIdx = navLinks.findIndex(item => item.href === `#${activeSection}`)
+  const waypointIndex = String(Math.max(0, sectionIdx) + 1).padStart(2, '0')
+  const waypointLabel = navLinks[Math.max(0, sectionIdx)]?.label
 
   useEffect(() => {
     if (!navOpen) return
@@ -141,7 +130,7 @@ export function MobileHeader({
   }, [navOpen, onCloseNav])
 
   return (
-    <header className={`landing-nav border-b ${scrolled || navOpen ? 'landing-nav--scrolled border-enterprise-border' : 'border-transparent'}`}>
+    <header className={`landing-nav ridge-mobile-nav ${scrolled || navOpen ? 'landing-nav--scrolled' : ''}`}>
       <div className="mx-auto flex h-14 w-full max-w-[840px] items-center justify-between gap-2 px-4 sm:px-6">
         <PublicLink
           to="/"
@@ -167,7 +156,7 @@ export function MobileHeader({
               <span className="truncate font-sans text-xs font-medium text-enterprise-text">{waypointLabel}</span>
               <ChevronDown className="h-3.5 w-3.5 shrink-0 text-enterprise-subtle" aria-hidden="true" />
             </motion.button>
-          ) : (
+          ) : inviteOnly ? <span className="ridge-status">{t('landing.ridge.inviteOnly')}</span> : (
             <motion.button
               key="header-contact"
               type="button"
@@ -183,6 +172,7 @@ export function MobileHeader({
               {t('landing.nav.contact')}
             </motion.button>
           )}
+          <ThemeToggle compact className="border-transparent bg-transparent" />
           <button
             type="button"
             aria-label={navOpen ? t('landing.nav.closeNav') : t('landing.nav.openNav')}
@@ -231,7 +221,7 @@ export function MobileHeader({
           >
             <div className="mx-auto flex min-h-full max-w-[840px] flex-col">
               <div className="flex flex-col divide-y divide-enterprise-border/60 px-2 py-1 sm:px-4">
-                {drawerLinks.map((l, idx) => {
+                {navLinks.map((l, idx) => {
                   const targetId = l.href.replace(/^#/, '')
                   const isActive = activeSection === targetId
                   return (
@@ -288,7 +278,6 @@ export function MobileHeader({
                 </button>
                 <div className="flex items-center justify-between">
                   <LanguageSwitch sharp />
-                  <ThemeToggle sharp />
                 </div>
               </div>
             </div>

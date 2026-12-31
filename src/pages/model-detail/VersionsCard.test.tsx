@@ -48,6 +48,7 @@ const ADAPTER: ModelVersion = {
   lineageType: 'fine_tune',
   parentModelId: 'm1',
   parentVersionId: 'v-base',
+  sourceJobId: 'job-9',
 }
 
 const mounted: Array<() => void> = []
@@ -98,6 +99,17 @@ describe('版本表的事实来源', () => {
     const container = await mountVersions([BASE, ADAPTER])
     const text = container.textContent ?? ''
     expect(text).toContain('继承自基础版本 #1')
+  })
+
+  it('shows kind counts and chains tuned versions to their job, bases to training', async () => {
+    const container = await mountVersions([BASE, ADAPTER])
+    const text = container.textContent ?? ''
+    expect(text).toContain('基座版本')
+    expect(text).toContain('训练成果')
+    const hrefs = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))
+    expect(hrefs).toContain('/training/job-9')
+    expect(hrefs).toContain('/training?modelId=m1&versionId=v-base')
+    expect(hrefs).toContain('/deployments?modelId=m1&versionId=v-adapter')
   })
 
   it('基础版本自己的事实不标来源 —— 没有歧义，标了只是噪音', async () => {

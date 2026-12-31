@@ -1,102 +1,31 @@
 import { useTranslation } from 'react-i18next'
-import { motion } from 'motion/react'
 import { PublicLink } from '@/components/PublicLink'
-import { ContactOptions } from '@/components/ContactOptions'
-import { prefersReducedMotion } from '@/lib/motion'
-import { useHeadReveal } from './chrome'
-import type { ContactInquiry } from './content'
 import { HeroLightField } from './fx/HeroLightField'
-import { EASE_EDITORIAL, MagneticWrap, SpotlightFrame } from './fx/primitives'
-import { cardCls, heroPrimaryBtn, landingFrame, landingSection, secondaryBtn, usePrimaryCta } from './shared'
+import { AccessAction } from './hero'
+import type { ContactInquiry } from './content'
 
-function splitTrailingPunctuation(text: string): { body: string; mark: string } {
-  const match = text.match(/^(.*?)([。.])$/)
-  if (!match) return { body: text, mark: '' }
-  return { body: match[1] ?? text, mark: match[2] ?? '' }
+export function ClosingSection({ mobile, onOpenContact }: { mobile?: boolean; onOpenContact: (inquiry?: ContactInquiry) => void }) {
+  const { t } = useTranslation()
+  return (
+    <section id="closing" className="ridge-closing" aria-label={t('landing.closing.aria')}>
+      <HeroLightField variant="closing" />
+      <h2>{t('landing.ridge.closing')}</h2>
+      <p>{t('landing.ridge.invite')}</p>
+      <AccessAction mobile={mobile} onOpenContact={onOpenContact} />
+    </section>
+  )
 }
 
-export function ClosingSection({ onOpenContact }: { onOpenContact: (inquiry?: ContactInquiry) => void }) {
+export function ApiExample() {
   const { t } = useTranslation()
-  const cta = usePrimaryCta()
-  const { ref, inView } = useHeadReveal<HTMLUListElement>()
-  const instant = typeof IntersectionObserver === 'undefined' || prefersReducedMotion()
-  const rawLines = t('landing.closing.lines', { returnObjects: true })
-  const lines = Array.isArray(rawLines) ? (rawLines as string[]) : []
-
   return (
-    <section id="closing" aria-label={String(t('landing.closing.aria'))} className={`relative isolate overflow-hidden ${landingSection}`}>
-      <HeroLightField variant="closing" />
-      <div className={`${landingFrame} z-10`}>
-        <div className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
-        <div className="min-w-0 lg:col-span-7">
-          <ul ref={ref} className="max-w-[680px] space-y-2">
-            {lines.map((line, i) => {
-              const isLast = i === lines.length - 1
-              const parts = isLast ? splitTrailingPunctuation(line) : { body: line, mark: '' }
-              const tone = i === 0 ? 'text-enterprise-muted' : 'text-enterprise-text'
-              return (
-                <li
-                  key={line}
-                  className={`overflow-hidden pb-[0.06em] font-serif text-3xl font-bold leading-[1.14] tracking-[-0.03em] break-words [word-break:keep-all] sm:text-5xl ${tone}`}
-                >
-                  <motion.span
-                    className="inline-block"
-                    initial={instant ? false : { y: '105%', opacity: 0 }}
-                    animate={inView ? { y: '0%', opacity: 1 } : { y: '105%', opacity: 0 }}
-                    transition={{ duration: 0.68, delay: i * 0.1, ease: EASE_EDITORIAL }}
-                  >
-                    <span>{parts.body}</span>
-                    {parts.mark ? (
-                      <>
-                        <motion.span
-                          aria-hidden="true"
-                          className="landing-hero-cube"
-                          initial={instant ? false : { scale: 0, rotate: -45 }}
-                          animate={inView ? { scale: 1, rotate: 0 } : { scale: 0, rotate: -45 }}
-                          transition={{ duration: 0.44, delay: i * 0.1 + 0.34, ease: EASE_EDITORIAL }}
-                        />
-                        <span className="sr-only">{parts.mark}</span>
-                      </>
-                    ) : null}
-                  </motion.span>
-                </li>
-              )
-            })}
-          </ul>
-          <div className="mt-10 flex flex-wrap items-center gap-3">
-            {!cta.closed ? (
-              <>
-                <MagneticWrap>
-                  <PublicLink to={cta.to} onClick={cta.onClick} className={heroPrimaryBtn}>
-                    {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1.5">→</span>
-                  </PublicLink>
-                </MagneticWrap>
-                <button
-                  type="button"
-                  onClick={() => onOpenContact({ track: 'cloudDedicated' })}
-                  className={`${secondaryBtn} h-12 px-6`}
-                >
-                  {t('landing.closing.enterpriseCta')}
-                </button>
-              </>
-            ) : (
-              <MagneticWrap>
-                <button type="button" onClick={() => onOpenContact({ track: 'cloudDedicated' })} className={heroPrimaryBtn}>
-                  {t('landing.contactCta')} <span aria-hidden="true" className="landing-chev ml-1.5">→</span>
-                </button>
-              </MagneticWrap>
-            )}
-          </div>
-        </div>
-        <SpotlightFrame className={`${cardCls} p-5 sm:p-6 lg:col-span-5`}>
-          <p className="font-sans text-sm font-semibold text-enterprise-text">{t('landing.closing.contactTitle')}</p>
-          <p className="mt-1 text-sm leading-6 text-enterprise-muted">{t('landing.closing.contactHint')}</p>
-          <div className="mt-4 border-t border-enterprise-border pt-4">
-            <ContactOptions compact sharp />
-          </div>
-        </SpotlightFrame>
-        </div>
-      </div>
-    </section>
+    <div className="ridge-wrap py-10">
+      <h3 className="font-semibold">{t('landing.closing.apiTitle')}</h3>
+      <pre className="my-4 overflow-x-auto bg-enterprise-raised p-5 text-sm"><code>{`curl https://togence.com/api/v1/chat/completions \\
+  -H "Authorization: Bearer $TOGENCE_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"model":"my-deployment","messages":[{"role":"user","content":"hi"}]}'`}</code></pre>
+      <p className="text-sm text-enterprise-muted">{t('landing.closing.apiNote')}{' '}<PublicLink className="underline" to="/docs">{t('landing.nav.docs')}</PublicLink></p>
+    </div>
   )
 }
