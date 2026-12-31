@@ -30,7 +30,10 @@ export function useOrgRouteSync(): OrgRouteSyncState {
     }
     const next = new URLSearchParams(searchParams)
     if (urlOrgId && urlOrgId !== activeOrgId) {
-      for (const key of ['modelId', 'versionId', 'candidateVersionId', 'baseVersionId', 'datasetId', 'projectId', 'deployment']) {
+      for (const key of [
+        'modelId', 'versionId', 'candidateVersionId', 'baseVersionId', 'datasetId', 'projectId',
+        'deployment', 'deploymentId', 'jobId', 'actorId',
+      ]) {
         next.delete(key)
       }
     }
