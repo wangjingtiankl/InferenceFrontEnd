@@ -9,7 +9,6 @@ import { useOrgQuery } from '@/lib/queries'
 import { fetchDeployments, deploymentsKeys } from '@/lib/resources/deployments'
 import { fetchDatasets, datasetsKeys } from '@/lib/resources/datasets'
 import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/models'
-import { useOrg } from '@/stores/org'
 import { findTrainableBase } from './dashboard/baseReadiness'
 import { fetchEvalRuns, evalsKeys } from '@/lib/resources/evals'
 import { DEPLOYMENT_POLL_MS, EVAL_POLL_MS, TRAINING_POLL_MS } from '@/lib/constants'
@@ -48,7 +47,6 @@ export function Dashboard() {
   )
 
   const versionedModels = (modelsQ.data?.models ?? []).filter((m) => m.defaultVersionId != null)
-  const activeOrgId = useOrg((s) => s.activeOrgId)
 
   const datasetsQ = useOrgQuery(
     datasetsKeys.list,
@@ -109,14 +107,11 @@ export function Dashboard() {
   const settled = sources.every(source => source.isSuccess)
   const showGuide = settled && !jobs.length && !evalRuns.length && !deploymentsList.length
   const versionedModelIds = versionedModels.map((m) => m.id)
-  const baseReadyQ = useQuery({
-    queryKey: ['dashboard', 'base-ready', activeOrgId, versionedModelIds.join(',')] as const,
-    enabled: showGuide && !!activeOrgId,
-    queryFn: () =>
-      findTrainableBase(versionedModelIds, (modelId) => fetchModelVersions(activeOrgId as string, modelId)),
-    retry: 1,
-    refetchOnWindowFocus: false,
-  })
+  const baseReadyQ = useOrgQuery(
+    modelsKeys.trainableBase(versionedModelIds),
+    (orgId) => findTrainableBase(versionedModelIds, (modelId) => fetchModelVersions(orgId, modelId)),
+    { enabled: showGuide, retry: 1, refetchOnWindowFocus: false },
+  )
   if (orgGuard.state !== 'ready') {
     return <BlueprintShell><PageHeader titleKey="dashboard.title" />{orgGuard.node}</BlueprintShell>
   }
