@@ -1,11 +1,11 @@
 import '../styles/public-redesign.css'
-import { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import '../styles/landing-ridge.css'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigationType } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { X } from 'lucide-react'
-import { MotionConfig, motion } from 'motion/react'
-import { SPRING_SNAPPY } from './landing/fx/primitives'
+import { ChevronDown, X } from 'lucide-react'
+import { MotionConfig } from 'motion/react'
 import { useAuth } from '@/stores/auth'
 import { AUTH_CLOSED, REGISTRATION_CLOSED } from '@/lib/constants'
 import { SK } from '@/lib/storageKeys'
@@ -18,27 +18,27 @@ import { ContactModal } from '@/components/ContactModal'
 import { captureReferralCode } from '@/lib/acquisition'
 import { initLandingRum } from '@/lib/rum'
 import { announcementsKeys, announcementTitle, announcementBody, announcementPublicActionPath, fetchPublicAnnouncements } from '@/lib/resources/announcements'
-import { LANDING_SECTIONS, sectionIndex, type ContactInquiry } from './landing/content'
-import { ScrollProgress, SectionRail, useActiveSection, useScrolled } from './landing/chrome'
-import {
-  consumeLandingScroll, useSignupCta, navLinkDesktop, navLinkDesktopActive,
-  navPill, footerLink, beianLink, railInner, sectionInner, statusDot,
-} from './landing/shared'
-import { HeroSection, HeroCompareSection } from './landing/hero'
-import { MechanismSection } from './landing/mechanism'
+import { LANDING_SECTIONS, type ContactInquiry } from './landing/content'
+import { useActiveSection, useScrolled } from './landing/chrome'
+import { consumeLandingScroll, useSignupCta, navLinkDesktop, navPill, footerLink, beianLink, railInner, sectionInner, statusDot } from './landing/shared'
+import { HeroSection } from './landing/hero'
+import { HeroCompare } from './landing/HeroCompare'
+import { ModelFamilyGrid } from './landing/ModelFamilyGrid'
+import { ApiExample, ClosingSection } from './landing/closing'
 import { applyLandingMeta } from './landing/meta'
-import { DeferredSection } from './landing/DeferredSection'
 import { LandingMobile } from './landing/mobile/LandingMobile'
 import { useIsMobileViewport } from './landing/mobile/useIsMobileViewport'
 
+const MechanismSection = lazy(() => import('./landing/mechanism').then(m => ({ default: m.MechanismSection })))
 const SovereigntySection = lazy(() => import('./landing/sovereignty').then((m) => ({ default: m.SovereigntySection })))
 const CompareSection = lazy(() => import('./landing/compare').then((m) => ({ default: m.CompareSection })))
 const PricingSection = lazy(() => import('./landing/pricing').then((m) => ({ default: m.PricingSection })))
 const DeliverySection = lazy(() => import('./landing/delivery').then((m) => ({ default: m.DeliverySection })))
 const FaqSection = lazy(() => import('./landing/faq').then((m) => ({ default: m.FaqSection })))
-const ClosingSection = lazy(() => import('./landing/closing').then((m) => ({ default: m.ClosingSection })))
-
-const HASH_TARGETS = new Set(['mechanism', 'sovereignty', 'compare', 'pricing', 'delivery', 'faq', 'closing'])
+const STORY = ['evaluation', 'workflow', 'guide'] as const
+const ALL_SECTIONS = [...STORY, ...LANDING_SECTIONS]
+const HASH_TARGETS = new Set<string>([...ALL_SECTIONS, 'closing', 'mechanism-benchmarks'])
+const DETAILS = new Set<string>([...LANDING_SECTIONS, 'mechanism-benchmarks'])
 
 function readInitialHashTarget(): string | null {
   if (typeof window === 'undefined') return null
@@ -58,44 +58,40 @@ export function Landing() {
   const [contactInquiry, setContactInquiry] = useState<ContactInquiry | null>(null)
   const [pastHero, setPastHero] = useState(false)
   const scrolled = useScrolled(16)
-  const activeSection = useActiveSection(LANDING_SECTIONS)
-  const initialHash = readInitialHashTarget()
-  const [forceSections, setForceSections] = useState<boolean>(() => initialHash !== null)
-  const pendingHashRef = useRef<string | null>(initialHash)
-
+  const [expanded, setExpanded] = useState(() => DETAILS.has(readInitialHashTarget() ?? ''))
+  const activeSection = useActiveSection(expanded ? ALL_SECTIONS : STORY)
+  const pendingHash = useRef(readInitialHashTarget())
+  const restoreY = useRef<number | null>(null)
   const openContact = useCallback((inquiry?: ContactInquiry) => {
     setContactInquiry(inquiry ?? null)
     setContactOpen(true)
   }, [])
-
-  const alignHashTarget = useCallback((targetId?: string) => {
-    const id = targetId ?? pendingHashRef.current
-    if (!id) return
-    const el = document.getElementById(id)
-    if (!el) return
-    el.scrollIntoView({ behavior: 'auto' })
+  const alignSection = useCallback(() => {
+    if (restoreY.current !== null && document.getElementById('pricing')) {
+      window.scrollTo({ top: restoreY.current, behavior: 'instant' })
+      restoreY.current = null
+      pendingHash.current = null
+    }
+    const target = pendingHash.current && document.getElementById(pendingHash.current)
+    if (target) {
+      target.scrollIntoView({ behavior: 'auto' })
+      pendingHash.current = null
+    }
   }, [])
-
-  const onSectionMounted = useCallback((sectionId: string) => {
-    if (!pendingHashRef.current) return
-    requestAnimationFrame(() => {
-      alignHashTarget()
-      if (pendingHashRef.current === sectionId) {
-        window.setTimeout(() => {
-          alignHashTarget(sectionId)
-          if (pendingHashRef.current === sectionId) pendingHashRef.current = null
-        }, 120)
-      }
-    })
-  }, [alignHashTarget])
-
   const onAnchorNavigate = useCallback((href: string) => {
     const id = href.replace(/^#/, '')
-    if (!HASH_TARGETS.has(id)) return
-    pendingHashRef.current = id
-    setForceSections(true)
-    requestAnimationFrame(() => alignHashTarget(id))
-  }, [alignHashTarget])
+    if (!HASH_TARGETS.has(id)) {
+      pendingHash.current = null
+      return
+    }
+    restoreY.current = null
+    pendingHash.current = id
+    if (DETAILS.has(id)) setExpanded(true)
+    requestAnimationFrame(alignSection)
+  }, [alignSection])
+  const resourcesMounted = useCallback((node: HTMLDivElement | null) => {
+    if (node) requestAnimationFrame(alignSection)
+  }, [alignSection])
   const announcementsQ = useQuery({
     queryKey: announcementsKeys.public,
     queryFn: fetchPublicAnnouncements,
@@ -121,25 +117,14 @@ export function Landing() {
   }, [refresh])
 
   useEffect(() => {
-    const onHashChange = () => {
-      const target = readInitialHashTarget()
-      if (!target) return
-      pendingHashRef.current = target
-      setForceSections(true)
-      requestAnimationFrame(() => alignHashTarget(target))
-    }
+    const onHashChange = () => onAnchorNavigate(window.location.hash)
     window.addEventListener('hashchange', onHashChange)
-    return () => window.removeEventListener('hashchange', onHashChange)
-  }, [alignHashTarget])
-
-  useEffect(() => {
-    if (!pendingHashRef.current) return
-    const timer = window.setTimeout(() => {
-      alignHashTarget()
-      pendingHashRef.current = null
-    }, 1200)
-    return () => window.clearTimeout(timer)
-  }, [forceSections, alignHashTarget])
+    const frame = requestAnimationFrame(alignSection)
+    return () => {
+      window.removeEventListener('hashchange', onHashChange)
+      cancelAnimationFrame(frame)
+    }
+  }, [alignSection, onAnchorNavigate])
 
   useEffect(() => {
     const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
@@ -151,14 +136,20 @@ export function Landing() {
   }, [i18n.language, t])
 
   useEffect(() => {
-    const y = consumeLandingScroll()
+    const y = restoreY.current ?? consumeLandingScroll()
     if (y === null || navigationType !== 'POP') return
-    const frame = requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'instant' }))
+    restoreY.current = y
+    const frame = requestAnimationFrame(() => {
+      if (restoreY.current !== null) {
+        setExpanded(true)
+        alignSection()
+      }
+    })
     return () => cancelAnimationFrame(frame)
-  }, [navigationType])
+  }, [navigationType, alignSection])
 
   useEffect(() => {
-    for (const id of LANDING_SECTIONS) {
+    for (const id of ALL_SECTIONS) {
       const el = document.getElementById(id)
       if (!el) continue
       if (activeSection === id) el.dataset.active = 'true'
@@ -181,7 +172,8 @@ export function Landing() {
   }, [isMobile])
 
   const closeAnnouncement = () => {
-    const key = topAnnouncement?.id ?? 'static'
+    if (!topAnnouncement) return
+    const key = topAnnouncement.id
     setDismissedAnnouncement(key)
     try {
       window.sessionStorage.setItem(SK.landingAnnouncementClosed, key)
@@ -189,35 +181,34 @@ export function Landing() {
     }
   }
 
-  const announcementVisible = topAnnouncement
-    ? dismissedAnnouncement !== topAnnouncement.id
-    : inviteOnly && dismissedAnnouncement !== 'static'
-
-  const railSections = useMemo(
-    () =>
-      LANDING_SECTIONS.map((id) => ({
-        id,
-        index: sectionIndex(id),
-        label: String(t(`landing.${id}.title`)),
-      })),
-    [t],
-  )
-
-  const NAV_LINKS: ReadonlyArray<{ href: string; label: string }> = [
-    { href: '#mechanism', label: t('landing.nav.mechanism') },
-    { href: '#sovereignty', label: t('landing.nav.sovereignty') },
-    { href: '#compare', label: t('landing.nav.compare') },
-    { href: '#pricing', label: t('landing.nav.pricing') },
-    { href: '#delivery', label: t('landing.nav.delivery') },
-  ]
-
+  const announcementVisible = !!topAnnouncement && dismissedAnnouncement !== topAnnouncement.id
+  const navLinks = STORY.map(id => ({ href: `#${id}`, label: t(`landing.ridge.${id}`) }))
+  const detailsLinks = LANDING_SECTIONS.map(id => ({ href: `#${id}`, label: t(`landing.nav.${id}`), title: t(`landing.${id}.title`) }))
   const lang = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
+  const story = (
+    <>
+      <HeroSection mobile={isMobile} onOpenContact={openContact} />
+      <HeroCompare onWatchDemo={() => setDemoOpen(true)} onAnchorNavigate={onAnchorNavigate} />
+      <div className="ridge-wrap ridge-more">
+        <button type="button" className="ridge-link" aria-expanded={expanded} aria-controls="landing-resources" onClick={() => setExpanded(!expanded)}>
+          {t('landing.ridge.resources')}<ChevronDown size={16} aria-hidden="true" />
+        </button>
+        {expanded && <nav aria-label={t('landing.nav.sectionRail')}>
+          {detailsLinks.map(link => <a key={link.href} href={link.href} title={link.title} onClick={() => onAnchorNavigate(link.href)}>{link.label}</a>)}
+        </nav>}
+        {expanded && <ModelFamilyGrid />}
+      </div>
+    </>
+  )
 
   return (
     <>
     {isMobile ? (
       <LandingMobile
-        navLinks={NAV_LINKS}
+        navLinks={[...navLinks, ...detailsLinks]}
+        story={story}
+        expanded={expanded}
+        resourcesMounted={resourcesMounted}
         activeSection={activeSection}
         announcementVisible={announcementVisible}
         topAnnouncement={topAnnouncement}
@@ -231,12 +222,10 @@ export function Landing() {
     ) : (
     <MotionConfig reducedMotion="user">
     <div className="landing-shell min-h-screen overflow-x-clip bg-enterprise-bg text-enterprise-text antialiased">
-      {announcementVisible ? (
+      {announcementVisible && topAnnouncement ? (
         <div className="border-b border-enterprise-border bg-enterprise-raised font-sans text-[13px] leading-5 text-enterprise-muted">
           <div className={`${sectionInner} flex min-h-11 min-w-0 items-center justify-between gap-3 py-2 sm:min-h-11`}>
             <div className="min-w-0 flex-1 truncate sm:whitespace-normal sm:line-clamp-2">
-              {topAnnouncement ? (
-                <>
                   <span className="mr-2 inline-flex items-center gap-1.5">
                     <span className={statusDot} aria-hidden="true" />
                     <span className="text-enterprise-subtle">[{t(`announcements.kind.${topAnnouncement.kind}`)}]</span>
@@ -256,17 +245,6 @@ export function Landing() {
                       {t('announcements.cta')}
                     </Link>
                   ) : null}
-                </>
-              ) : (
-                <>
-                  <span className="mr-2 inline-flex items-center gap-1.5">
-                    <span className={statusDot} aria-hidden="true" />
-                    <span className="text-enterprise-text">{t(inviteOnly ? 'landing.inviteOnly' : 'landing.newUserGift')}</span>
-                  </span>
-                  <span className="hidden mx-2 text-enterprise-subtle sm:inline" aria-hidden="true">·</span>
-                  <span className="hidden sm:inline">{t('landing.coldStart')}</span>
-                </>
-              )}
             </div>
             <button
               type="button"
@@ -280,84 +258,46 @@ export function Landing() {
         </div>
       ) : null}
 
-      <header className={`landing-nav border-b border-enterprise-border ${scrolled ? 'landing-nav--scrolled' : ''}`}>
-        <div className={`${sectionInner} flex h-16 min-w-0 items-center justify-between gap-4`}>
-          <div className="flex min-w-0 items-center gap-3">
-            <PublicLink to="/" className="flex min-w-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
-              <span className="flex min-w-0 items-center gap-2.5 text-xs tracking-wide text-enterprise-text">
-                <Logo className="h-8 w-auto sm:h-9" />
-              </span>
-            </PublicLink>
-          </div>
-          <nav className="flex items-center gap-1.5 sm:gap-2" aria-label={t('landing.nav.mainNav')}>
-            <div className="hidden items-center gap-1 lg:flex">
-              {NAV_LINKS.map((l) => {
-                const targetId = l.href.replace(/^#/, '')
-                const isActive = activeSection === targetId
-                return (
-                  <a
-                    key={l.href}
-                    href={l.href}
-                    onClick={() => onAnchorNavigate(l.href)}
-                    aria-current={isActive ? 'location' : undefined}
-                    className={isActive ? navLinkDesktopActive : navLinkDesktop}
-                  >
-                    {l.label}
-                    {isActive ? (
-                      <motion.span
-                        layoutId="landing-nav-underline"
-                        transition={SPRING_SNAPPY}
-                        aria-hidden="true"
-                        className="absolute inset-x-2 -bottom-0.5 h-[2px] bg-enterprise-indigo"
-                      />
-                    ) : null}
-                  </a>
-                )
-              })}
-              <PublicLink to="/docs" className={navLinkDesktop}>{t('landing.nav.docs')}</PublicLink>
-              <button type="button" onClick={() => openContact()} className={navLinkDesktop}>{t('landing.nav.contact')}</button>
-            </div>
-            <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-enterprise-border lg:inline-block" />
-            <LanguageSwitch compact sharp className="hidden sm:inline-flex" />
-            <ThemeToggle compact sharp className="hidden sm:inline-flex" />
+      <header className={`landing-nav ridge-header ${scrolled ? 'landing-nav--scrolled' : ''}`}>
+        <div>
+          <PublicLink to="/"><Logo className="h-8 w-auto" /></PublicLink>
+          <nav aria-label={t('landing.nav.mainNav')}>
+            {navLinks.map(link => <a key={link.href} href={link.href} aria-current={link.href === `#${activeSection}` ? 'location' : undefined}>{link.label}</a>)}
+            <PublicLink to="/docs">{t('landing.nav.docs')}</PublicLink>
+            <button type="button" onClick={() => openContact()}>{t('landing.nav.contact')}</button>
+          </nav>
+          <div className="ridge-tools">
+            {inviteOnly && <span className="ridge-status">{t('landing.ridge.inviteOnly')}</span>}
+            <LanguageSwitch compact className="border-transparent bg-transparent" />
+            <ThemeToggle compact className="border-transparent bg-transparent" />
             {user ? (
-              <Link to="/dashboard" className={`${navPill} ml-1`}>{t('landing.nav.console')}</Link>
+              <><PublicLink to="/deployments?new=1" className={navLinkDesktop}>{t('landing.nav.deploy')}</PublicLink><Link to="/dashboard" className={navPill}>{t('landing.nav.console')}</Link></>
             ) : AUTH_CLOSED ? null : (
               <>
-                <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-enterprise-border lg:inline-block" />
                 <PublicLink to="/login" className={navLinkDesktop}>{t('auth.login')}</PublicLink>
-                {!REGISTRATION_CLOSED ? (
-                  <PublicLink to="/register" onClick={onSignupCta} className={`${navPill} hidden lg:inline-flex`}>{t('landing.nav.register')}</PublicLink>
-                ) : null}
+                {!REGISTRATION_CLOSED && <PublicLink to="/register" onClick={onSignupCta} className={navPill}>{t('landing.nav.register')}</PublicLink>}
               </>
             )}
-          </nav>
+          </div>
         </div>
-        <ScrollProgress />
       </header>
-
-      <HeroSection onWatchDemo={() => setDemoOpen(true)} onOpenContact={openContact} onAnchorNavigate={onAnchorNavigate} />
-      <HeroCompareSection onAnchorNavigate={onAnchorNavigate} />
-      <MechanismSection />
-      <DeferredSection id="sovereignty" minHeight={420} forceVisible={forceSections} onRendered={() => onSectionMounted('sovereignty')}>
-        <SovereigntySection />
-      </DeferredSection>
-      <DeferredSection id="compare" minHeight={680} forceVisible={forceSections} onRendered={() => onSectionMounted('compare')}>
-        <CompareSection />
-      </DeferredSection>
-      <DeferredSection id="pricing" minHeight={820} forceVisible={forceSections} onRendered={() => onSectionMounted('pricing')}>
-        <PricingSection onOpenContact={openContact} />
-      </DeferredSection>
-      <DeferredSection id="delivery" minHeight={540} forceVisible={forceSections} onRendered={() => onSectionMounted('delivery')}>
-        <DeliverySection onOpenContact={openContact} />
-      </DeferredSection>
-      <DeferredSection id="faq" minHeight={480} forceVisible={forceSections} onRendered={() => onSectionMounted('faq')}>
-        <FaqSection />
-      </DeferredSection>
-      <DeferredSection id="closing" minHeight={420} forceVisible={forceSections} onRendered={() => onSectionMounted('closing')}>
+      <main>
+        {story}
+        <div id="landing-resources" hidden={!expanded}>
+          {expanded && <ApiExample />}
+          {expanded && <Suspense fallback={<div role="status" className="ridge-wrap py-8">{t('common.loading')}</div>}>
+            <div ref={resourcesMounted}>
+              <MechanismSection />
+              <SovereigntySection />
+              <CompareSection />
+              <PricingSection onOpenContact={openContact} />
+              <DeliverySection onOpenContact={openContact} />
+              <FaqSection />
+            </div>
+          </Suspense>}
+        </div>
         <ClosingSection onOpenContact={openContact} />
-      </DeferredSection>
-
+      </main>
       <footer>
         <div className={`${railInner} grid gap-10 py-12 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr]`}>
           <div className="min-w-0">
@@ -402,8 +342,10 @@ export function Landing() {
                       <button type="button" onClick={() => openContact()} className={`text-left ${footerLink}`}>{item.label}</button>
                     ) : 'external' in item && item.external ? (
                       <a href={item.href} target="_blank" rel="noreferrer" className={footerLink}>{item.label}</a>
+                    ) : item.href?.startsWith('#') ? (
+                      <a href={item.href} onClick={() => onAnchorNavigate(item.href!)} className={footerLink}>{item.label}</a>
                     ) : (
-                      <PublicLink to={item.href!} onClick={() => onAnchorNavigate(item.href!)} className={footerLink}>{item.label}</PublicLink>
+                      <PublicLink to={item.href!} className={footerLink}>{item.label}</PublicLink>
                     )}
                   </li>
                 ))}
@@ -422,12 +364,6 @@ export function Landing() {
           </div>
         </div>
       </footer>
-      <SectionRail
-        sections={railSections}
-        navLabel={String(t('landing.nav.sectionRail'))}
-        activeId={activeSection}
-        onNavigate={onAnchorNavigate}
-      />
     </div>
     </MotionConfig>
     )}

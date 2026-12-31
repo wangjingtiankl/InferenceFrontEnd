@@ -16,6 +16,7 @@ import { Input, Select } from '@/components/ui/input'
 import { useTranslation } from 'react-i18next'
 import { useVersionModelDisplay } from '@/lib/modelDisplay'
 import type { useJobsList } from './useJobsList'
+import { compareOutputUrl, deployVersionUrl } from './outputLinks'
 import type { useJobActions } from './useJobActions'
 
 type JobListProps = {
@@ -173,7 +174,7 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
               ? formatPrice(quote.priceCents / 100, { locale })
               : null
             const canCancel = TRAINING_CANCELLABLE_STATES.has(jState as TrainingState)
-            const canResume = jState === 'failed'
+            const canResume = jState === 'failed' && j.resume.count < j.resume.limit
             const outputVersionId = typeof jr.outputVersionId === 'string' && jr.outputVersionId ? jr.outputVersionId : null
             const baseModelId = typeof jr.baseModelId === 'string' && jr.baseModelId ? jr.baseModelId : null
             const baseVersionId = typeof jr.baseVersionId === 'string' && jr.baseVersionId ? jr.baseVersionId : null
@@ -194,7 +195,7 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
                     {jState === 'completed' && outputVersionId ? (
                       <>
                         <Link
-                          to={`/deployments?${baseModelId ? `modelId=${encodeURIComponent(baseModelId)}&` : ''}versionId=${encodeURIComponent(outputVersionId)}`}
+                          to={deployVersionUrl(baseModelId, outputVersionId, j)}
                           onClick={(e) => e.stopPropagation()}
                           className="inline-flex h-7 items-center rounded-full border border-enterprise-indigo/40 bg-enterprise-indigo/10 px-3 text-xs font-medium tabular-nums text-enterprise-indigo hover:bg-enterprise-indigo/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
                         >
@@ -202,7 +203,7 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
                         </Link>
                         {baseVersionId ? (
                           <Link
-                            to={`/eval?new=1&candidateVersionId=${encodeURIComponent(outputVersionId)}&baseVersionId=${encodeURIComponent(baseVersionId)}`}
+                            to={compareOutputUrl(outputVersionId, baseVersionId, j)}
                             onClick={(e) => e.stopPropagation()}
                             className="inline-flex h-7 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
                           >

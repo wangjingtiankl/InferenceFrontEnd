@@ -128,24 +128,6 @@ export function ProjectDetail() {
     }
   }
 
-  if (orgGuard.state !== 'ready') {
-    return <BlueprintShell>{orgGuard.node}</BlueprintShell>
-  }
-  if (!projectId) {
-    return (
-      <BlueprintShell>
-        <EmptyState
-          title={t('projects.detail.notFound')}
-          action={
-            <Link to="/projects" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">
-              {t('projects.detail.backToList')}
-            </Link>
-          }
-        />
-      </BlueprintShell>
-    )
-  }
-
   const project: Project | undefined = projectQ.data
   const deployments = (deploymentsQ.data?.deployments ?? []) as Array<Deployment & Attributed>
   const projectDeployments = deployments.filter((d) => d.projectId === projectId)
@@ -174,6 +156,22 @@ export function ProjectDetail() {
     { enabled: !!latestPairedRun?.id },
   )
   const pairedComparison = pairedDetailQ.data?.report?.comparison ?? null
+
+  if (orgGuard.state !== 'ready') return <BlueprintShell>{orgGuard.node}</BlueprintShell>
+  if (!projectId) {
+    return (
+      <BlueprintShell>
+        <EmptyState
+          title={t('projects.detail.notFound')}
+          action={
+            <Link to="/projects" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">
+              {t('projects.detail.backToList')}
+            </Link>
+          }
+        />
+      </BlueprintShell>
+    )
+  }
 
   const evalCreateTo = latestTrained?.outputVersionId
     ? `/eval?new=1&projectId=${encodeURIComponent(projectId)}&candidateVersionId=${encodeURIComponent(latestTrained.outputVersionId)}${latestTrained.baseVersionId ? `&baseVersionId=${encodeURIComponent(latestTrained.baseVersionId)}` : ''}`
@@ -261,10 +259,12 @@ export function ProjectDetail() {
     setItems((prev) => prev.map((it, i) => (i === idx ? { ...it, ...patch } : it)))
 
   const canPack = !!title.trim() && items.some((it) => it.refId.trim()) && !pack.isPending
+  const chainQueries = [trainingQ, evalRunsQ, deploymentsQ]
+  const chainReady = chainQueries.every(q => q.isSuccess)
 
   return (
-    <BlueprintShell>
-      <div className="space-y-0">
+    <BlueprintShell className="project-desk">
+      <div className="project-stack">
         <div className="flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
           <Link
             to="/projects"
@@ -299,7 +299,7 @@ export function ProjectDetail() {
               >
                 {t('eval.submit.title')}
               </Link>
-              <Button type="button" size="sm" variant="outline" onClick={handleExportBrief} className="gap-1.5 text-xs">
+              <Button type="button" size="sm" variant="outline" disabled={!chainReady || !deliveriesQ.isSuccess} onClick={handleExportBrief} className="gap-1.5 text-xs">
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 {t('consoleUx.projects.exportBrief')}
               </Button>
@@ -330,6 +330,11 @@ export function ProjectDetail() {
           )
         ) : project ? (
           <>
+            {chainQueries.some(q => q.isError) ? (
+              <ListError message={t('projects.errors.failedToLoad')} onRetry={() => {
+                for (const q of chainQueries) if (q.isError) void q.refetch()
+              }} />
+            ) : !chainReady ? <ListSkeleton count={3} /> : <>
             <ProjectSummaryBand
               projectId={project.id}
               jobs={projectJobs}
@@ -401,6 +406,7 @@ export function ProjectDetail() {
               <DetailList items={metaItems} />
             </details>
 
+            </>}
             <UsageCard orgId={activeOrgId!} projectId={projectId} />
 
             <div className="border-b border-enterprise-border">

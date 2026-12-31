@@ -61,6 +61,7 @@ function mount(initialEntries: ComponentProps<typeof MemoryRouter>['initialEntri
 function setSelect(id: string, value: string) {
   const el = document.getElementById(id) as HTMLSelectElement | null
   if (!el) throw new Error(`no select #${id}`)
+  if (![...el.options].some(option => option.value === value)) throw new Error(`no option ${value} in #${id}`)
   const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value')?.set
   setter?.call(el, value)
   act(() => {
@@ -145,7 +146,7 @@ describe('/calculator 落地页带入的询价参数', () => {
 })
 
 describe('/calculator 顶栏、主标题与时长档位联动', () => {
-  it('主标题是全页唯一 h1，顶栏有登录出口且控件统一直角', () => {
+  it('主标题是全页唯一 h1，顶栏提供登录、注册和咨询入口', () => {
     const { container } = mount()
     const headings = [...container.querySelectorAll('h1')]
     expect(headings).toHaveLength(1)
@@ -159,12 +160,6 @@ describe('/calculator 顶栏、主标题与时长档位联动', () => {
 
     const contactBtn = [...header.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'landing.nav.contact')!
     expect(contactBtn).toBeDefined()
-    expect(contactBtn.className).toContain('rounded-none')
-    expect(contactBtn.className).not.toContain('rounded-full')
-
-    const registerLink = [...header.querySelectorAll('a')].find((a) => a.getAttribute('href') === '/register')!
-    expect(registerLink.className).toContain('rounded-none')
-    expect(registerLink.className).not.toContain('rounded-full')
   })
 
   it('右侧四档概览是可点击按钮，与左侧下拉框双向同步当前周期', () => {
@@ -209,8 +204,8 @@ describe('/calculator 装不下的负载', () => {
   it('装不下的负载不给数：写「按需报价」，倍数句与差额一起撤下，自建那一侧照旧', () => {
     const { text } = mount()
     fillSelfHostCost()
-    setSelect('calc-model-size', '200')
-    setSelect('calc-context', '262144')
+    setSelect('calc-model-size', '60')
+    setSelect('calc-context', '1048576')
     setSelect('calc-concurrency', '64')
 
     expect(text()).toContain('calculator.priceUnavailable')

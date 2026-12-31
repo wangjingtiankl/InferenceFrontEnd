@@ -96,18 +96,18 @@ afterEach(() => {
 })
 
 describe('Landing 导航路由入口', () => {
-  it('/docs 在导航、收尾 API 说明与页脚各有一个出口，且按当前语言落 /docs 或 /en/docs', async () => {
-    for (const [path, expected] of [['/', '/docs'], ['/en', '/en/docs']] as const) {
-      const { hrefs } = await mountAt(path)
-      const docs = hrefs().filter((h) => h === '/docs' || h === '/en/docs')
-      expect(docs, `${path} 的 /docs 出口数不为 3`).toEqual([expected, expected, expected])
-    }
+  it.each([['/', '/docs'], ['/en', '/en/docs']])('%s 的导航、API 说明与页脚按当前语言打开文档', async (path, expected) => {
+    const { container, hrefs } = await mountAt(path)
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-controls="landing-resources"]')!.click())
+    expect(container.querySelector('#landing-resources a[href$="/docs"]')?.getAttribute('href')).toBe(expected)
+    const docs = hrefs().filter(h => h === '/docs' || h === '/en/docs')
+    expect(docs).toEqual([expected, expected, expected])
   })
 
   it('受保护控制台路由仍无匿名可点元素', async () => {
     for (const path of ['/', '/en']) {
       const { hrefs } = await mountAt(path)
-      expect(hrefs().join(' '), `${path} 仍有指向控制台的可点元素`).not.toMatch(/^\/(?:en\/)?dashboard$/)
+      expect(hrefs().some(href => /^\/(?:en\/)?dashboard(?:[?#]|$)/.test(href ?? ''))).toBe(false)
     }
   })
 
@@ -121,6 +121,7 @@ describe('Landing 导航路由入口', () => {
     const header = container.querySelector('header')!
     expect(header.querySelector('[data-testid="language-switch"]')).not.toBeNull()
 
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-controls="landing-resources"]')!.click())
     const viewport = container.querySelector('.landing-marquee-viewport--inset')
     expect(viewport).not.toBeNull()
     const groups = container.querySelectorAll('.landing-marquee-group--inset')

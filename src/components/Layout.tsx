@@ -16,11 +16,19 @@ import { fetchTrainingJobs, trainingKeys } from '@/lib/resources/training'
 import { isDeploymentPollable, isTrainingActive } from '@/lib/states'
 import { cn } from '@/lib/utils'
 import { SK } from '@/lib/storageKeys'
-import { ChevronRight, MoreHorizontal, X } from 'lucide-react'
+import { Box, ChevronRight, Database, FolderKanban, LayoutDashboard, MoreHorizontal, Radio, Wallet, X } from 'lucide-react'
+import '@/styles/workspace.css'
 import { TopBar } from '@/components/layout/TopBar'
 import { MockModeStrip } from '@/components/MockModeStrip'
 
-const primaryNav = PRIMARY_NAV
+const primaryIcons = {
+  '/dashboard': LayoutDashboard,
+  '/projects': FolderKanban,
+  '/models': Box,
+  '/datasets': Database,
+  '/deployments': Radio,
+  '/billing': Wallet,
+}
 const byTo: Record<string, (typeof NAV_ITEMS)[number]> = Object.fromEntries(NAV_ITEMS.map((n) => [n.to, n]))
 
 const pillLinkBase =
@@ -44,7 +52,7 @@ export function Layout() {
     const activeKey = NAV_GROUPS.find((g) =>
       g.items.some((n) => path === n.to || path.startsWith(`${n.to}/`)),
     )?.headingKey
-    return Object.fromEntries(NAV_GROUPS.map((g) => [g.headingKey, g.headingKey !== activeKey]))
+    return Object.fromEntries(NAV_GROUPS.map((g) => [g.headingKey, g.headingKey !== activeKey && !g.items.some(n => n.to === '/training')]))
   })
   const toggleGroup = (key: string) =>
     setCollapsed((c) => {
@@ -163,7 +171,7 @@ export function Layout() {
   }
 
   return (
-    <div className="min-h-screen bg-enterprise-bg text-enterprise-text">
+    <div className="workspace min-h-screen bg-enterprise-bg text-enterprise-text">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-none focus:bg-enterprise-inverse focus:px-4 focus:py-2 focus:text-enterprise-on-inverse focus:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
@@ -206,12 +214,13 @@ export function Layout() {
         </div>
       ) : null}
 
-      <div className="mx-auto flex w-full max-w-[1920px] gap-px border-b border-enterprise-border bg-enterprise-border max-lg:border-b-0 2xl:border-x">
+      <div className="workspace-frame mx-auto flex w-full max-w-[1920px] border-enterprise-border 2xl:border-x">
         <aside className="hidden w-[224px] shrink-0 border-r border-enterprise-border bg-enterprise-bg lg:block" aria-label={t('layout.sidebar')}>
           <nav className="sticky top-12 max-h-[calc(100vh-3rem)] overflow-y-auto px-3 py-2" aria-label={t('layout.desktopNav')}>
             <div className="space-y-2.5">
               <div className="mb-1 space-y-0.5 border-b border-enterprise-border-subtle pb-1.5">
-                {primaryNav.map((n) => {
+                {PRIMARY_NAV.map((n) => {
+                  const Icon = primaryIcons[n.to as keyof typeof primaryIcons]
                   const badgeCount = navBadgeCount(n.to)
                   return (
                     <NavLink
@@ -228,7 +237,7 @@ export function Layout() {
                       {({ isActive }) => (
                         <>
                           <span className="flex min-w-0 items-center">
-                            <span aria-hidden="true" className={cn('mr-2 h-4 w-0.5 shrink-0', isActive ? 'bg-enterprise-indigo' : 'bg-transparent')} />
+                            <Icon aria-hidden="true" size={17} strokeWidth={isActive ? 2 : 1.7} className="mr-3 shrink-0" />
                             <span className="truncate font-medium tracking-tight">{tr(n.labelKey)}</span>
                           </span>
                           {badgeCount > 0 ? (
@@ -242,8 +251,6 @@ export function Layout() {
                   )
                 })}
               </div>
-
-              <div className="h-px bg-enterprise-border" aria-hidden="true" />
 
               {NAV_GROUPS.map((group) => {
                 const isCollapsed = !!collapsed[group.headingKey]

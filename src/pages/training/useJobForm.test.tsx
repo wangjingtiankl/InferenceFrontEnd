@@ -104,6 +104,17 @@ describe('useJobForm ADR-0557 narrowing', () => {
     })
   })
 
+  it('accepts a linked training version only when it is available and trainable', async () => {
+    const valid = setup(['/?modelId=m1&versionId=v_ok'])
+    await vi.waitFor(() => expect(valid.result.current.baseVersionId).toBe('v_ok'))
+    valid.unmount()
+    const invalid = setup(['/?modelId=m1&versionId=v_validating&datasetId=d1'])
+    await vi.waitFor(() => expect(invalid.result.current.versionsQ.isSuccess).toBe(true))
+    expect(invalid.result.current.baseVersionId).toBe('')
+    expect(invalid.result.current.quoteInput).toBeNull()
+    invalid.unmount()
+  })
+
   it('org switch clears the project and org-scoped selections', async () => {
     const { result } = setup(['/?projectId=prj_ok&datasetId=d1&modelId=m1'])
     await flush()

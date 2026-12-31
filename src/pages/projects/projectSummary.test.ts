@@ -45,7 +45,7 @@ describe('deriveProjectSummary', () => {
     )
     expect(s.trainingQuotedCents).toBe(1200)
     expect(s.trainingMissing).toBe(0)
-    expect(s.evalChargedCents).toBe(50)
+    expect(s.evalChargedCny).toBe(50)
     expect(s.evalMissing).toBe(0)
   })
 
@@ -56,11 +56,11 @@ describe('deriveProjectSummary', () => {
     )
     expect(s.trainingQuotedCents).toBeNull()
     expect(s.trainingCount).toBe(0)
-    expect(s.evalChargedCents).toBeNull()
+    expect(s.evalChargedCny).toBeNull()
     expect(s.evalCount).toBe(0)
   })
 
-  it('counts reserved_window and quote-less completed jobs as missing, never zero', () => {
+  it('distinguishes prepaid windows from missing quotes without inventing a charge', () => {
     const s = deriveProjectSummary(
       [
         job({ id: 'a', quote: { priceCents: 900, chargedOn: 'reserved_window' } as never }),
@@ -69,8 +69,9 @@ describe('deriveProjectSummary', () => {
       [run({ chargedCny: null })],
     )
     expect(s.trainingQuotedCents).toBeNull()
-    expect(s.trainingMissing).toBe(2)
-    expect(s.evalChargedCents).toBeNull()
+    expect(s.trainingReserved).toBe(1)
+    expect(s.trainingMissing).toBe(1)
+    expect(s.evalChargedCny).toBeNull()
     expect(s.evalMissing).toBe(1)
   })
 

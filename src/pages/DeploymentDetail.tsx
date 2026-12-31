@@ -22,6 +22,7 @@ import { ListError, ListSkeleton } from '@/components/ui/list-row'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { useTranslation } from 'react-i18next'
+import { deployVersionUrl } from './training/outputLinks'
 import { useLocale } from '@/stores/locale'
 import { CopyableId } from '@/components/CopyableId'
 import { DetailList } from '@/components/DetailList'
@@ -284,8 +285,8 @@ export function DeploymentDetail() {
 
   return (
     <BlueprintShell>
-      <div className="space-y-0">
-        <div className="flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-4" aria-live="polite" aria-atomic="true">
+      <div className="workflow-detail">
+        <div className="workflow-title flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-4" aria-live="polite" aria-atomic="true">
           <Link to="/deployments" aria-label={t('deploymentDetail.backAria')} className={backLinkCls}>
             <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
             {t('deploymentDetail.backToDeployments')}
@@ -346,7 +347,6 @@ export function DeploymentDetail() {
             onCopyCurl={() => void handleCopyCurl()}
             onRefresh={() => void q.refetch()}
             onRelease={() => setReleaseConfirm(true)}
-            pollPill={pollPill}
             termLines={[
               { label: t('deploymentDetail.details.reservedDuration'), value: durationLabel },
               ...(view?.kind === 'reserved' && view.prepaid
@@ -460,7 +460,7 @@ export function DeploymentDetail() {
                 <p className="text-xs leading-5 text-enterprise-muted">{t('deploymentDetail.failureRecovery.hint')}</p>
                 <div className="flex flex-wrap items-center gap-2">
                 <Link
-                  to={`/deployments?modelId=${encodeURIComponent(d.modelId)}&versionId=${encodeURIComponent(d.versionId)}`}
+                  to={deployVersionUrl(d.modelId, d.versionId, d)}
                   className="inline-flex min-h-9 items-center rounded-control bg-enterprise-indigo px-4 text-xs font-medium tabular-nums text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
                 >
                   {t('deploymentDetail.failed.createReplacement')}

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Check } from 'lucide-react'
+import { HeroLightField } from '../landing/fx/HeroLightField'
 import { buttonClasses } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -18,7 +19,7 @@ function StepRow({
   children?: React.ReactNode
 }) {
   return (
-    <li className="flex items-start gap-3 py-3">
+    <li aria-current={current ? 'step' : undefined} className="flex items-start gap-3 py-3">
       <span
         aria-hidden="true"
         className={
@@ -53,10 +54,13 @@ export function FirstTrainGuide({
   const linkClass =
     'text-xs text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
   return (
-    <section aria-label={t('dashboard.firstTrain.eyebrow')} className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
-      <p className="font-mono text-eyebrow uppercase text-enterprise-subtle">{t('dashboard.firstTrain.eyebrow')}</p>
-      <h2 className="mt-1 text-base font-bold tracking-tight text-enterprise-text">{t('dashboard.firstTrain.title')}</h2>
-      <ol className="mt-2 divide-y divide-enterprise-border-subtle">
+    <section aria-label={t('dashboard.firstTrain.eyebrow')} className="desk-guide">
+      <div className="desk-prompt">
+        <HeroLightField variant="closing" />
+        <p>{t('dashboard.firstTrain.eyebrow')}</p>
+        <h2>{t('dashboard.firstTrain.title')}</h2>
+      </div>
+      <ol>
         <StepRow n={1} title={t('dashboard.firstTrain.stepData')} done={dataDone} current={currentStep === 1}>
           <p className="mt-0.5 text-xs leading-5 text-enterprise-muted">
             {dataDone ? t('dashboard.firstTrain.stepDataReady') : t('dashboard.firstTrain.stepDataTodo')}
@@ -105,7 +109,7 @@ export function FirstTrainGuide({
           ) : null}
         </StepRow>
       </ol>
-      <p className="mt-1">
+      <p className="px-5 pb-4">
         <Link to="/deployments?new=1" className={linkClass}>
           {t('dashboard.firstTrain.directDeploy')} →
         </Link>

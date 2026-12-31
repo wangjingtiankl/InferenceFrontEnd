@@ -103,6 +103,9 @@ export function useEvalCreate() {
       setBaseVersionId('')
       setDatasetId('')
       setProjectId('')
+      setJudgeModelId('')
+      setJudgeVersionId('')
+      setRubric('')
       setPricingTierId('')
       setStep(1)
       setSearchParams((prev) => {
@@ -228,7 +231,7 @@ export function useEvalCreate() {
     { enabled: quoteInput !== null },
   )
 
-  const canSubmit = !!candidateVersionId && baseSatisfied && !!datasetId && !sameVersion && !limitInvalid && !judgeIncomplete && !submit.isPending && !tierTooFew && (!pricingTierId || !!quoteQ.data)
+  const canSubmit = !!candidateVersionId && baseSatisfied && !!datasetId && !sameVersion && !limitInvalid && !judgeIncomplete && !submit.isPending && !tierTooFew && (!pricingTierId || (quoteQ.isSuccess && !!quoteQ.data))
   const submitBlockReason = !candidateVersionId || !baseSatisfied || !datasetId
     ? t('eval.submit.requiredHint')
     : sameVersion

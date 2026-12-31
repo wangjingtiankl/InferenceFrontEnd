@@ -20,7 +20,7 @@ export function PageHeader({ titleKey, descriptionKey, actions }: PageHeaderProp
   const resolvedDescription = descriptionKey ? (t(descriptionKey) as string) : undefined
 
   return (
-    <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="workspace-heading flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-baseline gap-3">
           <h1 className="font-serif text-h1 font-bold leading-none tracking-[-0.02em] text-enterprise-text text-balance">

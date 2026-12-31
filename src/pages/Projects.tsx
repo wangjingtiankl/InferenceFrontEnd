@@ -176,7 +176,7 @@ export function Projects() {
   const archivedCount = rows.length - activeCount
 
   return (
-    <BlueprintShell>
+    <BlueprintShell className="project-list">
       <div className="space-y-0">
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
           <PageHeader
@@ -301,7 +301,6 @@ export function Projects() {
               ariaLabel={t('projects.listTitle')}
               columns={columns}
               data={filteredRows}
-              density="compact"
               getRowId={(row) => row.id}
               emptyText={t('projects.empty')}
             />

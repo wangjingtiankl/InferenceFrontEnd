@@ -140,7 +140,7 @@ describe('deriveVersionHistory', () => {
     expect(rows[0]!.evals.map((r) => r.id)).toEqual(['run-hit'])
     expect(rows[0]!.deployments.map((d) => d.id)).toEqual(['dep-hit'])
     expect(rows[0]!.trainingCents).toBe(2400)
-    expect(rows[0]!.evalCents).toBe(6)
+    expect(rows[0]!.evalChargedCny).toBe(6)
   })
 
   it('skips jobs without an output version and sorts newest first', () => {
@@ -155,7 +155,7 @@ describe('deriveVersionHistory', () => {
     )
     expect(rows.map((r) => r.job.id)).toEqual(['job-new', 'job-old'])
     expect(rows[0]!.trainingCents).toBeNull()
-    expect(rows[0]!.evalCents).toBe(0)
+    expect(rows[0]!.evalChargedCny).toBeNull()
   })
 
   it('direct deployments are those whose version no project job produced', () => {

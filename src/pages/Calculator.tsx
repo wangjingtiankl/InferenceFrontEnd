@@ -1,11 +1,9 @@
-import '../styles/public-redesign.css'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, ChevronLeft } from 'lucide-react'
-import { Logo } from '@/components/Logo'
-import { LanguageSwitch } from '@/components/LanguageSwitch'
-import { ThemeToggle } from '@/components/ui/theme-toggle'
+import { ChevronDown } from 'lucide-react'
+import { PublicHeader, PublicIntro } from '@/components/PublicHeader'
+import { useIsMobileViewport } from './landing/mobile/useIsMobileViewport'
 import { PublicLink } from '@/components/PublicLink'
 import { ContactModal } from '@/components/ContactModal'
 import { useAuth } from '@/stores/auth'
@@ -29,8 +27,7 @@ import {
   type CalculatorInput,
   type StackOption,
 } from '@/lib/tcoCalculator'
-import { SectionHeader } from './landing/chrome'
-import { type CalculatorEntryState, primaryBtn, sectionShellPapered, eyebrowLabel, footerLink, beianLink, navPill, navLinkDesktop } from './landing/shared'
+import { type CalculatorEntryState, eyebrowLabel, footerLink, beianLink } from './landing/shared'
 import { cn } from '@/lib/utils'
 
 export function Calculator() {
@@ -107,72 +104,27 @@ export function Calculator() {
     ...selfHost.lines.filter((l) => l.key !== 'machine' && l.key !== 'idle'),
   ]
 
-  const cameFromLanding = (location.state as { from?: string } | null)?.from === 'landing'
-  const backCls =
-    'inline-flex items-center gap-1 font-mono text-xs tracking-wide text-enterprise-subtle hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
-  const backInner = (
-    <>
-      <ChevronLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-      {t('calculator.backToLanding')}
-    </>
-  )
+  const mobile = useIsMobileViewport()
+  const canStart = !mobile && (user || !(AUTH_CLOSED || REGISTRATION_CLOSED))
 
   return (
-    <div className="landing-shell min-h-screen overflow-x-clip bg-enterprise-bg text-enterprise-text antialiased">
-      <div className="mx-auto max-w-[1200px] border-x border-enterprise-border">
-        <header className="flex h-16 min-w-0 items-center justify-between gap-4 border-b border-enterprise-border px-4 sm:px-6">
-          <PublicLink to="/" aria-label="Togence" className="flex min-w-0 items-center gap-2.5 text-xs tracking-wide text-enterprise-text hover:text-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
-            <Logo className="h-9 w-auto sm:h-10" />
-          </PublicLink>
-          <div className="flex items-center gap-1 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => setContactOpen(true)}
-              className="inline-flex h-9 items-center rounded-none border border-enterprise-border bg-enterprise-surface px-3 text-sm text-enterprise-muted hover:border-enterprise-border-strong hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-            >
-              {t('landing.nav.contact')}
-            </button>
-            <LanguageSwitch compact className="hidden sm:inline-flex" />
-            <ThemeToggle compact className="hidden sm:inline-flex" />
-            {user ? (
-              <PublicLink to="/dashboard" className={`${navPill} hidden lg:inline-flex`}>{t('landing.nav.console')}</PublicLink>
-            ) : AUTH_CLOSED ? null : (
-              <>
-                <PublicLink to="/login" className={navLinkDesktop}>{t('auth.login')}</PublicLink>
-                {!REGISTRATION_CLOSED ? (
-                  <PublicLink to="/register" onClick={onSignupCta} className={`${navPill} hidden lg:inline-flex`}>{t('landing.nav.register')}</PublicLink>
-                ) : null}
-              </>
-            )}
-          </div>
-        </header>
-
-        <main id="calculator" aria-labelledby="calc-title" className={sectionShellPapered}>
-          <div className="landing-paper" aria-hidden="true" />
-          <div className="px-4 sm:px-6">
-            <div className="mb-6 sm:mb-8">
-              {cameFromLanding ? (
-                <button type="button" onClick={() => navigate(-1)} className={backCls}>
-                  {backInner}
-                </button>
-              ) : (
-                <PublicLink to="/" className={backCls}>
-                  {backInner}
-                </PublicLink>
-              )}
-            </div>
-            <SectionHeader
-              eyebrow={String(t('calculator.eyebrow'))}
-              title={String(t('calculator.title'))}
-              subtitle={String(t('calculator.subtitle'))}
-              titleId="calc-title"
-              titleLevel={1}
-            />
-          </div>
-
-          <div className="mt-14 grid gap-6 px-4 sm:px-6 lg:grid-cols-[4fr_8fr]">
-            <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-5 sm:p-6">
-              <p className={eyebrowLabel}>{t('calculator.inputsTitle')}</p>
+    <div className="landing-shell public-tools">
+      <PublicHeader page="calculator" onBack={entryState?.from === 'landing' ? () => navigate(-1) : undefined}>
+        <button type="button" onClick={() => setContactOpen(true)}>{t('landing.nav.contact')}</button>
+        {!mobile && (user ? (
+          <PublicLink to="/dashboard" className="public-primary">{t('landing.nav.console')}</PublicLink>
+        ) : !AUTH_CLOSED && (
+          <>
+            <PublicLink to="/login">{t('auth.login')}</PublicLink>
+            {!REGISTRATION_CLOSED && <PublicLink to="/register" onClick={onSignupCta} className="public-primary">{t('landing.nav.register')}</PublicLink>}
+          </>
+        ))}
+      </PublicHeader>
+      <main id="calculator" aria-labelledby="calc-title">
+        <PublicIntro id="calc-title" title={t('calculator.title')} description={t('calculator.subtitle')} />
+        <div className="public-width calc-grid">
+            <div className="calc-card calc-inputs">
+              <h2>{t('calculator.inputsTitle')}</h2>
               <div className="mt-5 flex flex-col gap-5">
                 <div>
                   <Label htmlFor="calc-stack">{t('calculator.stackLabel')}</Label>
@@ -270,22 +222,14 @@ export function Calculator() {
             </div>
 
             <div className="flex min-w-0 flex-col gap-6">
-              <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-5 sm:p-6">
-                <p className={eyebrowLabel}>{t('calculator.resTitle')}</p>
-                <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-2">
-                  <span className="text-2xl font-semibold tracking-tight text-enterprise-text">
+              <div className="calc-card calc-price">
+                <h2>{t('calculator.resTitle')}</h2>
+                <div className="calc-summary" aria-live="polite" aria-atomic="true">
+                  <span>
                     {`${modelSizeB}B`} · {`${contextTokens / 1024}K`} · {peakConcurrency} {t('calculator.streamsUnit')} ·{' '}
                     {t(`calculator.tier.${tier}`)}
                   </span>
-                  <span className="font-mono text-sm text-enterprise-muted">
-                    {tierCents != null ? (
-                      <>
-                        {t('calculator.priceLabel')} {yuan(tierCents / 100)}
-                      </>
-                    ) : (
-                      t('calculator.priceUnavailable')
-                    )}
-                  </span>
+                  <strong>{tierCents != null ? <><small>{t('calculator.priceLabel')}</small>{yuan(tierCents / 100)}</> : t('calculator.priceUnavailable')}</strong>
                 </div>
                 <p className="mt-2 font-mono text-xs leading-5 text-enterprise-subtle">
                   {tierCents != null ? t('calculator.priceNote') : t('calculator.priceUnavailableNote')}
@@ -303,7 +247,7 @@ export function Calculator() {
                           aria-pressed={active}
                           onClick={() => setTier(p.tier)}
                           className={cn(
-                            'rounded-none border px-3 py-2.5 text-left transition-colors duration-fast hover:border-enterprise-border-strong hover:bg-enterprise-raised/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none',
+                            'border px-3 py-2.5 text-left transition-colors duration-fast hover:border-enterprise-border-strong hover:bg-enterprise-raised/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none',
                             active
                               ? 'border-enterprise-indigo bg-enterprise-raised'
                               : 'border-enterprise-border bg-enterprise-surface',
@@ -312,7 +256,7 @@ export function Calculator() {
                           <span className="block font-mono text-xs text-enterprise-subtle">{t(`calculator.tier.${p.tier}`)}</span>
                           <span className="mt-0.5 block tabular-nums text-enterprise-text">{yuan(p.cents / 100)}</span>
                           {active ? (
-                            <span className="mt-1 inline-block border border-enterprise-border px-1.5 py-0.5 font-mono text-xs text-enterprise-subtle">
+                            <span className="sr-only">
                               {t('calculator.tierPicked')}
                             </span>
                           ) : null}
@@ -323,8 +267,8 @@ export function Calculator() {
                 ) : null}
               </div>
 
-              <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-5 sm:p-6">
-                <p className={eyebrowLabel}>{t('calculator.migTitle')}</p>
+              <div className="calc-card">
+                <h2>{t('calculator.migTitle')}</h2>
                 <ul className="mt-4 flex flex-col gap-2 text-sm">
                   {migration.legs.map((leg) => (
                     <li key={leg.key} className="flex items-baseline justify-between gap-4">
@@ -343,8 +287,8 @@ export function Calculator() {
                 </ul>
               </div>
 
-              <div className="rounded-none border border-enterprise-border bg-enterprise-bg p-5 sm:p-6">
-                <p className={eyebrowLabel}>{t('calculator.shTitle')}</p>
+              <div className="calc-card">
+                <h2>{t('calculator.shTitle')}</h2>
                 <div className="mt-4 grid grid-cols-2 gap-4 border-b border-enterprise-border pb-4">
                   <div>
                     <p className="font-mono text-xs text-enterprise-subtle">{t('calculator.shTotalLabel')}</p>
@@ -419,24 +363,24 @@ export function Calculator() {
                 </details>
               </div>
 
-              {user || !(AUTH_CLOSED || REGISTRATION_CLOSED) ? (
+              {canStart ? (
                 <PublicLink
                   to={user ? '/deployments?new=1' : '/register'}
                   onClick={onSignupCta}
-                  className={cn(primaryBtn, 'hidden self-start lg:inline-flex')}
+                  className="public-primary self-start"
                 >
                   {t('calculator.cta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
                 </PublicLink>
               ) : (
-                <button type="button" onClick={() => setContactOpen(true)} className={cn(primaryBtn, 'self-start')}>
+                <button type="button" onClick={() => setContactOpen(true)} className="public-primary self-start">
                   {t('landing.contactCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
                 </button>
               )}
             </div>
-          </div>
-        </main>
+        </div>
+      </main>
 
-        <footer className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-enterprise-border px-4 py-4 font-sans text-sm text-enterprise-subtle sm:px-6">
+      <footer className="public-width flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-enterprise-border py-6 text-sm text-enterprise-subtle">
           <PublicLink to="/" className={footerLink}>
             {t('calculator.backToLanding')}
           </PublicLink>
@@ -452,10 +396,8 @@ export function Calculator() {
           <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer" className={beianLink}>{t('landing.footer.icp')}</a>
           <a href="http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=51015602002020" target="_blank" rel="noreferrer" className={beianLink}>{t('landing.footer.gongan')}</a>
           <span className="ml-auto">{t('landing.footer.copy')}</span>
-        </footer>
-      </div>
-      <ContactModal open={contactOpen} onClose={() => setContactOpen(false)} />
-      <div className="landing-grain" aria-hidden="true" />
+      </footer>
+      <ContactModal open={contactOpen} onClose={() => setContactOpen(false)} inquiry={{ modelSizeB, contextTokens, peakConcurrency, tier, track: 'selfServe' }} />
     </div>
   )
 }

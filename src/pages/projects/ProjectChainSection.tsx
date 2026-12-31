@@ -184,7 +184,7 @@ export function ProjectChainSection({
     },
   ]
   return (
-    <section aria-label={t('projects.chain.ariaLabel')} className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
+    <section aria-label={t('projects.chain.ariaLabel')} className="project-chain bg-enterprise-surface px-4 py-3">
       <h2 className="text-sm font-semibold text-enterprise-text">{t('projects.chain.title')}</h2>
       <ol className="mt-2 grid grid-cols-2 gap-2 xl:grid-cols-4">
         {steps.map((s, i) => (
@@ -238,14 +238,14 @@ export function ProjectChainSection({
           <p className="mt-1.5 text-xs leading-5 text-enterprise-dim">{t('projects.chain.dataRefNote')}</p>
         </div>
       ) : null}
-      <div className="mt-3 flex flex-wrap items-center gap-3 border border-enterprise-border bg-enterprise-bg p-3">
+      <div className="project-action mt-3 flex flex-wrap items-center gap-3 border border-enterprise-border bg-enterprise-bg p-3">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-enterprise-text">{nextC.title}</p>
           <p className="mt-0.5 text-xs leading-5 text-enterprise-muted">{nextC.desc}</p>
         </div>
         <Link
           to={nextTo}
-          className="inline-flex min-h-9 items-center rounded-full bg-enterprise-indigo px-4 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 motion-reduce:transition-none"
+          className="inline-flex min-h-9 items-center rounded-full bg-enterprise-indigo px-4 text-xs font-medium text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 motion-reduce:transition-none"
         >
           {nextC.cta}
         </Link>
@@ -280,7 +280,6 @@ export function VersionHistorySection({
       ) : (
         <ul className="mt-2 space-y-3">
           {rows.map((row) => {
-            const hasEvalCharge = row.evals.some((r) => r.chargedCny != null)
             return (
               <li key={row.job.id} className="border border-enterprise-border bg-enterprise-bg p-3 text-xs">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -317,8 +316,8 @@ export function VersionHistorySection({
                   </span>
                   <span>
                     {t('projects.chain.versionEvalFee')}{' '}
-                    {hasEvalCharge ? (
-                      <span className="font-mono tabular-nums text-enterprise-text">{formatPrice(row.evalCents / 100, { locale })}</span>
+                    {row.evalChargedCny != null ? (
+                      <span className="font-mono tabular-nums text-enterprise-text">{formatPrice(row.evalChargedCny, { locale })}</span>
                     ) : (
                       '—'
                     )}

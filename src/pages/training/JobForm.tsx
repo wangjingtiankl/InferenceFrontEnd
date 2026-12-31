@@ -70,12 +70,13 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
 
   const step1Done = !!baseModelId && !!baseVersionId
   const step2Done = !!datasetId
-  const [step, setStep] = useState<number>(() => (!step1Done ? 1 : !step2Done ? 2 : 3))
+  const [chosenStep, setStep] = useState<number | null>(null)
+  const step = chosenStep ?? (!step1Done ? 1 : !step2Done ? 2 : 3)
 
   const retreatStep = (m: string, v: string, d: string) => {
     const reach2 = !!(m && v) || !!d
     const reach3 = !!d || submit.isSuccess
-    setStep((s) => Math.min(s, reach3 ? 3 : reach2 ? 2 : 1))
+    setStep(Math.min(step, reach3 ? 3 : reach2 ? 2 : 1))
   }
   const handleModelChange = (id: string) => {
     setBaseModelId(id)
@@ -115,7 +116,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
 
   const quantConflict = quantizationConflict(selectedVersion, method)
 
-  const quote = quoteQ.data
+  const quote = quoteQ.isError ? undefined : quoteQ.data
   const canSubmit = !!baseModelId && !!baseVersionId && !!datasetId && !submit.isPending && !quantConflict && !!quote
 
   const [confirmSnapshot, setConfirmSnapshot] = useState<JobSubmitPayload | null>(null)
@@ -128,12 +129,13 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
   const handleConfirmSubmit = () => {
     const snap = confirmSnapshot
     setConfirmSnapshot(null)
-    if (!snap || !quoteQ.data) return
+    if (!snap || !canSubmit) return
     if (
       snap.baseModelId !== baseModelId ||
       snap.baseVersionId !== baseVersionId ||
       snap.datasetId !== datasetId ||
-      snap.method !== method
+      snap.method !== method ||
+      snap.projectId !== projectId
     ) {
       return
     }
@@ -410,7 +412,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                 <ProjectSelect id="job-project" value={projectId} onChange={setProjectId} />
                 </div>
 
-                <div className="space-y-3 md:sticky md:top-4">
+                <div className="training-quote space-y-3 md:sticky md:top-4">
                 <div className="space-y-2">
                   <p className="text-sm font-semibold tracking-tight text-enterprise-text">{t('training.quote.summaryTitle')}</p>
                   <div className="divide-y divide-enterprise-border-subtle bg-enterprise-surface">

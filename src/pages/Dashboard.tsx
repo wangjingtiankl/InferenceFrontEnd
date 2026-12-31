@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, FolderKanban } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { buttonClasses } from '@/components/ui/button'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { useOrgQuery } from '@/lib/queries'
 import { fetchDeployments, deploymentsKeys } from '@/lib/resources/deployments'
@@ -10,8 +12,8 @@ import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/mod
 import { useOrg } from '@/stores/org'
 import { findTrainableBase } from './dashboard/baseReadiness'
 import { fetchEvalRuns, evalsKeys } from '@/lib/resources/evals'
-import { EVAL_POLL_MS } from '@/lib/constants'
-import { isEvalActive } from '@/lib/states'
+import { DEPLOYMENT_POLL_MS, EVAL_POLL_MS, TRAINING_POLL_MS } from '@/lib/constants'
+import { isDeploymentPollable, isEvalActive, isTrainingActive } from '@/lib/states'
 import { fetchTrainingJobs, fetchTrainingLimits, trainingKeys } from '@/lib/resources/training'
 import { contractsKeys, fetchBalance, fetchBalanceEntries } from '@/lib/resources/contracts'
 import { announcementsKeys, fetchPublicAnnouncements } from '@/lib/resources/announcements'
@@ -23,17 +25,20 @@ import { WorkflowGrid } from './dashboard/WorkflowGrid'
 import { ActiveOpsPanel } from './dashboard/ActiveOpsPanel'
 import { NextStepStrip } from './dashboard/NextStepStrip'
 import { FirstTrainGuide } from './dashboard/FirstTrainGuide'
-import { deriveNextStep, isReturningOrg } from './dashboard/nextStep'
 
 export function Dashboard() {
   const { t } = useTranslation()
   const orgGuard = useOrgGuard({ titleKey: 'dashboard.noOrgTitle', descKey: 'dashboard.noOrgDesc' })
-  const [workflowOverride, setWorkflowOverride] = useState<boolean | null>(null)
+  const [showWorkflowGrid, setShowWorkflowGrid] = useState(false)
 
   const deployments = useOrgQuery(
     deploymentsKeys.list,
     (orgId) => fetchDeployments(orgId),
-    { retry: 1, refetchOnWindowFocus: false },
+    {
+      retry: 1, refetchOnWindowFocus: false,
+      pollWhile: page => page?.deployments.some(d => isDeploymentPollable(d.state)) ?? false,
+      pollMs: DEPLOYMENT_POLL_MS,
+    },
   )
 
   const modelsQ = useOrgQuery(
@@ -53,8 +58,12 @@ export function Dashboard() {
 
   const jobsQ = useOrgQuery(
     trainingKeys.jobs,
-    (orgId) => fetchTrainingJobs(orgId, { limit: '20' }),
-    { retry: 1, refetchOnWindowFocus: false },
+    (orgId) => fetchTrainingJobs(orgId),
+    {
+      retry: 1, refetchOnWindowFocus: false,
+      pollWhile: page => page?.jobs.some(j => isTrainingActive(j.state)) ?? false,
+      pollMs: TRAINING_POLL_MS,
+    },
   )
 
   const evalsQ = useOrgQuery(
@@ -93,74 +102,49 @@ export function Dashboard() {
     refetchOnWindowFocus: false,
   })
 
-  if (orgGuard.state !== 'ready') {
-    return (
-      <BlueprintShell>
-        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
-          <PageHeader titleKey="dashboard.title" />
-        </div>
-        {orgGuard.node}
-      </BlueprintShell>
-    )
-  }
-
   const deploymentsList = deployments.data?.deployments ?? []
   const jobs = jobsQ.data?.jobs ?? []
   const evalRuns = evalsQ.data?.runs ?? []
-
-  const guideRelevant =
-    !jobsQ.isLoading &&
-    !evalsQ.isLoading &&
-    !modelsQ.isLoading &&
-    jobs.length === 0 &&
-    evalRuns.length === 0
+  const sources = [modelsQ, datasetsQ, jobsQ, evalsQ, deployments]
+  const settled = sources.every(source => source.isSuccess)
+  const showGuide = settled && !jobs.length && !evalRuns.length && !deploymentsList.length
   const versionedModelIds = versionedModels.map((m) => m.id)
   const baseReadyQ = useQuery({
     queryKey: ['dashboard', 'base-ready', activeOrgId, versionedModelIds.join(',')] as const,
-    enabled: guideRelevant && !!activeOrgId,
+    enabled: showGuide && !!activeOrgId,
     queryFn: () =>
       findTrainableBase(versionedModelIds, (modelId) => fetchModelVersions(activeOrgId as string, modelId)),
     retry: 1,
     refetchOnWindowFocus: false,
   })
-  const baseReady: boolean | null = !guideRelevant
-    ? false
-    : baseReadyQ.isSuccess
-      ? baseReadyQ.data
-      : null
-
-  const counts = {
-    models: modelsQ.data?.models.length ?? 0,
-    versionedModels: versionedModels.length,
-    datasets: datasetsQ.data?.datasets.length ?? 0,
-    jobs: jobs.length,
-    evalRuns: evalRuns.length,
-    deployments: deploymentsList.length,
+  if (orgGuard.state !== 'ready') {
+    return <BlueprintShell><PageHeader titleKey="dashboard.title" />{orgGuard.node}</BlueprintShell>
   }
-  const settled =
-    !deployments.isLoading &&
-    !modelsQ.isLoading &&
-    !datasetsQ.isLoading &&
-    !jobsQ.isLoading &&
-    !evalsQ.isLoading
-  const anyError =
-    deployments.isError || modelsQ.isError || datasetsQ.isError || jobsQ.isError || evalsQ.isError
-  const showGuide = settled && !anyError && counts.jobs === 0 && counts.evalRuns === 0
-  const showNextStep = settled && !anyError && !showGuide
-  const isActiveOrg = settled && isReturningOrg(counts)
-  const showWorkflowGrid = workflowOverride ?? (settled ? !isActiveOrg : true)
 
+  const failed = sources.filter(source => source.isError)
   return (
-    <BlueprintShell>
-      <div className="space-y-0">
-        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
-          <PageHeader titleKey="dashboard.title" />
-        </div>
-
-        {showNextStep ? <NextStepStrip step={deriveNextStep(counts)} /> : null}
-
-        {showGuide ? <FirstTrainGuide datasetsCount={counts.datasets} baseReady={baseReady} /> : null}
-
+    <BlueprintShell className="desk-shell">
+      <div className="desk-stack">
+        <PageHeader titleKey="dashboard.title" actions={
+          <Link to="/projects" className={buttonClasses('outline', 'sm')}>
+            <FolderKanban size={16} aria-hidden="true" />{t('nav.projects')}
+          </Link>
+        } />
+        {failed.length || (showGuide && baseReadyQ.isError) ? (
+          <div role="alert" className="desk-error">
+            {t('dashboard.incomplete')}
+            <button type="button" onClick={() => {
+              for (const source of failed) void source.refetch()
+              if (showGuide && baseReadyQ.isError) void baseReadyQ.refetch()
+            }}>{t('common.retry')}</button>
+          </div>
+        ) : !settled ? (
+          <div className="desk-loading" role="status">{t('common.loading')}</div>
+        ) : showGuide ? (
+          <FirstTrainGuide datasetsCount={datasetsQ.data?.datasets.length ?? 0} baseReady={baseReadyQ.data ?? null} />
+        ) : (
+          <NextStepStrip models={modelsQ.data?.models ?? []} jobs={jobs} runs={evalRuns} deployments={deploymentsList} />
+        )}
         <ActiveOpsPanel deployments={deploymentsList} jobs={jobs} evalRuns={evalRuns} hideQuickActions={showGuide} />
 
         <GlanceGrid
@@ -173,11 +157,11 @@ export function Dashboard() {
 
         <UpdatesSection announcementsQ={announcementsQ} />
 
-        <div className="flex items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-bg px-4 py-2.5">
+        <div className="flex items-center justify-between gap-3 py-2">
           <span className="h-px flex-1 border-t border-dashed border-enterprise-border" aria-hidden="true" />
           <button
             type="button"
-            onClick={() => setWorkflowOverride(!showWorkflowGrid)}
+            onClick={() => setShowWorkflowGrid(!showWorkflowGrid)}
             aria-expanded={showWorkflowGrid}
             className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 py-1 text-xs tracking-wide text-enterprise-muted transition-colors hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
           >

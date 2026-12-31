@@ -30,6 +30,7 @@ import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/Bluepri
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { ExampleDiffDrawer, type ExampleDiffRow } from './eval/ExampleDiffDrawer'
 import { classifyExample, summarizePairedExamples } from './eval/exampleVerdict'
+import { deployVersionUrl, projectSuffix } from './training/outputLinks'
 import type { EvalExampleScore, EvalLegReport, EvalRun, EvalSettledLeg } from '@/types/api'
 
 function scoreCell(score: EvalExampleScore, t: (k: string, o?: Record<string, unknown>) => string): React.ReactNode {
@@ -189,8 +190,12 @@ export function EvalDetail() {
     )
   }
 
+  const baseByIndex = report?.base && new Map<number, EvalExampleScore>()
+  if (report?.base && baseByIndex) {
+    for (const example of report.base.examples) baseByIndex.set(example.index, example)
+  }
   const allExampleRows: ExampleDiffRow[] = report
-    ? report.candidate.examples.map((c, i) => ({ index: c.index, input: c.input, expected: c.expected, candidate: c, base: report.base?.examples[i] }))
+    ? report.candidate.examples.map(c => ({ index: c.index, input: c.input, expected: c.expected, candidate: c, base: baseByIndex?.get(c.index) }))
     : []
   const failedCount = allExampleRows.filter((r) => r.candidate.score !== 1).length
   const pairedSummary = summarizePairedExamples(
@@ -199,7 +204,13 @@ export function EvalDetail() {
   const diffCount = pairedSummary.improved + pairedSummary.regressed
   const truncatedCount = allExampleRows.filter((r) => r.candidate.truncated || r.base?.truncated).length
 
-  const exampleRows = allExampleRows.filter((row) => {
+  function selectFilter(filter: typeof rowFilter) {
+    setRowFilter(filter)
+    setSelectedPos(0)
+    setActiveExamplePos(null)
+  }
+
+  const exampleRows = rowFilter === 'all' ? allExampleRows : allExampleRows.filter((row) => {
     const verdict = classifyExample(row.candidate.score, row.base?.score)
     if (rowFilter === 'failed') return row.candidate.score !== 1
     if (rowFilter === 'improved') return verdict === 'improved'
@@ -250,8 +261,8 @@ export function EvalDetail() {
 
   return (
     <BlueprintShell className="2xl:max-w-none">
-      <div className="space-y-0">
-        <div className="flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-2.5">
+      <div className="workflow-detail">
+        <div className="workflow-title flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-2.5">
           <Link to="/eval" aria-label={t('eval.detail.backToList')} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-control border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:border-enterprise-dim hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{t('eval.detail.backToList')}</Link>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
@@ -277,11 +288,7 @@ export function EvalDetail() {
             <span className="ml-auto inline-flex flex-wrap items-center gap-2">
               {run.state === 'completed' && winningVersionId ? (
                 <Link
-                  to={
-                    winningModelId
-                      ? `/deployments?modelId=${encodeURIComponent(winningModelId)}&versionId=${encodeURIComponent(winningVersionId)}${(run as unknown as { projectId?: string }).projectId ? `&projectId=${encodeURIComponent((run as unknown as { projectId: string }).projectId)}` : ''}`
-                      : `/deployments?versionId=${encodeURIComponent(winningVersionId)}${(run as unknown as { projectId?: string }).projectId ? `&projectId=${encodeURIComponent((run as unknown as { projectId: string }).projectId)}` : ''}`
-                  }
+                  to={deployVersionUrl(winningModelId, winningVersionId, run)}
                   className="inline-flex h-8 items-center rounded-control bg-enterprise-indigo px-3.5 text-xs font-medium text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                 >
                   {t('consoleUx.handoff.deployWinner')}
@@ -310,7 +317,7 @@ export function EvalDetail() {
         ) : run ? (
           <>
             {run.state === 'completed' && report ? (
-              <div className="bg-enterprise-surface px-4 py-3">
+              <div className="eval-verdict bg-enterprise-surface px-4 py-3">
                 <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.verdict.label')}</p>
                 {cmp ? (
                   <>
@@ -320,8 +327,8 @@ export function EvalDetail() {
                       </h2>
                     </div>
                     <p className="mt-1 flex flex-wrap items-baseline gap-x-2 font-mono text-xl font-bold tabular-nums text-enterprise-text">
-                      <span className="whitespace-nowrap">{t('eval.report.avgScore')} {formatScore(cmp.candidateAvgScore)}</span>
-                      <span className="whitespace-nowrap"><span className="text-enterprise-muted">vs</span> {formatScore(cmp.baseAvgScore)}</span>
+                      <span className="whitespace-nowrap"><span className="font-sans text-xs font-medium text-enterprise-muted">{t('eval.report.candidateLeg')} · {t('eval.report.avgScore')}</span> {formatScore(cmp.candidateAvgScore)}</span>
+                      <span className="whitespace-nowrap"><span className="font-sans text-xs font-medium text-enterprise-muted">{t('eval.report.baseLeg')} · {t('eval.report.avgScore')}</span> {formatScore(cmp.baseAvgScore)}</span>
                       <span className={`whitespace-nowrap text-base ${cmp.delta > 0 ? 'text-enterprise-success' : cmp.delta < 0 ? 'text-enterprise-danger' : 'text-enterprise-muted'}`}>
                         ({cmp.delta > 0 ? '+' : ''}{formatScore(cmp.delta)})
                       </span>
@@ -338,7 +345,7 @@ export function EvalDetail() {
                       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
                         <span>{t('eval.outcome.tie')}</span>
                         {pairedSummary.regressed > 0 ? (
-                          <Button type="button" size="sm" variant="outline" onClick={() => setRowFilter('regressed')}>
+                          <Button type="button" size="sm" variant="outline" onClick={() => selectFilter('regressed')}>
                             {t('eval.outcome.reviewRegressed')}
                           </Button>
                         ) : null}
@@ -350,18 +357,18 @@ export function EvalDetail() {
                       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
                         <span>{t('eval.outcome.base')}</span>
                         {pairedSummary.regressed > 0 ? (
-                          <Button type="button" size="sm" variant="outline" onClick={() => setRowFilter('regressed')}>
+                          <Button type="button" size="sm" variant="outline" onClick={() => selectFilter('regressed')}>
                             {t('eval.outcome.reviewRegressed')}
                           </Button>
                         ) : null}
-                        <Link to="/training?new=1" className="text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+                        <Link to={`/training?new=1${projectSuffix(run)}`} className="text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
                           {t('eval.outcome.improveTraining')}
                         </Link>
                       </div>
                     ) : pairedSummary.regressed > 0 ? (
                       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
                         <span>{t('eval.outcome.candidate')}</span>
-                        <Button type="button" size="sm" variant="outline" onClick={() => setRowFilter('regressed')}>
+                        <Button type="button" size="sm" variant="outline" onClick={() => selectFilter('regressed')}>
                           {t('eval.outcome.reviewRegressed')}
                         </Button>
                       </div>
@@ -459,7 +466,8 @@ export function EvalDetail() {
                               key={s.id}
                               type="button"
                               aria-pressed={rowFilter === s.id}
-                              onClick={() => { setRowFilter(s.id); setActiveExamplePos(null); setSelectedPos(0) }}
+                              onClick={() => selectFilter(rowFilter === s.id ? 'all' : s.id)}
+                              disabled={s.count === 0}
                               className={`inline-flex min-h-8 items-center gap-1.5 rounded-control border px-3 text-sm transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${rowFilter === s.id ? 'border-enterprise-indigo bg-enterprise-indigo text-enterprise-on-accent' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:text-enterprise-text'}`}
                             >
                               <b className={`font-mono text-base tabular-nums ${rowFilter === s.id ? '' : s.textClass}`}>{formatCount(s.count, locale)}</b>
@@ -494,7 +502,7 @@ export function EvalDetail() {
                   {selectedRow ? (
                   <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
                     <BlueprintGridCell className="bg-enterprise-surface p-4">
-                      <div className="space-y-3">
+                      <div className="eval-example space-y-3">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="text-sm font-semibold text-enterprise-text">{t('eval.report.selectedTitle', { index: selectedRow.index })}</h3>
                           {selectedRow.base ? (
@@ -620,11 +628,7 @@ export function EvalDetail() {
                             key={f.id}
                             type="button"
                             aria-pressed={rowFilter === f.id}
-                            onClick={() => {
-                              setRowFilter(f.id)
-                              setActiveExamplePos(null)
-                              setSelectedPos(0)
-                            }}
+                            onClick={() => selectFilter(f.id)}
                             className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${rowFilter === f.id ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:text-enterprise-text'}`}
                           >
                             <span>{f.label}</span>

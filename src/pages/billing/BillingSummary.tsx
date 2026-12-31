@@ -19,7 +19,7 @@ export function BillingSummary({ onTopup }: { onTopup: () => void }) {
   })
   const balance = balanceQ.data?.balance ?? null
   const orders = ordersQ.data ?? []
-  const latest = orders.length > 0 ? orders[orders.length - 1]! : null
+  const latest = orders[0]
 
   const balanceStateLabel: Record<string, string> = {
     active: t('billing.summary.balanceStateActive'),
@@ -41,7 +41,7 @@ export function BillingSummary({ onTopup }: { onTopup: () => void }) {
   )
 
   return (
-    <section aria-label={t('billing.summary.title')} className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
+    <section aria-label={t('billing.summary.title')} className="billing-overview border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h2 className="text-sm font-semibold text-enterprise-text">{t('billing.summary.title')}</h2>
         <span className="ml-auto flex flex-wrap items-center gap-2">

@@ -166,6 +166,20 @@ describe('EvalDetail — outcome guidance branches', () => {
     })
   })
 
+  it('pairs by question index when the base missed a prompt and keeps the project on retrain', async () => {
+    const result = response([1, 0], [1, 1], 'base', 'p+9')
+    result.report.base.examples.shift()
+    state.response = result
+    const { root, container } = await renderDetail()
+    expect(container.querySelector('a[href^="/training?"]')?.getAttribute('href')).toBe('/training?new=1&projectId=p%2B9')
+    const review = buttonByKeyText(container, '«eval.outcome.reviewRegressed»')
+    expect(review).toBeTruthy()
+    await act(async () => review?.click())
+    expect(container.textContent).toContain('q1')
+    expect(container.textContent).not.toContain('q0')
+    await act(async () => root.unmount())
+  })
+
   it('tie declares a draw with review and rerun, and no deploy-winner link', async () => {
     state.response = response([1, 0], [0, 1], 'tie')
     const { root, container } = await renderDetail()

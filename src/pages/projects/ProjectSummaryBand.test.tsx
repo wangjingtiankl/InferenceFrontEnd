@@ -153,7 +153,8 @@ describe('ProjectSummaryBand', () => {
       />,
     )
     expect(container.textContent).toContain('projects.summary.trainingQuoted')
-    expect(container.textContent).toContain('¥0.3')
+    expect(container.textContent).toContain('¥30.00')
+    expect(container.textContent).toContain('¥5.00')
     expect(container.textContent).not.toContain('projects.summary.totalLabel')
     expect(container.textContent).toContain('projects.summary.readyCount(ready=1,total=1)')
   })

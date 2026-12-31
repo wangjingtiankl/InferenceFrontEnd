@@ -33,8 +33,6 @@ export function usePrimaryCta() {
 
 export const primaryBtn =
   'landing-lift ldg-cta-optical inline-flex h-11 min-h-[44px] sm:min-h-0 items-center justify-center rounded-none bg-enterprise-inverse px-6 text-sm font-semibold text-enterprise-on-inverse transition-opacity duration-fast hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
-export const heroPrimaryBtn =
-  'landing-lift ldg-cta-optical inline-flex h-12 min-h-[44px] sm:min-h-0 items-center justify-center rounded-none bg-enterprise-indigo px-8 text-sm font-semibold text-enterprise-on-accent transition-opacity duration-fast hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
 export const secondaryBtn =
   'inline-flex h-11 min-h-[44px] sm:min-h-0 items-center justify-center rounded-none border border-enterprise-border-strong bg-enterprise-surface px-5 text-sm font-medium text-enterprise-text transition-colors duration-fast hover:border-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
 
@@ -59,8 +57,6 @@ export const tierSegmentActive =
 export const statusDot = 'h-1.5 w-1.5 shrink-0 bg-enterprise-indigo landing-status-pulse'
 export const navLinkDesktop =
   'relative hidden whitespace-nowrap px-2 py-1 font-sans text-[13px] text-enterprise-muted transition-colors duration-fast hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none lg:inline-flex'
-export const navLinkDesktopActive =
-  'relative hidden whitespace-nowrap px-2 py-1 font-sans text-[13px] font-medium text-enterprise-indigo transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none lg:inline-flex'
 export const navLinkMobile =
   'px-4 py-2.5 font-sans text-sm text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset'
 export const navPill =
@@ -73,9 +69,6 @@ export const beianLink =
 export const landingSection = 'scroll-mt-20 border-b border-enterprise-border'
 export const landingSectionAlt = `landing-section-alt ${landingSection}`
 export const landingSectionPapered = `relative isolate ${landingSection}`
-export const sectionShell = 'scroll-mt-20 border-b border-enterprise-border py-16 sm:py-20'
-export const sectionShellAlt = `landing-section-alt ${sectionShell}`
-export const sectionShellPapered = `relative isolate ${sectionShell}`
 export const eyebrowLabel = 'font-sans text-xs tracking-wide text-enterprise-subtle'
 export const blueprintLabel = 'text-eyebrow uppercase text-enterprise-subtle'
 

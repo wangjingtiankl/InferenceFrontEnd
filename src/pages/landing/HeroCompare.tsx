@@ -1,126 +1,141 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { ArrowRight, ArrowUpRight, ArrowDownRight, Equal, CirclePlay } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { cn } from '@/lib/utils'
 
-type SampleKey = 'win' | 'loss' | 'tie'
+const CASES = ['win', 'loss', 'tie'] as const
+const STEPS = ['sample', 'train', 'evaluate', 'deploy'] as const
+const VERDICTS = { win: ArrowUpRight, loss: ArrowDownRight, tie: Equal }
+const QUESTIONS = ['when', 'cost', 'export', 'connect'] as const
+const weave = Array.from({ length: 14 }, (_, i) => {
+  const y = 4 + i * 3.5
+  return <path key={i} d={`M0 ${y} Q100 ${80 - y} 220 ${y * 0.6 + 8} T480 ${y}`} />
+})
 
-const SAMPLES: ReadonlyArray<{ key: SampleKey; tabKey: string; verdictKey: string }> = [
-  { key: 'win', tabKey: 'winTab', verdictKey: 'verdictWin' },
-  { key: 'loss', tabKey: 'lossTab', verdictKey: 'verdictLoss' },
-  { key: 'tie', tabKey: 'tieTab', verdictKey: 'verdictTie' },
-]
-
-function MarkedText({ text }: { text: string }) {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g)
+function Heading({ id, children }: { id: 'evaluation' | 'workflow' | 'guide'; children: ReactNode }) {
+  const { t } = useTranslation()
   return (
-    <>
-      {parts.map((part, i) =>
-        part.startsWith('**') && part.endsWith('**') ? (
-          <mark
-            key={i}
-            className="bg-enterprise-indigo/10 px-0.5 text-enterprise-text underline decoration-enterprise-indigo decoration-2 underline-offset-2 dark:bg-enterprise-indigo/20"
-          >
-            {part.slice(2, -2)}
-          </mark>
-        ) : (
-          <span key={i}>{part}</span>
-        ),
-      )}
-    </>
+    <div>
+      <div className="ridge-label"><span>{{ evaluation: '01', workflow: '02', guide: '03' }[id]}</span>{t(`landing.ridge.${id}`)}</div>
+      <h2 id={`${id}-title`}>{children}</h2>
+    </div>
   )
 }
 
-export function HeroCompare({ onAnchorNavigate }: { onAnchorNavigate?: (href: string) => void }) {
+function GuideQuestion({ topic, expanded, onToggle, children }: {
+  topic: typeof QUESTIONS[number]; expanded: boolean; onToggle: () => void; children?: ReactNode
+}) {
   const { t } = useTranslation()
-  const [active, setActive] = useState<SampleKey>('win')
-  const sample = SAMPLES.find((s) => s.key === active) ?? SAMPLES[0]!
-
   return (
-    <div className="hero-compare w-full border border-enterprise-border bg-enterprise-surface/70 text-left shadow-none backdrop-blur-sm">
-      <div className="flex flex-wrap items-center justify-end gap-2 px-4 py-3 sm:px-5">
-        <span className="border border-enterprise-border bg-enterprise-bg px-2 py-0.5 font-sans text-[11px] font-semibold tracking-wide text-enterprise-text">
-          {t('landing.heroCompare.badge')}
-        </span>
-      </div>
-
-      <div className="px-4 pt-2 sm:px-5">
-        <div
-          role="group"
-          aria-label={String(t('landing.heroCompare.groupLabel'))}
-          className="flex flex-wrap gap-1.5"
-        >
-          {SAMPLES.map((s) => {
-            const selected = s.key === active
-            return (
-              <button
-                key={s.key}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => setActive(s.key)}
-                className={cn(
-                  'inline-flex min-h-[36px] items-center justify-center border px-3.5 py-1.5 font-sans text-xs transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none sm:min-h-0',
-                  selected
-                    ? 'border-enterprise-indigo bg-enterprise-indigo font-semibold text-enterprise-on-accent'
-                    : 'border-enterprise-border bg-enterprise-bg font-medium text-enterprise-muted hover:border-enterprise-text hover:text-enterprise-text',
-                )}
-              >
-                {t(`landing.heroCompare.${s.tabKey}`)}
-              </button>
-            )
-          })}
-        </div>
-      </div>
-
-      <div aria-live="polite" className="px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
-        <h2 className="text-base font-semibold leading-snug tracking-tight text-enterprise-text sm:text-lg">
-          {t(`landing.heroCompare.${sample.key}Q`)}
-        </h2>
-        <p className="mt-1 text-xs leading-5 text-enterprise-subtle">
-          {t('landing.heroCompare.sourceLabel')}：{t(`landing.heroCompare.${sample.key}Source`)}
-        </p>
-
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="bg-enterprise-bg px-4 py-3.5">
-            <p className="font-mono text-[11px] font-medium tracking-wide text-enterprise-subtle">
-              {t('landing.heroCompare.baseLabel')}
-            </p>
-            <p className="mt-2 text-[15px] leading-7 text-enterprise-muted">
-              {t(`landing.heroCompare.${sample.key}Base`)}
-            </p>
-          </div>
-          <div className="bg-enterprise-raised px-4 py-3.5">
-            <p className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-medium tracking-wide text-enterprise-indigo">
-              {t('landing.heroCompare.tunedLabel')}
-              <span
-                className={cn(
-                  'border px-1.5 py-px font-sans text-[11px] font-semibold',
-                  sample.key === 'win' &&
-                    'border-enterprise-success/60 text-enterprise-success',
-                  sample.key === 'loss' &&
-                    'border-enterprise-danger/60 text-enterprise-danger-strong',
-                  sample.key === 'tie' &&
-                    'border-enterprise-border-strong text-enterprise-muted',
-                )}
-              >
-                {t(`landing.heroCompare.${sample.verdictKey}`)}
-              </span>
-            </p>
-            <p className="mt-2 text-[15px] leading-7 text-enterprise-text">
-              <MarkedText text={String(t(`landing.heroCompare.${sample.key}Tuned`))} />
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex justify-end px-4 pb-4 sm:px-5 sm:pb-5">
-        <a
-          href="#mechanism"
-          onClick={() => onAnchorNavigate?.('#mechanism')}
-          className="text-xs font-medium text-enterprise-muted underline decoration-enterprise-dim underline-offset-4 transition-colors hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-        >
-          {t('landing.heroCompare.ctaSteps')}
-        </a>
-      </div>
+    <div className="ridge-question">
+      <h3><button type="button" onClick={onToggle} aria-expanded={expanded} aria-controls={`guide-${topic}`}>
+        {t(`landing.ridge.${topic}Q`)}<span aria-hidden="true">{expanded ? '−' : '+'}</span>
+      </button></h3>
+      <p hidden={!expanded} id={`guide-${topic}`}>{t(`landing.ridge.${topic}A`)}{children}</p>
     </div>
+  )
+}
+
+function Example({ scenario, step }: { scenario: typeof CASES[number]; step: typeof STEPS[number] }) {
+  const { t } = useTranslation()
+  const value = (key: string) => t(`landing.heroCompare.${scenario}.${key}`)
+  function row(label: string, text: string) {
+    return <div className="ridge-field"><dt>{t(`landing.ridge.${label}`)}</dt><dd>{text}</dd></div>
+  }
+  return (
+    <figure className="ridge-panel" aria-live="polite" aria-atomic="true">
+      <div className="ridge-flex"><span>{value('name')} · {t('landing.ridge.synthetic')}</span><span>0{STEPS.indexOf(step) + 1} / 04</span></div>
+      {step === 'deploy' ? <pre><code>{value('output')}</code></pre> : (
+        <dl>
+          {step === 'sample' && <>{row('record', value('record'))}{row('target', value('target'))}</>}
+          {step === 'train' && <>{row('model', 'Qwen3 · 4B')}{row('method', 'LoRA')}{row('fields', value('fields'))}</>}
+          {step === 'evaluate' && <>{row('question', value('question'))}{row('tuned', value('tuned'))}{row('result', value('verdict'))}</>}
+        </dl>
+      )}
+      <figcaption>
+        <h3>{step === 'evaluate' ? value('decision') : step === 'deploy' ? value('delivery') : t(`landing.ridge.${step}Heading`)}</h3>
+        <p>{value(step)}</p>
+      </figcaption>
+      <svg viewBox="0 0 480 52" preserveAspectRatio="none" fill="none" stroke="currentColor" strokeWidth="0.65" aria-hidden="true">{weave}</svg>
+    </figure>
+  )
+}
+
+export function HeroCompare({ onWatchDemo, onAnchorNavigate }: {
+  onWatchDemo: () => void; onAnchorNavigate: (href: string) => void
+}) {
+  const { t } = useTranslation()
+  const [active, setActive] = useState(0)
+  const [step, setStep] = useState<typeof STEPS[number]>('sample')
+  const [expanded, setExpanded] = useState<typeof QUESTIONS[number] | null>('when')
+  const scenario = CASES[active]!
+  const value = (key: string) => t(`landing.heroCompare.${scenario}.${key}`)
+  const Verdict = VERDICTS[scenario]
+  const source = t(`landing.heroCompare.${scenario}.source`, { returnObjects: true }) as unknown as [string, string][]
+  return (
+    <>
+      <section id="evaluation" aria-labelledby="evaluation-title" className="ridge-wrap ridge-section">
+        <div className="ridge-intro">
+          <Heading id="evaluation">{t('landing.heroCompareScreen.title')}</Heading>
+          <p>{t('landing.ridge.compareHint')}</p>
+        </div>
+        <div className="ridge-flex">
+          <div role="group" className="ridge-tabs" aria-label={t('landing.heroCompare.groupLabel')}>
+            {CASES.map((key, i) => <button type="button" key={key} aria-pressed={active === i} onClick={() => setActive(i)}>{t(`landing.heroCompare.${key}.name`)}</button>)}
+          </div>
+          <span className="ridge-counter">0{active + 1} / 03</span>
+        </div>
+        <div className="ridge-demo" aria-live="polite">
+          <article>
+            <h3>{value('question')}</h3>
+            {Array.isArray(source) && source.map(([speaker, text], i) => (
+              <p key={i}><small>{speaker}</small><span>{text.split('**').map((part, j) => j % 2 ? <mark key={j}>{part}</mark> : part)}</span></p>
+            ))}
+          </article>
+          <div className="ridge-results">
+            <small>{t('landing.heroCompare.baseLabel')}</small><p>{value('base')}</p>
+            <small>{t('landing.ridge.tuned')}<b data-result={scenario}><Verdict size={16} aria-hidden="true" />{value('verdict')}</b></small>
+            <p>{value('tuned')}</p><div>{value('reason')}</div>
+          </div>
+        </div>
+        <div className="ridge-flex ridge-demo-end">
+          <small>{t('landing.heroCompare.badge')}</small>
+          <button type="button" className="ridge-link" onClick={() => setActive((active + 1) % CASES.length)}>{t('landing.ridge.next')}<ArrowRight size={17} aria-hidden="true" /></button>
+        </div>
+      </section>
+      <section id="workflow" aria-labelledby="workflow-title" className="ridge-process ridge-section">
+        <div className="ridge-wrap">
+          <div className="ridge-intro">
+            <Heading id="workflow"><span>{t('landing.ridge.from')}</span>{' '}<span>{t('landing.ridge.to')}</span></Heading>
+            <label>{t('landing.ridge.flow')}<select value={active} onChange={e => setActive(Number(e.target.value))}>
+              {CASES.map((key, i) => <option key={key} value={i}>{t(`landing.heroCompare.${key}.name`)}</option>)}
+            </select></label>
+          </div>
+          <div className="ridge-steps">
+            <div role="group" aria-label={t('landing.ridge.workflow')}>
+              {STEPS.map((key, i) => (
+                <button type="button" key={key} aria-pressed={key === step} onClick={() => setStep(key)}>
+                  <strong><small>0{i + 1}</small>{t(`landing.ridge.${key}Title`)}<ArrowRight size={18} aria-hidden="true" /></strong>
+                  {key === step && <span>{t(`landing.ridge.${key}Hint`)}</span>}
+                </button>
+              ))}
+            </div>
+            <Example scenario={scenario} step={step} />
+          </div>
+          <div className="ridge-models">
+            <small>{t('landing.ridge.models')}</small><b>Qwen3 · 4B</b><b>Qwen3.8 · 27B</b><b>Qwen3.5 · 35B-A3B</b>
+            <button type="button" className="ridge-link" onClick={onWatchDemo}><CirclePlay size={17} aria-hidden="true" />{t('landing.hero.watchDemo')}</button>
+            <a className="ridge-link" href="#guide" onClick={() => setExpanded('cost')}>{t('landing.ridge.estimate')}<ArrowRight size={17} aria-hidden="true" /></a>
+          </div>
+        </div>
+      </section>
+      <section id="guide" className="ridge-wrap ridge-section ridge-guide" aria-labelledby="guide-title">
+        <Heading id="guide">{t('landing.ridge.before')}<span>{t('landing.ridge.know')}</span></Heading>
+        <div>{QUESTIONS.map(topic => (
+          <GuideQuestion key={topic} topic={topic} expanded={topic === expanded} onToggle={() => setExpanded(expanded === topic ? null : topic)}>
+            {topic === 'cost' && <a href="#pricing" className="ridge-link" onClick={() => onAnchorNavigate('#pricing')}>{t('landing.nav.pricing')}<ArrowRight size={16} aria-hidden="true" /></a>}
+          </GuideQuestion>
+        ))}</div>
+      </section>
+    </>
   )
 }

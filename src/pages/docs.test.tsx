@@ -242,22 +242,6 @@ describe('Docs 公开文档页', () => {
     expect(text()).not.toContain('Chat completions (SSE when stream:true)')
   })
 
-  it('按钮与代码卡片统一为直角语法（rounded-none），不再混用大圆角', async () => {
-    const { container } = mount()
-    await settle()
-
-    const createKey = [...container.querySelectorAll('a')].find((a) => a.textContent?.trim() === 'docs.actions.createKey')!
-    expect(createKey.className).toContain('rounded-none')
-    expect(createKey.className).not.toContain('rounded-full')
-
-    const copyBtn = [...container.querySelectorAll('button')].find((b) => b.textContent?.includes('common.copy'))
-    expect(copyBtn).not.toBeNull()
-    expect(copyBtn!.className).toContain('rounded-none')
-    expect(copyBtn!.className).not.toContain('rounded-pill')
-
-    const codeCard = [...container.querySelectorAll('div')].find((d) => d.className.includes('overflow-hidden'))
-    expect(codeCard?.className).toContain('rounded-none')
-  })
 
   it('tolerates a missing spec — shows the load-failed note + raw download', async () => {
     state.specOk = false

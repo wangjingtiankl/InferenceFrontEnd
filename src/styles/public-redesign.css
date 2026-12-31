@@ -1,3 +1,34 @@
+.light .landing-shell {
+  --ridge-paper: rgb(251 252 250);
+  --ridge-ink: rgb(11 36 37);
+  --ridge-muted: rgb(81 104 102);
+  --ridge-line: rgb(212 224 220);
+  --ridge-tint: rgb(239 245 241);
+  --ridge-accent: rgb(0 108 93);
+  --ridge-warn: rgb(151 82 35);
+  --ridge-button: rgb(10 48 46);
+  --ridge-on: white;
+  --ridge-sky: rgb(248 251 250);
+  --ridge-air: rgb(220 239 235);
+  --ridge-sun: rgb(255 253 247);
+  --ridge-body: rgb(37 65 62);
+}
+.dark .landing-shell {
+  --ridge-paper: rgb(9 25 29);
+  --ridge-ink: rgb(244 250 248);
+  --ridge-muted: rgb(177 199 199);
+  --ridge-line: rgb(41 65 70);
+  --ridge-tint: rgb(16 38 42);
+  --ridge-accent: rgb(135 235 213);
+  --ridge-warn: rgb(255 189 131);
+  --ridge-button: rgb(140 242 215);
+  --ridge-on: rgb(9 40 36);
+  --ridge-sky: rgb(7 25 34);
+  --ridge-air: rgb(17 70 75);
+  --ridge-sun: rgb(10 39 50);
+  --ridge-body: rgb(202 218 224);
+}
+.ridge-landscape { position: absolute; bottom: 0; left: 0; width: 100%; height: var(--ridge-land); z-index: -1; pointer-events: none; }
 .landing-shell {
   --enterprise-indigo: rgb(0 102 81);
   --enterprise-indigo-strong: rgb(0 84 67);
@@ -42,18 +73,8 @@
   background-image: none;
 }
 
-.landing-shell .ldg-field-canvas {
-  opacity: 0.35;
-  filter: saturate(0.5);
-}
-
 .landing-shell .landing-panel {
   border-radius: 14px;
-}
-
-.landing-shell .hero-compare {
-  border-radius: 16px;
-  overflow: hidden;
 }
 
 .landing-shell .ldg-cta-optical {

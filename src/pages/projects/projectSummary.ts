@@ -4,8 +4,9 @@ import { deploymentTermExpired } from '@/lib/deploymentView'
 export type ProjectSummary = {
   trainingQuotedCents: number | null
   trainingMissing: number
+  trainingReserved: number
   trainingCount: number
-  evalChargedCents: number | null
+  evalChargedCny: number | null
   evalMissing: number
   evalCount: number
 }
@@ -17,6 +18,7 @@ export function deriveProjectSummary(
   let trainingQuotedCents = 0
   let trainingKnown = false
   let trainingMissing = 0
+  let trainingReserved = 0
   let trainingCount = 0
   for (const job of jobs) {
     if (job.state !== 'completed') continue
@@ -24,12 +26,14 @@ export function deriveProjectSummary(
     if (job.quote?.chargedOn === 'job_completion' && job.quote.priceCents != null) {
       trainingQuotedCents += job.quote.priceCents
       trainingKnown = true
+    } else if (job.quote?.chargedOn === 'reserved_window') {
+      trainingReserved += 1
     } else {
       trainingMissing += 1
     }
   }
 
-  let evalChargedCents = 0
+  let evalChargedCny = 0
   let evalKnown = false
   let evalMissing = 0
   let evalCount = 0
@@ -37,7 +41,7 @@ export function deriveProjectSummary(
     if (run.state !== 'completed') continue
     evalCount += 1
     if (run.chargedCny != null) {
-      evalChargedCents += run.chargedCny
+      evalChargedCny += run.chargedCny
       evalKnown = true
     } else {
       evalMissing += 1
@@ -47,8 +51,9 @@ export function deriveProjectSummary(
   return {
     trainingQuotedCents: trainingKnown ? trainingQuotedCents : null,
     trainingMissing,
+    trainingReserved,
     trainingCount,
-    evalChargedCents: evalKnown ? evalChargedCents : null,
+    evalChargedCny: evalKnown ? evalChargedCny : null,
     evalMissing,
     evalCount,
   }

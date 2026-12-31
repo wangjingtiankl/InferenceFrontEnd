@@ -17,9 +17,13 @@ const NO_MODELS: Model[] = []
 export function useJobForm() {
   const [searchParams, setSearchParams] = useSearchParams()
   const { activeOrgId } = useOrg()
-  const [baseModelId, setBaseModelId] = useState(() => searchParams.get('modelId') ?? '')
-  const [baseVersionId, setBaseVersionId] = useState('')
-  const [datasetId, setDatasetId] = useState(() => searchParams.get('datasetId') ?? '')
+  const linkedModel = searchParams.get('modelId') ?? ''
+  const linkedVersion = searchParams.get('versionId') ?? ''
+  const linkedDataset = searchParams.get('datasetId') ?? ''
+  const linkedProject = searchParams.get('projectId') ?? ''
+  const [baseModelId, setBaseModelId] = useState(linkedModel)
+  const [requestedVersionId, setBaseVersionId] = useState(linkedVersion)
+  const [datasetId, setDatasetId] = useState(linkedDataset)
   const [method, setMethod] = useState<TrainingJob['method']>('lora')
   const [advancedOpen, setAdvancedOpen] = useState<boolean>(() => {
     try {
@@ -29,7 +33,7 @@ export function useJobForm() {
     }
   })
   const [datasetSearch, setDatasetSearch] = useState('')
-  const [projectId, setProjectId] = useState(() => searchParams.get('projectId') ?? '')
+  const [projectId, setProjectId] = useState(linkedProject)
 
   useEffect(() => {
     try {
@@ -39,14 +43,14 @@ export function useJobForm() {
   }, [advancedOpen])
 
   useEffect(() => {
-    const ds = searchParams.get('datasetId')
-    const mid = searchParams.get('modelId')
-    const pid = searchParams.get('projectId')
     // oxlint-disable-next-line react/set-state-in-effect -- syncing URL query param
-    if (ds) setDatasetId(ds)
-    if (mid) setBaseModelId(mid)
-    if (pid) setProjectId(pid)
-  }, [searchParams])
+    if (linkedDataset) setDatasetId(linkedDataset)
+    if (linkedModel) {
+      setBaseModelId(linkedModel)
+      setBaseVersionId(linkedVersion)
+    }
+    if (linkedProject) setProjectId(linkedProject)
+  }, [linkedDataset, linkedModel, linkedVersion, linkedProject])
 
   const projectsQ = useOrgQuery(projectsKeys.list, (orgId) => fetchProjects(orgId))
   useEffect(() => {
@@ -68,6 +72,7 @@ export function useJobForm() {
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev)
         next.delete('modelId')
+        next.delete('versionId')
         next.delete('datasetId')
         next.delete('projectId')
         return next
@@ -106,7 +111,8 @@ export function useJobForm() {
     })
   }, [datasetOptions, datasetSearch])
 
-  const selectedVersion = versionOptions.find((version) => version.id === baseVersionId)
+  const selectedVersion = versionOptions.find((version) => version.id === requestedVersionId)
+  const baseVersionId = selectedVersion?.id ?? ''
   const selectedDataset = datasetOptions.find((dataset) => dataset.id === datasetId)
   const estimateInput = useMemo<TrainingEstimateInput | null>(() => {
     const modelSizeB = selectedVersion?.detectionResult?.parameterCount

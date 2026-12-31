@@ -1,69 +1,57 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowRight } from 'lucide-react'
-import { NEXT_STEP_TO, type NextStepId } from './nextStep'
-
+import { ArrowRight, ArrowUpRight, Box, GraduationCap, Scale, Radio } from 'lucide-react'
 import { buttonClasses } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { humanStateLabel } from '@/components/ui/badge'
+import { shortId } from '@/lib/unwrap'
+import type { Deployment, EvalRun, Model, TrainingJob } from '@/types/api'
+import { HeroLightField } from '../landing/fx/HeroLightField'
+import { deriveNextStep, latest } from './nextStep'
 
-const stepCtaClass = cn(buttonClasses('default', 'sm'), 'min-h-9 gap-1.5 px-4 text-xs')
-
-export function NextStepStrip({ step }: { step: NextStepId }) {
+export function NextStepStrip({ models, jobs, runs, deployments }: {
+  models: readonly Model[]
+  jobs: readonly TrainingJob[]
+  runs: readonly EvalRun[]
+  deployments: readonly Deployment[]
+}) {
   const { t } = useTranslation()
-  const copy: Record<NextStepId, { title: string; desc: string; cta: string }> = {
-    dataset: {
-      title: t('dashboard.nextStep.datasetTitle'),
-      desc: t('dashboard.nextStep.datasetDesc'),
-      cta: t('dashboard.nextStep.datasetCta'),
-    },
-    models: {
-      title: t('dashboard.nextStep.modelsTitle'),
-      desc: t('dashboard.nextStep.modelsDesc'),
-      cta: t('dashboard.nextStep.modelsCta'),
-    },
-    deployBase: {
-      title: t('dashboard.nextStep.deployBaseTitle'),
-      desc: t('dashboard.nextStep.deployBaseDesc'),
-      cta: t('dashboard.nextStep.deployBaseCta'),
-    },
-    training: {
-      title: t('dashboard.nextStep.trainingTitle'),
-      desc: t('dashboard.nextStep.trainingDesc'),
-      cta: t('dashboard.nextStep.trainingCta'),
-    },
-    eval: {
-      title: t('dashboard.nextStep.evalTitle'),
-      desc: t('dashboard.nextStep.evalDesc'),
-      cta: t('dashboard.nextStep.evalCta'),
-    },
-    deployTuned: {
-      title: t('dashboard.nextStep.deployTunedTitle'),
-      desc: t('dashboard.nextStep.deployTunedDesc'),
-      cta: t('dashboard.nextStep.deployTunedCta'),
-    },
-    playground: {
-      title: t('dashboard.nextStep.playgroundTitle'),
-      desc: t('dashboard.nextStep.playgroundDesc'),
-      cta: t('dashboard.nextStep.playgroundCta'),
-    },
-  }
-  const c = copy[step]
+  const job = latest(jobs)
+  const run = latest(runs)
+  const service = latest(deployments)
+  const model = latest(models)
+  const step = deriveNextStep(job, run, service)
+  if (!step) return null
+  const cards: { icon: typeof Box; label: string; to: string; value?: string; detail?: string }[] = [
+    { icon: Box, label: t('nav.models'), to: model ? `/models/${model.id}` : '/models', value: model?.name },
+    { icon: GraduationCap, label: t('nav.tuning'), to: job ? `/training/${job.id}` : '/training',
+      value: job && humanStateLabel(job.state, { t, domain: 'training' }).label, detail: job && shortId(job.id) },
+    { icon: Scale, label: t('nav.eval'), to: run ? `/eval/${run.id}` : '/eval',
+      value: run && humanStateLabel(run.state, { t, domain: 'eval' }).label, detail: run && shortId(run.id) },
+    { icon: Radio, label: t('nav.deploy'), to: service ? `/deployments/${service.id}` : '/deployments',
+      value: service && humanStateLabel(service.state, { t, domain: 'deployment' }).label, detail: service?.name },
+  ]
   return (
-    <section
-      aria-label={t('dashboard.nextStep.eyebrow')}
-      className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-enterprise-surface px-4 py-3"
-    >
-      <div className="min-w-0 flex-1">
-        <p className="font-mono text-eyebrow uppercase text-enterprise-subtle">
-          {t('dashboard.nextStep.eyebrow')}
-        </p>
-        <p className="text-sm font-semibold text-enterprise-text">{c.title}</p>
-        <p className="mt-0.5 text-xs leading-5 text-enterprise-muted">{c.desc}</p>
+    <section className="desk-focus" aria-label={t('dashboard.nextStep.eyebrow')}>
+      <div className="desk-prompt">
+        <HeroLightField variant="closing" />
+        <p>{t('dashboard.nextStep.eyebrow')}</p>
+        <h2>{t(`dashboard.nextStep.${step.kind}Title`)}</h2>
+        <p>{t(`dashboard.nextStep.${step.kind}Desc`)}</p>
+        <Link to={step.to} className={buttonClasses('default', 'sm')}>
+          {step.kind === 'training' ? t('dashboard.nextStep.jobCta') : t(`dashboard.nextStep.${step.kind}Cta`)}
+          <ArrowRight size={15} aria-hidden="true" />
+        </Link>
       </div>
-      <Link to={NEXT_STEP_TO[step]} className={stepCtaClass}>
-        {c.cta}
-        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-      </Link>
+      <h2 className="sr-only">{t('dashboard.recent')}</h2>
+      <div className="desk-recent">
+        {cards.map(({ icon: Icon, label, to, value, detail }) => (
+          <Link key={to} to={to}>
+            <span><Icon size={16} aria-hidden="true" />{label}<ArrowUpRight size={14} aria-hidden="true" /></span>
+            <strong title={value}>{value || t('common.noData')}</strong>
+            {detail && <small title={detail}>{detail}</small>}
+          </Link>
+        ))}
+      </div>
     </section>
   )
 }

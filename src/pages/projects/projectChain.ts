@@ -55,7 +55,7 @@ export type VersionHistoryRow = {
   evals: EvalRun[]
   deployments: Deployment[]
   trainingCents: number | null
-  evalCents: number
+  evalChargedCny: number | null
 }
 
 export function deriveVersionHistory(
@@ -74,7 +74,7 @@ export function deriveVersionHistory(
       evals,
       deployments: deployments.filter((d) => d.versionId === outputVersionId),
       trainingCents: job.quote?.priceCents ?? null,
-      evalCents: evals.reduce((sum, r) => sum + (r.chargedCny ?? 0), 0),
+      evalChargedCny: evals.reduce<number | null>((sum, r) => r.chargedCny == null ? sum : (sum ?? 0) + r.chargedCny, null),
     })
   }
   return rows.sort((a, b) => b.job.createdAt.localeCompare(a.job.createdAt))

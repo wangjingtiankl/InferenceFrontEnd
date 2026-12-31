@@ -82,10 +82,9 @@ describe('useLocale store', () => {
     const prev = useLocale.getState().locale
     useLocale.setState({ locale: 'zh' })
     if (typeof document !== 'undefined' && document.documentElement) document.documentElement.lang = 'zh'
-    useLocale.getState().setLocale('en')
+    const change = useLocale.getState().setLocale('en')
     expect(useLocale.getState().locale).toBe('en')
-    await Promise.resolve()
-    await Promise.resolve()
+    expect(await change).toBe(false)
     expect(consoleSpy).toHaveBeenCalled()
     expect(useLocale.getState().locale).toBe(prev)
   })

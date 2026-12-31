@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Check, Copy } from 'lucide-react'
@@ -17,7 +16,6 @@ export function ServiceAccessPanel({
   onCopyCurl,
   onRefresh,
   onRelease,
-  pollPill,
   termLines,
   showRenewJump,
 }: {
@@ -28,18 +26,14 @@ export function ServiceAccessPanel({
   onCopyCurl: () => void
   onRefresh: () => void
   onRelease: () => void
-  pollPill: ReactNode
   termLines: Array<{ label: string; value: string }>
   showRenewJump: boolean
 }) {
   const { t } = useTranslation()
   const d = deployment
   return (
-    <BlueprintGridCell className="bg-enterprise-surface p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-sm font-semibold text-enterprise-text">{t('deploymentDetail.access.title')}</h2>
-        {pollPill}
-      </div>
+    <BlueprintGridCell className="service-access bg-enterprise-surface p-4">
+      <h2 className="text-sm font-semibold text-enterprise-text">{t('deploymentDetail.access.title')}</h2>
       <p className="mt-1 text-xs leading-4 text-enterprise-muted">{t('deploymentDetail.access.desc')}</p>
       {termLines.length > 0 ? (
         <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs">

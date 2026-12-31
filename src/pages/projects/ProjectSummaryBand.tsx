@@ -61,15 +61,10 @@ export function ProjectSummaryBand({
   const matchedRunTo = derivation.matchedRunId ? `/eval/${derivation.matchedRunId}` : pairedRunId ? `/eval/${pairedRunId}` : null
 
   const feeValue = (cents: number | null) => (cents == null ? '—' : formatPrice(cents / 100, { locale }))
-  const evalFeeValue = (cents: number | null) => {
-    if (cents == null) return '—'
-    const yuan = cents / 100
-    return `¥${yuan.toFixed(4).replace(/\.?0+$/, '')}`
-  }
 
   return (
-    <section aria-label={t('projects.summary.title')} className="border-b border-enterprise-border bg-enterprise-bg px-4 py-4">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <section aria-label={t('projects.summary.title')} className="project-summary">
+      <div className="grid gap-3 lg:grid-cols-3">
         <div className="border border-enterprise-border bg-enterprise-surface p-3">
           <p className="text-xs font-medium text-enterprise-muted">{t('projects.summary.outputLabel')}</p>
           {latestTrained?.outputVersionId ? (
@@ -185,13 +180,16 @@ export function ProjectSummaryBand({
           )}
         </div>
 
-        <div className="border border-enterprise-border bg-enterprise-surface p-3">
+        <div className="project-fees border border-enterprise-border bg-enterprise-surface p-3 lg:col-span-3">
           <p className="text-xs font-medium text-enterprise-muted">{t('projects.summary.feesLabel')}</p>
           <dl className="mt-1 space-y-1 text-xs leading-5">
             <div className="flex items-baseline justify-between gap-2">
               <dt className="text-enterprise-muted">{t('projects.summary.trainingQuoted')}</dt>
               <dd className="font-mono tabular-nums text-enterprise-text">
                 {feeValue(summary.trainingQuotedCents)}
+                {summary.trainingReserved > 0 ? (
+                  <span className="text-enterprise-muted"> {t('projects.summary.reservedSuffix', { n: summary.trainingReserved })}</span>
+                ) : null}
                 {summary.trainingMissing > 0 ? (
                   <span className="text-enterprise-subtle"> {t('projects.summary.missingSuffix', { n: summary.trainingMissing })}</span>
                 ) : null}
@@ -200,7 +198,7 @@ export function ProjectSummaryBand({
             <div className="flex items-baseline justify-between gap-2">
               <dt className="text-enterprise-muted">{t('projects.summary.evalCharged')}</dt>
               <dd className="font-mono tabular-nums text-enterprise-text">
-                {evalFeeValue(summary.evalChargedCents)}
+                {summary.evalChargedCny == null ? '—' : formatPrice(summary.evalChargedCny, { locale })}
                 {summary.evalMissing > 0 ? (
                   <span className="text-enterprise-subtle"> {t('projects.summary.missingSuffix', { n: summary.evalMissing })}</span>
                 ) : null}

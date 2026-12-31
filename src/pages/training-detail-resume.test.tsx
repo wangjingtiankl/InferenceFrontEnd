@@ -112,6 +112,16 @@ describe('TrainingDetail — the resume budget comes off the wire', () => {
     document.body.innerHTML = ''
   })
 
+  it('keeps the project and output version when continuing a completed job', async () => {
+    failedJob({ count: 0, limit: 3, resumedFrom: null }, { state: 'completed', outputVersionId: 'v+2', projectId: 'p&1', error: null })
+    const { root, container } = await renderDetail()
+    expect(container.querySelector('a[href^="/eval?"]')?.getAttribute('href')).toContain('candidateVersionId=v%2B2&baseVersionId=ver-1&projectId=p%261&scorer=exact_match')
+    expect(container.querySelector('a[href^="/deployments?"]')?.getAttribute('href')).toContain('versionId=v%2B2&projectId=p%261')
+    expect(container.querySelector('[aria-current="step"]')?.textContent).toContain('trainingDetail.flow.completed')
+    expect(container.textContent).not.toContain('trainingDetail.flow.failed')
+    await act(async () => root.unmount())
+  })
+
   it('shows resume.count/resume.limit and leaves the attempt open while the budget lasts', async () => {
     failedJob({ count: 1, limit: 3, resumedFrom: null })
     const { root, container } = await renderDetail()

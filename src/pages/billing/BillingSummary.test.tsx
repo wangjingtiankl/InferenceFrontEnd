@@ -54,8 +54,8 @@ beforeEach(() => {
     grantCents: 500,
   })
   mocks.fetchOrders.mockResolvedValue([
-    { id: 'ord-1', amountCents: 5000, state: 'settled', createdAt: '2026-10-01T00:00:00Z' },
     { id: 'ord-2', amountCents: 9900, state: 'confirmed', createdAt: '2026-10-09T00:00:00Z' },
+    { id: 'ord-1', amountCents: 5000, state: 'settled', createdAt: '2026-10-01T00:00:00Z' },
   ])
 })
 

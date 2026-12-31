@@ -84,9 +84,9 @@ export function ActiveOpsPanel({
   ]
 
   return (
-    <div className="border-b border-enterprise-border bg-enterprise-bg">
+    <div className="desk-ops">
       {hideQuickActions ? null : (
-      <div className="flex flex-wrap items-center gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
+      <div className="desk-actions flex flex-wrap items-center gap-2">
         <span className="mr-1 font-mono text-eyebrow uppercase text-enterprise-subtle">
           {t('consoleUx.dashboard.quickActions')}
         </span>
@@ -107,7 +107,7 @@ export function ActiveOpsPanel({
       )}
 
       {alertItems.length > 0 || hasActiveQueue ? (
-        <BlueprintGrid cols={panelCount === 2 ? 2 : 1} className="border-0 gap-px bg-enterprise-border">
+        <BlueprintGrid cols={panelCount === 2 ? 2 : 1}>
           {alertItems.length > 0 ? (
             <BlueprintGridCell className="bg-enterprise-surface p-4">
               <div className="flex items-center gap-2">

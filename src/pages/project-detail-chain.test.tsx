@@ -161,7 +161,7 @@ describe('ProjectDetail chain', () => {
       },
     ]
     state.runs = [
-      { id: 'run-1', state: 'completed', scorer: { type: 'exact' }, examplesCount: 10, projectId: 'proj-1', candidateVersionId: 'ver-out-1', datasetId: 'ds-used-1', chargedCny: 300 },
+      { id: 'run-1', state: 'completed', scorer: { type: 'exact' }, examplesCount: 10, projectId: 'proj-1', candidateVersionId: 'ver-out-1', datasetId: 'ds-used-1', chargedCny: 0.002 },
       { id: 'run-miss', state: 'completed', scorer: { type: 'exact' }, examplesCount: 10, projectId: 'proj-1', candidateVersionId: 'ver-other-9', datasetId: 'ds-other-9', chargedCny: 999 },
     ]
     state.deployments = [
@@ -177,6 +177,8 @@ describe('ProjectDetail chain', () => {
     expect(shown).toContain('projects.chain.usedDatasetsTitle')
     expect(shown).toContain('projects.chain.dataRefsDetail(count=2,trainUses=1,evalUses=2)')
     expect(shown).toContain('projects.chain.versionTrainingFee')
+    expect(shown).toContain('¥0.002')
+    expect(shown).toContain('¥12.00')
     expect(shown).toContain('projects.chain.versionEvalLink')
     expect(shown).toContain('projects.chain.versionDirectTitle')
     expect(hrefs).toContain('/eval/run-1')

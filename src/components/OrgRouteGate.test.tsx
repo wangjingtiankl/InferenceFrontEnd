@@ -113,6 +113,15 @@ describe('useOrgRouteSync', () => {
     expect(useOrg.getState().activeOrgId).toBe(ORG_A.id)
   })
 
+  it('clears deployment selections on an org switch while retaining unrelated filters', async () => {
+    seed([ORG_A, ORG_B], ORG_A.id)
+    const { result } = mountHook('/deployments?orgId=org-aaaaaaaa&modelId=m1&versionId=v1&projectId=p1&state=ready')
+    act(() => useOrg.getState().switchOrg(ORG_B.id))
+    await flush()
+    expect(result.current.search).toBe('?orgId=org-bbbbbbbb&state=ready')
+    expect(result.current.state).toBe('synced')
+  })
+
   it('converges the URL after a store-driven switch instead of reverting it', async () => {
     const { result } = mountHook('/models?orgId=org-aaaaaaaa')
     seed([ORG_A, ORG_B], ORG_A.id)

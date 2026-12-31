@@ -124,6 +124,13 @@ describe('JobForm — submit price', () => {
     expect(container.textContent).not.toContain('training.price.value')
   })
 
+  it('does not present a cached price as usable after a failed refresh', async () => {
+    const container = await renderForm({ data: QUOTE, isLoading: false, isError: true, error: new Error('Unavailable') })
+    expect(container.textContent).not.toContain('training.price.value:¥123.45')
+    const submit = Array.from(container.querySelectorAll('button')).find(b => b.textContent?.includes('training.submit.button'))
+    expect(submit?.disabled).toBe(true)
+  })
+
   it('falls back to a labelled estimate when the quote fails, and blocks submit', async () => {
     const container = await renderForm(
       { data: undefined, isLoading: false, isError: true, error: new Error('DATASET_INVALID') },

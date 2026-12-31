@@ -13,7 +13,7 @@ async function mountCompare(locale: 'zh' | 'en') {
   document.body.appendChild(container)
   const root = createRoot(container)
   act(() => {
-    root.render(<HeroCompare />)
+    root.render(<HeroCompare onWatchDemo={() => {}} onAnchorNavigate={() => {}} />)
   })
   await flush()
   mounted.push(() =>
@@ -36,12 +36,12 @@ afterEach(() => {
 describe('HeroCompare 同题回答对比', () => {
   it('默认展示进步样本并显著标示示意，点退步样本后 verdict 与 aria-pressed 同步切换', async () => {
     const container = await mountCompare('zh')
-    expect(container.textContent).toContain('示意样本 · 非真实评测结果')
-    expect(container.textContent).toContain('收到合规发票')
-    expect(container.textContent).toContain('更接近依据')
+    expect(container.textContent).toContain('合成示例')
+    expect(container.textContent).toContain('全额退款')
+    expect(container.textContent).toContain('更准确')
 
     const lossBtn = [...container.querySelectorAll<HTMLButtonElement>('button')].find(
-      (b) => b.textContent?.trim() === '答得更差',
+      (b) => b.textContent?.trim() === '物流询价',
     )
     expect(lossBtn).toBeDefined()
     expect(lossBtn!.getAttribute('aria-pressed')).toBe('false')
@@ -50,17 +50,36 @@ describe('HeroCompare 同题回答对比', () => {
     })
     await flush()
     expect(lossBtn!.getAttribute('aria-pressed')).toBe('true')
-    expect(container.textContent).toContain('乙方可以自行转包吗？')
-    expect(container.textContent).toContain('提前通知甲方即可')
-    expect(container.textContent).toContain('偏离依据')
-    expect(container.textContent).not.toContain('收到合规发票')
+    expect(container.querySelector('mark')?.textContent).toBe('港口还没定')
+    expect(container.textContent).toContain('目的港为洛杉矶')
+    expect(container.textContent).toContain('出现误判')
+    expect(container.textContent).not.toContain('全额退款')
+    const steps = container.querySelectorAll<HTMLButtonElement>('#workflow button[aria-pressed]')
+    const panel = container.querySelector('figure')!
+    expect(panel.textContent).toContain('宁波')
+    expect(panel.textContent).not.toContain('上海')
+    await act(async () => steps[2]!.click())
+    expect(panel.textContent).toContain('暂缓上线')
+    await act(async () => steps[3]!.click())
+    expect(panel.textContent).toContain('未切换版本')
+    expect(JSON.parse(panel.querySelector('code')!.textContent!)).toMatchObject({ destination: null, options: ['洛杉矶', '长滩'] })
+    const scenario = container.querySelector('select')!
+    await act(async () => {
+      scenario.selectedIndex = 2
+      scenario.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(container.querySelector('#evaluation [aria-pressed=true]')?.textContent).toBe('合同审核')
+    expect(JSON.parse(panel.querySelector('code')!.textContent!)).toMatchObject({ business_days: 30 })
+    await act(async () => container.querySelector<HTMLButtonElement>('#evaluation button:not([aria-pressed])')!.click())
+    expect(scenario.selectedOptions[0]?.textContent).toBe('售后质检')
+    expect(JSON.parse(panel.querySelector('code')!.textContent!)).toMatchObject({ return_required: false })
   })
 
   it('英文下同样可切换且保留示意标示', async () => {
     const container = await mountCompare('en')
-    expect(container.textContent).toContain('Illustrative sample · Not a real evaluation result')
+    expect(container.textContent).toContain('Synthetic examples only')
     const tieBtn = [...container.querySelectorAll<HTMLButtonElement>('button')].find(
-      (b) => b.textContent?.trim() === 'About the same',
+      (b) => b.textContent?.trim() === 'Contracts',
     )
     expect(tieBtn).toBeDefined()
     await act(async () => {
@@ -68,6 +87,7 @@ describe('HeroCompare 同题回答对比', () => {
     })
     await flush()
     expect(tieBtn!.getAttribute('aria-pressed')).toBe('true')
-    expect(container.textContent).toContain('Matches source')
+    expect(container.textContent).toContain('Same result')
+    expect(container.querySelector('mark')?.textContent).toContain('valid invoice')
   })
 })
