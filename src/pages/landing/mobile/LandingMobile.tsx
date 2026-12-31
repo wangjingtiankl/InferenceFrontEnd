@@ -10,6 +10,7 @@ import { useScrolled } from '../chrome'
 import type { ContactInquiry } from '../content'
 import { statusDot } from '../shared'
 import { MobileHero } from './MobileHero'
+import { HeroCompare } from '../HeroCompare'
 import { MobileSignalTerminal } from './MobileSignalTerminal'
 import { MobileMechanism } from './MobileMechanism'
 import { MobileSovereignty } from './MobileSovereignty'
@@ -147,6 +148,11 @@ export function LandingMobile({
           onOpenContact={onOpenContact}
           onAnchorNavigate={onAnchorNavigate}
         />
+        <section className="border-b border-enterprise-border bg-enterprise-bg">
+          <div className={`${mobileFrame} py-12`}>
+            <HeroCompare onAnchorNavigate={onAnchorNavigate} />
+          </div>
+        </section>
         <MobileSignalTerminal onWatchDemo={onWatchDemo} />
         <MobileMechanism />
         <MobileSovereignty />

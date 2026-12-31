@@ -6,7 +6,6 @@ import { prefersReducedMotion } from '@/lib/motion'
 import { EASE_EDITORIAL } from '../fx/primitives'
 import type { ContactInquiry } from '../content'
 import { MobileHorizonCanvas } from './MobileHorizonCanvas'
-import { HeroCompare } from '../HeroCompare'
 import '../../../styles/landing-marquee.css'
 
 const FAMILY_LOGOS: ReadonlyArray<string> = [
@@ -194,14 +193,6 @@ export function MobileHero({
           </button>
         </motion.div>
 
-        <motion.div
-          initial={reduced ? false : { opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.56, delay: 0.42, ease: EASE_EDITORIAL }}
-          className="mt-8 w-full"
-        >
-          <HeroCompare onAnchorNavigate={onAnchorNavigate} />
-        </motion.div>
       </motion.div>
 
       <div className="relative z-10 flex flex-col items-center pb-1">
@@ -217,7 +208,7 @@ export function MobileHero({
         {models.length > 0 ? (
           <div
             aria-label={String(t('landing.hero.supportedModelsLabel'))}
-            className="ldg-m-marquee-bar w-full border-t border-enterprise-border/70 backdrop-blur-[2px]"
+            className="ldg-m-marquee-bar w-full border-t border-enterprise-border/70 opacity-50 backdrop-blur-[2px]"
           >
             <div className="ldg-m-marquee ldg-m-marquee--inset">
               <div className="landing-marquee-track">

@@ -24,7 +24,7 @@ import {
   consumeLandingScroll, useSignupCta, navLinkDesktop, navLinkDesktopActive,
   navPill, footerLink, beianLink, railInner, sectionInner, statusDot,
 } from './landing/shared'
-import { HeroSection } from './landing/hero'
+import { HeroSection, HeroCompareSection } from './landing/hero'
 import { MechanismSection } from './landing/mechanism'
 import { applyLandingMeta } from './landing/meta'
 import { DeferredSection } from './landing/DeferredSection'
@@ -337,6 +337,7 @@ export function Landing() {
       </header>
 
       <HeroSection onWatchDemo={() => setDemoOpen(true)} onOpenContact={openContact} onAnchorNavigate={onAnchorNavigate} />
+      <HeroCompareSection onAnchorNavigate={onAnchorNavigate} />
       <MechanismSection />
       <DeferredSection id="sovereignty" minHeight={420} forceVisible={forceSections} onRendered={() => onSectionMounted('sovereignty')}>
         <SovereigntySection />

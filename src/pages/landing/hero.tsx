@@ -17,7 +17,7 @@ function splitTrailingPunctuation(text: string): { body: string; mark: string } 
   return { body: match[1] ?? text, mark: match[2] ?? '' }
 }
 
-export function HeroSection({ onWatchDemo, onOpenContact, onAnchorNavigate }: { onWatchDemo?: () => void; onOpenContact: (inquiry?: ContactInquiry) => void; onAnchorNavigate?: (href: string) => void }) {
+export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () => void; onOpenContact: (inquiry?: ContactInquiry) => void; onAnchorNavigate?: (href: string) => void }) {
   const { t } = useTranslation()
   const cta = usePrimaryCta()
   const sectionRef = useRef<HTMLElement | null>(null)
@@ -48,30 +48,19 @@ export function HeroSection({ onWatchDemo, onOpenContact, onAnchorNavigate }: { 
 
       <motion.div
         style={reduced ? undefined : { y: contentY, opacity: contentOpacity }}
-        className={`${sectionInner} relative z-10 py-12 sm:py-14`}
+        className={`${sectionInner} relative z-10 py-16 sm:py-24 lg:py-28`}
       >
-        <div className="landing-hero-stagger grid w-full items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          <div className="min-w-0 lg:col-span-5">
-          <p className="mb-6 inline-flex max-w-full items-center gap-3 text-xs tracking-wider text-enterprise-muted sm:text-sm">
-            <span className="inline-flex items-center gap-2.5 font-medium text-enterprise-text/90">
-              <span aria-hidden="true" className="landing-hero-eyebrow-sq" />
-              <span>{t('landing.hero.eyebrow')}</span>
-            </span>
-            <motion.span
-              aria-hidden="true"
-              initial={reduced ? false : { scaleX: 0 }}
-              animate={{ scaleX: 1 }}
-              transition={{ duration: 0.55, delay: 0.12, ease: EASE_EDITORIAL }}
-              style={{ transformOrigin: 'left' }}
-              className="landing-hero-hairline landing-hero-hairline--right hidden sm:inline-block"
-            />
+        <div className="landing-hero-stagger flex w-full flex-col items-center text-center">
+          <p className="mb-7 inline-flex max-w-full items-center justify-center gap-2.5 text-xs tracking-wider text-enterprise-muted sm:mb-9 sm:text-sm">
+            <span aria-hidden="true" className="landing-hero-eyebrow-sq" />
+            <span className="font-medium text-enterprise-text/90">{t('landing.hero.eyebrow')}</span>
           </p>
 
           <h1
-            style={{ fontSize: 'clamp(2.2rem, 3.4vw, 2.9rem)' }}
-            className="landing-cinema-title font-serif font-bold leading-[1.1] tracking-[-0.03em] text-enterprise-text [overflow-wrap:anywhere]"
+            style={{ fontSize: 'clamp(2.5rem, 4.6vw, 4.25rem)' }}
+            className="landing-cinema-title font-serif font-bold leading-[1.08] tracking-[-0.03em] text-enterprise-text [overflow-wrap:anywhere]"
           >
-            <span className="inline-block overflow-hidden pb-[0.06em] align-top">
+            <span className="block overflow-hidden pb-[0.06em]">
               <motion.span
                 className="inline-block"
                 initial={{ y: '105%', opacity: 0 }}
@@ -81,8 +70,7 @@ export function HeroSection({ onWatchDemo, onOpenContact, onAnchorNavigate }: { 
                 {title1}
               </motion.span>
             </span>
-            <br />
-            <span className="inline-block overflow-hidden pb-[0.06em] align-top">
+            <span className="mt-2 block overflow-hidden pb-[0.06em]">
               <motion.span
                 className="inline-block"
                 initial={{ y: '105%', opacity: 0 }}
@@ -107,11 +95,11 @@ export function HeroSection({ onWatchDemo, onOpenContact, onAnchorNavigate }: { 
             </span>
           </h1>
 
-          <p className="mt-6 max-w-[42ch] font-sans text-base leading-7 text-enterprise-muted [text-wrap:pretty] sm:mt-7 sm:text-lg sm:leading-8">
+          <p className="mx-auto mt-7 max-w-[46ch] font-sans text-base leading-7 text-enterprise-muted [text-wrap:pretty] sm:mt-9 sm:text-lg sm:leading-8">
             <span className="text-enterprise-text/90">{t('landing.hero.subtitle')}</span>
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3.5 sm:mt-9">
+          <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5 sm:mt-11">
             {!cta.closed ? (
               <>
                 <MagneticWrap>
@@ -144,26 +132,31 @@ export function HeroSection({ onWatchDemo, onOpenContact, onAnchorNavigate }: { 
               <button
                 type="button"
                 onClick={onWatchDemo}
-                className={
-                  cta.closed || !cta.user
-                    ? secondaryBtn
-                    : 'group inline-flex h-12 min-h-[44px] items-center justify-center px-3 text-sm font-medium text-enterprise-muted transition-colors duration-fast hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:min-h-0'
-                }
+                className="group inline-flex h-12 min-h-[44px] items-center justify-center px-3 text-sm font-medium text-enterprise-muted transition-colors duration-fast hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:min-h-0"
               >
                 <Play className="mr-2 h-3.5 w-3.5 fill-current text-enterprise-indigo transition-transform duration-fast group-hover:scale-110 motion-reduce:transform-none" aria-hidden="true" />
                 {t('landing.hero.watchDemo')}
               </button>
             ) : null}
           </div>
-          </div>
-
-          <div className="min-w-0 lg:col-span-7">
-            <HeroCompare onAnchorNavigate={onAnchorNavigate} />
-          </div>
         </div>
 
-        <ModelFamilyGrid />
+        <div className="opacity-55">
+          <ModelFamilyGrid />
+        </div>
       </motion.div>
+    </section>
+  )
+}
+
+export function HeroCompareSection({ onAnchorNavigate }: { onAnchorNavigate?: (href: string) => void }) {
+  return (
+    <section className="relative border-b border-enterprise-border bg-enterprise-bg">
+      <div className={`${sectionInner} py-14 sm:py-20`}>
+        <div className="mx-auto w-full max-w-3xl">
+          <HeroCompare onAnchorNavigate={onAnchorNavigate} />
+        </div>
+      </div>
     </section>
   )
 }
