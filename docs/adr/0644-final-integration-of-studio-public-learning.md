@@ -22,13 +22,12 @@ had to settle disputed facts: whether `TrainingJob` rows publish
   side's changes are dropped. Resource modules keep both contracts:
   studio's `?projectId=` list params and keys alongside learning's quote
   types and endpoints.
-- **`TrainingJob` rows publish no `projectId` (verified in OpenAPI).** The
-  list endpoint accepts `?projectId=` under the viewer grant gate, so
-  attribution is the server filter for rows that omit the field; when a
-  runtime row carries `projectId` it must match strictly. The mock
-  publishes the field; the real wire does not. Version history therefore
-  relies on exact version-id bindings plus the filtered lists, never on a
-  row field the contract lacks.
+- **Preserve project attribution.** The training API returns `projectId`
+  even though the generated `TrainingJob` schema omits it. Carry the value
+  into evaluation and deployment when present. The list endpoint applies
+  `?projectId=` under the viewer grant gate. Require an exact match for
+  rows with the field and rely on the server filter when it is absent.
+  Version history binds the filtered results by exact version ID.
 - **Quotes are quotes.** Training fees in version history show the locked
   `quote.priceCents` labeled as a quote; `chargedOn: reserved_window`
   quotes carry an explicit not-charged-per-job note. Only eval

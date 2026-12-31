@@ -35,9 +35,9 @@ same-question eval, and go-live only along real API attribution.
   Project detail queries deployments, training jobs, and eval runs with
   `?projectId=` (supported by the OpenAPI list contracts) under
   project-scoped query keys, then keeps only rows whose published `projectId`
-  equals the project. Training job rows publish no `projectId` on the wire;
-  when the field is absent the server filter is the attribution, and when a
-  runtime row carries it, it must match. Unattributed rows are never offered
+  equals the project. The training job schema omits `projectId`. When a
+  row omits it, use the server filter for attribution. When a runtime row
+  carries it, it must match. Unattributed rows are never offered
   in the delivery picker.
 - **The dataset step is honestly unverifiable.** The dataset list contract
   carries no project filter and the dataset schema no `projectId`, so the

@@ -10,6 +10,7 @@ const ADR_DIR = path.join(ROOT, 'docs', 'adr')
 const SOURCE_ARCHIVE_DIR = path.join(ADR_DIR, 'archive', 'pre-consolidation')
 const SOURCE_MANIFEST = path.join(SOURCE_ARCHIVE_DIR, 'manifest.json')
 const MAP_PATH = path.join(ADR_DIR, 'consolidation-map.json')
+const FIRST_CONSOLIDATED = 550
 const CHECK = process.argv.includes('--check')
 
 function stripFrontmatter(text) {
@@ -65,7 +66,7 @@ function readSource(file, manifest) {
 
 export function renderConsolidated(group, index, sources) {
   const [start, end, title] = group
-  const number = String(550 + index).padStart(4, '0')
+  const number = String(FIRST_CONSOLIDATED + index).padStart(4, '0')
   const file = `${number}-${slugify(title)}.md`
   const consolidates = sources.map((source) => source.number)
   const decisionLines = sources.map(
@@ -137,10 +138,14 @@ function mapText(entries) {
   return `${JSON.stringify(map, null, 2)}\n`
 }
 
-function activeAdrFiles() {
+export function managedByConsolidation(file) {
+  return /^\d{4}-.*\.md$/.test(file) && Number(file.slice(0, 4)) < FIRST_CONSOLIDATED + ADR_CONSOLIDATION_GROUPS.length
+}
+
+function consolidationFiles() {
   return fs
     .readdirSync(ADR_DIR, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && /^\d{4}-.*\.md$/.test(entry.name))
+    .filter((entry) => entry.isFile() && managedByConsolidation(entry.name))
     .map((entry) => entry.name)
     .sort()
 }
@@ -151,7 +156,7 @@ function apply() {
   fs.writeFileSync(MAP_PATH, mapText(entries))
   const keep = new Set(entries.map((entry) => entry.file))
   let removed = 0
-  for (const file of activeAdrFiles()) {
+  for (const file of consolidationFiles()) {
     if (keep.has(file)) continue
     fs.unlinkSync(path.join(ADR_DIR, file))
     removed += 1
@@ -163,9 +168,9 @@ function check() {
   const problems = []
   const entries = buildEntries()
   const expectedFiles = entries.map((entry) => entry.file).sort()
-  const actualFiles = activeAdrFiles()
+  const actualFiles = consolidationFiles()
   if (JSON.stringify(actualFiles) !== JSON.stringify(expectedFiles)) {
-    problems.push(`active ADR file set differs: expected ${expectedFiles.length}, found ${actualFiles.length}`)
+    problems.push(`consolidated ADR file set differs: expected ${expectedFiles.length}, found ${actualFiles.length}`)
   }
   for (const entry of entries) {
     const filePath = path.join(ADR_DIR, entry.file)
