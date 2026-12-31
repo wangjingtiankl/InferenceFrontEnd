@@ -137,7 +137,7 @@ export function drawHorizonSystem(
   const limbDepth = isClosing ? 48 : 76
   const limbGrad = ctx.createLinearGradient(0, yApex, 0, yApex + limbDepth)
   const limbTop = palette.isLight
-    ? (isClosing ? (isNarrowLight ? 0.095 : 0.065) : (isNarrowLight ? 0.145 : 0.095))
+    ? (isClosing ? (isNarrowLight ? 0.11 : 0.075) : (isNarrowLight ? 0.165 : 0.115))
     : (isClosing ? 0.09 : 0.15)
   limbGrad.addColorStop(0, `rgba(${palette.indigoRgb}, ${limbTop})`)
   limbGrad.addColorStop(0.38, `rgba(${palette.deepRgb}, ${limbTop * 0.42})`)
@@ -172,11 +172,11 @@ export function drawHorizonSystem(
 
   const trackGrad = ctx.createLinearGradient(x0, 0, x2, 0)
   const trackPeak = palette.isLight
-    ? (isClosing ? (isNarrowLight ? 0.42 : 0.3) : (isNarrowLight ? 0.62 : 0.46))
+    ? (isClosing ? (isNarrowLight ? 0.48 : 0.34) : (isNarrowLight ? 0.68 : 0.54))
     : (isClosing ? 0.36 : 0.56)
   trackGrad.addColorStop(0, `rgba(${palette.indigoRgb}, 0)`)
   trackGrad.addColorStop(0.15, `rgba(${palette.indigoRgb}, ${trackPeak * 0.35})`)
-  trackGrad.addColorStop(0.5, `rgba(${palette.indigoRgb}, ${trackPeak})`)
+  trackGrad.addColorStop(0.5, `rgba(${palette.mintRgb}, ${trackPeak})`)
   trackGrad.addColorStop(0.85, `rgba(${palette.indigoRgb}, ${trackPeak * 0.35})`)
   trackGrad.addColorStop(1, `rgba(${palette.indigoRgb}, 0)`)
 

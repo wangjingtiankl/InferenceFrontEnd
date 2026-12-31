@@ -58,9 +58,9 @@ export const tierSegmentActive =
 
 export const statusDot = 'h-1.5 w-1.5 shrink-0 bg-enterprise-indigo landing-status-pulse'
 export const navLinkDesktop =
-  'relative hidden whitespace-nowrap px-2 py-1 font-sans text-sm text-enterprise-muted transition-colors duration-fast hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none lg:inline-flex'
+  'relative hidden whitespace-nowrap px-2 py-1 font-sans text-[13px] text-enterprise-muted transition-colors duration-fast hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none lg:inline-flex'
 export const navLinkDesktopActive =
-  'relative hidden whitespace-nowrap px-2 py-1 font-sans text-sm font-medium text-enterprise-indigo transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none lg:inline-flex'
+  'relative hidden whitespace-nowrap px-2 py-1 font-sans text-[13px] font-medium text-enterprise-indigo transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none lg:inline-flex'
 export const navLinkMobile =
   'px-4 py-2.5 font-sans text-sm text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset'
 export const navPill =

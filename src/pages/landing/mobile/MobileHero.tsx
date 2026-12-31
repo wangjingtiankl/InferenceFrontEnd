@@ -30,6 +30,19 @@ function splitTrailingPunctuation(text: string): { body: string; mark: string } 
   return { body: match[1] ?? text, mark: match[2] ?? '' }
 }
 
+function nowrapMobilePhrases(text: string, phrases: string[]) {
+  const parts: Array<string | { phrase: string }> = [text]
+  for (const phrase of phrases) {
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const seg = parts[i]!
+      if (typeof seg !== 'string' || !seg.includes(phrase)) continue
+      const at = seg.indexOf(phrase)
+      parts.splice(i, 1, seg.slice(0, at), { phrase }, seg.slice(at + phrase.length))
+    }
+  }
+  return parts.map((part, i) => (typeof part === 'string' ? part : <span key={i} className="whitespace-nowrap">{part.phrase}</span>))
+}
+
 function MarqueeStrip({ models, hidden }: { models: ReadonlyArray<string>; hidden?: boolean }) {
   return (
     <div className="landing-marquee-group landing-marquee-group--inset" aria-hidden={hidden || undefined}>
@@ -66,7 +79,7 @@ export function MobileHero({
   onOpenContact: (inquiry?: ContactInquiry) => void
   onAnchorNavigate: (href: string) => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const sectionRef = useRef<HTMLElement | null>(null)
   const reduced = prefersReducedMotion()
   const { scrollYProgress } = useScroll({
@@ -116,7 +129,7 @@ export function MobileHero({
           <span>{t('landing.hero.eyebrow')}</span>
         </motion.p>
 
-        <h1 className="ldg-m-title mt-5 font-serif font-bold leading-[1.06] tracking-[-0.04em] text-enterprise-text [overflow-wrap:anywhere]">
+        <h1 className="ldg-m-title mt-6 font-serif font-bold leading-[1.12] tracking-[-0.02em] text-enterprise-text [overflow-wrap:anywhere]">
           <span className="block overflow-hidden pb-[0.06em]">
             <motion.span
               className="ldg-m-title-sheen inline-block"
@@ -156,16 +169,16 @@ export function MobileHero({
           initial={reduced ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.56, delay: 0.22, ease: EASE_EDITORIAL }}
-          className="ldg-m-hero-sub mt-5 max-w-[44ch] font-sans text-[15px] leading-7 text-enterprise-muted [text-wrap:pretty] md:text-base"
+          className="ldg-m-hero-sub mt-6 max-w-[44ch] font-sans text-[15px] leading-7 text-enterprise-muted [text-wrap:pretty] md:text-base"
         >
-          <span className="text-enterprise-text/90">{t('landing.hero.subtitle')}</span>
+          <span className="text-enterprise-text/90">{nowrapMobilePhrases(String(t('landing.hero.subtitle')), i18n.language?.startsWith('en') ? ['dedicated small model', 'same questions'] : ['训练专属小模型', '同一组题'])}</span>
         </motion.p>
 
         <motion.div
           initial={reduced ? false : { opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.56, delay: 0.34, ease: EASE_EDITORIAL }}
-          className="ldg-m-hero-cta mt-7 flex w-full max-w-[340px] flex-col items-center gap-2.5"
+          className="ldg-m-hero-cta mt-9 flex w-full max-w-[340px] flex-col items-center gap-2.5"
         >
           <button
             type="button"
@@ -208,7 +221,7 @@ export function MobileHero({
         {models.length > 0 ? (
           <div
             aria-label={String(t('landing.hero.supportedModelsLabel'))}
-            className="ldg-m-marquee-bar w-full border-t border-enterprise-border/70 opacity-50 backdrop-blur-[2px]"
+            className="ldg-m-marquee-bar w-full border-t border-enterprise-border/70 opacity-70 backdrop-blur-[2px]"
           >
             <div className="ldg-m-marquee ldg-m-marquee--inset">
               <div className="landing-marquee-track">

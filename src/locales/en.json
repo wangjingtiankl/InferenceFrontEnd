@@ -2394,6 +2394,11 @@
         }
       ]
     },
+    "heroCompareScreen": {
+      "eyebrow": "Same-question check",
+      "title": "One question, two answers",
+      "lead": "The base model and the fine-tuned model answer the same question side by side. Switch tabs for the other outcomes — illustration only."
+    },
     "mechanism": {
       "eyebrow": "Production lifecycle",
       "title": "Four steps: data, training, paired eval, launch.",

@@ -17,8 +17,21 @@ function splitTrailingPunctuation(text: string): { body: string; mark: string } 
   return { body: match[1] ?? text, mark: match[2] ?? '' }
 }
 
+function nowrapPhrases(text: string, phrases: string[]) {
+  const parts: Array<string | { phrase: string }> = [text]
+  for (const phrase of phrases) {
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const seg = parts[i]!
+      if (typeof seg !== 'string' || !seg.includes(phrase)) continue
+      const at = seg.indexOf(phrase)
+      parts.splice(i, 1, seg.slice(0, at), { phrase }, seg.slice(at + phrase.length))
+    }
+  }
+  return parts.map((part, i) => (typeof part === 'string' ? part : <span key={i} className="whitespace-nowrap">{part.phrase}</span>))
+}
+
 export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () => void; onOpenContact: (inquiry?: ContactInquiry) => void; onAnchorNavigate?: (href: string) => void }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const cta = usePrimaryCta()
   const sectionRef = useRef<HTMLElement | null>(null)
   const reduced = prefersReducedMotion()
@@ -58,7 +71,7 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
 
           <h1
             style={{ fontSize: 'clamp(2.5rem, 4.6vw, 4.25rem)' }}
-            className="landing-cinema-title font-serif font-bold leading-[1.08] tracking-[-0.03em] text-enterprise-text [overflow-wrap:anywhere]"
+            className="landing-cinema-title font-serif font-bold leading-[1.12] tracking-[-0.018em] text-enterprise-text [overflow-wrap:anywhere]"
           >
             <span className="block overflow-hidden pb-[0.06em]">
               <motion.span
@@ -95,8 +108,8 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
             </span>
           </h1>
 
-          <p className="mx-auto mt-7 max-w-[46ch] font-sans text-base leading-7 text-enterprise-muted [text-wrap:pretty] sm:mt-9 sm:text-lg sm:leading-8">
-            <span className="text-enterprise-text/90">{t('landing.hero.subtitle')}</span>
+          <p className="mx-auto mt-8 max-w-[46ch] font-sans text-base leading-7 text-enterprise-muted [text-wrap:balance] sm:mt-10 sm:text-lg sm:leading-8">
+            <span className="text-enterprise-text/90">{nowrapPhrases(String(t('landing.hero.subtitle')), i18n.language?.startsWith('en') ? ['dedicated small model', 'same questions'] : ['训练专属小模型', '同一组题'])}</span>
           </p>
 
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5 sm:mt-11">
@@ -141,7 +154,7 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
           </div>
         </div>
 
-        <div className="opacity-55">
+        <div className="opacity-80">
           <ModelFamilyGrid />
         </div>
       </motion.div>
@@ -150,11 +163,24 @@ export function HeroSection({ onWatchDemo, onOpenContact }: { onWatchDemo?: () =
 }
 
 export function HeroCompareSection({ onAnchorNavigate }: { onAnchorNavigate?: (href: string) => void }) {
+  const { t } = useTranslation()
   return (
     <section className="relative border-b border-enterprise-border bg-enterprise-bg">
-      <div className={`${sectionInner} py-14 sm:py-20`}>
-        <div className="mx-auto w-full max-w-3xl">
-          <HeroCompare onAnchorNavigate={onAnchorNavigate} />
+      <div className={`${sectionInner} py-20 sm:py-28`}>
+        <div className="mx-auto flex w-full max-w-4xl flex-col items-center text-center">
+          <p className="inline-flex items-center gap-2.5 font-sans text-xs font-medium tracking-wider text-enterprise-indigo sm:text-sm">
+            <span aria-hidden="true" className="landing-hero-eyebrow-sq" />
+            <span>{t('landing.heroCompareScreen.eyebrow')}</span>
+          </p>
+          <h2 className="mt-5 font-serif text-3xl font-bold leading-tight tracking-[-0.02em] text-enterprise-text sm:text-4xl">
+            {t('landing.heroCompareScreen.title')}
+          </h2>
+          <p className="mt-4 max-w-[52ch] font-sans text-sm leading-6 text-enterprise-muted sm:text-base sm:leading-7">
+            {t('landing.heroCompareScreen.lead')}
+          </p>
+          <div className="mt-10 w-full sm:mt-12">
+            <HeroCompare onAnchorNavigate={onAnchorNavigate} />
+          </div>
         </div>
       </div>
     </section>

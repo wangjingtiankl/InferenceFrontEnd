@@ -232,8 +232,8 @@ export function Landing() {
     <MotionConfig reducedMotion="user">
     <div className="landing-shell min-h-screen overflow-x-clip bg-enterprise-bg text-enterprise-text antialiased">
       {announcementVisible ? (
-        <div className="border-b border-enterprise-border bg-enterprise-raised font-mono text-xs leading-5 text-enterprise-muted">
-          <div className={`${sectionInner} flex min-h-11 min-w-0 items-center justify-between gap-3 py-2 sm:min-h-12`}>
+        <div className="border-b border-enterprise-border bg-enterprise-raised font-sans text-[13px] leading-5 text-enterprise-muted">
+          <div className={`${sectionInner} flex min-h-11 min-w-0 items-center justify-between gap-3 py-2 sm:min-h-11`}>
             <div className="min-w-0 flex-1 truncate sm:whitespace-normal sm:line-clamp-2">
               {topAnnouncement ? (
                 <>
@@ -285,7 +285,7 @@ export function Landing() {
           <div className="flex min-w-0 items-center gap-3">
             <PublicLink to="/" className="flex min-w-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
               <span className="flex min-w-0 items-center gap-2.5 text-xs tracking-wide text-enterprise-text">
-                <Logo className="h-9 w-auto sm:h-10" />
+                <Logo className="h-8 w-auto sm:h-9" />
               </span>
             </PublicLink>
           </div>

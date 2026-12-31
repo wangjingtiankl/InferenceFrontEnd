@@ -89,7 +89,7 @@ export function LandingMobile({
         <div aria-hidden="true" className="ldg-m-grain" />
 
         {announcementVisible ? (
-          <div className="relative z-40 border-b border-enterprise-border bg-enterprise-raised font-mono text-xs leading-5 text-enterprise-muted">
+          <div className="relative z-40 border-b border-enterprise-border bg-enterprise-raised font-sans text-xs leading-5 text-enterprise-muted">
             <div className={`${mobileFrame} flex min-h-11 items-center justify-between gap-2 py-1.5`}>
               <div className="min-w-0 flex-1 line-clamp-2">
                 {topAnnouncement ? (
@@ -149,8 +149,20 @@ export function LandingMobile({
           onAnchorNavigate={onAnchorNavigate}
         />
         <section className="border-b border-enterprise-border bg-enterprise-bg">
-          <div className={`${mobileFrame} py-12`}>
-            <HeroCompare onAnchorNavigate={onAnchorNavigate} />
+          <div className={`${mobileFrame} flex flex-col items-center py-16 text-center`}>
+            <p className="inline-flex items-center gap-2.5 font-sans text-xs font-medium tracking-wider text-enterprise-indigo">
+              <span aria-hidden="true" className="landing-hero-eyebrow-sq" />
+              <span>{t('landing.heroCompareScreen.eyebrow')}</span>
+            </p>
+            <h2 className="mt-4 font-serif text-[26px] font-bold leading-tight tracking-[-0.02em] text-enterprise-text">
+              {t('landing.heroCompareScreen.title')}
+            </h2>
+            <p className="mt-3 max-w-[36ch] font-sans text-sm leading-6 text-enterprise-muted">
+              {t('landing.heroCompareScreen.lead')}
+            </p>
+            <div className="mt-8 w-full text-left">
+              <HeroCompare onAnchorNavigate={onAnchorNavigate} />
+            </div>
           </div>
         </section>
         <MobileSignalTerminal onWatchDemo={onWatchDemo} />

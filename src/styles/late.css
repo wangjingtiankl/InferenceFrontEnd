@@ -395,7 +395,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 .landing-hero-eyebrow-sq {
   width: 6px; height: 6px; flex-shrink: 0;
   background: var(--enterprise-indigo);
-  box-shadow: 0 0 12px rgba(79, 70, 229, 0.9);
+  box-shadow: 0 0 6px rgba(79, 70, 229, 0.45);
   animation: ldg-cube-pulse 3.4s var(--motion-ease-in-out) infinite;
 }
 
@@ -412,7 +412,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   margin-left: 0.12em;
   vertical-align: baseline;
   background: var(--enterprise-indigo);
-  box-shadow: 0 0 28px rgba(79, 70, 229, 0.9);
+  box-shadow: 0 0 16px rgba(79, 70, 229, 0.55);
 }
 
 .landing-marquee-viewport {
@@ -1220,7 +1220,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   -webkit-mask-image: radial-gradient(ellipse 92% 72% at 50% 38%, black 12%, transparent 88%);
 }
 .ldg-m-title {
-  font-size: clamp(38px, 11vw, 76px);
+  font-size: clamp(36px, 10.2vw, 68px);
 }
 :lang(en) .ldg-m-title {
   font-size: clamp(32px, 8.8vw, 62px);
