@@ -255,6 +255,11 @@ export function AdminDedicatedProfiles() {
   return (
     <BlueprintShell>
       <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+        {listQ.isSuccess && <nav className="mb-4 flex items-center gap-5 border-b border-enterprise-border pb-3 text-sm">
+          <Badge variant="warning">{t('adminMetered.operatorBadge')}</Badge>
+          <Link className="text-enterprise-indigo" to="/admin/announcements">{t('announcements.admin.title')}</Link>
+          <strong aria-current="page">{t('adminDedicatedProfiles.title')}</strong>
+        </nav>}
         <PageHeader
           titleKey="adminDedicatedProfiles.title"
           descriptionKey="adminDedicatedProfiles.description"

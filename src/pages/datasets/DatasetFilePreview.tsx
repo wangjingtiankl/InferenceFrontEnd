@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CheckCircle2, AlertCircle, AlertTriangle } from 'lucide-react'
 import type { Dataset } from '@/types/api'
-import { analyzeCsvLines, analyzeJsonlLines, splitCompleteLines } from './datasetPreview'
+import { MAX_PREVIEW_BYTES, analyzeCsvLines, analyzeJsonlLines, splitCompleteLines } from './datasetPreview'
 
 type PreviewState = {
   lines: string[]
@@ -13,23 +13,13 @@ type PreviewState = {
   wholeFile: boolean
 }
 
-const CHUNK_BYTES = 65536
-const MAX_PREVIEW_BYTES = 8 * CHUNK_BYTES
 const DISPLAY_ROWS = 5
 
 async function readSample(file: File, cancelled: () => boolean): Promise<{ lines: string[]; wholeFile: boolean } | null> {
-  let text = ''
-  let offset = 0
-  let lines: string[] = []
-  while (offset < file.size && offset < MAX_PREVIEW_BYTES) {
-    const chunk = await file.slice(offset, Math.min(offset + CHUNK_BYTES, file.size)).text()
-    if (cancelled()) return null
-    text += chunk
-    offset = Math.min(offset + CHUNK_BYTES, file.size)
-    lines = splitCompleteLines(text, offset >= file.size)
-    if (lines.length >= DISPLAY_ROWS) break
-  }
-  return { lines, wholeFile: offset >= file.size }
+  const wholeFile = file.size <= MAX_PREVIEW_BYTES
+  const text = await file.slice(0, MAX_PREVIEW_BYTES).text()
+  if (cancelled()) return null
+  return { lines: splitCompleteLines(text, wholeFile), wholeFile }
 }
 
 export function DatasetFilePreview({
@@ -55,7 +45,7 @@ export function DatasetFilePreview({
     void readSample(file, () => cancelled).then((sample) => {
       if (cancelled || !sample) return
       const analysis = format === 'jsonl' ? analyzeJsonlLines(sample.lines) : analyzeCsvLines(sample.lines)
-      const inconclusive = sample.lines.length === 0 && file.size > 0
+      const inconclusive = sample.lines.length === 0 && !sample.wholeFile
       setPreview({
         lines: sample.lines.slice(0, DISPLAY_ROWS),
         analyzed: sample.lines.length,
@@ -64,8 +54,8 @@ export function DatasetFilePreview({
         inconclusive,
         wholeFile: sample.wholeFile,
       })
-      onSampleInvalidChange?.(!inconclusive && (analysis.invalidLine !== null || analysis.missingFields > 0))
-    })
+      onSampleInvalidChange?.(!inconclusive && (!sample.lines.length || analysis.invalidLine !== null || analysis.missingFields > 0))
+    }, () => { if (!cancelled) onSampleInvalidChange?.(true) })
     return () => {
       cancelled = true
     }

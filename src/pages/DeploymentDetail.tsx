@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { ApiError } from '@/lib/api'
-import { explainError, explainStoredError } from '@/lib/error-taxonomy'
+import { explainError, explainStoredError, isUpstreamUnreachableCode } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { fetchDeployment, fetchDeploymentFailure, fetchDeploymentTimeline, deleteDeployment, deploymentsKeys } from '@/lib/resources/deployments'
 import { fetchReservedPrice, renewReservedDeployment, type ReservedDuration } from '@/lib/resources/reservedEndpoints'
@@ -235,6 +235,7 @@ export function DeploymentDetail() {
   const coldStartWait = coldStartDisplay?.kind === 'estimate' ? coldStartDisplay.wait : null
 
   const failure = timelineQ.data?.failure
+  const repairSource = !!failure?.code && isUpstreamUnreachableCode(failure.code)
   const failureText = failure
     ? explainStoredError(failure.code, t, t('deploymentDetail.timeline.unknownFailure'))
     : ''
@@ -338,7 +339,7 @@ export function DeploymentDetail() {
               </div>
             </BlueprintGridCell>
           )}
-          {expiry.kind !== 'expired' && (
+          {expiry.kind !== 'expired' && d.state !== 'failed' && (
           <ServiceAccessPanel
             deployment={d}
             canPlayground={PLAYGROUND_ENTRY_STATES.has(d.state)}
@@ -367,7 +368,7 @@ export function DeploymentDetail() {
               <p className="text-xs leading-4 text-enterprise-muted">{t('deploymentDetail.details.desc')}</p>
             </div>
           </BlueprintGridCell>
-          <BlueprintGridCell className="bg-enterprise-surface p-4">
+          <BlueprintGridCell className="flex flex-col bg-enterprise-surface p-4">
             <DetailList
               items={[
                 {
@@ -455,17 +456,19 @@ export function DeploymentDetail() {
               ]}
             />
             {d.state === 'failed' && (
-              <div className="mt-3 space-y-2">
-                <ListError message={`${t('deploymentDetail.failed.title')} — ${t('deploymentDetail.failed.desc')}${failureText ? ` · ${failureText}` : ''}`} />
-                <p className="text-xs leading-5 text-enterprise-muted">{t('deploymentDetail.failureRecovery.hint')}</p>
+              <div className="order-first mb-5 space-y-2 border-l-4 border-enterprise-danger pl-4">
+                <ListError message={`${t('deploymentDetail.failed.title')} — ${repairSource ? failureText : [t('deploymentDetail.failed.desc'), failureText].filter(Boolean).join(' · ')}`} />
+                <p className="text-xs leading-5 text-enterprise-muted">{t(repairSource ? 'studio.repair' : 'deploymentDetail.failureRecovery.hint')}</p>
                 <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  to={deployVersionUrl(d.modelId, d.versionId, d)}
+                {!timelineQ.isLoading && <Link
+                  to={repairSource ? '/models?new=1' : deployVersionUrl(d.modelId, d.versionId, d)}
                   className="inline-flex min-h-9 items-center rounded-control bg-enterprise-indigo px-4 text-xs font-medium tabular-nums text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
                 >
-                  {t('deploymentDetail.failed.createReplacement')}
-                </Link>
-                <Button type="button" variant="outline" size="sm" onClick={() => void q.refetch()}>{t('deploymentDetail.failureRecovery.refresh')}</Button>
+                  {t(repairSource ? 'models.importModel' : 'deploymentDetail.failed.createReplacement')}
+                </Link>}
+                <Button type="button" variant="outline" size="sm" onClick={() => { void q.refetch(); void timelineQ.refetch() }}>{t('deploymentDetail.failureRecovery.refresh')}</Button>
+                {d.projectId && <Link className="text-sm text-enterprise-indigo" to={`/projects/${encodeURIComponent(d.projectId)}`}>{t('nav.projects')}</Link>}
+                <Link className="text-sm text-enterprise-indigo" to={`/observability?tab=inspect&deploymentId=${encodeURIComponent(d.id)}`}>{t('consoleUx.handoff.inspectInObs')}</Link>
                 <Link
                   to="/deployments"
                   className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium text-enterprise-text hover:border-enterprise-dim hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
@@ -554,9 +557,11 @@ export function DeploymentDetail() {
             ) : null}
           </BlueprintGridCell>
 
-          <ProgressGrid activeState={activeState} pollPill={pollPill} />
-
-          <TimelineGrid timelineQ={timelineQ} />
+          <details className="bg-enterprise-surface p-4" open={isDeploymentPreDelivery(d.state)}>
+            <summary className="cursor-pointer font-medium">{t('deploymentDetail.progress.title')}</summary>
+            <ProgressGrid activeState={activeState} pollPill={pollPill} />
+            <TimelineGrid timelineQ={timelineQ} />
+          </details>
         </BlueprintGrid>
 
         <div className="border-t border-enterprise-border bg-enterprise-bg p-4">

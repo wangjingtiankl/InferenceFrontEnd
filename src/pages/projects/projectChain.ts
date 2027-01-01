@@ -13,7 +13,7 @@ export type ProjectChainInput = {
 
 export type ChainStepState = 'done' | 'active' | 'todo'
 
-export type ProjectNextId = 'dataset' | 'training' | 'eval' | 'serve' | 'done'
+export type ProjectNextId = 'dataset' | 'training' | 'eval' | 'serve' | 'inspect' | 'done'
 
 export type ProjectChain = {
   training: ChainStepState
@@ -40,7 +40,8 @@ export function deriveProjectChain(input: ProjectChainInput): ProjectChain {
   const serve = step(input.deployReady > 0, input.deployTotal > 0)
 
   let next: ProjectNextId
-  if (input.deployTotal > 0) next = 'done'
+  if (input.deployReady > 0) next = 'done'
+  else if (input.deployTotal > 0) next = 'inspect'
   else if (input.evalCompleted > 0) next = 'serve'
   else if (input.trainingCompleted > 0) next = 'eval'
   else if (input.trainingTotal > 0) next = 'training'

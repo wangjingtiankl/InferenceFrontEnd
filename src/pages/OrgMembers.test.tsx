@@ -104,6 +104,10 @@ describe('OrgMembers invite validation', () => {
     expect(input.getAttribute('aria-invalid')).toBeNull()
     expect(submit.disabled).toBe(false)
     await act(async () => submit.click())
+    expect(addMember).not.toHaveBeenCalled()
+    expect(document.querySelector('#confirm-desc')?.textContent).toContain(USER_ID)
+    const confirm = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(b => b.textContent === 'common.confirm')!
+    await act(async () => confirm.click())
     await flush()
     await flushTask()
     expect(addMember).toHaveBeenCalledWith(ORG.id, USER_ID, 'member')

@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom'
 import { buttonClasses } from '@/components/ui/button'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { useOrgQuery } from '@/lib/queries'
+import { useVersionModelDisplay } from '@/lib/modelDisplay'
 import { fetchDeployments, deploymentsKeys } from '@/lib/resources/deployments'
 import { fetchDatasets, datasetsKeys } from '@/lib/resources/datasets'
 import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/models'
@@ -24,6 +25,7 @@ import { WorkflowGrid } from './dashboard/WorkflowGrid'
 import { ActiveOpsPanel } from './dashboard/ActiveOpsPanel'
 import { NextStepStrip } from './dashboard/NextStepStrip'
 import { FirstTrainGuide } from './dashboard/FirstTrainGuide'
+import { fetchProjects, projectsKeys } from '@/lib/resources/projects'
 
 export function Dashboard() {
   const { t } = useTranslation()
@@ -103,6 +105,10 @@ export function Dashboard() {
   const deploymentsList = deployments.data?.deployments ?? []
   const jobs = jobsQ.data?.jobs ?? []
   const evalRuns = evalsQ.data?.runs ?? []
+  const names = useVersionModelDisplay([
+    ...jobs.filter(j => j.state === 'failed' || isTrainingActive(j.state)).map(j => j.baseVersionId),
+    ...evalRuns.filter(r => r.state === 'failed' || isEvalActive(r.state)).map(r => r.candidateVersionId),
+  ])
   const sources = [modelsQ, datasetsQ, jobsQ, evalsQ, deployments]
   const settled = sources.every(source => source.isSuccess)
   const showGuide = settled && !jobs.length && !evalRuns.length && !deploymentsList.length
@@ -112,17 +118,20 @@ export function Dashboard() {
     (orgId) => findTrainableBase(versionedModelIds, (modelId) => fetchModelVersions(orgId, modelId)),
     { enabled: showGuide, retry: 1, refetchOnWindowFocus: false },
   )
+  const projects = useOrgQuery(projectsKeys.list, id => fetchProjects(id), { enabled: settled && !showGuide })
   if (orgGuard.state !== 'ready') {
     return <BlueprintShell><PageHeader titleKey="dashboard.title" />{orgGuard.node}</BlueprintShell>
   }
 
+  const recent = [...jobs, ...evalRuns, ...deploymentsList].filter(r => 'projectId' in r && r.projectId).sort((a,b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))[0]
+  const recentProject = recent && 'projectId' in recent ? projects.data?.find(p => p.id === recent.projectId) : null
   const failed = sources.filter(source => source.isError)
   return (
     <BlueprintShell className="desk-shell">
       <div className="desk-stack">
         <PageHeader titleKey="dashboard.title" actions={
-          <Link to="/projects" className={buttonClasses('outline', 'sm')}>
-            <FolderKanban size={16} aria-hidden="true" />{t('nav.projects')}
+          <Link to={recentProject ? `/projects/${recentProject.id}` : '/projects'} className={buttonClasses('outline', 'sm')}>
+            <FolderKanban size={16} aria-hidden="true" />{recentProject ? t('studio.resume', { name: recentProject.name }) : t('nav.projects')}
           </Link>
         } />
         {failed.length || (showGuide && baseReadyQ.isError) ? (
@@ -138,9 +147,11 @@ export function Dashboard() {
         ) : showGuide ? (
           <FirstTrainGuide datasetsCount={datasetsQ.data?.datasets.length ?? 0} baseReady={baseReadyQ.data ?? null} />
         ) : (
-          <NextStepStrip models={modelsQ.data?.models ?? []} jobs={jobs} runs={evalRuns} deployments={deploymentsList} />
+          <ActiveOpsPanel deployments={deploymentsList} jobs={jobs} evalRuns={evalRuns} names={names}>
+            <NextStepStrip models={modelsQ.data?.models ?? []} jobs={jobs} runs={evalRuns} deployments={deploymentsList} />
+          </ActiveOpsPanel>
         )}
-        <ActiveOpsPanel deployments={deploymentsList} jobs={jobs} evalRuns={evalRuns} hideQuickActions={showGuide} />
+        {!settled && <ActiveOpsPanel deployments={deploymentsList} jobs={jobs} evalRuns={evalRuns} />}
 
         <GlanceGrid
           deployments={deployments}

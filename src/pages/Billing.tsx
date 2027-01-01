@@ -144,6 +144,10 @@ export function Billing() {
           />
         </div>
 
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-3 text-sm">
+          <p className="max-w-3xl text-enterprise-muted">{t('studio.billing')}</p>
+          <Link className="font-medium text-enterprise-indigo" to="/projects">{t('studio.usage')} →</Link>
+        </div>
         {isLowBalance && balanceCents != null ? (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-warning bg-enterprise-surface px-4 py-2.5 text-xs">
             <span className="inline-flex items-center gap-2 text-enterprise-warning">
@@ -277,7 +281,7 @@ export function Billing() {
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="text-sm font-semibold text-enterprise-text">{t('billing.usageTitle')}</span>
                 <span className="font-mono text-xs tabular-nums text-enterprise-muted">
-                  {formatDateLocale(range.from, locale)} – {formatDateLocale(range.to, locale)}
+                  {range.from} 00:00 – {range.to} 23:59:59.999 UTC
                 </span>
               </div>
             </div>

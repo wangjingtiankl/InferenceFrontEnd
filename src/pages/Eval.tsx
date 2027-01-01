@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { useOrg } from '@/stores/org'
 import { useTranslation } from 'react-i18next'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { useLocale } from '@/stores/locale'
 import { formatApiError } from '@/lib/api'
 import { explainEvalRunError } from '@/lib/error-taxonomy'
 import { useOrgQuery } from '@/lib/queries'
-import { evalsKeys, fetchEvalRuns } from '@/lib/resources/evals'
+import { evalsKeys, fetchEvalRun, fetchEvalRuns } from '@/lib/resources/evals'
 import { shortId, formatDateLocale } from '@/lib/unwrap'
 import { formatCount, formatPrice } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
@@ -30,10 +31,23 @@ import type { EvalRun } from '@/types/api'
 const NO_RUNS: EvalRun[] = []
 
 export function Eval() {
+  const [params] = useSearchParams()
+  const { t } = useTranslation()
+  const orgId = useOrg(s => s.activeOrgId)
+  const retry = params.get('retry')
+  const original = useOrgQuery(evalsKeys.run(retry ?? ''), id => fetchEvalRun(id, retry!), { enabled: !!retry })
+  if (retry && orgId) {
+    if (original.isError) return <ListError message={t('eval.toast.rerunFailed')} onRetry={() => void original.refetch()} />
+    if (!original.data) return <ListSkeleton count={3} />
+  }
+  return <EvalWorkspace key={`${orgId}:${retry}`} previous={retry ? original.data?.run : undefined} />
+}
+
+function EvalWorkspace({ previous }: { previous?: EvalRun }) {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const orgGuard = useOrgGuard({ titleKey: 'common.noOrgTitle' })
-  const ec = useEvalCreate()
+  const ec = useEvalCreate(previous)
   const [search, setSearch] = useState('')
   const [stateFilter, setStateFilter] = useState<'all' | 'active' | 'completed' | 'failed'>('all')
 
@@ -106,7 +120,7 @@ export function Eval() {
                   aria-controls="eval-form-panel"
                   className="shrink-0 gap-1.5"
                 >
-                  {ec.formOpen ? t('eval.submit.collapse') : t('eval.submit.title')}
+                  {ec.formOpen ? t('eval.detail.backToList') : t('eval.submit.title')}
                   <ChevronDown
                     className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${ec.formOpen ? 'rotate-180' : ''}`}
                     aria-hidden="true"
@@ -117,8 +131,13 @@ export function Eval() {
           />
         </div>
 
+        {previous && ec.formOpen && <div className="border-l-4 border-enterprise-warning bg-enterprise-surface p-4 text-sm" role="status">
+          <Link to={`/eval/${encodeURIComponent(previous.id)}`} className="font-semibold text-enterprise-indigo">{t('eval.detail.rerun')} · {previous.id}</Link>
+          <p>{t('studio.retry', { amount: previous.chargedCny == null ? '—' : formatPrice(previous.chargedCny, { locale }) })}</p>
+        </div>}
         <EvalCreatePanel ec={ec} />
 
+        {!ec.formOpen && <>
         {runs.length > 0 ? (
           <DataToolbar
             search={search}
@@ -208,6 +227,7 @@ export function Eval() {
             })}
           </BlueprintGrid>
         )}
+        </>}
       </div>
     </BlueprintShell>
   )

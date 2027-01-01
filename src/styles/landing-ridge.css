@@ -51,13 +51,34 @@
   letter-spacing: -.022em;
   text-wrap: balance;
 }
-.ridge-hero h1 { font-size: clamp(54px, 5.25vw, 83px); letter-spacing: -.02em; }
-.ridge-hero h1 > span { display: block; }
-.ridge-hero h1:lang(zh) > span:first-child { padding-left: .61em; }
-.ridge-hero h1:lang(zh) > span:last-child { padding-left: .17em; }
-.ridge-hero em { font-style: normal; color: var(--ridge-accent); letter-spacing: -.025em; white-space: nowrap; }
-.ridge-hero em::after { content: ''; display: inline-block; width: .135em; height: .135em; margin-left: .095em; border-radius: 50%; background: currentColor; }
-.ridge-hero p { margin: 26px auto 0; color: var(--ridge-body); font-size: clamp(16px, 1.2vw, 20px); letter-spacing: .022em; text-wrap: balance; }
+.landing-shell .ridge-hero { --ridge-land: 32%; min-height: clamp(715px, 90svh, 930px); padding: calc(var(--ridge-top) + clamp(44px,7vh,100px)) 0 140px; text-align: left; }
+.ridge-stage { display: grid; align-items: center; grid-template-columns: 1.15fr 1fr; gap: clamp(36px,5.5vw,92px); }
+.ridge-story > small { color: var(--ridge-accent); font-weight: 600; font-size: 14px; letter-spacing: .04em; }
+.ridge-story h1 { font-size: clamp(34px,3.77vw,49px); letter-spacing: -.03em; margin: 20px 0; line-height: 1.35; }
+.ridge-story h1 > span { display: block; }
+.ridge-story h1 > span:last-child { color: var(--ridge-accent); }
+.ridge-story p { color: var(--ridge-body); font-size: 17px; max-width: 28em; line-height: 1.9; text-wrap: pretty; }
+.ridge-story .ridge-actions { justify-content: flex-start; }
+.ridge-story nav { display: flex; gap: 20px; flex-wrap: wrap; font-size: 14px; margin-top: 28px; color: var(--ridge-body); }
+.ridge-stage a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.ridge-proof { padding: clamp(20px,2.2vw,34px); border-radius: 19px; background: var(--ridge-paper); box-shadow: 0 24px 70px color-mix(in srgb,var(--ridge-ink) 12%,transparent); border: 1px solid color-mix(in srgb,var(--ridge-ink) 12%, transparent); }
+.ridge-proof figcaption, .ridge-proof dl > div { display: flex; align-items: baseline; gap: 14px; }
+.ridge-proof figcaption { justify-content: space-between; color: var(--ridge-accent); font-size: 13px; }
+.ridge-proof h2 { margin: 14px 0; font-weight: 650; line-height: 1.4; font-size: clamp(18px,1.6vw,23px); }
+.ridge-proof dl { font-size: 14px; margin-bottom: 20px; line-height: 1.85; }
+.ridge-proof dt { flex: none; min-width: 3em; color: var(--ridge-body); }
+.ridge-proof > div { padding: 12px 16px; border-radius: 10px; background: color-mix(in srgb,var(--ridge-ink) 4%,transparent); }
+.ridge-proof > div + div { margin-top: 8px; background: color-mix(in srgb,var(--ridge-accent) 11%,transparent); color: var(--ridge-accent); }
+.ridge-proof strong { display: block; font-weight: 600; }
+.ridge-proof > a { display: inline-block; margin-top: 16px; font-size: 14px; color: var(--ridge-accent); }
+@media (max-width: 920px) {
+  .landing-shell .ridge-hero { padding-top: calc(var(--ridge-top) + 40px); padding-bottom: 110px; --ridge-land: 16%; }
+  .ridge-stage { grid-template-columns: minmax(0,1fr); max-width: 590px; gap: 34px; }
+  .ridge-story nav { gap: 10px 16px; font-size: 13px; margin-top: 20px; }
+  .ridge-hero .ridge-story h1 { font-size: clamp(26px,8.1vw,46px); }
+  .ridge-story > small { font-size: 12px; }
+  .ridge-proof { font-size: 14px; }
+}
 .ridge-actions, .ridge-actions a, .ridge-pill, .ridge-link { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; font-weight: 550; line-height: 1.4; }
 .ridge-actions { display: flex; flex-wrap: wrap; margin-top: 32px; gap: 28px; }
 .ridge-pill { padding: 0 27px; min-height: 52px; gap: 12px; color: var(--ridge-on); background: var(--ridge-button); border-radius: 99px; }
@@ -98,6 +119,10 @@
 .ridge-results p { margin: 7px 0 9px; font-size: 19px; font-weight: 550; line-height: 1.6; }
 .ridge-results p:first-of-type { font-weight: 400; color: var(--ridge-muted); margin-bottom: 22px; padding-bottom: 22px; border-bottom: 1px solid var(--ridge-line); }
 .ridge-results div { color: var(--ridge-muted); font-size: 14px; line-height: 1.8; }
+.ridge-results .ridge-note { margin-top: 16px; padding-top: 13px; border-top: 1px solid var(--ridge-line); }
+.ridge-results .ridge-note p { margin: 4px 0 0; font-size: 14px; font-weight: 400; line-height: 1.8; color: var(--ridge-muted); }
+.ridge-results .ridge-note small { color: var(--ridge-accent); font-weight: 600; }
+.ridge-input-label { display: block; margin-bottom: 10px; color: var(--ridge-accent); font-weight: 600; }
 .ridge-demo-end { padding-top: 12px; }
 .ridge-demo-end small { font-size: 12px; }
 .ridge-link { color: var(--ridge-accent); font-size: 14px; }
@@ -187,9 +212,12 @@
   .ridge-hero { padding-top: 149px; }
   .ridge-hero h1 { font-size: 8.04vw; line-height: 1.38; letter-spacing: -.015em; }
   .ridge-hero h1:lang(en) { font-size: 7.65vw; }
-  .ridge-hero p { font-size: clamp(13px, 3.85vw, 16px); margin-top: 23px; letter-spacing: .005em; line-height: 1.85; }
+  .landing-shell .ridge-hero { padding-top: calc(var(--ridge-top) + 18px); }
+  .ridge-hero p { font-size: clamp(13px, 3.85vw, 16px); margin-top: 14px; letter-spacing: .005em; line-height: 1.65; }
+  .ridge-story nav { margin-top: 12px; }
+  .ridge-hero .ridge-stage { row-gap: 20px; }
   .ridge-hero p span { display: block; }
-  .ridge-actions { gap: 17px; margin-top: 27px; font-size: 14px; }
+  .ridge-actions { gap: 17px; margin-top: 16px; font-size: 14px; }
   .ridge-actions a { gap: 7px; }
   .ridge-pill, .ridge-actions .ridge-pill { padding-inline: 18px; min-height: 48px; }
   .ridge-down { width: 36px; height: 36px; bottom: 20px; }

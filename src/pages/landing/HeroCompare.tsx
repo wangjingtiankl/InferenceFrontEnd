@@ -48,7 +48,7 @@ function Example({ scenario, step }: { scenario: typeof CASES[number]; step: typ
         <dl>
           {step === 'sample' && <>{row('record', value('record'))}{row('target', value('target'))}</>}
           {step === 'train' && <>{row('model', 'Qwen3 · 4B')}{row('method', 'LoRA')}{row('fields', value('fields'))}</>}
-          {step === 'evaluate' && <>{row('question', value('question'))}{row('tuned', value('tuned'))}{row('result', value('verdict'))}</>}
+          {step === 'evaluate' && <>{row('question', value('question'))}{row('base', value('base'))}{row('tuned', value('tuned'))}{row('result', value('verdict'))}{row('reason', value('reason'))}{row('review', value('review'))}</>}
         </dl>
       )}
       <figcaption>
@@ -64,7 +64,7 @@ export function HeroCompare({ onWatchDemo, onAnchorNavigate }: {
   onWatchDemo: () => void; onAnchorNavigate: (href: string) => void
 }) {
   const { t } = useTranslation()
-  const [active, setActive] = useState(0)
+  const [active, setActive] = useState(1)
   const [step, setStep] = useState<typeof STEPS[number]>('sample')
   const [expanded, setExpanded] = useState<typeof QUESTIONS[number] | null>('when')
   const scenario = CASES[active]!
@@ -86,6 +86,7 @@ export function HeroCompare({ onWatchDemo, onAnchorNavigate }: {
         </div>
         <div className="ridge-demo" aria-live="polite">
           <article>
+            <small className="ridge-input-label">{t('landing.ridge.input')}</small>
             <h3>{value('question')}</h3>
             {Array.isArray(source) && source.map(([speaker, text], i) => (
               <p key={i}><small>{speaker}</small><span>{text.split('**').map((part, j) => j % 2 ? <mark key={j}>{part}</mark> : part)}</span></p>
@@ -94,7 +95,9 @@ export function HeroCompare({ onWatchDemo, onAnchorNavigate }: {
           <div className="ridge-results">
             <small>{t('landing.heroCompare.baseLabel')}</small><p>{value('base')}</p>
             <small>{t('landing.ridge.tuned')}<b data-result={scenario}><Verdict size={16} aria-hidden="true" />{value('verdict')}</b></small>
-            <p>{value('tuned')}</p><div>{value('reason')}</div>
+            <p>{value('tuned')}</p>
+            <div className="ridge-note"><small>{t('landing.ridge.reason')}</small><p>{value('reason')}</p></div>
+            <div className="ridge-note"><small>{t('landing.ridge.review')}</small><p>{value('review')}</p></div>
           </div>
         </div>
         <div className="ridge-flex ridge-demo-end">

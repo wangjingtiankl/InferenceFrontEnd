@@ -88,11 +88,9 @@ export function ServiceAccessPanel({
         <Button type="button" variant="secondary" size="sm" onClick={onRefresh} className="min-h-9 px-4 text-xs tabular-nums">
           {t('deploymentDetail.refresh')}
         </Button>
-        {d.state !== 'failed' ? (
-          <Button type="button" variant="destructive-outline" size="sm" onClick={onRelease} className="min-h-9 px-4 text-xs tabular-nums">
-            {t('deploymentDetail.release')}
-          </Button>
-        ) : null}
+        <Button type="button" variant="destructive-outline" size="sm" onClick={onRelease} className="min-h-9 px-4 text-xs tabular-nums">
+          {t('deploymentDetail.release')}
+        </Button>
       </div>
     </BlueprintGridCell>
   )

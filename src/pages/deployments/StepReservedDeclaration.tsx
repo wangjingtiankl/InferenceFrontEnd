@@ -207,7 +207,6 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
                   max: startupWait.maxSeconds,
                 })}
               </p>
-              <p className="mt-1 text-xs leading-relaxed text-enterprise-muted">{t('deployments.reserved.startup.noEta')}</p>
             </>
           ) : (
             <p className="mt-1 text-xs leading-relaxed text-enterprise-muted">{t('deployments.reserved.startup.noSamples')}</p>

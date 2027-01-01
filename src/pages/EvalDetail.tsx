@@ -1,14 +1,16 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useQueryClient } from '@tanstack/react-query'
+import { ReviewDesk, readMarks, reviewNotes } from './eval/ReviewDesk'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { useLocale } from '@/stores/locale'
 import { formatApiError } from '@/lib/api'
 import { explainEvalRunError } from '@/lib/error-taxonomy'
-import { useOrgQuery, useOrgMutation } from '@/lib/queries'
-import { evalsKeys, fetchEvalRun, createEvalRun, exportEvalRun } from '@/lib/resources/evals'
+import { useOrgQuery } from '@/lib/queries'
+import { trainingKeys, fetchTrainingJobs } from '@/lib/resources/training'
+import { trainingDatasets } from './eval/lineage'
+import { evalsKeys, fetchEvalRun, exportEvalRun } from '@/lib/resources/evals'
 import { useModelIdByVersion } from '@/lib/useModelIdByVersion'
 import { useVersionModelDisplay } from '@/lib/modelDisplay'
 import { formatDateLocale, shortId } from '@/lib/unwrap'
@@ -18,7 +20,7 @@ import { isEvalActive } from '@/lib/states'
 import { isPartiallyChargedEvalRun } from '@/lib/evalCharge'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ListError, ListSkeleton } from '@/components/ui/list-row'
 import { CopyableId } from '@/components/CopyableId'
@@ -32,19 +34,6 @@ import { ExampleDiffDrawer, type ExampleDiffRow } from './eval/ExampleDiffDrawer
 import { classifyExample, summarizePairedExamples } from './eval/exampleVerdict'
 import { deployVersionUrl, projectSuffix } from './training/outputLinks'
 import type { EvalExampleScore, EvalLegReport, EvalRun, EvalSettledLeg } from '@/types/api'
-
-function scoreCell(score: EvalExampleScore, t: (k: string, o?: Record<string, unknown>) => string): React.ReactNode {
-  return (
-    <span className="inline-flex min-w-0 items-center gap-1.5">
-      <Badge variant={score.score === 1 ? 'success' : 'danger'} className="shrink-0 whitespace-nowrap px-1.5 py-0 text-[11px]" title={score.detail}>
-        {score.score === 1 ? '✓1' : '✗0'}
-      </Badge>
-      <span className="min-w-0 max-w-[150px] truncate text-enterprise-muted" title={score.actual}>
-        {score.actual || t('eval.report.emptyActual')}
-      </span>
-    </span>
-  )
-}
 
 function pct(value: number | undefined): string {
   return value === undefined ? '—' : `${(value * 100).toFixed(1)}%`
@@ -62,12 +51,18 @@ function VersionIdValue({ display, id }: { display?: string; id?: string | null 
 }
 
 export function EvalDetail() {
+  const { runId } = useParams<{ runId: string }>()
+  const org = useOrg(s => s.activeOrgId)
+  return <Report key={`${org}:${runId}`} />
+}
+
+function Report() {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const { activeOrgId } = useOrg()
   const orgGuard = useOrgGuard({ titleKey: 'common.noOrgTitle' })
   const { runId } = useParams<{ runId: string }>()
-  const qc = useQueryClient()
+  const review = useRef<HTMLDivElement>(null)
   const { toast } = useToast()
   const navigate = useNavigate()
 
@@ -87,29 +82,13 @@ export function EvalDetail() {
         : null
   const winningModelId = useModelIdByVersion(winningVersionId)
   const versionDisplayMap = useVersionModelDisplay([snapshotRun?.candidateVersionId, snapshotRun?.baseVersionId])
-
-  const rerun = useOrgMutation(
-    (orgId, run: EvalRun) =>
-      createEvalRun(orgId, {
-        candidateVersionId: run.candidateVersionId,
-        ...(run.baseVersionId ? { baseVersionId: run.baseVersionId } : {}),
-        mode: run.mode,
-        datasetId: run.datasetId,
-        scorer: run.scorer,
-        ...(run.resolutionTierId ? { resolutionTierId: run.resolutionTierId } : {}),
-        ...(run.projectId ? { projectId: run.projectId } : {}),
-      }),
-    {
-      onSuccess: (run) => {
-        void qc.invalidateQueries({ queryKey: evalsKeys.all(activeOrgId) })
-        toast({ variant: 'success', title: t('eval.toast.submittedTitle'), description: t('eval.toast.submittedDesc', { examples: run.examplesCount }) })
-        navigate(`/eval/${run.id}`)
-      },
-      onError: (e) => toast({ variant: 'error', title: t('eval.toast.rerunFailed'), description: formatApiError(e, t('eval.toast.rerunFailed')) }),
-    },
-  )
+  const training = useOrgQuery(trainingKeys.jobs, id => fetchTrainingJobs(id), { enabled: snapshotRun?.state === 'completed' })
+  const seen = snapshotRun && trainingDatasets(training.data?.jobs, snapshotRun.candidateVersionId, snapshotRun.baseVersionId).has(snapshotRun.datasetId)
 
   const [exporting, setExporting] = useState(false)
+  function prepareRetry(run: EvalRun) {
+    navigate(`/eval?new=1&retry=${encodeURIComponent(run.id)}${projectSuffix(run)}`)
+  }
   const [rowFilter, setRowFilter] = useState<'all' | 'failed' | 'improved' | 'regressed' | 'tied' | 'diff'>('all')
   const [activeExamplePos, setActiveExamplePos] = useState<number | null>(null)
   const [selectedPos, setSelectedPos] = useState(0)
@@ -118,7 +97,9 @@ export function EvalDetail() {
     setExporting(true)
     try {
       const markdown = await exportEvalRun(activeOrgId, run.id)
-      const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' })
+      const notes = reviewNotes(readMarks(activeOrgId, run.id), allExampleRows, run.datasetId, t)
+      const source = `\n\n${run.datasetId} · ${seen ? t('studio.overlap') : t('studio.unverified')}\n`
+      const blob = new Blob([markdown, source, notes], { type: 'text/markdown;charset=utf-8' })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
@@ -208,6 +189,10 @@ export function EvalDetail() {
     setRowFilter(filter)
     setSelectedPos(0)
     setActiveExamplePos(null)
+    requestAnimationFrame(() => {
+      review.current?.focus({ preventScroll: true })
+      review.current?.scrollIntoView?.({ block: 'start' })
+    })
   }
 
   const exampleRows = rowFilter === 'all' ? allExampleRows : allExampleRows.filter((row) => {
@@ -222,33 +207,6 @@ export function EvalDetail() {
 
   const selectedIndex = exampleRows.length > 0 ? Math.min(selectedPos, exampleRows.length - 1) : -1
   const selectedRow = selectedIndex >= 0 ? exampleRows[selectedIndex] : undefined
-
-  const columns: Array<Column<ExampleDiffRow>> = [
-    { id: 'index', header: '#', cell: (row) => <span className="tabular-nums text-enterprise-muted">{row.index}</span> },
-    { id: 'input', header: t('eval.report.input'), cell: (row) => <span className="block max-w-[180px] truncate" title={row.input}>{row.input}</span> },
-    { id: 'expected', header: t('eval.report.expected'), cell: (row) => <span className="block max-w-[120px] truncate text-enterprise-muted" title={row.expected}>{row.expected}</span> },
-    { id: 'candidate', header: t('eval.report.candidateActual'), cell: (row) => scoreCell(row.candidate, t) },
-  ]
-  if (report?.base) {
-    columns.push({ id: 'base', header: t('eval.report.baseActual'), cell: (row) => (row.base ? scoreCell(row.base, t) : <span className="text-enterprise-subtle">—</span>) })
-  }
-  columns.push({
-    id: 'inspect',
-    header: '',
-    cellClassName: 'whitespace-nowrap text-right',
-    cell: (row) => {
-      const pos = exampleRows.findIndex((r) => r.index === row.index)
-      return (
-        <button
-          type="button"
-          onClick={() => { setSelectedPos(pos); setActiveExamplePos(pos) }}
-          className="inline-flex h-7 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 text-xs font-medium text-enterprise-muted hover:border-enterprise-indigo hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-        >
-          {t('consoleUx.eval.inspectRow')}
-        </button>
-      )
-    },
-  })
 
   const legCards: Array<{ leg: 'candidate' | 'base'; data: EvalLegReport }> = report
     ? [{ leg: 'candidate', data: report.candidate }, ...(report.base ? [{ leg: 'base' as const, data: report.base }] : [])]
@@ -267,7 +225,7 @@ export function EvalDetail() {
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h1 className="min-w-0 truncate text-lg font-bold leading-tight tracking-tight text-enterprise-text">
-                {run && candidateDisplay
+                {run?.state === 'completed' && report?.base ? t('eval.report.comparisonTitle') : run && candidateDisplay
                   ? baseDisplay
                     ? t('eval.list.runTitle', { candidate: candidateDisplay, base: baseDisplay })
                     : t('eval.list.runTitleSingle', { candidate: candidateDisplay })
@@ -286,16 +244,17 @@ export function EvalDetail() {
           ) : null}
           {run ? (
             <span className="ml-auto inline-flex flex-wrap items-center gap-2">
-              {run.state === 'completed' && winningVersionId ? (
+              {run.projectId && <Link className="text-sm text-enterprise-indigo" to={`/projects/${encodeURIComponent(run.projectId)}`}>{t('eval.outcome.project')}</Link>}
+              {run.state === 'completed' && winningVersionId && !training.isLoading && !seen && pairedSummary.usable > 0 && cmp?.stats?.significant !== false ? (
                 <Link
                   to={deployVersionUrl(winningModelId, winningVersionId, run)}
-                  className="inline-flex h-8 items-center rounded-control bg-enterprise-indigo px-3.5 text-xs font-medium text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                  className="inline-flex min-h-9 items-center rounded-control border border-enterprise-border px-3 text-sm text-enterprise-indigo hover:bg-enterprise-raised"
                 >
                   {t('consoleUx.handoff.deployWinner')}
                 </Link>
               ) : null}
               {run.state === 'failed' ? (
-                <Button type="button" size="sm" onClick={() => rerun.mutate(run)} loading={rerun.isPending}>
+                <Button type="button" size="sm" onClick={() => prepareRetry(run)}>
                   {t('eval.detail.rerun')}
                 </Button>
               ) : null}
@@ -319,29 +278,39 @@ export function EvalDetail() {
             {run.state === 'completed' && report ? (
               <div className="eval-verdict bg-enterprise-surface px-4 py-3">
                 <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.verdict.label')}</p>
+                <p className={seen ? 'mt-2 text-sm font-semibold text-enterprise-danger' : 'mt-1 text-xs text-enterprise-muted'}>{seen ? t('studio.overlap') : t('studio.unverified')}</p>
                 {cmp ? (
                   <>
-                    <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                      <h2 className={`text-xl font-bold tracking-tight ${cmp.winner === 'candidate' ? 'text-enterprise-success' : cmp.winner === 'base' ? 'text-enterprise-danger' : 'text-enterprise-text'}`}>
-                        {t(`eval.verdict.headline.${cmp.winner}`)}
-                      </h2>
+                    <div className="eval-headline">
+                      <h2>{pairedSummary.usable === 0 ? t('eval.outcome.insufficient') : cmp.stats?.significant === false ? t('eval.outcome.uncertain') : t(`eval.verdict.headline.${cmp.winner}`)}</h2>
+                      <span>{t('eval.detail.feeLabel')} <strong>{run.chargedCny == null ? '—' : formatPrice(run.chargedCny, { locale })}</strong></span>
                     </div>
-                    <p className="mt-1 flex flex-wrap items-baseline gap-x-2 font-mono text-xl font-bold tabular-nums text-enterprise-text">
-                      <span className="whitespace-nowrap"><span className="font-sans text-xs font-medium text-enterprise-muted">{t('eval.report.candidateLeg')} · {t('eval.report.avgScore')}</span> {formatScore(cmp.candidateAvgScore)}</span>
-                      <span className="whitespace-nowrap"><span className="font-sans text-xs font-medium text-enterprise-muted">{t('eval.report.baseLeg')} · {t('eval.report.avgScore')}</span> {formatScore(cmp.baseAvgScore)}</span>
-                      <span className={`whitespace-nowrap text-base ${cmp.delta > 0 ? 'text-enterprise-success' : cmp.delta < 0 ? 'text-enterprise-danger' : 'text-enterprise-muted'}`}>
-                        ({cmp.delta > 0 ? '+' : ''}{formatScore(cmp.delta)})
-                      </span>
-                    </p>
-                    {cmp.stats ? <p className="mt-1.5 text-xs leading-5 text-enterprise-muted">{cmp.stats.measurement}</p> : null}
+                    {pairedSummary.usable > 0 && <p className="my-3 text-base font-semibold" role="status">
+                      {t('studio.balance', { net: pairedSummary.net, lost: pairedSummary.regressed, total: pairedSummary.usable })}
+                    </p>}
+                    <div className="eval-results">
+                      {legCards.map(({ leg, data: { summary, versionId } }) => (
+                        <div key={leg}>
+                          <h3>{t(`eval.report.${leg}Leg`)} · {versionDisplayMap.get(versionId) ?? versionId}</h3>
+                          <div><strong>{summary.totalCount ? pct(summary.passRate) : '—'}</strong> {t('eval.report.passRate')} · {formatCount(summary.passedCount, locale)}/{formatCount(summary.totalCount, locale)}</div>
+                          <p>{t('eval.report.avgScore')} {summary.totalCount ? formatScore(summary.avgScore) : '—'}{summary.chargedCny != null && ` · ${t('common.labels.cost')} ${formatPrice(summary.chargedCny, { locale })}`}</p>
+                        </div>
+                      ))}
+                      <div>
+                        <h3>{t('eval.report.deltaLabel')}</h3>
+                        <strong className={cmp.delta < 0 ? 'text-enterprise-danger' : 'text-enterprise-text'}>{pairedSummary.usable === 0 ? '—' : `${cmp.delta > 0 ? '+' : ''}${formatScore(cmp.delta)}`}</strong>
+                        <p>{t('eval.report.deltaDesc')}</p>
+                      </div>
+                    </div>
+                    {pairedSummary.usable > 0 && <p className="eval-caution">{cmp.stats?.measurement || t('eval.outcome.legacy')}</p>}
                     {pairedSummary.usable === 0 ? (
                       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
                         <span>{t('eval.outcome.none')}</span>
-                        <Button type="button" size="sm" variant="outline" onClick={() => rerun.mutate(run)} loading={rerun.isPending}>
+                        <Button type="button" size="sm" variant="outline" onClick={() => prepareRetry(run)}>
                           {t('eval.detail.rerun')}
                         </Button>
                       </div>
-                    ) : cmp.winner === 'tie' ? (
+                    ) : cmp.winner === 'tie' || cmp.stats?.significant === false ? (
                       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
                         <span>{t('eval.outcome.tie')}</span>
                         {pairedSummary.regressed > 0 ? (
@@ -349,7 +318,7 @@ export function EvalDetail() {
                             {t('eval.outcome.reviewRegressed')}
                           </Button>
                         ) : null}
-                        <Button type="button" size="sm" variant="outline" onClick={() => rerun.mutate(run)} loading={rerun.isPending}>
+                        <Button type="button" size="sm" variant="outline" onClick={() => prepareRetry(run)}>
                           {t('eval.detail.rerun')}
                         </Button>
                       </div>
@@ -365,20 +334,20 @@ export function EvalDetail() {
                           {t('eval.outcome.improveTraining')}
                         </Link>
                       </div>
-                    ) : pairedSummary.regressed > 0 ? (
+                    ) : (
                       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
                         <span>{t('eval.outcome.candidate')}</span>
-                        <Button type="button" size="sm" variant="outline" onClick={() => selectFilter('regressed')}>
+                        {pairedSummary.regressed > 0 && <Button type="button" size="sm" variant="outline" onClick={() => selectFilter('regressed')}>
                           {t('eval.outcome.reviewRegressed')}
-                        </Button>
+                        </Button>}
                       </div>
-                    ) : null}
+                    )}
                   </>
                 ) : (
                   <>
                     <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                       <h2 className="text-xl font-bold tracking-tight text-enterprise-text">
-                        {t('eval.verdict.passRateTitle', { rate: `${(report.candidate.summary.passRate * 100).toFixed(1)}%` })}
+                        {t('eval.verdict.passRateTitle', { rate: report.candidate.summary.totalCount ? pct(report.candidate.summary.passRate) : '—' })}
                       </h2>
                       <Badge variant="secondary" className="px-1.5 py-0">{t('eval.verdict.modeSingle')}</Badge>
                     </div>
@@ -387,9 +356,13 @@ export function EvalDetail() {
                       <span className="text-enterprise-muted">/</span>
                       {formatCount(report.candidate.summary.totalCount, locale)}
                     </p>
+                    <p className="eval-caution">{t('eval.report.avgScore')} {report.candidate.summary.totalCount ? formatScore(report.candidate.summary.avgScore) : '—'} · {t('eval.detail.feeLabel')} {run.chargedCny == null ? '—' : formatPrice(run.chargedCny, { locale })}</p>
+                    {spread && <p className="eval-caution">
+                      {t('eval.report.intervalLabel')} {pct(spread.interval[0])} – {pct(spread.interval[1])} · {t('eval.report.scoredOf', { n: formatCount(spread.n, locale), requested: formatCount(spread.requestedExamples, locale) })} · {spread.measurement}
+                    </p>}
                     <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
                       <span>{t('eval.outcome.single')}</span>
-                      <Button type="button" size="sm" variant="outline" onClick={() => rerun.mutate(run)} loading={rerun.isPending}>
+                      <Button type="button" size="sm" variant="outline" onClick={() => prepareRetry(run)}>
                         {t('eval.detail.rerun')}
                       </Button>
                     </div>
@@ -439,7 +412,7 @@ export function EvalDetail() {
                     </p>
                   </div>
                   <div className="mt-4 flex gap-2">
-                    <Button type="button" onClick={() => rerun.mutate(run)} loading={rerun.isPending}>
+                    <Button type="button" onClick={() => prepareRetry(run)}>
                       {t('eval.detail.rerun')} <span aria-hidden="true" className="ml-1">→</span>
                     </Button>
                     <Link to="/eval" className="inline-flex min-h-9 items-center rounded-control border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">
@@ -488,6 +461,10 @@ export function EvalDetail() {
                             : t('eval.report.pairedUsableOnly', { count: formatCount(pairedSummary.usable, locale) })}
                         </p>
                         <p className="text-xs leading-4 text-enterprise-muted">{t('eval.report.pairedSameSet')}</p>
+                        {pairedSummary.usable < Math.max(report.candidate.summary.totalCount, report.base.summary.totalCount, cmp?.stats?.requestedExamples ?? run.examplesCount) && (
+                          <p className="text-sm text-enterprise-warning">{t('eval.outcome.partial')}</p>
+                        )}
+                        {rowFilter !== 'all' && <Button type="button" size="sm" variant="outline" onClick={() => selectFilter('all')}>{t('eval.outcome.reset')}</Button>}
                         <Link
                           to={`/datasets?new=1${run.projectId ? `&projectId=${encodeURIComponent(run.projectId)}` : ''}`}
                           className="inline-flex h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3.5 text-xs font-medium text-enterprise-muted hover:border-enterprise-dim hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
@@ -499,114 +476,10 @@ export function EvalDetail() {
                   </BlueprintGrid>
                   ) : null}
 
-                  {selectedRow ? (
-                  <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
-                    <BlueprintGridCell className="bg-enterprise-surface p-4">
-                      <div className="eval-example space-y-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-sm font-semibold text-enterprise-text">{t('eval.report.selectedTitle', { index: selectedRow.index })}</h3>
-                          {selectedRow.base ? (
-                            <Badge variant={classifyExample(selectedRow.candidate.score, selectedRow.base.score) === 'improved' ? 'success' : classifyExample(selectedRow.candidate.score, selectedRow.base.score) === 'regressed' ? 'danger' : 'secondary'} className="text-xs">
-                              {t(`eval.report.verdict.${classifyExample(selectedRow.candidate.score, selectedRow.base.score)}`)}
-                            </Badge>
-                          ) : null}
-                          <span className="ml-auto inline-flex items-center gap-1.5">
-                            <Button type="button" size="sm" variant="outline" disabled={selectedIndex <= 0} onClick={() => setSelectedPos(selectedIndex - 1)} className="gap-1">
-                              <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                              {t('consoleUx.eval.prevExample')}
-                            </Button>
-                            <span className="font-mono text-xs tabular-nums text-enterprise-muted">{selectedIndex + 1} / {formatCount(exampleRows.length, locale)}</span>
-                            <Button type="button" size="sm" variant="outline" disabled={selectedIndex >= exampleRows.length - 1} onClick={() => setSelectedPos(selectedIndex + 1)} className="gap-1">
-                              {t('consoleUx.eval.nextExample')}
-                              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                            </Button>
-                            <Button type="button" size="sm" variant="secondary" onClick={() => setActiveExamplePos(selectedIndex)}>
-                              {t('consoleUx.eval.inspectRow')}
-                            </Button>
-                          </span>
-                        </div>
-                        <div className="space-y-1.5">
-                          <p className="font-mono text-eyebrow uppercase text-enterprise-subtle">{t('eval.report.input')}</p>
-                          <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words border border-enterprise-border bg-enterprise-bg p-3 font-mono text-xs leading-5 text-enterprise-text">{selectedRow.input}</pre>
-                        </div>
-                        <div className={`grid gap-3 ${selectedRow.base ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
-                          <div className="space-y-1.5">
-                            <p className="font-mono text-eyebrow uppercase text-enterprise-subtle">{t('eval.report.expected')}</p>
-                            <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words border border-enterprise-border bg-enterprise-bg p-3 font-mono text-xs leading-5 text-enterprise-muted">{selectedRow.expected}</pre>
-                          </div>
-                          <div className="space-y-1.5">
-                            <p className="flex items-center gap-2 text-xs font-semibold text-enterprise-text">
-                              {t('eval.report.candidateLeg')}
-                              <Badge variant={selectedRow.candidate.score === 1 ? 'success' : 'danger'} className="font-mono text-xs">{selectedRow.candidate.score === 1 ? '✓ 1' : '✗ 0'}</Badge>
-                            </p>
-                            <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words border border-enterprise-border bg-enterprise-bg p-3 font-mono text-xs leading-5 text-enterprise-text">{selectedRow.candidate.actual || t('eval.report.emptyActual')}</pre>
-                          </div>
-                          {selectedRow.base ? (
-                            <div className="space-y-1.5">
-                              <p className="flex items-center gap-2 text-xs font-semibold text-enterprise-text">
-                                {t('eval.report.baseLeg')}
-                                <Badge variant={selectedRow.base.score === 1 ? 'success' : 'danger'} className="font-mono text-xs">{selectedRow.base.score === 1 ? '✓ 1' : '✗ 0'}</Badge>
-                              </p>
-                              <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words border border-enterprise-border bg-enterprise-bg p-3 font-mono text-xs leading-5 text-enterprise-text">{selectedRow.base.actual || t('eval.report.emptyActual')}</pre>
-                            </div>
-                          ) : null}
-                        </div>
-                      </div>
-                    </BlueprintGridCell>
-                  </BlueprintGrid>
-                  ) : null}
-                <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
-                  <BlueprintGridCell className="bg-enterprise-surface p-4">
-                    <div className="space-y-3">
-                      <h2 className="text-sm font-semibold text-enterprise-text">{t(legCards.length > 1 ? 'eval.report.comparisonTitle' : 'eval.report.runSummaryTitle')}</h2>
-                      <div className={`grid gap-3 ${legCards.length > 1 ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
-                        {legCards.map(({ leg, data }) => {
-                          const summary = data.summary
-                          return (
-                            <div key={leg} className="rounded-none border border-enterprise-border bg-enterprise-bg p-4">
-                              <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t(`eval.report.${leg}Leg`)}</p>
-                              <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-enterprise-text">{formatScore(summary.avgScore)}</p>
-                              <p className="text-xs text-enterprise-subtle">{t('eval.report.avgScore')}</p>
-                              <div className="mt-2 space-y-0.5 font-mono text-xs text-enterprise-muted">
-                                <span className="block">{t('eval.report.passRate')}: {(summary.passRate * 100).toFixed(1)}% ({formatCount(summary.passedCount, locale)}/{formatCount(summary.totalCount, locale)})</span>
-                                {summary.chargedCny !== null ? (
-                                  <span className="block">{t('common.labels.cost')}: {formatPrice(summary.chargedCny, { locale })}</span>
-                                ) : null}
-                              </div>
-                            </div>
-                          )
-                        })}
-                        {cmp ? (
-                          <div className="rounded-none border border-enterprise-border bg-enterprise-bg p-4">
-                            <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.report.deltaLabel')}</p>
-                            <p className={`mt-1 font-mono text-2xl font-bold tabular-nums ${cmp.delta > 0 ? 'text-enterprise-success' : cmp.delta < 0 ? 'text-enterprise-danger' : 'text-enterprise-text'}`}>
-                              {cmp.delta > 0 ? '+' : ''}{formatScore(cmp.delta)}
-                            </p>
-                            <p className="text-xs text-enterprise-subtle">{t('eval.report.deltaDesc')}</p>
-                          </div>
-                        ) : spread ? (
-                          <div className="rounded-none border border-enterprise-border bg-enterprise-bg p-4">
-                            <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.report.spreadLabel')}</p>
-                            <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-enterprise-text">{pct(spread.interval[0])} – {pct(spread.interval[1])}</p>
-                            <p className="text-xs text-enterprise-subtle">{t('eval.report.intervalLabel')}</p>
-                            {spread.n !== spread.requestedExamples ? (
-                              <div className="mt-2 space-y-0.5 font-mono text-xs text-enterprise-muted">
-                                <span className="block">{t('eval.report.scoredOf', { n: formatCount(spread.n, locale), requested: formatCount(spread.requestedExamples, locale) })}</span>
-                              </div>
-                            ) : null}
-                            <p className="mt-2 text-xs leading-5 text-enterprise-muted">{spread.measurement}</p>
-                          </div>
-                        ) : null}
-                      </div>
-                    </div>
-                  </BlueprintGridCell>
-                </BlueprintGrid>
-
-                <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
-                  <BlueprintGridCell className="bg-enterprise-surface p-4">
+                <div ref={review} tabIndex={-1} className="scroll-mt-24 bg-enterprise-surface p-4 focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
                     <div className="space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="text-sm font-semibold text-enterprise-text">{t(examplesTitleKey)}</h2>
+                        <h2 className="text-base font-semibold text-enterprise-text">{t(examplesTitleKey)}</h2>
                         {report?.base ? <span className="text-xs text-enterprise-subtle">{t('eval.report.examplesHint')}</span> : null}
                       </div>
                       <div className="mb-3 flex flex-wrap items-center gap-1.5" role="group" aria-label={t('eval.report.filterLabel')}>
@@ -642,10 +515,10 @@ export function EvalDetail() {
                       {truncatedCount > 0 ? (
                         <p className="text-xs leading-4 text-enterprise-muted">{t('eval.report.truncatedNote', { count: formatCount(truncatedCount, locale) })}</p>
                       ) : null}
-                      <Table<ExampleDiffRow> caption={t(examplesTitleKey)} ariaLabel={t(examplesTitleKey)} columns={columns} data={exampleRows} density="compact" getRowId={(row) => String(row.index)} emptyText={t('common.noData')} />
+                      {activeOrgId && <ReviewDesk key={`${activeOrgId}:${run.id}`} orgId={activeOrgId} runId={run.id}
+                        rows={exampleRows} selected={selectedRow} position={selectedIndex} select={setSelectedPos} inspect={setActiveExamplePos} />}
                     </div>
-                  </BlueprintGridCell>
-                </BlueprintGrid>
+                </div>
               </>
             ) : null}
 

@@ -170,6 +170,11 @@ function EndpointReference() {
 
   const searchField = (
     <div className="mt-5 max-w-md">
+      <div className="mb-4 flex flex-wrap gap-2">
+        {['chat', 'training', 'eval', 'deployments', 'datasets'].map((keyword, i) => <button type="button" key={keyword} aria-pressed={query === keyword} onClick={() => setQuery(query === keyword ? '' : keyword)} className="rounded-control border border-enterprise-border px-3 py-2 text-sm aria-pressed:text-enterprise-indigo">
+          {t(`nav.${['integration', 'tuning', 'eval', 'deploy', 'dataPrep'][i]}`)}
+        </button>)}
+      </div>
       <label htmlFor="docs-endpoint-filter" className="font-mono text-xs uppercase tracking-wide text-enterprise-subtle">
         {t('docs.reference.filterLabel')}
       </label>
@@ -271,6 +276,7 @@ export function Docs() {
       <main aria-labelledby="docs-title">
         <PublicIntro id="docs-title" title={t('docs.title')} description={t('docs.intro')}>
           <div className="docs-actions">
+            <a href="#docs-examples">{t('docs.examples.title')} ↓</a>
             {!mobile && (user || !(AUTH_CLOSED || REGISTRATION_CLOSED)) && <PublicLink to="/api-keys" className="public-primary">{t('docs.actions.createKey')}</PublicLink>}
             <a href="/openapi.yaml" download>{t('docs.actions.downloadYaml')}</a>
             <a href="/openapi.json" download>{t('docs.actions.downloadJson')}</a>
@@ -355,6 +361,9 @@ export function Docs() {
         </section>
 
         <section className="mt-14 scroll-mt-24" aria-labelledby="docs-reference">
+          <details className="mb-6 rounded-control border border-enterprise-border p-4 text-sm"><summary className="cursor-pointer font-medium">{t('studio.errors')}</summary>
+            <p className="mt-3 leading-7">{t('studio.fix')}</p>
+          </details>
           <h2 id="docs-reference" className="text-base font-semibold text-enterprise-text">{t('docs.reference.title')}</h2>
           <p className="mt-2 text-sm leading-7 text-enterprise-muted">{t('docs.reference.intro')}</p>
           <EndpointReference />

@@ -30,7 +30,7 @@ function defaultMobilePricingSelection(): { modelSizeB: number; tier: PublicTier
 
 export function LandingMobile({
   story,
-  expanded,
+  resource,
   resourcesMounted,
   navLinks,
   activeSection,
@@ -44,7 +44,7 @@ export function LandingMobile({
   pastHero,
 }: {
   story: ReactNode
-  expanded: boolean
+  resource: string
   resourcesMounted: (node: HTMLDivElement | null) => void
   navLinks: ReadonlyArray<{ href: string; label: string }>
   activeSection: string | null
@@ -141,19 +141,19 @@ export function LandingMobile({
 
         <main>
           {story}
-          <div id="landing-resources" hidden={!expanded}>
-            {expanded && <div ref={resourcesMounted}>
-              <MobileSignalTerminal onWatchDemo={onWatchDemo} />
-              <MobileMechanism />
-              <MobileSovereignty />
-              <MobileCompare />
-              <MobilePricing
+          <div id="landing-resources" hidden={!resource}>
+            {resource && <div key={resource} ref={resourcesMounted}>
+              {resource === 'all' && <MobileSignalTerminal onWatchDemo={onWatchDemo} />}
+              {(resource === 'all' || resource.startsWith('mechanism')) && <MobileMechanism />}
+              {(resource === 'all' || resource === 'sovereignty') && <MobileSovereignty />}
+              {(resource === 'all' || resource === 'compare') && <MobileCompare />}
+              {(resource === 'all' || resource === 'pricing') && <MobilePricing
                 onOpenContact={onOpenContact}
                 onAnchorNavigate={onAnchorNavigate}
                 onSelectionChange={onPricingSelectionChange}
-              />
-              <MobileDelivery onOpenContact={onOpenContact} />
-              <MobileFaq />
+              />}
+              {(resource === 'all' || resource === 'delivery') && <MobileDelivery onOpenContact={onOpenContact} />}
+              {(resource === 'all' || resource === 'faq') && <MobileFaq />}
             </div>}
           </div>
         </main>

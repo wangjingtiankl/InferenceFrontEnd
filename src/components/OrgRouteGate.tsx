@@ -32,7 +32,7 @@ export function useOrgRouteSync(): OrgRouteSyncState {
     if (urlOrgId && urlOrgId !== activeOrgId) {
       for (const key of [
         'modelId', 'versionId', 'candidateVersionId', 'baseVersionId', 'datasetId', 'projectId',
-        'deployment', 'deploymentId', 'jobId', 'actorId',
+        'deployment', 'deploymentId', 'jobId', 'actorId', 'retry',
       ]) {
         next.delete(key)
       }

@@ -240,6 +240,27 @@ describe('EvalDetail — outcome guidance branches', () => {
     })
   })
 
+  it('distinguishes an inconclusive test from equal scores and keeps the report in its project', async () => {
+    const result = response([1, 0], [0, 0], 'tie', 'p+9')
+    Object.assign(result.report.comparison, { stats: { significant: false, requestedExamples: 3, measurement: 'paired test' } })
+    state.response = result
+    const { root, container } = await renderDetail()
+    expect(container.textContent).toContain('«eval.outcome.uncertain»')
+    expect(container.textContent).toContain('«eval.outcome.partial»')
+    expect(container.querySelector('a[href="/projects/p%2B9"]')).toBeTruthy()
+    expect(container.querySelector('a[href^="/deployments?"]')).toBeNull()
+    await act(async () => { root.unmount() })
+  })
+
+  it('does not recommend deploying a legacy winner without any matching questions', async () => {
+    const result = response([1], [0], 'candidate')
+    result.report.base.examples[0]!.index = 2
+    state.response = result
+    const { root, container } = await renderDetail()
+    expect(container.textContent).toContain('«eval.outcome.insufficient»')
+    expect(container.querySelector('a[href^="/deployments?"]')).toBeNull()
+    await act(async () => { root.unmount() })
+  })
   it('candidate win with regressions offers regressed review', async () => {
     state.response = response([1, 1, 0], [0, 0, 1], 'candidate')
     const { root, container } = await renderDetail()

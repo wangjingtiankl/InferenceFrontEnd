@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
@@ -28,9 +28,14 @@ import type { Dataset } from '@/types/api'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatCount } from '@/lib/format'
+import { formatDateLocale } from '@/lib/unwrap'
 import { useOpenOn } from '@/lib/use-open-on'
 import { countFileRows } from '@/lib/dataset-rows'
+import { hashBlobSha256 } from '@/lib/hash'
 import { DatasetFilePreview } from './datasets/DatasetFilePreview'
+import { PrepareJsonl } from './datasets/PrepareJsonl'
+import { trainingKeys, fetchTrainingJobs } from '@/lib/resources/training'
+import { evalsKeys, fetchEvalRuns } from '@/lib/resources/evals'
 
 export function Datasets() {
   const { t } = useTranslation()
@@ -57,6 +62,13 @@ export function Datasets() {
   const [formatFilter, setFormatFilter] = useState<Dataset['format'] | 'all'>('all')
   const [formOpen, setFormOpen] = useState(() => Boolean(searchParams.get('new')))
   const [projectId, setProjectId] = useState(() => searchParams.get('projectId') ?? '')
+  const [dupWarning, setDupWarning] = useState<string | null>(null)
+  const dupConfirmedRef = useRef('')
+  const dupAlertRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (dupWarning) dupAlertRef.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [dupWarning])
   const [deleteTarget, setDeleteTarget] = useState<Dataset | null>(null)
   const [sampleInvalid, setSampleInvalid] = useState(false)
   const handleSampleInvalidChange = useCallback((invalid: boolean) => setSampleInvalid(invalid), [])
@@ -95,12 +107,34 @@ export function Datasets() {
   }, [activeOrgId, setSearchParams])
 
   const list = useOrgQuery(datasetsKeys.list, (orgId) => fetchDatasets(orgId))
+  const jobs = useOrgQuery(trainingKeys.jobs, id => fetchTrainingJobs(id))
+  const runs = useOrgQuery(evalsKeys.runs, id => fetchEvalRuns(id))
+  const history = useMemo(() => {
+    const groups = new Map<string, { training: typeof training; evaluation: typeof evaluation }>()
+    const training = jobs.data?.jobs ?? []
+    const evaluation = runs.data?.runs ?? []
+    function group(id: string) {
+      let item = groups.get(id)
+      if (!item) {
+        item = { training: [], evaluation: [] }
+        groups.set(id, item)
+      }
+      return item
+    }
+    for (const job of training) group(job.datasetId).training.push(job)
+    for (const run of evaluation) group(run.datasetId).evaluation.push(run)
+    return groups
+  }, [jobs.data, runs.data])
+  const [fileVersion, setFileVersion] = useState(0)
 
   const listEmpty = list.isSuccess && (list.data?.datasets.length ?? 0) === 0
   useOpenOn(listEmpty, () => setFormOpen(true))
 
   const pickLocalFile = (f: File | null) => {
+    setDupWarning(null)
     setFile(f)
+    setFileVersion(n => n + 1)
+    setSampleInvalid(!!f)
     if (f) {
       setSource('')
       if (!name.trim()) setName(f.name.replace(/\.[^.]+$/, ''))
@@ -145,6 +179,7 @@ export function Datasets() {
     },
     {
       onSuccess: () => {
+        dupConfirmedRef.current = ''
         const createdName = name.trim()
         setErr(null)
         setOk(t('datasets.form.createSuccess'))
@@ -191,7 +226,7 @@ export function Datasets() {
     },
   })
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setErr(null)
     setOk(null)
@@ -216,6 +251,22 @@ export function Datasets() {
       else document.getElementById('ds-source')?.focus()
       return
     }
+    const contentKey = file ? `blobs/${await hashBlobSha256(file)}` : s
+    const fingerprint = `${name.trim()}|${projectId}|${contentKey}`
+    if (contentKey && fingerprint !== dupConfirmedRef.current) {
+      const duplicate = (list.data?.datasets ?? []).some((d) => {
+        if (String(d.name ?? '') !== name.trim()) return false
+        if (String(d.manifestUri ?? '') !== contentKey) return false
+        const dp = (d as unknown as { projectId?: unknown }).projectId
+        const scope = typeof dp === 'string' && dp ? dp : ''
+        return scope === projectId
+      })
+      if (duplicate) {
+        setDupWarning(fingerprint)
+        return
+      }
+    }
+    setDupWarning(null)
     create.mutate()
   }
 
@@ -262,7 +313,7 @@ export function Datasets() {
             actions={
               <>
                 <Badge variant="outline" className="shrink-0 font-mono text-xs tabular-nums">
-                  {t('datasets.count', { count: formatCount(count, locale) })}
+                  {list.isLoading ? t('common.loading') : list.isError ? '—' : t('datasets.count', { count: formatCount(count, locale) })}
                 </Badge>
                 <Button
                   type="button"
@@ -295,14 +346,14 @@ export function Datasets() {
                   <h2 className="text-sm font-semibold leading-none tracking-tight text-enterprise-text">{t('datasets.create.title')}</h2>
                   <p className="mt-1 text-xs leading-4 text-enterprise-muted">{t('datasets.form.desc')}</p>
                 </div>
-                <form onSubmit={handleSubmit} noValidate className="space-y-3">
+                <form id="ds-create-form" onSubmit={handleSubmit} noValidate className="space-y-3">
                   <div className="grid gap-3 md:grid-cols-3">
                     <div className="space-y-1.5 md:col-span-3">
                       <Label htmlFor="ds-name">{t('datasets.form.nameLabel')}</Label>
                       <Input
                         id="ds-name"
                         value={name}
-                        onChange={(e) => { setName(e.target.value); if (nameErr) setNameErr(null) }}
+                        onChange={(e) => { setName(e.target.value); setDupWarning(null); if (nameErr) setNameErr(null) }}
                         onBlur={() => setNameErr(!name.trim() ? t('datasets.form.nameRequired') : null)}
                         placeholder={t('datasets.form.namePlaceholder')}
                         aria-invalid={!!nameErr}
@@ -327,20 +378,23 @@ export function Datasets() {
                         <div className="flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
                           <UploadCloud className="h-4 w-4 shrink-0 text-enterprise-indigo" aria-hidden="true" />
                           <span>{file ? file.name : t('consoleUx.datasets.dropzoneHint')}</span>
+                          <Button type="button" size="sm" variant="outline" onClick={() => fileInputRef.current?.click()}>{t('studio.chooseFile')}</Button>
                         </div>
                         <Input
                           ref={fileInputRef}
                           id="ds-file"
                           type="file"
+                          tabIndex={-1}
                           aria-describedby="ds-file-help"
-                          onChange={(e) => pickLocalFile(e.target.files?.[0] ?? null)}
-                          className="mt-2 font-mono text-xs"
+                          onChange={(e) => { pickLocalFile(e.target.files?.[0] ?? null); e.target.value = '' }}
+                          className="sr-only"
                         />
                       </div>
                       <p id="ds-file-help" title={t('datasets.form.uploadHelpDetail')} className="text-[12px] leading-4 text-enterprise-muted">
                         {t('datasets.form.uploadHelp')}
                       </p>
-                      <DatasetFilePreview file={file} format={format} onSampleInvalidChange={handleSampleInvalidChange} />
+                      {file && format === 'jsonl' && <PrepareJsonl key={fileVersion} file={file} apply={pickLocalFile} />}
+                      <DatasetFilePreview key={`${fileVersion}:${format}`} file={file} format={format} onSampleInvalidChange={handleSampleInvalidChange} />
                     </div>
                     <div className="space-y-1.5 md:col-span-2">
                       <Label htmlFor="ds-source">{t('datasets.form.sourceLabel')}</Label>
@@ -378,7 +432,7 @@ export function Datasets() {
                     </div>
                     <div className="space-y-1.5 md:col-span-1">
                       <Label htmlFor="ds-format">{t('datasets.form.formatLabel')}</Label>
-                      <Select id="ds-format" value={format} onChange={(e) => setFormat(e.target.value as Dataset['format'])} className="focus-visible:ring-enterprise-indigo">
+                      <Select id="ds-format" value={format} onChange={(e) => { setSampleInvalid(!!file); setFormat(e.target.value as Dataset['format']) }} className="focus-visible:ring-enterprise-indigo">
                         <option value="jsonl">jsonl</option>
                         <option value="csv">csv</option>
                         <option value="parquet">parquet</option>
@@ -386,7 +440,7 @@ export function Datasets() {
                       </Select>
                     </div>
                     <div className="md:col-span-3">
-                      <ProjectSelect id="ds-project" value={projectId} onChange={setProjectId} />
+                      <ProjectSelect id="ds-project" value={projectId} onChange={(v) => { setProjectId(v); setDupWarning(null) }} />
                     </div>
                   </div>
                   <p className="text-xs leading-5 text-enterprise-muted">{t('datasets.form.fixedFields')}</p>
@@ -413,6 +467,30 @@ export function Datasets() {
                     ) : null}
                   </div>
                 </form>
+                {dupWarning && !create.isPending ? (
+                  <div ref={dupAlertRef} role="alert" className="rounded-none border border-enterprise-border bg-enterprise-surface p-3 text-sm text-enterprise-text">
+                    <p className="font-medium">{t('datasets.form.dupTitle')}</p>
+                    <p className="mt-1 text-xs leading-4 text-enterprise-muted">{t('datasets.form.dupDesc', { name: name.trim() })}</p>
+                    <div className="mt-2 flex items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="rounded-full focus-visible:ring-enterprise-indigo"
+                        onClick={() => {
+                          dupConfirmedRef.current = dupWarning
+                          setDupWarning(null)
+                          const dupForm = document.getElementById('ds-create-form')
+                          if (dupForm instanceof HTMLFormElement) dupForm.requestSubmit()
+                        }}
+                      >
+                        {t('datasets.form.dupConfirm')}
+                      </Button>
+                      <Button type="button" variant="outline" size="sm" className="rounded-full px-3 text-xs" onClick={() => setDupWarning(null)}>
+                        {t('datasets.form.dupCancel')}
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
                 {err && <ListError message={err} />}
                 {ok && <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-3 text-sm text-enterprise-text">{ok}</div>}
               </div>
@@ -484,37 +562,44 @@ export function Datasets() {
               const formatStr = String(d.format ?? '—')
               const rowCount = d.rowCount
               const rowsLabel = rowCount != null ? (t('datasets.rows', { count: typeof rowCount === 'number' ? formatCount(rowCount, locale) : String(rowCount) }) as string) : '—'
+              const { training = [], evaluation = [] } = history.get(idStr) ?? {}
+              const dsProjectId = (d as unknown as { projectId?: unknown }).projectId
+              const linkProjectParam = typeof dsProjectId === 'string' && dsProjectId ? `&projectId=${encodeURIComponent(dsProjectId)}` : ''
               const num = String(idx + 1).padStart(2, '0')
               return (
                 <NumberedRow
                   key={String(d.id ?? d.name ?? idStr)}
                   num={num}
                   title={nameStr}
-                  description={`${formatStr} · ${rowsLabel}`}
-                  href={`/training?datasetId=${encodeURIComponent(idStr)}`}
+                  description={`${formatStr} · ${rowsLabel} · ${t('studio.uses', { jobs: jobs.isSuccess ? training.length : '—', runs: runs.isSuccess ? evaluation.length : '—' })}`}
+                  href={`/training?datasetId=${encodeURIComponent(idStr)}${linkProjectParam}`}
                 >
                   <span className="flex flex-wrap items-center gap-1.5">
-                    <span className="inline-flex items-center gap-1 text-xs text-enterprise-muted">
-                      <span className="shrink-0">{t('datasets.manifest')}</span>
-                      <CopyableId value={manifestStr} len={60} monoClassName="max-w-[28ch] truncate" className="max-w-[28ch] truncate" />
-                    </span>
                     <span className="inline-flex items-center rounded-full border border-enterprise-border bg-enterprise-bg px-3 py-1 text-xs text-enterprise-muted group-hover:border-enterprise-dim group-hover:text-enterprise-text" aria-hidden="true">
                       {t('datasets.useInTraining')}
                     </span>
                     {formatStr === 'jsonl' ? (
                       <Link
-                        to={`/eval?new=1&datasetId=${encodeURIComponent(idStr)}`}
+                        to={`/eval?new=1&datasetId=${encodeURIComponent(idStr)}${linkProjectParam}`}
                         onClick={(e) => e.stopPropagation()}
                         className="inline-flex h-7 items-center rounded-full border border-enterprise-indigo/40 bg-enterprise-indigo/10 px-3 text-xs font-medium text-enterprise-indigo hover:bg-enterprise-indigo/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                       >
                         {t('consoleUx.handoff.useInEval')}
                       </Link>
                     ) : null}
-                    <Button type="button" variant="destructive-outline" size="sm" className="gap-1.5"
-                      aria-label={t('datasets.delete.button', { name: nameStr })} onClick={() => setDeleteTarget(d)}>
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />{t('datasets.delete.action')}
-                    </Button>
                   </span>
+                  <details className="relative text-xs text-enterprise-muted">
+                    <summary className="cursor-pointer p-2">{t('studio.history')}</summary>
+                    <div className="grid max-h-64 gap-3 overflow-auto bg-enterprise-surface p-3">
+                      {training.map(j => <Link key={j.id} to={`/training/${j.id}`} className="text-enterprise-indigo">{t('nav.tuning')} · {j.method} · {formatDateLocale(j.createdAt, locale)} ↗</Link>)}
+                      {evaluation.map(r => <Link key={r.id} to={`/eval/${r.id}`} className="text-enterprise-indigo">{t('nav.eval')} · {r.scorer.type} · {formatDateLocale(r.createdAt, locale)} ↗</Link>)}
+                      <span>{t('datasets.manifest')} <CopyableId value={manifestStr} len={12} monoClassName="max-w-[16ch] truncate" /></span>
+                      <Button type="button" variant="destructive-outline" size="sm" className="gap-1.5"
+                        aria-label={t('datasets.delete.button', { name: nameStr })} onClick={() => setDeleteTarget(d)}>
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />{t('datasets.delete.action')}
+                      </Button>
+                    </div>
+                  </details>
                 </NumberedRow>
               )
             })}

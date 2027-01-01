@@ -100,7 +100,7 @@ export function Deployments() {
                   aria-controls="deploy-wizard-panel"
                   className="shrink-0 gap-1.5"
                 >
-                  {wizardOpen ? t('deployments.list.collapse') : t('deployments.list.newDeploy')}
+                  {wizardOpen ? t('studio.backList') : t('deployments.list.newDeploy')}
                   <ChevronDown className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${wizardOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
                 </Button>
               </>
@@ -119,11 +119,11 @@ export function Deployments() {
           </div>
         ) : null}
 
-        <OperatorMeteredDeployPanel models={w.models} />
-
-        <DeploymentList dl={dl} onOpenWizard={openWizard} />
-
-        <DeploymentStateDiagram stateCounts={dl.stateCounts} glossaryOpen={w.glossaryOpen} setGlossaryOpen={w.setGlossaryOpen} />
+        {!wizardOpen && <>
+          <OperatorMeteredDeployPanel models={w.models} />
+          <DeploymentList dl={dl} onOpenWizard={openWizard} />
+          <DeploymentStateDiagram stateCounts={dl.stateCounts} glossaryOpen={w.glossaryOpen} setGlossaryOpen={w.setGlossaryOpen} />
+        </>}
       </div>
     </BlueprintShell>
   )

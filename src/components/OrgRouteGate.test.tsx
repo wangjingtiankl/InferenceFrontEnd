@@ -122,7 +122,7 @@ describe('useOrgRouteSync', () => {
     expect(result.current.state).toBe('synced')
   })
 
-  it.each(['/observability?deploymentId=d1&jobId=j1', '/audit?actorId=u1'])(
+  it.each(['/observability?deploymentId=d1&jobId=j1', '/audit?actorId=u1', '/eval?retry=r1&projectId=p1&candidateVersionId=v1&datasetId=d1'])(
     'discards organization-specific filters after switching from %s', async (route) => {
       seed([ORG_A, ORG_B], ORG_A.id)
       const { result } = mountHook(`${route}&orgId=org-aaaaaaaa&from=2026-12-01`)

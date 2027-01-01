@@ -461,11 +461,11 @@ describe('error taxonomy — eval run errorCode copy', () => {
   })
 
   it('output-cap copy distinguishes incomplete versions from settled versions in both locales', () => {
-    expect(zh.eval.runErrors.EVAL_OUTPUT_TRUNCATED).toContain('未完成的版本不计费')
-    expect(zh.eval.runErrors.EVAL_OUTPUT_TRUNCATED).toContain('已完成并结算的版本照常计费')
+    expect(zh.eval.runErrors.EVAL_OUTPUT_TRUNCATED).toContain('结算以报告明细为准')
+    expect(zh.eval.runErrors.EVAL_OUTPUT_TRUNCATED).toContain('按量结算仅计已完成版本')
     expect(zh.eval.runErrors.EVAL_OUTPUT_TRUNCATED).not.toContain('该次评测不计费')
-    expect(en.eval.runErrors.EVAL_OUTPUT_TRUNCATED).toContain('incomplete versions are unbilled')
-    expect(en.eval.runErrors.EVAL_OUTPUT_TRUNCATED).toContain('completed, settled versions keep their charge')
+    expect(en.eval.runErrors.EVAL_OUTPUT_TRUNCATED).toContain('settlement follows the report breakdown')
+    expect(en.eval.runErrors.EVAL_OUTPUT_TRUNCATED).toContain('pay-as-you-go runs bill completed versions only')
     expect(en.eval.runErrors.EVAL_OUTPUT_TRUNCATED).not.toContain('it is unbilled')
   })
 

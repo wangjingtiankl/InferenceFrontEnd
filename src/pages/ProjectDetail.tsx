@@ -1,4 +1,8 @@
 import { useState } from 'react'
+import { isTrainingActive } from '@/lib/states'
+import { summarizePairedExamples } from './eval/exampleVerdict'
+import { trainingDatasets } from './eval/lineage'
+import { readMarks, reviewNotes } from './eval/ReviewDesk'
 import { Link, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -136,15 +140,16 @@ export function ProjectDetail() {
   )
   const completedRuns = allRuns.filter((r) => r.state === 'completed')
   const projectRuns = completedRuns
-  const runDisplayMap = useVersionModelDisplay(projectRuns.flatMap((r) => [r.candidateVersionId, r.baseVersionId]))
+  const [selection, setSelection] = useState('')
   const projectJobs = (trainingQ.data?.jobs ?? []).filter((j) => {
     const pid = (j as unknown as Attributed).projectId
     return pid === undefined || pid === projectId
   })
   const versionJobs = projectJobs.filter((j) => !!j.outputVersionId)
-  const latestTrained = [...versionJobs]
-    .filter((j) => j.state === 'completed')
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+  const candidates = versionJobs.filter(j => j.state === 'completed').sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const latestTrained = candidates.find(j => j.id === selection) ?? candidates[0]
+  const runDisplayMap = useVersionModelDisplay([...projectRuns.flatMap(r => [r.candidateVersionId, r.baseVersionId]), ...candidates.map(j => j.outputVersionId), ...projectDeployments.map(d => d.versionId)])
+  const fresh = !projectJobs.length && !projectDeployments.length && !allRuns.length
   const latestPairedRun = latestTrained?.outputVersionId
     ? [...completedRuns]
         .filter((r) => r.candidateVersionId === latestTrained.outputVersionId && !!r.baseVersionId)
@@ -155,7 +160,16 @@ export function ProjectDetail() {
     (orgId) => fetchEvalRun(orgId, latestPairedRun!.id),
     { enabled: !!latestPairedRun?.id },
   )
-  const pairedComparison = pairedDetailQ.data?.report?.comparison ?? null
+  const pairedReport = pairedDetailQ.data?.report
+  const baseline = new Map(pairedReport?.base?.examples.map(e => [e.index, e]))
+  const evidence = pairedReport?.candidate.examples.map(candidate => ({ ...candidate, candidate, base: baseline.get(candidate.index) })) ?? []
+  const paired = summarizePairedExamples(evidence.map(r => ({ candidateScore: r.candidate.score, baseScore: r.base?.score })))
+  const scope = paired.usable ? t('studio.balance', { net: paired.net, lost: paired.regressed, total: paired.usable }) : t('eval.outcome.insufficient')
+  const lineage = useOrgQuery(trainingKeys.jobs, org => fetchTrainingJobs(org), { enabled: !!latestPairedRun })
+  const seen = latestPairedRun && trainingDatasets([...(lineage.data?.jobs ?? []), ...projectJobs], latestPairedRun.candidateVersionId, latestPairedRun.baseVersionId).has(latestPairedRun.datasetId)
+  const sourceNote = seen ? t('studio.overlap') : t('studio.unverified')
+  const comparison = !lineage.isLoading && !seen && paired.usable ? pairedReport?.comparison : null
+  const pairedComparison = comparison?.stats?.significant === false ? { ...comparison, winner: 'tie' as const } : comparison ?? null
 
   if (orgGuard.state !== 'ready') return <BlueprintShell>{orgGuard.node}</BlueprintShell>
   if (!projectId) {
@@ -187,6 +201,12 @@ export function ProjectDetail() {
       `- Status: ${project.status}`,
       `- Created: ${project.createdAt}`,
       '',
+      ...(latestPairedRun && activeOrgId ? [
+        `## ${t('studio.review')} · ${latestPairedRun.id}`,
+        `${latestPairedRun.candidateVersionId} / ${latestPairedRun.baseVersionId} · ${latestPairedRun.datasetId} · ${latestPairedRun.scorer.type}`,
+        scope, sourceNote, pairedReport?.comparison?.stats?.measurement ?? t('eval.outcome.legacy'),
+        reviewNotes(readMarks(activeOrgId, latestPairedRun.id), evidence, latestPairedRun.datasetId, t), '',
+      ] : []),
       '## Endpoints',
       ...(projectDeployments.length > 0
         ? projectDeployments.map((d) => `- \`${d.name}\` (${d.state}) — \`${d.id}\``)
@@ -285,7 +305,7 @@ export function ProjectDetail() {
               {humanStateLabel(project.status, { t: tr, domain: 'project' }).label}
             </Badge>
           ) : null}
-          {project ? (
+          {project && chainReady && !fresh ? (
             <div className="ml-auto flex flex-wrap items-center gap-2">
               <Link
                 to={`/training?new=1&projectId=${encodeURIComponent(project.id)}`}
@@ -335,7 +355,40 @@ export function ProjectDetail() {
                 for (const q of chainQueries) if (q.isError) void q.refetch()
               }} />
             ) : !chainReady ? <ListSkeleton count={3} /> : <>
+            <nav className="flex flex-wrap items-center gap-4 text-sm font-medium text-enterprise-indigo" aria-label={t('studio.projectNav')}>
+              {latestTrained && <label className="mr-auto flex items-center gap-2 text-enterprise-text">{t('studio.candidate')}
+                <select className="max-w-sm rounded-control border border-enterprise-border bg-enterprise-surface px-3 py-2" value={latestTrained.id} onChange={e => setSelection(e.target.value)}>
+                  {candidates.map(j => <option key={j.id} value={j.id}>{runDisplayMap.get(j.outputVersionId!) ?? j.outputVersionId} · {formatDateLocale(j.createdAt, locale)}</option>)}
+                </select>
+              </label>}
+              <Link to={`/datasets?projectId=${encodeURIComponent(project.id)}`}>{t('projects.chain.stepData')}</Link>
+              {!fresh && <a href="#project-history">{t('studio.versions')}</a>}
+              {!fresh && <a href="#project-services">{t('consoleUx.projects.attributedEndpoints')}</a>}
+              <a href="#project-usage" onClick={() => document.getElementById('project-usage')?.setAttribute('open', '')}>{t('studio.usage')}</a>
+              {(!fresh || !!deliveriesQ.data?.length) && <a href="#project-delivery">{t('projects.deliveries.title')}</a>}
+            </nav>
+            {projectJobs.filter(j => isTrainingActive(j.state)).map(j => <Link key={j.id} className="text-sm text-enterprise-indigo" to={`/training/${j.id}`}>{t('projects.chain.stepTraining')} · {humanStateLabel(j.state, { t, domain: 'training' }).label} · {j.method} · {formatDateLocale(j.createdAt, locale)}</Link>)}
+            <ProjectChainSection
+              candidate={latestTrained}
+              projectId={project.id}
+              projectJobs={projectJobs}
+              evalRuns={allRuns}
+              deployments={projectDeployments}
+              latestOutputOutcome={pairedComparison?.winner ?? null}
+              review={latestPairedRun && (seen || paired.regressed > 0) ? { runId: latestPairedRun.id, summary: seen ? sourceNote : scope } : undefined}
+            />
+
+            {fresh ? <div className="flex flex-wrap gap-5 text-sm text-enterprise-indigo">
+              <Link to="/#evaluation">{t('landing.ridge.demo')}</Link>
+              <Link to={`/deployments?new=1&projectId=${encodeURIComponent(project.id)}`}>{t('deployments.list.newDeploy')}</Link>
+            </div> : <>
+            {latestPairedRun && <Link className="rounded-control border border-enterprise-border bg-enterprise-surface p-4 text-sm" to={`/eval/${latestPairedRun.id}`}>
+              <strong className="mr-3 text-enterprise-indigo">{t('studio.review')} →</strong>
+              {pairedDetailQ.isLoading ? t('common.loading') : pairedDetailQ.isError ? t('eval.detail.failedTitle') : scope}
+              <p className="mt-1 text-xs text-enterprise-muted">{sourceNote}</p>
+            </Link>}
             <ProjectSummaryBand
+              candidate={latestTrained}
               projectId={project.id}
               jobs={projectJobs}
               runs={allRuns}
@@ -344,21 +397,12 @@ export function ProjectDetail() {
               comparisonLoading={pairedDetailQ.isLoading}
               pairedRunId={latestPairedRun?.id ?? null}
             />
-
-            <ProjectChainSection
-              projectId={project.id}
-              projectJobs={projectJobs}
-              evalRuns={allRuns}
-              deployments={projectDeployments}
-              latestOutputOutcome={pairedComparison?.winner ?? null}
-            />
-
-            <VersionHistorySection jobs={projectJobs} evalRuns={allRuns} deployments={projectDeployments} />
+            <div id="project-history" tabIndex={-1} className="scroll-mt-24"><VersionHistorySection jobs={projectJobs} evalRuns={allRuns} deployments={projectDeployments} /></div>
 
             <BlueprintGrid cols={2} className="gap-3 border-0 bg-transparent p-4">
               <BlueprintGridCell className="bg-enterprise-surface p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-sm font-semibold text-enterprise-text">{t('consoleUx.projects.attributedEndpoints')}</h2>
+                  <h2 id="project-services" className="text-sm font-semibold text-enterprise-text">{t('consoleUx.projects.attributedEndpoints')}</h2>
                   <Badge variant="outline" className="font-mono text-xs tabular-nums">{projectDeployments.length}</Badge>
                 </div>
                 {projectDeployments.length === 0 ? (
@@ -368,7 +412,7 @@ export function ProjectDetail() {
                     {projectDeployments.slice(0, 5).map((d) => (
                       <li key={d.id}>
                         <Link to={`/deployments/${d.id}`} className="flex items-center justify-between gap-2 py-1.5 text-xs hover:text-enterprise-indigo">
-                          <span className="truncate font-mono text-enterprise-text">{d.name}</span>
+                          <span className="truncate text-enterprise-text">{d.name} · {runDisplayMap.get(d.versionId) ?? d.versionId}</span>
                           <Badge variant={stateBadge(d.state)} className="shrink-0 font-mono text-xs">{humanStateLabel(d.state, { t, domain: 'deployment' }).label}</Badge>
                         </Link>
                       </li>
@@ -407,9 +451,13 @@ export function ProjectDetail() {
             </details>
 
             </>}
-            <UsageCard orgId={activeOrgId!} projectId={projectId} />
+            </>}
+            <details id="project-usage" tabIndex={-1} className="scroll-mt-24 bg-enterprise-surface p-4" open={!fresh || window.location.hash === '#project-usage'}>
+              <summary className="cursor-pointer font-semibold">{t('studio.usage')}</summary>
+              <UsageCard orgId={activeOrgId!} projectId={projectId} />
+            </details>
 
-            <div className="border-b border-enterprise-border">
+            {(!fresh || !!deliveriesQ.data?.length || deliveriesQ.isError) && <div id="project-delivery" tabIndex={-1} className="scroll-mt-24 border-b border-enterprise-border">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
                 <div className="flex items-center gap-2">
                   <h2 className="text-sm font-semibold text-enterprise-text">{t('projects.deliveries.title')}</h2>
@@ -560,7 +608,7 @@ export function ProjectDetail() {
                   />
                 </div>
               )}
-            </div>
+            </div>}
           </>
         ) : (
           <div className="p-4"><ListEmpty illustration="generic" title={t('projects.detail.notFound')} /></div>

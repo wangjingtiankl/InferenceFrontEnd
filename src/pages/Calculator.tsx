@@ -122,6 +122,18 @@ export function Calculator() {
       </PublicHeader>
       <main id="calculator" aria-labelledby="calc-title">
         <PublicIntro id="calc-title" title={t('calculator.title')} description={t('calculator.subtitle')} />
+        <div className="public-width my-5 space-y-3 text-sm">
+          <p>{t('studio.estimate')}</p>
+          <div className="flex flex-wrap gap-2">
+            {[[3, 4096, 4], [7, 8192, 8], [13, 32768, 2]].map(([size, context, concurrent], i) => (
+              <button type="button" key={size} aria-pressed={modelSizeB === size && contextTokens === context && peakConcurrency === concurrent}
+                className="rounded-control border border-enterprise-border bg-enterprise-surface px-4 py-2 aria-pressed:border-enterprise-indigo aria-pressed:text-enterprise-indigo"
+                onClick={() => { setModelSizeB(size!); setContextTokens(context!); setPeakConcurrency(concurrent!) }}>
+                {t(`landing.heroCompare.${['loss', 'win', 'tie'][i]}.name`)} · {size}B · {context! / 1024}K × {concurrent}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="public-width calc-grid">
             <div className="calc-card calc-inputs">
               <h2>{t('calculator.inputsTitle')}</h2>

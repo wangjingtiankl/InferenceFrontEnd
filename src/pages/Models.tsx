@@ -294,7 +294,13 @@ export function Models() {
         </div>
 
         {curated.isSuccess && curated.data.length ? (
-          <CuratedModels models={curated.data} onPrefill={prefillCurated} />
+          <>
+            <nav className="flex items-center gap-6 bg-enterprise-surface px-4 py-3 text-sm font-medium text-enterprise-indigo">
+              <a href="#model-bases">{t('studio.bases')} · {curated.data.length}</a>
+              <a href="#my-models">{t('studio.mine')} · {count}</a>
+            </nav>
+            <div id="model-bases" className="scroll-mt-24"><CuratedModels models={curated.data} onPrefill={prefillCurated} /></div>
+          </>
         ) : null}
 
         {formOpen ? (
@@ -455,6 +461,7 @@ export function Models() {
           </BlueprintGrid>
         ) : null}
 
+        <h2 id="my-models" className="scroll-mt-24 bg-enterprise-surface px-4 py-3 text-base font-semibold">{t('studio.mine')}</h2>
         {models.length > 0 ? (
           <DataToolbar
             search={search}

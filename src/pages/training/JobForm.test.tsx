@@ -102,7 +102,7 @@ afterEach(async () => {
 })
 
 describe('JobForm — submit price', () => {
-  it('shows the locked quote price with its settlement terms', async () => {
+  it('shows the preview price with its settlement terms', async () => {
     const container = await renderForm({
       data: QUOTE,
       isLoading: false,
@@ -115,6 +115,13 @@ describe('JobForm — submit price', () => {
     expect(container.textContent).toContain('«training.quote.onlyTraining»')
     expect(container.textContent).toContain('«training.quote.tagTrain»')
     expect(container.textContent).toContain('«training.quote.tagHoldout»')
+  })
+
+  it('shows zero payable for a prepaid window even with a nonzero face price', async () => {
+    const container = await renderForm({ data: { ...QUOTE, chargedOn: 'reserved_window' }, isLoading: false, isError: false })
+    expect(container.textContent).toContain('training.price.value:¥0.00')
+    expect(container.textContent).toContain('«training.quote.chargedOnReserved»')
+    expect(container.textContent).not.toContain('¥123.45')
   })
 
   it('shows a loading state instead of a stale price', async () => {
@@ -204,7 +211,7 @@ describe('JobForm — quantization guard', () => {
     const container = await renderForm(noEstimate, { method: 'qlora', setMethod, selectedVersion: { id: 'v1', quantization: 'fp8' } })
 
     expect(submitButton(container)?.disabled).toBe(true)
-    const loraButton = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.startsWith('lora'))
+    const loraButton = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('«training.methods.lora»'))
     await act(async () => {
       loraButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })

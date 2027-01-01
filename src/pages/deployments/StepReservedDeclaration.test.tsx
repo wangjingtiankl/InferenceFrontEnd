@@ -231,7 +231,7 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     expect(text).toContain('deployments.reserved.startup.title')
     expect(text).toContain('deployments.reserved.startup.class.cold')
     expect(text).toContain('deployments.reserved.startup.interval')
-    expect(text).toContain('deployments.reserved.startup.noEta')
+    expect(text).not.toContain('deployments.reserved.startup.noEta')
     expect(text).not.toContain('deployments.reserved.startup.percentile')
     step.unmount()
   })
