@@ -98,6 +98,11 @@ async function mountMobile(path = '/', locale: 'zh' | 'en' = 'zh') {
 }
 
 async function openResource(container: HTMLElement, id: string) {
+  const back = container.querySelector<HTMLAnchorElement>('#resource-nav a')
+  if (back) {
+    back.addEventListener('click', event => event.preventDefault(), { once: true })
+    await act(async () => back.click())
+  }
   const link = container.querySelector<HTMLAnchorElement>(`.ridge-more a[href="#${id}"]`)!
   const group = link.closest('details')!
   if (!group.open) await act(async () => group.querySelector('summary')!.click())
@@ -141,6 +146,16 @@ describe('Landing 手机端纯展示与营销视图', () => {
     Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
     sessionStorage.clear()
     vi.unstubAllGlobals()
+  })
+
+  it('展开托管费用问题可直接阅读，先前的回答仍然可见', async () => {
+    const container = await mountMobile('/', 'zh')
+    const cost = container.querySelector('#resources a[href="#pricing"]')!.closest('details')!
+    await act(async () => cost.querySelector('summary')!.click())
+    expect(cost.open).toBe(true)
+    expect(cost.querySelector('p')?.textContent).toContain('训练和评测分别计费')
+    expect(container.querySelector('#resources details[open] a[href="#models"]')).not.toBeNull()
+    expect(container.querySelector('#pricing')).toBeNull()
   })
 
   it('窄屏从同题对比进入详细资料，保留协议终端与六大分节', async () => {

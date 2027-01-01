@@ -2210,7 +2210,6 @@
     "rawData": "Raw data"
   },
   "landing": {
-    "closedCta": "Sign-ups paused",
     "contactCta": "Request access",
     "nav": {
       "mechanism": "Training and deployment",
@@ -2235,7 +2234,6 @@
       "description": "For companies and vertical-software developers: train a dedicated small model on your business data, verify it on the same questions, then deploy it as an API. Four steps — data, training, paired eval, launch — or deploy an open-weight model directly. Your adapter and versions are yours; base-weight licenses follow upstream terms, requests are not stored, and published prices are starting prices confirmed in the console."
     },
     "hero": {
-      "eyebrowTag": "TOGENCE",
       "title1": "Every company can",
       "title2": "have its own AI model.",
       "subtitle": "Built for companies and vertical-software developers: train a dedicated small model on your business data, verify it on the same questions, deploy it as an API.",
@@ -2259,7 +2257,6 @@
         "Baichuan"
       ],
       "watchDemo": "Product video",
-      "enterpriseLine": "Dedicated cloud & enterprise project delivery · Exportable adapters & versions · Enterprise contract & sign-off pack",
       "figureLabel": "Workflow illustration: fine-tuning produces a new version, compares against the base on the same evaluation set, and deploys while keeping only metering metrics.",
       "closedLoop": {
         "train": "Train",
@@ -2324,14 +2321,37 @@
       "workflow": "Product",
       "guide": "Costs & delivery",
       "plan": "Plan a trial",
-      "integration": "Training and integration",
-      "costs": "Options and costs",
-      "support": "Delivery and support",
       "lab": "Model test results",
       "models": "Supported models",
       "api": "API example",
       "closing": "Every company can have its own AI model.",
       "invite": "Tell us about one task your team wants to improve."
+    },
+    "questions": {
+      "contact": "Ask our team",
+      "back": "Back to FAQ",
+      "switch": "Switch topic",
+      "more": "More on purchasing and integration",
+      "start": {
+        "title": "How much data do I need to get started?",
+        "answer": "Pick one task and collect a few real inputs with answers your team has approved. Set aside separate examples for testing. The amount of training data you need depends on the range of cases your model will encounter."
+      },
+      "verify": {
+        "title": "How do I know if fine-tuning helped?",
+        "answer": "Run both versions on the same unseen cases and check each answer against your business rules. Look for new mistakes, such as treating a pending refund as approved."
+      },
+      "budget": {
+        "title": "Do I have to pay for hosting after training?",
+        "answer": "No. Training and evaluation are billed separately. You can review the results before choosing hosting. Training is priced again at submission and may cost more than the estimate."
+      },
+      "use": {
+        "title": "Can I integrate the model or run it myself?",
+        "answer": "Call your hosted model via API or export the LoRA adapter. The adapter excludes base weights. To run it yourself, use the matching base model and follow its license."
+      },
+      "help": {
+        "title": "Can you help if our team is new to training?",
+        "answer": "Yes. Bring a redacted example and the result you expect. We can agree on acceptance criteria together, then you can train the model or have us train it and hand over the results."
+      }
     },
     "heroCompare": {
       "win": { "name": "Customer support" },
@@ -2848,7 +2868,6 @@
     "faq": {
       "title": "Frequently asked questions",
       "kicker": "Procurement & onboarding",
-      "subtitle": "Procurement & onboarding basics.",
       "inviteOnlyAnswer": "Access is currently invite-only. Request access via WeChat or email for dedicated cloud, enterprise project delivery (isolated cloud, managed handover, or private licensing), or overseas workloads. Prices are settled in CNY.",
       "items": [
         {

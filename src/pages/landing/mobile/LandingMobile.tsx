@@ -34,6 +34,7 @@ export function LandingMobile({
   extra,
   industry,
   resource,
+  resourceNav,
   resourcesMounted,
   navLinks,
   activeSection,
@@ -50,6 +51,7 @@ export function LandingMobile({
   extra: ReactNode
   industry: Industry
   resource: string
+  resourceNav: ReactNode
   resourcesMounted: (node: HTMLDivElement | null) => void
   navLinks: ReadonlyArray<{ href: string; label: string }>
   activeSection: string | null
@@ -141,7 +143,7 @@ export function LandingMobile({
           navLinks={navLinks}
           activeSection={activeSection}
           navOpen={navOpen}
-          dockVisible={dockVisible}
+          dockVisible={dockVisible && activeSection !== (resource === 'mechanism-benchmarks' ? 'mechanism' : resource)}
           onToggleNav={() => setNavOpen((v) => !v)}
           onCloseNav={() => setNavOpen(false)}
           onAnchorNavigate={onAnchorNavigate}
@@ -152,6 +154,7 @@ export function LandingMobile({
         <main>
           {story}
           <div id="landing-resources" hidden={!resource}>
+            {resourceNav}
             {resource && <div key={resource} ref={resourcesMounted}>
               {extra}
               {resource === 'api' && <div id="api"><MobileSignalTerminal industry={industry} onWatchDemo={onWatchDemo} /></div>}

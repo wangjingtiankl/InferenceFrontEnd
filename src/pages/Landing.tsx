@@ -1,10 +1,10 @@
 import '../styles/public-redesign.css'
 import '../styles/landing-ridge.css'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useNavigationType } from 'react-router-dom'
+import { Link, useLocation, useNavigationType } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { ChartNoAxesColumn, ChevronDown, Layers, PackageCheck, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronDown, X } from 'lucide-react'
 import { MotionConfig } from 'motion/react'
 import { useAuth } from '@/stores/auth'
 import { AUTH_CLOSED, REGISTRATION_CLOSED } from '@/lib/constants'
@@ -36,11 +36,14 @@ const DeliverySection = lazy(() => import('./landing/delivery').then((m) => ({ d
 const FaqSection = lazy(() => import('./landing/faq').then((m) => ({ default: m.FaqSection })))
 const STORY = ['workflow', 'evaluation', 'guide', 'plan'] as const
 const EXTRAS = ['models', 'api', 'lab'] as const
-const RESOURCE_GROUPS = [
-  { key: 'integration', Icon: Layers, topics: ['models', 'mechanism', 'api'] },
-  { key: 'costs', Icon: ChartNoAxesColumn, topics: ['lab', 'compare', 'pricing'] },
-  { key: 'support', Icon: PackageCheck, topics: ['sovereignty', 'delivery', 'faq'] },
-] as const satisfies ReadonlyArray<{ key: string; Icon: typeof Layers; topics: readonly (LandingSectionId | typeof EXTRAS[number])[] }>
+type Topic = LandingSectionId | typeof EXTRAS[number]
+const QUESTIONS = [
+  { key: 'start', topics: ['models', 'mechanism'] },
+  { key: 'verify', topics: ['lab'] },
+  { key: 'budget', topics: ['pricing', 'compare'] },
+  { key: 'use', topics: ['api', 'sovereignty'] },
+  { key: 'help', topics: ['delivery', 'faq'] },
+] as const satisfies ReadonlyArray<{ key: string; topics: readonly Topic[] }>
 const ALL_SECTIONS = [...STORY, ...LANDING_SECTIONS, ...EXTRAS]
 const HASH_TARGETS = new Set<string>([...ALL_SECTIONS, 'examples', 'trial', 'resources', 'closing', 'mechanism-benchmarks'])
 const DETAILS = new Set<string>([...LANDING_SECTIONS, ...EXTRAS, 'mechanism-benchmarks'])
@@ -54,6 +57,7 @@ function readInitialHashTarget(): string | null {
 export function Landing() {
   const { t, i18n } = useTranslation()
   const navigationType = useNavigationType()
+  const { search } = useLocation()
   const { refresh } = useAuth()
   const { user, onSignupCta } = useSignupCta()
   const isMobile = useIsMobileViewport()
@@ -72,6 +76,7 @@ export function Landing() {
   const activeSection = useActiveSection(expanded ? ALL_SECTIONS : STORY)
   const pendingHash = useRef(readInitialHashTarget())
   const restoreY = useRef<number | null>(null)
+  const questionTopic = useRef('')
   const openContact = useCallback((inquiry?: ContactInquiry) => {
     setContactInquiry(inquiry ?? null)
     setContactOpen(true)
@@ -84,19 +89,35 @@ export function Landing() {
     }
     const target = pendingHash.current && document.getElementById(pendingHash.current)
     if (target) {
-      target.scrollIntoView({ behavior: 'auto' })
+      const link = target.id === 'resources' && questionTopic.current
+        ? target.querySelector<HTMLAnchorElement>(`a[href="#${questionTopic.current}"]`) : null
+      if (link) {
+        link.closest('details')!.open = true
+        link.focus({ preventScroll: true })
+        link.scrollIntoView({ block: 'center', behavior: 'instant' })
+        questionTopic.current = ''
+      } else if (DETAILS.has(target.id)) {
+        if (!document.activeElement?.closest('#resource-nav')) {
+          document.getElementById('resource-nav')?.focus({ preventScroll: true })
+        }
+        target.scrollIntoView({ behavior: 'instant' })
+      } else {
+        target.scrollIntoView({ behavior: 'auto' })
+      }
       pendingHash.current = null
     }
   }, [])
   const onAnchorNavigate = useCallback((href: string) => {
-    const id = href.replace(/^#/, '')
+    const hash = href.replace(/^#/, '')
+    const id = !hash && questionTopic.current ? 'resources' : hash
+    if (!DETAILS.has(id) && id !== 'resources') questionTopic.current = ''
+    setResource(DETAILS.has(id) ? id : '')
     if (!HASH_TARGETS.has(id)) {
       pendingHash.current = null
       return
     }
     restoreY.current = null
     pendingHash.current = id
-    if (DETAILS.has(id)) setResource(id)
     requestAnimationFrame(alignSection)
   }, [alignSection])
   const resourcesMounted = useCallback((node: HTMLDivElement | null) => {
@@ -194,37 +215,53 @@ export function Landing() {
   const announcementVisible = !!topAnnouncement && dismissedAnnouncement !== topAnnouncement.id
   const navLinks = STORY.map(id => ({ href: `#${id}`, label: t(`landing.ridge.${id}`) }))
   const currentTopic = resource === 'mechanism-benchmarks' ? 'mechanism' : resource
-  const groups = RESOURCE_GROUPS.map(({ key, Icon, topics }) => ({
-    key, Icon,
-    links: topics.map(id => ({
-      href: `#${id}`,
-      label: t(`landing.${id === 'models' || id === 'api' || id === 'lab' ? 'ridge' : 'nav'}.${id}`),
-      current: currentTopic === id,
-    })),
-  }))
+  const topicLabel = (id: Topic) => id === 'models' || id === 'api' || id === 'lab'
+    ? t(`landing.ridge.${id}`) : t(`landing.nav.${id}`)
+  const resourceNav = expanded && (
+    <nav id="resource-nav" tabIndex={-1} aria-label={t('landing.nav.sectionRail')}>
+      <div className="ridge-wrap">
+        <Link to={{ search, hash: '#resources' }} preventScrollReset onClick={event => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+          questionTopic.current ||= currentTopic
+          onAnchorNavigate('#resources')
+        }}><ArrowLeft size={17} aria-hidden="true" />{t('landing.questions.back')}</Link>
+        <label>
+          <select aria-label={t('landing.questions.switch')} value={currentTopic} onChange={event => { window.location.hash = event.target.value }}>
+            {QUESTIONS.map(({ key, topics }) => <optgroup key={key} label={t(`landing.questions.${key}.title`)}>
+              {topics.map(id => <option key={id} value={id}>{topicLabel(id)}</option>)}
+            </optgroup>)}
+          </select>
+          <ChevronDown size={16} aria-hidden="true" />
+        </label>
+      </div>
+    </nav>
+  )
   const extra = resource === 'models' ? <div id="models" className="py-12"><ModelFamilyGrid /></div> : resource === 'lab' ? <TestRecords /> : null
   const lang = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
   const story = (
     <>
       <HeroCompare {...trial} mobile={isMobile} onOpenContact={openContact} onWatchDemo={() => setDemoOpen(true)} onAnchorNavigate={onAnchorNavigate} />
-      <nav className="ridge-wrap ridge-more" id="resources" aria-label={t('landing.nav.sectionRail')}>
-        {groups.map(({ key, Icon, links }) => {
-          const heading = <><Icon size={22} strokeWidth={1.6} aria-hidden="true" />{t(`landing.ridge.${key}`)}</>
-          const list = <ul>{links.map(({ href, label, current }) => (
-            <li key={href}>
-              <a href={href} aria-current={current ? 'location' : undefined} onClick={() => onAnchorNavigate(href)}>
-                {label}<ChevronDown size={16} aria-hidden="true" />
-              </a>
-            </li>
-          ))}</ul>
-          return isMobile ? (
-            <details key={key} name="resources" open={links.some(link => link.current)}>
-              <summary>{heading}<ChevronDown size={18} aria-hidden="true" /></summary>
-              {list}
+      <section id="resources" className="ridge-wrap ridge-section ridge-more" hidden={expanded} aria-labelledby="questions-title">
+        <div>
+          <h2 id="questions-title">{t('landing.nav.faq')}</h2>
+          <button type="button" onClick={() => openContact()}>{t('landing.questions.contact')}<ArrowRight size={16} aria-hidden="true" /></button>
+        </div>
+        <div>
+          {QUESTIONS.map(({ key, topics }, index) => (
+            <details key={key} open={index === 0}>
+              <summary>{t(`landing.questions.${key}.title`)}<ChevronDown size={20} aria-hidden="true" /></summary>
+              <p>{t(`landing.questions.${key}.answer`)}</p>
+              <div>{topics.map(id => (
+                <a key={id} href={`#${id}`} onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                  questionTopic.current = id
+                  onAnchorNavigate(`#${id}`)
+                }}>{id === 'faq' ? t('landing.questions.more') : topicLabel(id)}<ArrowRight size={15} aria-hidden="true" /></a>
+              ))}</div>
             </details>
-          ) : <div key={key}><h2>{heading}</h2>{list}</div>
-        })}
-      </nav>
+          ))}
+        </div>
+      </section>
     </>
   )
 
@@ -232,7 +269,8 @@ export function Landing() {
     <>
     {isMobile ? (
       <LandingMobile
-        navLinks={[...navLinks, ...groups.flatMap(group => group.links)]}
+        navLinks={[...navLinks, ...QUESTIONS.flatMap(({ topics }) => topics.map(id => ({ href: `#${id}`, label: topicLabel(id) })))]}
+        resourceNav={resourceNav}
         story={story}
         extra={extra}
         industry={trial.industry}
@@ -313,6 +351,7 @@ export function Landing() {
       <main>
         {story}
         <div id="landing-resources" hidden={!expanded}>
+          {resourceNav}
           {expanded && <Suspense fallback={<div role="status" className="ridge-wrap py-8">{t('common.loading')}</div>}>
             <div key={resource} ref={resourcesMounted}>
               {extra}

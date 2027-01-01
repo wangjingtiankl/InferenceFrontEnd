@@ -85,6 +85,8 @@ async function mountAt(path: string) {
 
 async function openResource(container: HTMLElement, id: string) {
   const link = container.querySelector<HTMLAnchorElement>(`.ridge-more a[href="#${id}"]`)!
+  const question = link.closest('details')!
+  if (!question.open) await act(async () => question.querySelector('summary')!.click())
   link.addEventListener('click', event => event.preventDefault(), { once: true })
   await act(async () => link.click())
 }
@@ -110,6 +112,18 @@ describe('Landing 导航路由入口', () => {
     expect(container.querySelector('#landing-resources a[href$="/docs"]')?.getAttribute('href')).toBe(expected)
     const docs = hrefs().filter(h => h === '/docs' || h === '/en/docs')
     expect(docs).toEqual([expected, expected, expected])
+  })
+
+  it('查看接入资料后返回，保留原问题并收起详情', async () => {
+    const { container } = await mountAt('/')
+    await openResource(container, 'api')
+    expect(container.querySelector<HTMLSelectElement>('#resource-nav select')?.value).toBe('api')
+    const back = container.querySelector<HTMLAnchorElement>('#resource-nav a')!
+    back.addEventListener('click', event => event.preventDefault(), { once: true })
+    await act(async () => back.click())
+    expect(container.querySelector('#landing-resources #api')).toBeNull()
+    expect(container.querySelector<HTMLElement>('#resources')?.hidden).toBe(false)
+    expect(container.querySelector('#resources details[open] a[href="#api"]')).not.toBeNull()
   })
 
   it('受保护控制台路由仍无匿名可点元素', async () => {
