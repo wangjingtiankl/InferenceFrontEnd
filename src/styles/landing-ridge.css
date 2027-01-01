@@ -29,7 +29,7 @@
   align-items: center;
 }
 .ridge-header > div > a { justify-self: start; }
-.ridge-header nav, .ridge-tools, .ridge-status, .ridge-more nav { display: flex; align-items: center; white-space: nowrap; }
+.ridge-header nav, .ridge-tools, .ridge-status { display: flex; align-items: center; white-space: nowrap; }
 .ridge-header nav { gap: clamp(18px, 2.35vw, 42px); font-size: 14px; font-weight: 500; }
 .ridge-header nav :is(a,button) { padding-block: 10px; }
 .ridge-header nav :is(:hover,[aria-current]), .ridge-actions a:hover { color: var(--ridge-accent); }
@@ -139,7 +139,7 @@ button.trial-answer:hover, .trial-answer[data-pass=true] { color: var(--ridge-ac
 .trial-answer small svg { display: inline; margin-right: 4px; }
 .ridge-section { padding-block: clamp(70px,6.5vw,112px); }
 .ridge-section h2 { margin: 18px 0 24px; font-size: clamp(32px,3.3vw,48px); }
-.ridge-section h3, .ridge-more h2 { font-size: 24px; line-height: 1.35; font-weight: 600; letter-spacing: -.02em; }
+.ridge-section h3 { font-size: 24px; line-height: 1.35; font-weight: 600; letter-spacing: -.02em; }
 .ridge-section :where(p) { color: var(--ridge-body); line-height: 1.85; font-size: 16px; }
 .ridge-section :where(small:not(.ridge-label)) { color: var(--ridge-muted); font-size: 13px; }
 .review-section { background: var(--ridge-tint); }
@@ -190,10 +190,17 @@ button.trial-answer:hover, .trial-answer[data-pass=true] { color: var(--ridge-ac
 .trial-brief strong { display: block; margin-top: 16px; }
 .trial-brief .ridge-pill, .trial-brief textarea { width: 100%; margin: 8px 0; }
 .trial-brief small { display: block; }
-.ridge-more { padding: 60px 0 28px; text-align: center; }
-.ridge-more nav { flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px; }
-.ridge-more nav a { padding: 10px 16px; border: 1px solid var(--ridge-line); border-radius: 12px; font-size: 14px; }
-.ridge-more nav a:is(:hover,[aria-current]) { color: var(--ridge-accent); background: var(--ridge-tint); }
+.ridge-more {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7%;
+  padding: clamp(52px, 6vw, 84px) 0; scroll-margin-top: var(--ridge-top);
+}
+.ridge-more :is(h2,summary) { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 600; letter-spacing: -.015em; }
+.ridge-more h2 { padding-bottom: 18px; border-bottom: 1px solid var(--ridge-line); margin-bottom: 10px; }
+.ridge-more :is(h2,summary) > svg:first-child { color: var(--ridge-accent); }
+.ridge-more a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; color: var(--ridge-body); }
+.ridge-more a svg { opacity: 0; }
+.ridge-more a:is(:hover,:focus-visible,[aria-current]) { color: var(--ridge-accent); text-decoration: underline; text-underline-offset: 5px; }
+.ridge-more a:is(:hover,:focus-visible,[aria-current]) svg { opacity: 1; }
 #landing-resources :is(section,div)[id] { scroll-margin-top: var(--ridge-top); }
 .trial-lab table { width: 100%; margin: 26px 0; text-align: left; }
 .trial-lab :is(th,td) { padding: 14px 4px; border-bottom: 1px solid var(--ridge-line); }
@@ -207,6 +214,13 @@ button.trial-answer:hover, .trial-answer[data-pass=true] { color: var(--ridge-ac
 @media (max-width: 1023px) {
   .landing-shell:has(.ridge-hero) { --ridge-top: 72px; }
   .ridge-wrap { width: 91%; }
+  .ridge-more { display: block; padding: 36px 0; }
+  .ridge-more details { border-bottom: 1px solid var(--ridge-line); }
+  .ridge-more summary { min-height: 64px; list-style: none; cursor: pointer; font-size: 17px; }
+  .ridge-more summary::-webkit-details-marker { display: none; }
+  .ridge-more summary svg:last-child { margin-left: auto; }
+  .ridge-more details[open] summary svg:last-child { transform: rotate(180deg); }
+  .ridge-more ul { padding: 0 0 12px 34px; }
   .trial-industries button { font-size: 13px; }
   .trial-row { font-size: 14px; }
   .trial-decision h3 { font-size: 21px; }
@@ -262,7 +276,7 @@ button.trial-answer:hover, .trial-answer[data-pass=true] { color: var(--ridge-ac
   .trial-share button { font-size: 13px; }
   .ridge-section { padding: 50px 0; }
   .ridge-section h2 { font-size: 27px; line-height: 1.35; margin: 10px 0 16px; }
-  .ridge-section h3, .ridge-more h2 { font-size: 20px; }
+  .ridge-section h3 { font-size: 20px; }
   .ridge-section p { font-size: 14px; }
   .trial-table { margin: 14px 0 20px; }
   .trial-row { grid-template-columns: 1fr 1fr; gap: 12px 4%; padding: 16px 0; }
@@ -277,9 +291,6 @@ button.trial-answer:hover, .trial-answer[data-pass=true] { color: var(--ridge-ac
   .trial-brief .ridge-pill { padding-inline: 12px; font-size: 14px; }
   .trial-plan select { padding-inline: 6px; font-size: 13px; }
   .trial-lab table { font-size: 12px; }
-  .ridge-more { padding-top: 42px; }
-  .ridge-more nav { gap: 8px; }
-  .ridge-more nav a { font-size: 13px; padding: 10px; }
   .ridge-closing { --ridge-land: 142px; padding: 60px 16px var(--ridge-land); }
 }
 @media (max-width: 375px) {

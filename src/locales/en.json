@@ -2213,9 +2213,9 @@
     "closedCta": "Sign-ups paused",
     "contactCta": "Request access",
     "nav": {
-      "mechanism": "Lifecycle",
-      "compare": "Compare",
-      "pricing": "Pricing",
+      "mechanism": "Training and deployment",
+      "compare": "Self-hosted vs. managed",
+      "pricing": "Pricing and estimates",
       "delivery": "Enterprise",
       "docs": "Docs",
       "sovereignty": "Ownership",
@@ -2228,7 +2228,7 @@
       "closeNav": "Close navigation menu",
       "mobileNav": "Mobile navigation",
       "mainNav": "Main navigation",
-      "sectionRail": "Section navigation"
+      "sectionRail": "Product resources"
     },
     "meta": {
       "title": "Every company can have its own AI model",
@@ -2324,7 +2324,10 @@
       "workflow": "Product",
       "guide": "Costs & delivery",
       "plan": "Plan a trial",
-      "lab": "Test records",
+      "integration": "Training and integration",
+      "costs": "Options and costs",
+      "support": "Delivery and support",
+      "lab": "Model test results",
       "models": "Supported models",
       "api": "API example",
       "closing": "Every company can have its own AI model.",
@@ -2397,7 +2400,6 @@
       "run": "Evaluation is metered separately by default. Only completed versions are billed under metering. Capped plans require enough examples.",
       "host": "Hosting is optional and billed by term. Published prices are starting prices. Confirm the quote in the console.",
       "calc": "Estimate hosting",
-      "resources": "Technical and delivery details",
       "plan": "Should you fine-tune?",
       "local": "Choose two options for a trial brief you can share with colleagues. No customer information needed. Your choices stay on this page.",
       "task": "What do you need to improve?",

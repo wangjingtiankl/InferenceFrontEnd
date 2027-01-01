@@ -99,6 +99,9 @@ async function mountMobile(path = '/', locale: 'zh' | 'en' = 'zh') {
 
 async function openResource(container: HTMLElement, id: string) {
   const link = container.querySelector<HTMLAnchorElement>(`.ridge-more a[href="#${id}"]`)!
+  const group = link.closest('details')!
+  if (!group.open) await act(async () => group.querySelector('summary')!.click())
+  expect(group.open).toBe(true)
   link.addEventListener('click', event => event.preventDefault(), { once: true })
   await act(async () => link.click())
   expect(container.querySelector(`#landing-resources #${id}`)).not.toBeNull()

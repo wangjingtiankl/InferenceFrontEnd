@@ -4,7 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigationType } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { X } from 'lucide-react'
+import { ChartNoAxesColumn, ChevronDown, Layers, PackageCheck, X } from 'lucide-react'
 import { MotionConfig } from 'motion/react'
 import { useAuth } from '@/stores/auth'
 import { AUTH_CLOSED, REGISTRATION_CLOSED } from '@/lib/constants'
@@ -18,7 +18,7 @@ import { ContactModal } from '@/components/ContactModal'
 import { captureReferralCode } from '@/lib/acquisition'
 import { initLandingRum } from '@/lib/rum'
 import { announcementsKeys, announcementTitle, announcementBody, announcementPublicActionPath, fetchPublicAnnouncements } from '@/lib/resources/announcements'
-import { LANDING_SECTIONS, type ContactInquiry } from './landing/content'
+import { LANDING_SECTIONS, type ContactInquiry, type LandingSectionId } from './landing/content'
 import { useActiveSection, useScrolled } from './landing/chrome'
 import { consumeLandingScroll, useSignupCta, navLinkDesktop, navPill, footerLink, beianLink, railInner, sectionInner, statusDot } from './landing/shared'
 import { HeroCompare, TestRecords, useTrial } from './landing/HeroCompare'
@@ -36,8 +36,13 @@ const DeliverySection = lazy(() => import('./landing/delivery').then((m) => ({ d
 const FaqSection = lazy(() => import('./landing/faq').then((m) => ({ default: m.FaqSection })))
 const STORY = ['workflow', 'evaluation', 'guide', 'plan'] as const
 const EXTRAS = ['models', 'api', 'lab'] as const
+const RESOURCE_GROUPS = [
+  { key: 'integration', Icon: Layers, topics: ['models', 'mechanism', 'api'] },
+  { key: 'costs', Icon: ChartNoAxesColumn, topics: ['lab', 'compare', 'pricing'] },
+  { key: 'support', Icon: PackageCheck, topics: ['sovereignty', 'delivery', 'faq'] },
+] as const satisfies ReadonlyArray<{ key: string; Icon: typeof Layers; topics: readonly (LandingSectionId | typeof EXTRAS[number])[] }>
 const ALL_SECTIONS = [...STORY, ...LANDING_SECTIONS, ...EXTRAS]
-const HASH_TARGETS = new Set<string>([...ALL_SECTIONS, 'examples', 'trial', 'closing', 'mechanism-benchmarks'])
+const HASH_TARGETS = new Set<string>([...ALL_SECTIONS, 'examples', 'trial', 'resources', 'closing', 'mechanism-benchmarks'])
 const DETAILS = new Set<string>([...LANDING_SECTIONS, ...EXTRAS, 'mechanism-benchmarks'])
 
 function readInitialHashTarget(): string | null {
@@ -188,21 +193,38 @@ export function Landing() {
 
   const announcementVisible = !!topAnnouncement && dismissedAnnouncement !== topAnnouncement.id
   const navLinks = STORY.map(id => ({ href: `#${id}`, label: t(`landing.ridge.${id}`) }))
-  const detailsLinks = [
-    ...EXTRAS.map(id => ({ href: `#${id}`, label: t(`landing.ridge.${id}`), title: t(`landing.ridge.${id}`) })),
-    ...LANDING_SECTIONS.map(id => ({ href: `#${id}`, label: t(`landing.nav.${id}`), title: t(`landing.${id}.title`) })),
-  ]
+  const currentTopic = resource === 'mechanism-benchmarks' ? 'mechanism' : resource
+  const groups = RESOURCE_GROUPS.map(({ key, Icon, topics }) => ({
+    key, Icon,
+    links: topics.map(id => ({
+      href: `#${id}`,
+      label: t(`landing.${id === 'models' || id === 'api' || id === 'lab' ? 'ridge' : 'nav'}.${id}`),
+      current: currentTopic === id,
+    })),
+  }))
   const extra = resource === 'models' ? <div id="models" className="py-12"><ModelFamilyGrid /></div> : resource === 'lab' ? <TestRecords /> : null
   const lang = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
   const story = (
     <>
       <HeroCompare {...trial} mobile={isMobile} onOpenContact={openContact} onWatchDemo={() => setDemoOpen(true)} onAnchorNavigate={onAnchorNavigate} />
-      <div className="ridge-wrap ridge-more">
-        <h2>{t('landing.trial.resources')}</h2>
-        <nav aria-label={t('landing.nav.sectionRail')}>
-          {detailsLinks.map(link => <a key={link.href} href={link.href} title={link.title} aria-current={link.href === `#${resource}` ? 'location' : undefined} onClick={() => onAnchorNavigate(link.href)}>{link.label} ↗</a>)}
-        </nav>
-      </div>
+      <nav className="ridge-wrap ridge-more" id="resources" aria-label={t('landing.nav.sectionRail')}>
+        {groups.map(({ key, Icon, links }) => {
+          const heading = <><Icon size={22} strokeWidth={1.6} aria-hidden="true" />{t(`landing.ridge.${key}`)}</>
+          const list = <ul>{links.map(({ href, label, current }) => (
+            <li key={href}>
+              <a href={href} aria-current={current ? 'location' : undefined} onClick={() => onAnchorNavigate(href)}>
+                {label}<ChevronDown size={16} aria-hidden="true" />
+              </a>
+            </li>
+          ))}</ul>
+          return isMobile ? (
+            <details key={key} name="resources" open={links.some(link => link.current)}>
+              <summary>{heading}<ChevronDown size={18} aria-hidden="true" /></summary>
+              {list}
+            </details>
+          ) : <div key={key}><h2>{heading}</h2>{list}</div>
+        })}
+      </nav>
     </>
   )
 
@@ -210,7 +232,7 @@ export function Landing() {
     <>
     {isMobile ? (
       <LandingMobile
-        navLinks={[...navLinks, ...detailsLinks]}
+        navLinks={[...navLinks, ...groups.flatMap(group => group.links)]}
         story={story}
         extra={extra}
         industry={trial.industry}
