@@ -19,6 +19,7 @@ const linkCls =
 
 export function ProjectSummaryBand({
   projectId,
+  candidate,
   jobs,
   runs,
   deployments,
@@ -27,6 +28,7 @@ export function ProjectSummaryBand({
   pairedRunId,
 }: {
   projectId: string
+  candidate?: TrainingJob
   jobs: readonly TrainingJob[]
   runs: readonly EvalRun[]
   deployments: readonly Deployment[]
@@ -39,7 +41,7 @@ export function ProjectSummaryBand({
 
   const summary = deriveProjectSummary(jobs, runs)
   const service = summarizeDeployments(deployments)
-  const latestTrained = [...jobs]
+  const latestTrained = candidate ?? [...jobs]
     .filter((j) => j.state === 'completed' && j.outputVersionId)
     .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))[0]
   const outputDisplay = useVersionModelDisplay(
@@ -83,10 +85,11 @@ export function ProjectSummaryBand({
 
         <div className="border border-enterprise-border bg-enterprise-surface p-3">
           <p className="text-xs font-medium text-enterprise-muted">{t('projects.summary.evalLabel')}</p>
-          {comparison ? (
+          {comparison && pairedRunId === derivation.matchedRunId ? (
             <p className="mt-1 font-mono text-sm tabular-nums text-enterprise-text">
-              {formatScore(comparison.candidateAvgScore)} <span className="text-enterprise-muted">vs</span>{' '}
-              {formatScore(comparison.baseAvgScore)}{' '}
+              <span className="project-score"><small>{t('eval.report.baseLeg')}</small>{formatScore(comparison.baseAvgScore)}</span>
+              <span aria-hidden="true"> → </span>
+              <span className="project-score"><small>{t('eval.report.candidateLeg')}</small>{formatScore(comparison.candidateAvgScore)}</span>{' '}
               <span className={comparison.delta > 0 ? 'text-enterprise-success' : comparison.delta < 0 ? 'text-enterprise-danger' : 'text-enterprise-muted'}>
                 ({comparison.delta > 0 ? '+' : ''}
                 {formatScore(comparison.delta)})
@@ -171,9 +174,9 @@ export function ProjectSummaryBand({
                   </Badge>
                 ) : null}
               </p>
-              <Link to="/deployments" className={`${linkCls} mt-1 inline-block text-xs`}>
+              <a href="#project-services" className={`${linkCls} mt-1 inline-block text-xs`}>
                 {t('projects.summary.viewServices')}
-              </Link>
+              </a>
             </>
           ) : (
             <p className="mt-1 text-sm text-enterprise-muted">{t('projects.summary.noService')}</p>
@@ -206,9 +209,9 @@ export function ProjectSummaryBand({
             </div>
           </dl>
           <p className="mt-1.5 text-[11px] leading-4 text-enterprise-subtle">{t('projects.summary.scopeNote')}</p>
-          <Link to="/billing" className={`${linkCls} mt-0.5 inline-block text-xs`}>
+          <a href="#project-usage" onClick={() => document.getElementById('project-usage')?.setAttribute('open', '')} className={`${linkCls} mt-0.5 inline-block text-xs`}>
             {t('projects.summary.viewBilling')}
-          </Link>
+          </a>
         </div>
       </div>
 

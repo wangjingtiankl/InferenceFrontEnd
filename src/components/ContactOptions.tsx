@@ -30,6 +30,7 @@ export function ContactOptions({
   const [selectedTrack, setSelectedTrack] = useState<DeliveryTrack | null>(null)
   const [industry, setIndustry] = useState<IndustryKey | ''>('')
   const [orgContact, setOrgContact] = useState('')
+  const [task, setTask] = useState('')
   const track: DeliveryTrack = selectedTrack ?? inquiry?.track ?? 'cloudDedicated'
 
   const wechatId = String(t('landing.contact.wechatId'))
@@ -52,6 +53,7 @@ export function ContactOptions({
       : null
 
   const summaryParts = [
+    ...(task.trim() ? [task.trim()] : []),
     `${String(t('landing.contact.brief.trackLabel'))}：${String(t(`landing.contact.tracks.${track}`))}`,
     ...(industry
       ? [`${String(t('landing.contact.brief.industryLabel'))}：${String(t(`landing.contact.industries.${industry}`))}`]
@@ -93,6 +95,16 @@ export function ContactOptions({
     <div className="space-y-4">
       {!compact ? (
         <div className="space-y-3 border border-enterprise-border bg-enterprise-surface p-3.5">
+          <label className="block text-sm font-medium text-enterprise-text">{t('studio.task')}
+            <textarea rows={2} maxLength={400} value={task} onChange={e => setTask(e.target.value)} className="mt-2 w-full rounded-control border border-enterprise-border bg-enterprise-bg p-3 text-sm" />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {(['classify', 'extract', 'rules'] as const).map(key => {
+              const label = t(`studio.${key}`)
+              return <button key={key} type="button" className="rounded-control border border-enterprise-border px-2 py-1 text-xs hover:bg-enterprise-raised" disabled={task.includes(label) || task.length + label.length + 1 > 400} onClick={() => setTask(task ? `${task} ${label}` : label)}>{label}</button>
+            })}
+          </div>
+          <p className="text-xs text-enterprise-muted">{t('studio.taskHint')}</p>
           <div>
             <p className="font-sans text-xs font-medium text-enterprise-subtle">
               {t('landing.contact.brief.trackLabel')}

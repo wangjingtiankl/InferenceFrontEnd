@@ -31,7 +31,7 @@ vi.mock('./billing/useUsageRange', () => ({
     setFrom: vi.fn(),
     to: '2026-01-31',
     setTo: vi.fn(),
-    range: { from: new Date('2026-01-01T00:00:00.000Z'), to: new Date('2026-01-31T00:00:00.000Z') },
+    range: { from: '2026-01-01', to: '2026-01-31' },
     dateError: null,
     lastFetchedAt: null,
     isRangeInvalid: false,
@@ -122,6 +122,7 @@ afterEach(() => {
 describe('Billing — low balance banner and unified threshold', () => {
   it('sends the top-up action to this page wallet instead of /contracts', async () => {
     const container = await mount('/billing?tab=usage')
+    expect(container.textContent).toContain('2026-01-01 00:00 – 2026-01-31 23:59:59.999 UTC')
 
     expect(container.textContent).toContain('«consoleUx.billing.lowBalanceAlert»')
     const bannerButton = Array.from(container.querySelectorAll('button')).find((b) => (b.textContent ?? '').includes('«consoleUx.billing.topUpNow»'))

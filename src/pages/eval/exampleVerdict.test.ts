@@ -22,6 +22,11 @@ describe('classifyExample', () => {
 })
 
 describe('summarizePairedExamples', () => {
+  it('keeps the direction of change and ignores candidate-only examples', () => {
+    const unpaired = { candidateScore: 1, baseScore: undefined }
+    expect(summarizePairedExamples([unpaired, { candidateScore: 0, baseScore: 1 }]).net).toBe('-1')
+    expect(summarizePairedExamples([unpaired, { candidateScore: 1, baseScore: 0 }]).net).toBe('+1')
+  })
   it('counts only rows both legs scored', () => {
     const summary = summarizePairedExamples([
       { candidateScore: 1, baseScore: 0 },
@@ -31,10 +36,10 @@ describe('summarizePairedExamples', () => {
       { candidateScore: 1, baseScore: undefined },
       { candidateScore: 0, baseScore: undefined },
     ])
-    expect(summary).toEqual({ improved: 1, tied: 2, regressed: 1, usable: 4 })
+    expect(summary).toEqual({ improved: 1, tied: 2, regressed: 1, usable: 4, net: '0' })
   })
 
   it('empty input yields zero usable', () => {
-    expect(summarizePairedExamples([])).toEqual({ improved: 0, tied: 0, regressed: 0, usable: 0 })
+    expect(summarizePairedExamples([])).toEqual({ improved: 0, tied: 0, regressed: 0, usable: 0, net: '0' })
   })
 })

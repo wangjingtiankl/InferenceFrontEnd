@@ -78,6 +78,13 @@ describe('ActiveOpsPanel', () => {
     expect(gridClass(container)).not.toContain('md:grid-cols-2')
   })
 
+  it('keeps failed jobs and services reachable when several fail at once', async () => {
+    const deployments = Array.from({ length: 6 }, (_, i) => deployment({ id: `fail-${i}`, state: 'failed' }))
+    const container = await mount({ deployments, jobs: [{ id: 'broken-job', state: 'failed' } as TrainingJob], evalRuns: [] })
+    expect(container.querySelector('a[href="/deployments/fail-5"]')).toBeTruthy()
+    expect(container.querySelector('a[href="/training/broken-job"]')?.textContent).toContain('查看原因')
+  })
+
   it('uses two columns when both panels render', async () => {
     const container = await mount({
       deployments: [deployment({ id: 'dep-fail', name: 'bad-ep', state: 'failed' })],

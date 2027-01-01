@@ -119,7 +119,7 @@ export function MobilePricing({
               </span>
             </span>
             <span className="font-mono text-xs text-enterprise-subtle">
-              {t('landing.pricing.serving.unit')}
+              {t('landing.pricing.serving.optional')} · {t('landing.pricing.serving.unit')}
             </span>
           </div>
 
@@ -304,6 +304,10 @@ export function MobilePricing({
               </div>
             ))}
           </div>
+
+          <p className="mt-4 border border-enterprise-border bg-enterprise-bg/45 px-3.5 py-3 font-sans text-xs leading-5 text-enterprise-muted">
+            {t('landing.pricing.costSplit')}
+          </p>
 
           <div className="mt-7 space-y-2.5">
             <button

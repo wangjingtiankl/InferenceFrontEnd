@@ -20,29 +20,39 @@ type StepState = 'done' | 'active' | 'todo'
 
 export function ProjectChainSection({
   projectId,
-  projectJobs,
-  evalRuns,
-  deployments,
+  projectJobs: jobs,
+  evalRuns: runs,
+  deployments: services,
+  candidate,
+  review,
   latestOutputOutcome,
 }: {
   projectId: string
   projectJobs: TrainingJob[]
+  candidate?: TrainingJob
+  review?: { runId: string; summary: string }
   evalRuns: EvalRun[]
   deployments: Deployment[]
   latestOutputOutcome?: 'candidate' | 'base' | 'tie' | null
 }) {
   const { t } = useTranslation()
+  const projectJobs = candidate ? [candidate] : jobs
+  const evalRuns = candidate ? runs.filter(r => r.candidateVersionId === candidate.outputVersionId) : runs
+  const deployments = candidate ? services.filter(d => d.versionId === candidate.outputVersionId) : services
   const completedJobs = projectJobs.filter((j) => j.state === 'completed')
   const completedRuns = evalRuns.filter((r) => r.state === 'completed')
+  const live = deployments.find(d => PLAYGROUND_ENTRY_STATES.has(d.state) && !deploymentTermExpired(d))
+  const activeJob = projectJobs.find(j => isTrainingActive(j.state))
+  const activeRun = evalRuns.find(r => isEvalActive(r.state))
   const chain = deriveProjectChain({
     trainingTotal: projectJobs.length,
     trainingCompleted: completedJobs.length,
-    trainingActive: projectJobs.filter((j) => isTrainingActive(j.state)).length,
+    trainingActive: activeJob ? 1 : 0,
     evalTotal: evalRuns.length,
     evalCompleted: completedRuns.length,
-    evalActive: evalRuns.filter((r) => isEvalActive(r.state)).length,
+    evalActive: activeRun ? 1 : 0,
     deployTotal: deployments.length,
-    deployReady: deployments.filter((d) => PLAYGROUND_ENTRY_STATES.has(d.state) && !deploymentTermExpired(d)).length,
+    deployReady: live ? 1 : 0,
   })
   const datasetRefs = deriveDatasetRefs(projectJobs, evalRuns)
   const latestTrained = [...completedJobs]
@@ -53,34 +63,24 @@ export function ProjectChainSection({
     : `projectId=${encodeURIComponent(projectId)}`
   const derivation = deriveLatestEvalScenario({
     outputVersionId: latestTrained?.outputVersionId,
-    runs: evalRuns,
+    runs,
     winner: latestOutputOutcome ?? null,
   })
-  const scenarioActive = derivation.scenario !== 'noOutput' && chain.next !== 'done'
+  const scenarioActive = derivation.scenario !== 'noOutput' && deployments.length === 0
+  const service = live ?? deployments[0]
+  const serviceTo = service ? `/deployments/${service.id}` : '/deployments'
+  const dataTo = `/datasets?projectId=${encodeURIComponent(projectId)}`
+  const trainingTo = activeJob ? `/training/${activeJob.id}` : `/training?new=1&projectId=${encodeURIComponent(projectId)}`
+  const evalTo = derivation.matchedRunId ? `/eval/${derivation.matchedRunId}` : `/eval?new=1&${evalParams}`
   const serveTo =
     latestTrained?.outputVersionId != null
       ? `/deployments?new=1&modelId=${encodeURIComponent(latestTrained.baseModelId)}&versionId=${encodeURIComponent(latestTrained.outputVersionId)}&projectId=${encodeURIComponent(projectId)}`
       : `/deployments?new=1&projectId=${encodeURIComponent(projectId)}`
-  const scenarioNextTo = !scenarioActive
-    ? null
-    : derivation.scenario === 'candidateWin'
-      ? serveTo
-      : derivation.matchedRunId
-        ? `/eval/${derivation.matchedRunId}`
-        : `/eval?new=1&${evalParams}`
-  const nextTo =
-    scenarioNextTo ??
-    (chain.next === 'dataset'
-      ? `/datasets?projectId=${encodeURIComponent(projectId)}`
-      : chain.next === 'training'
-        ? `/training?new=1&projectId=${encodeURIComponent(projectId)}`
-        : chain.next === 'eval'
-          ? `/eval?new=1&${evalParams}`
-          : chain.next === 'serve'
-            ? `/deployments?new=1&projectId=${encodeURIComponent(projectId)}`
-            : deployments[0]
-              ? `/deployments/${deployments[0].id}`
-              : '/deployments')
+  const targets: Record<typeof chain.next, string> = {
+    dataset: dataTo, training: trainingTo, eval: evalTo, serve: serveTo, inspect: serviceTo, done: serviceTo,
+  }
+  const reviewFirst = review && !service && !activeRun && derivation.matchedRunId === review.runId
+  const nextTo = scenarioActive ? evalTo : targets[chain.next]
   const stepBadgeLabel: Record<StepState, string> = {
     done: t('projects.chain.stepDone'),
     active: t('projects.chain.stepActive'),
@@ -100,7 +100,11 @@ export function ProjectChainSection({
       desc: t('projects.chain.nextDatasetDesc'),
       cta: t('projects.chain.nextDatasetCta'),
     },
-    training: {
+    training: activeJob ? {
+      title: t('dashboard.nextStep.trainingTitle'),
+      desc: t('dashboard.nextStep.trainingDesc'),
+      cta: t('dashboard.nextStep.jobCta'),
+    } : {
       title: t('projects.chain.nextTrainingTitle'),
       desc: t('projects.chain.nextTrainingDesc'),
       cta: t('projects.chain.nextTrainingCta'),
@@ -114,6 +118,11 @@ export function ProjectChainSection({
       title: t('projects.chain.nextServeTitle'),
       desc: t('projects.chain.nextServeDesc'),
       cta: t('projects.chain.nextServeCta'),
+    },
+    inspect: {
+      title: t('projects.chain.inspectTitle'),
+      desc: t('projects.chain.inspectDesc'),
+      cta: t('dashboard.nextStep.serviceCta'),
     },
     done: {
       title: t('projects.chain.nextDoneTitle'),
@@ -154,9 +163,12 @@ export function ProjectChainSection({
               : t(`projects.chain.scenario${scenarioKey}Cta`),
         }
       : nextCopy[chain.next]
-  const steps: Array<{ label: string; state: StepState; detail: string; href?: string }> = [
+  const trainingRecord = activeJob ?? latestTrained ?? projectJobs[0]
+  const evalRecord = activeRun ?? evalRuns.find(r => r.id === derivation.matchedRunId) ?? evalRuns[0]
+  const steps: Array<{ label: string; state: StepState; detail: string; href: string; needsReview?: boolean }> = [
     {
       label: t('projects.chain.stepData'),
+      href: dataTo,
       state: datasetRefs.length > 0 ? 'done' : chain.next === 'dataset' ? 'active' : 'todo',
       detail:
         datasetRefs.length > 0
@@ -169,17 +181,23 @@ export function ProjectChainSection({
     },
     {
       label: t('projects.chain.stepTraining'),
+      href: trainingRecord ? `/training/${trainingRecord.id}` : trainingTo,
       state: chain.training,
+      needsReview: chain.training === 'active' && !activeJob,
       detail: `${t('projects.chain.trainingCount', { count: projectJobs.length })} · ${t('projects.chain.trainingCompletedCount', { count: completedJobs.length })}`,
     },
     {
       label: t('projects.chain.stepEval'),
+      href: evalRecord ? `/eval/${evalRecord.id}` : evalTo,
       state: chain.eval,
+      needsReview: chain.eval === 'active' && !activeRun,
       detail: `${t('projects.chain.evalCount', { count: evalRuns.length })} · ${t('projects.chain.evalCompletedCount', { count: completedRuns.length })}`,
     },
     {
       label: t('projects.chain.stepServe'),
+      href: service ? serviceTo : serveTo,
       state: chain.serve,
+      needsReview: chain.next === 'inspect',
       detail: t('projects.chain.serveCount', { count: deployments.length }),
     },
   ]
@@ -188,14 +206,8 @@ export function ProjectChainSection({
       <h2 className="text-sm font-semibold text-enterprise-text">{t('projects.chain.title')}</h2>
       <ol className="mt-2 grid grid-cols-2 gap-2 xl:grid-cols-4">
         {steps.map((s, i) => (
-          <li key={s.label} className="min-w-0">
-            <div
-              className={
-                s.state === 'active'
-                  ? 'flex h-full flex-col bg-enterprise-indigo/10 px-3 py-2.5'
-                  : 'flex h-full flex-col bg-enterprise-bg px-3 py-2.5'
-              }
-            >
+          <li key={s.label} data-state={s.state} className="min-w-0">
+            <Link to={s.href}>
               <div className="flex items-center gap-2">
                 <span
                   aria-hidden="true"
@@ -210,21 +222,16 @@ export function ProjectChainSection({
                   {i + 1}
                 </span>
                 <span className="text-sm font-medium text-enterprise-text">{s.label}</span>
-                {stepBadge(s.state)}
+                {s.needsReview ? <Badge variant="warning">{t('consoleUx.dashboard.attentionTitle')}</Badge> : stepBadge(s.state)}
               </div>
               <p className="mt-1.5 text-xs leading-5 text-enterprise-muted">{s.detail}</p>
-              {s.href ? (
-                <Link to={s.href} className="mt-auto inline-flex pt-1.5 text-xs text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
-                  {t('projects.chain.dataAction')}
-                </Link>
-              ) : null}
-            </div>
+            </Link>
           </li>
         ))}
       </ol>
       {datasetRefs.length > 0 ? (
-        <div className="mt-3">
-          <h3 className="text-xs font-semibold text-enterprise-text">{t('projects.chain.usedDatasetsTitle')}</h3>
+        <details className="project-sources">
+          <summary>{t('projects.chain.usedDatasetsTitle')} · {datasetRefs.length}</summary>
           <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1.5">
             {datasetRefs.map((r) => (
               <li key={r.datasetId} className="flex items-center gap-2 text-xs">
@@ -236,12 +243,12 @@ export function ProjectChainSection({
             ))}
           </ul>
           <p className="mt-1.5 text-xs leading-5 text-enterprise-dim">{t('projects.chain.dataRefNote')}</p>
-        </div>
+        </details>
       ) : null}
       <div className="project-action mt-3 flex flex-wrap items-center gap-3 border border-enterprise-border bg-enterprise-bg p-3">
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-enterprise-text">{nextC.title}</p>
-          <p className="mt-0.5 text-xs leading-5 text-enterprise-muted">{nextC.desc}</p>
+          <p className="text-sm font-semibold text-enterprise-text">{reviewFirst ? t('studio.review') : nextC.title}</p>
+          <p className="mt-0.5 text-xs leading-5 text-enterprise-muted">{reviewFirst ? review.summary : nextC.desc}</p>
         </div>
         <Link
           to={nextTo}

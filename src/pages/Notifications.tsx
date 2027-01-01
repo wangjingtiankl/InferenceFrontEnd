@@ -207,7 +207,7 @@ export function Notifications() {
                         : t('notifications.read')}
                   </Badge>
                 </div>
-                <p className="whitespace-pre-wrap text-xs leading-5 text-enterprise-muted">{item.body}</p>
+                <p className="max-w-3xl whitespace-pre-wrap break-words text-sm leading-6 text-enterprise-muted">{item.body}</p>
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="font-mono text-xs text-enterprise-subtle" title={relative.title}>
                     {relative.label}
@@ -215,7 +215,8 @@ export function Notifications() {
                   {actionPath ? (
                     <Link
                       to={actionPath}
-                      className="inline-flex min-h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 font-mono text-xs text-enterprise-text hover:bg-enterprise-raised hover:border-enterprise-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                      aria-label={`${t('notifications.openAction')} · ${item.title}`}
+                      className="inline-flex min-h-9 items-center rounded-control border border-enterprise-indigo px-3 text-sm font-medium text-enterprise-indigo hover:bg-enterprise-raised focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                     >
                       {t('notifications.openAction')}
                     </Link>

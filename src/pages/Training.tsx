@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { useOrgQuery } from '@/lib/queries'
+import { evalsKeys, fetchEvalRuns } from '@/lib/resources/evals'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { useLocale } from '@/stores/locale'
 import { formatCount } from '@/lib/format'
@@ -48,6 +50,8 @@ export function Training() {
   }, [searchParams, setSearchParams])
 
   const form = useJobForm()
+  const evaluations = useOrgQuery(evalsKeys.runs, id => fetchEvalRuns(id), { enabled: formOpen && !!form.datasetId })
+  const evaluated = evaluations.data?.runs.find(run => run.datasetId === form.datasetId)
   const actions = useJobActions()
   const jobsQ = useJobsList(filterState)
   const { count, isPolling } = jobsQ
@@ -91,7 +95,7 @@ export function Training() {
                   aria-controls="training-form-panel"
                   className="shrink-0 gap-1.5"
                 >
-                  {formOpen ? t('training.submit.collapse') : t('training.submit.title')}
+                  {formOpen ? t('studio.backList') : t('training.submit.title')}
                   <ChevronDown
                     className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${formOpen ? 'rotate-180' : ''}`}
                     aria-hidden="true"
@@ -105,6 +109,7 @@ export function Training() {
         <JobList jobsQ={jobsQ} filterState={filterState} setFilterState={setFilterState} groupFilter={groupFilter} setGroupFilter={setGroupFilter} actions={actions} onOpenForm={openForm}>
           {formOpen ? (
             <div id="training-form-panel">
+              {evaluated && <Link to={`/eval/${evaluated.id}`} className="block border-l-4 border-enterprise-warning bg-enterprise-bg p-3 text-sm">{t('studio.trainingRisk')} →</Link>}
               <JobForm form={form} actions={actions} stateCounts={jobsQ.stateCounts} filterState={filterState} setFilterState={setFilterState} />
             </div>
           ) : null}

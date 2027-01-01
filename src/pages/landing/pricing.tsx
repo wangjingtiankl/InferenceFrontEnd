@@ -431,6 +431,9 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
               <span className="border border-enterprise-indigo/35 bg-enterprise-indigo/10 px-2 py-0.5 font-mono text-[11px] text-enterprise-indigo">
                 {t('landing.pricing.serving.unit')}
               </span>
+              <span className="border border-enterprise-border bg-enterprise-surface px-2 py-0.5 font-mono text-[11px] text-enterprise-muted">
+                {t('landing.pricing.serving.optional')}
+              </span>
             </div>
             <p className="font-sans text-xs leading-5 text-enterprise-subtle">
               {t('landing.pricing.serving.subtitle')}
@@ -476,6 +479,9 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
           </div>
 
           <PerUseSummary />
+          <p className="border-t border-enterprise-border px-5 py-3.5 font-sans text-xs leading-5 text-enterprise-muted sm:px-6">
+            {t('landing.pricing.costSplit')}
+          </p>
         </SpotlightFrame>
 
         <div className="mt-5 flex flex-col gap-2 text-xs leading-5 text-enterprise-subtle sm:flex-row sm:items-center sm:justify-between">

@@ -114,15 +114,18 @@ describe('Observability — org with zero data', () => {
 })
 
 describe('Deployments — org with zero data', () => {
-  it('renders the empty list state and auto-opens the wizard', async () => {
+  it('opens the wizard alone and returns to the empty list', async () => {
     const { container } = mountPage('/deployments', <Deployments />)
     await settle()
 
     const text = container.textContent ?? ''
     expect(text).toContain('deployments.title')
-    expect(text).toContain('deployments.noDeployments')
+    expect(text).not.toContain('deployments.noDeployments')
     expect(container.querySelector('#deploy-step-1')).not.toBeNull()
     expect(text).not.toContain('common.errorTitle')
+    await act(async () => { container.querySelector<HTMLButtonElement>('button[aria-controls="deploy-wizard-panel"]')!.click() })
+    expect(container.querySelector('#deploy-step-1')).toBeNull()
+    expect(container.textContent).toContain('deployments.noDeployments')
   })
 })
 

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLocale } from '@/stores/locale'
 import { shortId } from '@/lib/unwrap'
+import { versionSuffix } from '@/lib/modelDisplay'
 import { formatApiError } from '@/lib/api'
 import { formatCount, formatPrice } from '@/lib/format'
 import { Button } from '@/components/ui/button'
@@ -71,52 +72,48 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
   const step1Done = !!baseModelId && !!baseVersionId
   const step2Done = !!datasetId
   const [chosenStep, setStep] = useState<number | null>(null)
-  const step = chosenStep ?? (!step1Done ? 1 : !step2Done ? 2 : 3)
+  const reachable = !step1Done ? 1 : !step2Done ? 2 : 3
+  const step = Math.min(chosenStep ?? reachable, reachable)
 
-  const retreatStep = (m: string, v: string, d: string) => {
-    const reach2 = !!(m && v) || !!d
-    const reach3 = !!d || submit.isSuccess
-    setStep(Math.min(step, reach3 ? 3 : reach2 ? 2 : 1))
-  }
   const handleModelChange = (id: string) => {
     setBaseModelId(id)
     setBaseVersionId('')
-    retreatStep(id, '', datasetId)
+    setStep(1)
   }
   const handleVersionPick = (id: string) => {
     setBaseVersionId(id)
-    if (id) setStep(2)
-    else retreatStep(baseModelId, '', datasetId)
+    setStep(id ? (datasetId ? 3 : 2) : 1)
   }
   const handleVersionEdit = (v: string) => {
     setBaseVersionId(v)
-    retreatStep(baseModelId, v, datasetId)
+    if (!v) setStep(1)
   }
   const handleDatasetPick = (id: string) => {
     setDatasetId(id)
-    if (id) setStep(3)
-    else retreatStep(baseModelId, baseVersionId, '')
+    setStep(id ? 3 : 2)
   }
   const handleDatasetEdit = (v: string) => {
     setDatasetId(v)
-    retreatStep(baseModelId, baseVersionId, v)
+    if (!v) setStep(2)
   }
 
   const selectedModel = baseModelId
     ? modelOptions.find((m) => String((m as unknown as Record<string, unknown>).id ?? '') === baseModelId)
     : undefined
   const modelName = selectedModel ? String((selectedModel as unknown as Record<string, unknown>).name ?? '') : ''
-  const step1Summary = baseModelId ? `${modelName || shortId(baseModelId)}${baseVersionId ? ` · ${shortId(baseVersionId)}` : ''}` : undefined
+  const versionLabel = versionSuffix(selectedVersion) || ` · ${shortId(baseVersionId)}`
+  const step1Summary = baseModelId ? `${modelName || shortId(baseModelId)}${baseVersionId ? versionLabel : ''}` : undefined
   const selectedDataset = datasetId
     ? datasetOptions.find((d) => String((d as unknown as Record<string, unknown>).id ?? '') === datasetId)
     : undefined
   const datasetName = selectedDataset ? String((selectedDataset as unknown as Record<string, unknown>).name ?? '') : ''
   const step2Summary = datasetId ? datasetName || shortId(datasetId) : undefined
-  const step3Summary = method
+  const step3Summary = t(`training.methods.${method}`)
 
   const quantConflict = quantizationConflict(selectedVersion, method)
 
   const quote = quoteQ.isError ? undefined : quoteQ.data
+  const previewPrice = quote ? formatPrice(quote.chargedOn === 'reserved_window' ? 0 : quote.priceCents / 100, { locale }) : undefined
   const canSubmit = !!baseModelId && !!baseVersionId && !!datasetId && !submit.isPending && !quantConflict && !!quote
 
   const [confirmSnapshot, setConfirmSnapshot] = useState<JobSubmitPayload | null>(null)
@@ -143,7 +140,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
   }
 
   const handleCardKeyDown = (e: React.KeyboardEvent) => {
-    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && canSubmit) {
+    if (step === 3 && (e.metaKey || e.ctrlKey) && e.key === 'Enter' && canSubmit) {
       e.preventDefault()
       handleSubmit()
     }
@@ -152,10 +149,13 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
   return (
     <BlueprintGrid cols={1} className="gap-px bg-enterprise-border border-0">
       <BlueprintGridCell className="bg-enterprise-surface p-4">
-        <div className="space-y-4" onKeyDown={handleCardKeyDown}>
-          <div>
-            <h2 className="text-sm font-semibold text-enterprise-text">{t('training.submit.title')}</h2>
-            <p className="mt-1 text-xs leading-4 text-enterprise-muted">{t('training.submit.desc', { ms: TRAINING_POLL_MS })}</p>
+        <div className="training-wizard space-y-4" onKeyDown={handleCardKeyDown}>
+          <div className="training-heading">
+            <div>
+              <h2>{t('training.submit.title')}</h2>
+              <p>{t('training.submit.desc', { ms: TRAINING_POLL_MS })}</p>
+            </div>
+            <span aria-live="polite">{t('training.form.progress', { step })}<progress max={3} value={step} /></span>
           </div>
 
           <div className="space-y-3">
@@ -226,7 +226,8 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                               title={id}
                             >
                               <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${isSelected ? 'bg-white' : 'bg-enterprise-indigo'}`} aria-hidden="true" />
-                              {shortId(id)}
+                              {v.versionNumber != null ? `#${v.versionNumber}` : shortId(id)}{v.tag && ` · ${v.tag}`}
+                              {v.quantization && <span>{v.quantization.toUpperCase()}</span>}
                               <span className={`ml-1 rounded-full px-1.5 py-0 text-xs leading-none ${isSelected ? 'bg-white/20 text-white' : 'bg-enterprise-raised text-enterprise-muted border border-enterprise-border'}`}>{t('training.available')}</span>
                             </button>
                           )
@@ -363,7 +364,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
               desc={t('training.form.stepMethodDesc')}
               current={step === 3}
               done={submit.isSuccess}
-              unlocked={step2Done}
+              unlocked={step1Done && step2Done}
               summary={step3Summary}
               lockedHint={t('training.form.locked')}
               onOpen={() => setStep(3)}
@@ -373,7 +374,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                 <div className="min-w-0 space-y-3">
                 <div className="space-y-1.5">
                   <span className="block text-xs font-medium tracking-tight text-enterprise-muted">{t('training.methodLabel')}</span>
-                  <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('training.aria.trainingMethod')}>
+                  <div className="training-methods" role="group" aria-label={t('training.aria.trainingMethod')}>
                     {METHOD_ORDER.map((m) => {
                       const isSelected = method === m
                       return (
@@ -382,14 +383,10 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                           type="button"
                           onClick={() => setMethod(m)}
                           aria-pressed={isSelected}
-                          className={`inline-flex min-h-7 items-center gap-1.5 rounded-control border px-3 py-1 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'border-enterprise-indigo bg-enterprise-indigo text-enterprise-on-accent hover:bg-enterprise-strong' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
-                          title={t(`training.methods.${m}`, { defaultValue: m })}
                         >
-                          {m}
-                          <span className={`hidden text-xs leading-none md:inline ${isSelected ? 'text-white/70' : 'text-enterprise-subtle'}`}>{t(`training.methods.${m}`, { defaultValue: '' })}</span>
-                          {m === 'lora' && isLargeTrainableBase(selectedVersion) ? (
-                            <span className={`ml-1 rounded-full px-1.5 py-0 text-xs leading-none ${isSelected ? 'bg-white/20 text-white' : 'bg-enterprise-raised text-enterprise-muted border border-enterprise-border'}`}>{t('training.quote.recommended')}</span>
-                          ) : null}
+                          <strong>{t(`training.methods.${m}`)}</strong>
+                          {m === 'lora' && isLargeTrainableBase(selectedVersion) && <span>{t('training.quote.recommended')}</span>}
+                          <small>{t(`training.quote.${m}Help`)}</small>
                         </button>
                       )
                     })}
@@ -434,22 +431,22 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                     </div>
                     <div className="flex items-center justify-between gap-3 px-3 py-2">
                       <span className="min-w-0">
-                        <span className="block truncate text-xs font-medium text-enterprise-text">{modelName || shortId(baseModelId)}{baseVersionId ? ` · ${shortId(baseVersionId)}` : ''}</span>
-                        <span className="mt-0.5 block truncate font-mono text-xs text-enterprise-muted">{method}</span>
+                        <span className="block break-words text-sm font-medium text-enterprise-text">{step1Summary}</span>
+                        <span className="mt-0.5 block text-xs text-enterprise-muted">{step3Summary}</span>
                       </span>
                       <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs ${quantConflict ? 'border-enterprise-danger text-enterprise-danger' : 'border-enterprise-border bg-enterprise-bg text-enterprise-muted'}`}>{quantConflict ? t('training.quote.configBlocked') : t('training.quote.configOk')}</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="space-y-1.5 border border-enterprise-indigo bg-enterprise-bg p-3">
+                <div data-quote className="space-y-1.5">
                   <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
                     <span className="text-enterprise-muted">{t('training.price.label')}</span>
                     <span className="font-mono text-xl font-semibold tabular-nums text-enterprise-text" aria-live="polite" aria-busy={quoteQ.isLoading}>
                       {quoteQ.isLoading
                         ? t('training.price.loading')
                         : quote
-                          ? t('training.price.value', { price: formatPrice(quote.priceCents / 100, { locale }) })
+                          ? t('training.price.value', { price: previewPrice })
                           : t('training.price.unavailable')}
                     </span>
                   </div>
@@ -515,8 +512,9 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
             description={
               quote
                 ? [
+                    step1Summary,
                     t('training.confirm.quoteDesc', {
-                      price: formatPrice(quote.priceCents / 100, { locale }),
+                      price: previewPrice,
                       method,
                       dataset: datasetName || shortId(datasetId),
                     }),

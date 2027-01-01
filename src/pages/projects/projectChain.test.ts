@@ -53,10 +53,10 @@ describe('deriveProjectChain', () => {
     expect(chain.next).toBe('serve')
   })
 
-  it('any attributed deployment completes the chain next step', () => {
-    const chain = deriveProjectChain({ ...empty, deployTotal: 1, deployReady: 0 })
+  it('keeps an unavailable service in review even after evaluation', () => {
+    const chain = deriveProjectChain({ ...empty, evalCompleted: 1, deployTotal: 1, deployReady: 0 })
     expect(chain.serve).toBe('active')
-    expect(chain.next).toBe('done')
+    expect(chain.next).toBe('inspect')
   })
 
   it('ready deployment marks serve done', () => {

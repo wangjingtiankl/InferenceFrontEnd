@@ -1,4 +1,5 @@
 import { StepShell } from '@/components/StepShell'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select, Textarea } from '@/components/ui/input'
@@ -62,7 +63,7 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
     rubric, setRubric,
     limit, setLimit,
     pricingTierId, setPricingTierId,
-    tiersQ, modeTiers, selectedTier, tierTooFew, quoteQ,
+    tiersQ, modeTiers, selectedTier, tierTooFewText, quoteQ,
     datasetSearch, setDatasetSearch,
     projectId, setProjectId,
     err,
@@ -78,6 +79,12 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
     pickCandidateVersion, pickBaseVersion, pickDataset,
     handleCardKeyDown,
   } = ec
+  const fee = !pricingTierId ? t('eval.submit.pricingMeasuredHint')
+    : quoteQ.isFetching ? t('eval.submit.quoteLoading')
+    : quoteQ.isError ? t('eval.submit.quoteFailed')
+    : !quoteQ.data ? t('eval.submit.quoteRequiredHint')
+    : `${formatPrice(quoteQ.data.priceCents / 100, { locale })} · ${t(quoteQ.data.chargedOn === 'reserved_window' ? 'eval.detail.quoteChargedOnReserved' : 'eval.detail.quoteChargedOnCompletion')}`
+  const confirmText = [candidateSummary, mode === 'paired' ? baseSummary : null, datasetSummary, t('studio.scope', { legs: mode === 'paired' ? 2 : 1, samples: quoteQ.data?.samples ?? (limit || EVAL_MAX_EXAMPLES) }), ec.overlap && t('studio.overlap'), fee].filter(Boolean).join(' · ')
 
   return formOpen ? (
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border border-0" id="eval-form-panel">
@@ -291,6 +298,7 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                           >
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-xs font-medium text-enterprise-text">{name}</span>
+                              {ec.used.has(id) && <strong className="block text-xs text-enterprise-danger">{t('studio.used')}</strong>}
                               <span className="mt-0.5 block truncate font-mono text-xs text-enterprise-muted">{shortId(id)} · jsonl · {t('eval.rows', { count: formatCount(Number(r.rowCount ?? 0), locale) })}</span>
                             </span>
                             <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 text-xs ${selected ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-dim bg-enterprise-surface'}`} aria-hidden="true">
@@ -504,7 +512,9 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                   ) : null}
                   {pricingTierId !== '' ? (
                     <div className="border border-enterprise-border bg-enterprise-bg p-3 text-xs leading-4 text-enterprise-muted" aria-live="polite" aria-busy={quoteQ.isLoading}>
-                      {quoteQ.isLoading ? (
+                      {tierTooFewText ? (
+                        <p className="text-enterprise-danger">{tierTooFewText}</p>
+                      ) : quoteQ.isLoading ? (
                         <span>{t('eval.submit.quoteLoading')}</span>
                       ) : quoteQ.isError ? (
                         <span className="inline-flex flex-wrap items-center gap-2 text-enterprise-danger">
@@ -520,20 +530,19 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                       ) : (
                         <span>{t('eval.submit.quoteRequiredHint')}</span>
                       )}
-                      {tierTooFew && selectedTier ? (
-                        <p className="mt-1 text-enterprise-danger">{t('eval.submit.tierTooFew', { count: selectedTier.examplesCount })}</p>
-                      ) : null}
                     </div>
                   ) : null}
                 </div>
 
                 <div className="mt-4">
                   <ProjectSelect id="eval-project" value={projectId} onChange={setProjectId} />
+                  <p className={ec.overlap ? 'mt-3 text-sm font-semibold text-enterprise-danger' : 'mt-3 text-xs text-enterprise-muted'} role="status">{ec.overlap ? t('studio.overlap') : t('studio.unverified')}</p>
                 </div>
 
-                <div className="mt-4 space-y-1.5 border-t border-enterprise-border pt-4">
+                <div className="sticky bottom-0 z-10 mt-4 space-y-1.5 border-t border-enterprise-border bg-enterprise-surface py-3">
+                  <p className="text-xs leading-5 text-enterprise-muted">{fee}</p>
                   <Button
-                    onClick={() => submit.mutate()}
+                    onClick={ec.prepare}
                     loading={submit.isPending}
                     disabled={!canSubmit}
                     className="w-full rounded-full focus-visible:ring-enterprise-indigo focus-visible:ring-offset-enterprise-bg"
@@ -547,10 +556,12 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                 </div>
 
                 {err && (
-                  <ListError message={err} onRetry={canSubmit ? () => submit.mutate() : undefined} className="mt-4" />
+                  <ListError message={err} onRetry={canSubmit ? ec.prepare : undefined} className="mt-4" />
                 )}
               </StepShell>
             </div>
+            <ConfirmDialog open={ec.confirming} onOpenChange={ec.dismiss} onConfirm={ec.confirm} variant="default"
+              title={t('studio.confirm')} description={confirmText} confirmText={ec.overlap ? t('studio.fitOnly') : t('studio.confirm')} />
           </BlueprintGridCell>
         </BlueprintGrid>
         ) : null

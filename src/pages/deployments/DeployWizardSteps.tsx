@@ -34,7 +34,7 @@ export function DeployWizardSteps({ w, list }: { w: DeployWizard; list: Deployme
     ? versions.find((v) => String((v as unknown as Record<string, unknown>).id ?? '') === versionId)
     : undefined
   const versionTag = selectedVersion ? String((selectedVersion as unknown as Record<string, unknown>).tag ?? '') : ''
-  const versionSummary = versionId.trim() ? `${shortId(versionId)}${versionTag ? ` · ${versionTag}` : ''}` : undefined
+  const versionSummary = versionId.trim() ? [selectedVersion?.versionNumber != null ? `#${selectedVersion.versionNumber}` : versionId, versionTag].filter(Boolean).join(' · ') : undefined
   const reservedSummary = reservedSellable ? formatDeclaredSpec(reservedSellable.echo) : undefined
   const createdName = create.isSuccess
     ? String((create.data as unknown as Record<string, unknown> | undefined)?.name ?? '')
@@ -46,6 +46,10 @@ export function DeployWizardSteps({ w, list }: { w: DeployWizard; list: Deployme
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 space-y-1 text-sm">
+          <strong className="break-all">{[modelSummary, versionSummary, deploySummary].filter(Boolean).join(' / ')}</strong>
+          <p className="text-enterprise-muted">{t('deployments.deployConfig.reservedHint')}</p>
+        </div>
         <div className="inline-flex rounded-control border border-enterprise-border bg-enterprise-surface p-0.5 text-xs">
           <button
             type="button"

@@ -58,7 +58,12 @@ export function Landing() {
   const [contactInquiry, setContactInquiry] = useState<ContactInquiry | null>(null)
   const [pastHero, setPastHero] = useState(false)
   const scrolled = useScrolled(16)
-  const [expanded, setExpanded] = useState(() => DETAILS.has(readInitialHashTarget() ?? ''))
+  const [resource, setResource] = useState(() => {
+    const id = readInitialHashTarget() ?? ''
+    return DETAILS.has(id) ? id : ''
+  })
+  const expanded = !!resource
+  const all = resource === 'all'
   const activeSection = useActiveSection(expanded ? ALL_SECTIONS : STORY)
   const pendingHash = useRef(readInitialHashTarget())
   const restoreY = useRef<number | null>(null)
@@ -86,7 +91,7 @@ export function Landing() {
     }
     restoreY.current = null
     pendingHash.current = id
-    if (DETAILS.has(id)) setExpanded(true)
+    if (DETAILS.has(id)) setResource(current => current === 'all' ? current : id)
     requestAnimationFrame(alignSection)
   }, [alignSection])
   const resourcesMounted = useCallback((node: HTMLDivElement | null) => {
@@ -141,7 +146,7 @@ export function Landing() {
     restoreY.current = y
     const frame = requestAnimationFrame(() => {
       if (restoreY.current !== null) {
-        setExpanded(true)
+        setResource('all')
         alignSection()
       }
     })
@@ -190,13 +195,13 @@ export function Landing() {
       <HeroSection mobile={isMobile} onOpenContact={openContact} />
       <HeroCompare onWatchDemo={() => setDemoOpen(true)} onAnchorNavigate={onAnchorNavigate} />
       <div className="ridge-wrap ridge-more">
-        <button type="button" className="ridge-link" aria-expanded={expanded} aria-controls="landing-resources" onClick={() => setExpanded(!expanded)}>
+        <button type="button" className="ridge-link" aria-expanded={all} aria-controls="landing-resources" onClick={() => setResource(all ? '' : 'all')}>
           {t('landing.ridge.resources')}<ChevronDown size={16} aria-hidden="true" />
         </button>
         {expanded && <nav aria-label={t('landing.nav.sectionRail')}>
           {detailsLinks.map(link => <a key={link.href} href={link.href} title={link.title} onClick={() => onAnchorNavigate(link.href)}>{link.label}</a>)}
         </nav>}
-        {expanded && <ModelFamilyGrid />}
+        {all && <ModelFamilyGrid />}
       </div>
     </>
   )
@@ -207,7 +212,7 @@ export function Landing() {
       <LandingMobile
         navLinks={[...navLinks, ...detailsLinks]}
         story={story}
-        expanded={expanded}
+        resource={resource}
         resourcesMounted={resourcesMounted}
         activeSection={activeSection}
         announcementVisible={announcementVisible}
@@ -284,15 +289,15 @@ export function Landing() {
       <main>
         {story}
         <div id="landing-resources" hidden={!expanded}>
-          {expanded && <ApiExample />}
+          {all && <ApiExample />}
           {expanded && <Suspense fallback={<div role="status" className="ridge-wrap py-8">{t('common.loading')}</div>}>
-            <div ref={resourcesMounted}>
-              <MechanismSection />
-              <SovereigntySection />
-              <CompareSection />
-              <PricingSection onOpenContact={openContact} />
-              <DeliverySection onOpenContact={openContact} />
-              <FaqSection />
+            <div key={resource} ref={resourcesMounted}>
+              {(all || resource.startsWith('mechanism')) && <MechanismSection />}
+              {(all || resource === 'sovereignty') && <SovereigntySection />}
+              {(all || resource === 'compare') && <CompareSection />}
+              {(all || resource === 'pricing') && <PricingSection onOpenContact={openContact} />}
+              {(all || resource === 'delivery') && <DeliverySection onOpenContact={openContact} />}
+              {(all || resource === 'faq') && <FaqSection />}
             </div>
           </Suspense>}
         </div>

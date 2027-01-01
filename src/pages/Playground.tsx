@@ -6,7 +6,7 @@ import { formatApiError } from '@/lib/api'
 import { classifyCode } from '@/lib/error-taxonomy'
 import { deploymentsKeys, fetchDeployments } from '@/lib/resources/deployments'
 import { apiKeysKeys, fetchApiKeys } from '@/lib/resources/apiKeys'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { handleTablistKeyDown } from '@/lib/tablist'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -106,6 +106,7 @@ function PlaygroundInner() {
   const allDeployments = deps.data?.deployments ?? []
   const streamableDeployments = allDeployments.filter((d) => STREAMABLE_STATES.has(d.state))
   const firstReadyDeployment = allDeployments.find((d) => d.state === 'ready')
+  const currentService = allDeployments.find(d => d.name === deployment)
   const [autoSelectDone, setAutoSelectDone] = useState(false)
   useOpenOn(!initialDep && !deployment && !!firstReadyDeployment && !autoSelectDone, () => {
     if (!firstReadyDeployment) return
@@ -223,6 +224,11 @@ function PlaygroundInner() {
         />
       </div>
 
+      {activeTab === 'experience' && currentService && <div className="flex flex-wrap items-center gap-5 bg-enterprise-surface px-4 py-3 text-sm">
+        <Link to={`/deployments/${currentService.id}`} className="mr-auto font-semibold text-enterprise-indigo">{currentService.name} ↗</Link>
+        <button type="button" onClick={() => setRightView('code')} className="text-enterprise-indigo">{t('studio.sdk')}</button>
+        <button type="button" onClick={() => setActiveTab('keys')}>{t('studio.keys')}</button>
+      </div>}
       <div
         className="flex flex-wrap items-center gap-2 border-b border-enterprise-border bg-enterprise-bg px-4 py-2"
         role="tablist"

@@ -116,6 +116,15 @@ afterEach(() => {
 })
 
 describe('ProjectDetail chain', () => {
+  it('routes unavailable deployments to diagnosis without declaring the project live', async () => {
+    state.deployments = [{ id: 'dep-failed', name: 'broken', state: 'failed', projectId: 'proj-1' }]
+    const { container, text } = mount()
+    await settle()
+    expect(text()).toContain('projects.chain.inspectTitle')
+    expect(text()).not.toContain('projects.chain.nextDoneTitle')
+    expect(container.querySelector('.project-action a')?.getAttribute('href')).toBe('/deployments/dep-failed')
+  })
+
   it('counts only strictly attributed training, eval and deployments', async () => {
     state.jobs = [
       { id: 'job-1', state: 'completed', method: 'lora', outputVersionId: 'ver-out-1', projectId: 'proj-1', createdAt: '2026-10-02T00:00:00Z' },
@@ -135,11 +144,12 @@ describe('ProjectDetail chain', () => {
 
     const shown = text()
     expect(shown).toContain('projects.chain.ariaLabel'.replace('ariaLabel', 'title'))
-    expect(shown).toContain('projects.chain.nextDoneTitle')
+    expect(shown).toContain('projects.chain.nextEvalTitle')
+    expect(container.querySelector('.project-action a')?.getAttribute('href')).toContain('candidateVersionId=ver-out-1')
     expect(shown).toContain('svc-mine')
     expect(shown).not.toContain('svc-other')
     expect(shown).toContain('projects.chain.trainingCount(count=1)')
-    expect(shown).toContain('projects.chain.serveCount(count=1)')
+    expect(shown).toContain('projects.chain.serveCount(count=0)')
     const hrefs = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))
     expect(hrefs).toContain('/deployments/dep-1')
     expect(hrefs).toContain('/training/job-1')
@@ -175,7 +185,7 @@ describe('ProjectDetail chain', () => {
     const hrefs = [...document.querySelectorAll('a')].map((a) => a.getAttribute('href'))
 
     expect(shown).toContain('projects.chain.usedDatasetsTitle')
-    expect(shown).toContain('projects.chain.dataRefsDetail(count=2,trainUses=1,evalUses=2)')
+    expect(shown).toContain('projects.chain.dataRefsDetail(count=1,trainUses=1,evalUses=1)')
     expect(shown).toContain('projects.chain.versionTrainingFee')
     expect(shown).toContain('¥0.002')
     expect(shown).toContain('¥12.00')
@@ -187,6 +197,26 @@ describe('ProjectDetail chain', () => {
     expect(hrefs).toContain('/deployments/dep-base')
   })
 
+  it('keeps an older live service and a running job separate from the candidate waiting for evaluation', async () => {
+    state.jobs = [
+      { id: 'training', state: 'running', createdAt: '2026-11-03', projectId: 'proj-1' },
+      { id: 'next', state: 'completed', outputVersionId: 'v3', baseVersionId: 'v1', createdAt: '2026-11-02', projectId: 'proj-1' },
+      { id: 'live', state: 'completed', outputVersionId: 'v2', baseVersionId: 'v1', createdAt: '2026-11-01', projectId: 'proj-1' },
+    ]
+    state.deployments = [{ id: 'live-service', name: 'production', versionId: 'v2', state: 'ready', projectId: 'proj-1' }]
+    const { container } = mount()
+    await settle()
+    const action = () => container.querySelector('.project-action a')?.getAttribute('href')
+    expect(action()).toContain('candidateVersionId=v3')
+    expect(container.querySelector('a[href="/training/training"]')).not.toBeNull()
+    const candidate = container.querySelector<HTMLSelectElement>('nav select')!
+    await act(async () => {
+      candidate.value = 'live'
+      candidate.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(action()).toBe('/deployments/live-service')
+  })
+
   it('fresh project points at the dataset step with the no-refs guide', async () => {
     const { container, text } = mount()
     await settle()
@@ -194,7 +224,7 @@ describe('ProjectDetail chain', () => {
     expect(text()).toContain('projects.chain.nextDatasetTitle')
     expect(text()).toContain('projects.chain.dataGuideShort')
     expect(text()).not.toContain('projects.chain.stepUnknown')
-    expect(text()).toContain('projects.chain.versionsEmpty')
+    expect(container.querySelector('#project-history')).toBeNull()
     const hrefs = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))
     expect(hrefs.some((h) => h?.startsWith('/datasets?projectId=proj-1'))).toBe(true)
   })

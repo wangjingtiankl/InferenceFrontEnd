@@ -218,7 +218,12 @@ export function Audit() {
       {
         id: 'action',
         header: t('audit.columns.action'),
-        cell: (row) => <span className="font-mono text-xs">{row.action}</span>,
+        cell: (row) => {
+          const method = row.action.match(/^(GET|POST|PUT|PATCH|DELETE)\s+\//)?.[1]
+          return method ? <details className="text-sm"><summary>{t('audit.columns.action')} · {method}</summary>
+            <code className="block max-w-xs break-all py-2 text-xs text-enterprise-muted">{row.action}</code>
+          </details> : <span className="text-sm">{row.action}</span>
+        },
       },
       {
         id: 'resource',

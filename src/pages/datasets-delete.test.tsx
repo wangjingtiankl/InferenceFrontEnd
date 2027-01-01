@@ -13,6 +13,7 @@ import { datasetsKeys } from '@/lib/resources/datasets'
 const state = vi.hoisted(() => ({
   rows: [] as Dataset[],
   del: vi.fn(async (_orgId: string, _datasetId: string) => undefined),
+  create: vi.fn(async (_orgId: string, _payload: unknown) => ({ id: 'ds_new', name: 'dup-ds' } as unknown as Dataset)),
 }))
 
 vi.mock('react-i18next', async () => {
@@ -32,6 +33,7 @@ vi.mock('@/lib/resources/datasets', async (importOriginal) => {
     ...actual,
     fetchDatasets: vi.fn(async () => ({ datasets: state.rows, total: state.rows.length })),
     deleteDataset: state.del,
+    createDataset: state.create,
   }
 })
 
@@ -123,6 +125,7 @@ describe('Datasets — soft-deleting a dataset (gh #80)', () => {
     resetOrg()
     seedOrg()
     state.rows = [dataset()]
+    state.create.mockClear()
     state.del.mockReset()
     state.del.mockImplementation(async () => {
       state.rows = []
@@ -222,6 +225,59 @@ describe('Datasets — soft-deleting a dataset (gh #80)', () => {
 
     expect(container.querySelector('input[aria-label="«datasets.search.ariaLabel»"]')).not.toBeNull()
     expect(container.textContent).toContain('«datasets.empty.noDatasets»')
+  })
+
+  it('carries the dataset own project into training and eval links, not the page filter', async () => {
+    const row = dataset() as unknown as Record<string, unknown>
+    row.projectId = 'proj-9'
+    state.rows = [row as unknown as Dataset]
+    const { container, unmount: unmountPage } = await mountPage()
+    unmount = unmountPage
+
+    expect(container.querySelector('a[href="/training?datasetId=ds_eval0000000000000000&projectId=proj-9"]')).not.toBeNull()
+    expect(container.querySelector('a[href="/eval?new=1&datasetId=ds_eval0000000000000000&projectId=proj-9"]')).not.toBeNull()
+  })
+
+  it('warns before creating a same-name same-source duplicate and allows deliberate reuse', async () => {
+    const row = dataset() as unknown as Record<string, unknown>
+    row.name = 'dup-ds'
+    row.manifestUri = 's3://manual/dup-ds/manifest.json'
+    row.projectId = null
+    state.rows = [row as unknown as Dataset]
+    const { container, unmount: unmountPage } = await mountPage()
+    unmount = unmountPage
+
+    const openForm = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('«datasets.create.title»'))
+    await act(async () => openForm?.click())
+    await flush()
+
+    const setValue = async (selector: string, value: string) => {
+      const input = container.querySelector<HTMLInputElement>(selector)
+      expect(input).not.toBeNull()
+      await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set
+        setter?.call(input, value)
+        input?.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+    }
+    await setValue('#ds-name', 'dup-ds')
+    await setValue('#ds-source', 's3://manual/dup-ds/manifest.json')
+
+    const form = container.querySelector<HTMLFormElement>('#ds-create-form')
+    expect(form).not.toBeNull()
+    await act(async () => {
+      form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+    await flush()
+    await flushTask()
+    expect(container.textContent).toContain('«datasets.form.dupTitle»')
+    expect(state.create).not.toHaveBeenCalled()
+
+    const confirm = Array.from(container.querySelectorAll('button')).find((b) => b.textContent === '«datasets.form.dupConfirm»')
+    await act(async () => confirm?.click())
+    await flush()
+    await flushTask()
+    expect(state.create).toHaveBeenCalledTimes(1)
   })
 
   it('keeps the row and reports the API failure when deletion is refused', async () => {

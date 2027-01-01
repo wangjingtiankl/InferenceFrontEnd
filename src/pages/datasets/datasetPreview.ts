@@ -1,3 +1,5 @@
+export const MAX_PREVIEW_BYTES = 2 * 1024 * 1024
+
 export type SampleAnalysis = {
   invalidLine: number | null
   missingFields: number

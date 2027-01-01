@@ -117,7 +117,7 @@
       "deployNow": "Deploy now",
       "compareVsBase": "Same-set compare vs base",
       "deployOutput": "Deploy output",
-      "deployWinner": "Deploy winner",
+      "deployWinner": "View deployment options for the leading version",
       "inspectInObs": "Inspect",
       "openPlayground": "Playground",
       "useInEval": "Use in eval"

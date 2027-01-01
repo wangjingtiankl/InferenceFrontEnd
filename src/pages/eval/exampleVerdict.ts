@@ -9,7 +9,7 @@ export function classifyExample(candidateScore: number, baseScore: number | unde
 
 export function summarizePairedExamples(
   rows: Array<{ candidateScore: number; baseScore: number | undefined }>,
-): { improved: number; tied: number; regressed: number; usable: number } {
+) {
   let improved = 0
   let tied = 0
   let regressed = 0
@@ -22,5 +22,6 @@ export function summarizePairedExamples(
     else if (verdict === 'regressed') regressed += 1
     else tied += 1
   }
-  return { improved, tied, regressed, usable }
+  const delta = improved - regressed
+  return { improved, tied, regressed, usable, net: delta > 0 ? `+${delta}` : String(delta) }
 }

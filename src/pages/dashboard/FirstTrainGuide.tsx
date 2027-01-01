@@ -59,6 +59,7 @@ export function FirstTrainGuide({
         <HeroLightField variant="closing" />
         <p>{t('dashboard.firstTrain.eyebrow')}</p>
         <h2>{t('dashboard.firstTrain.title')}</h2>
+        <p>{t('dashboard.firstTrain.evalNote')}</p>
       </div>
       <ol>
         <StepRow n={1} title={t('dashboard.firstTrain.stepData')} done={dataDone} current={currentStep === 1}>
@@ -66,17 +67,11 @@ export function FirstTrainGuide({
             {dataDone ? t('dashboard.firstTrain.stepDataReady') : t('dashboard.firstTrain.stepDataTodo')}
           </p>
           {currentStep === 1 ? (
-            <>
-              <p className="mt-2 flex flex-wrap items-center gap-3">
-                <Link to="/datasets" className={buttonClasses('default', 'sm')}>
-                  {t('dashboard.firstTrain.uploadData')}
-                </Link>
-                <a href="/samples/first-finetune.jsonl" download className={linkClass}>
-                  {t('dashboard.firstTrain.sampleDownload')}
-                </a>
-              </p>
-              <p className="mt-2 text-xs leading-5 text-enterprise-dim">{t('dashboard.firstTrain.sampleNote')}</p>
-            </>
+            <p className="mt-2 flex flex-wrap items-center gap-3">
+              <Link to="/datasets?new=1" className={buttonClasses('default', 'sm')}>
+                {t('dashboard.firstTrain.uploadData')}
+              </Link>
+            </p>
           ) : null}
         </StepRow>
         <StepRow n={2} title={t('dashboard.firstTrain.stepBase')} done={baseDone} current={currentStep === 2}>
@@ -98,22 +93,22 @@ export function FirstTrainGuide({
         <StepRow n={3} title={t('dashboard.firstTrain.stepQuote')} done={false} current={currentStep === 3}>
           <p className="mt-0.5 text-xs leading-5 text-enterprise-muted">{t('dashboard.firstTrain.stepQuoteTodo')}</p>
           {currentStep === 3 ? (
-            <>
-              <p className="mt-2">
-                <Link to="/training?new=1" className={buttonClasses('default', 'sm')}>
-                  {t('dashboard.firstTrain.openWizard')}
-                </Link>
-              </p>
-              <p className="mt-2 text-xs leading-5 text-enterprise-dim">{t('dashboard.firstTrain.evalNote')}</p>
-            </>
+            <p className="mt-2">
+              <Link to="/training?new=1" className={buttonClasses('default', 'sm')}>
+                {t('dashboard.firstTrain.openWizard')}
+              </Link>
+            </p>
           ) : null}
         </StepRow>
       </ol>
-      <p className="px-5 pb-4">
+      <div className="desk-samples">
+        <p>{t('dashboard.firstTrain.sampleNote')}</p>
+        <a href="/samples/first-finetune.jsonl" download className={linkClass}>{t('dashboard.firstTrain.sampleDownload')}</a>
+        <a href="/samples/first-eval.jsonl" download className={linkClass}>{t('eval.sample.download')}</a>
         <Link to="/deployments?new=1" className={linkClass}>
           {t('dashboard.firstTrain.directDeploy')} →
         </Link>
-      </p>
+      </div>
     </section>
   )
 }

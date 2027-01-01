@@ -127,7 +127,8 @@ function AnnouncementForm({
   const { t } = useTranslation()
   const [f, setF] = useState<FormState>(initial)
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setF((s) => ({ ...s, [k]: v }))
-  const canSubmit = f.titleZh.trim().length > 0 && !submitting
+  const reversed = !!f.endsAt && !!f.startsAt && Date.parse(f.endsAt) <= Date.parse(f.startsAt)
+  const canSubmit = f.titleZh.trim().length > 0 && !submitting && !reversed
 
   return (
     <form
@@ -186,6 +187,12 @@ function AnnouncementForm({
           </label>
         </Field>
       </div>
+      {reversed && <p role="alert" className="text-sm text-enterprise-danger">{t('studio.window')}</p>}
+      {f.titleZh.trim() && <section className="space-y-2 rounded-control border border-enterprise-border bg-enterprise-bg p-4 text-sm">
+        <h3 className="font-medium">{t(`announcements.kind.${f.kind}`)} · {t('studio.preview')} · {f.startsAt || '—'} → {f.endsAt || '—'}</h3>
+        <strong className="block break-words">{f.titleZh}</strong><p className="whitespace-pre-wrap break-words">{f.bodyZh}</p>
+        {f.titleEn && <><strong className="block break-words">{f.titleEn}</strong><p className="whitespace-pre-wrap break-words">{f.bodyEn}</p></>}
+      </section>}
       {error ? (
         <p role="alert" className="text-xs text-enterprise-danger">
           {formatApiError(error, t('announcements.form.saveFailed'))}
@@ -400,6 +407,11 @@ export function AdminAnnouncements() {
   return (
     <BlueprintShell>
       <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+        {listQ.isSuccess && <nav className="mb-4 flex items-center gap-5 border-b border-enterprise-border pb-3 text-sm">
+          <Badge variant="warning">{t('adminMetered.operatorBadge')}</Badge>
+          <strong aria-current="page">{t('announcements.admin.title')}</strong>
+          <Link className="text-enterprise-indigo" to="/admin/dedicated-profiles">{t('adminDedicatedProfiles.title')}</Link>
+        </nav>}
         <PageHeader
           titleKey="announcements.admin.title"
           descriptionKey="announcements.admin.description"
