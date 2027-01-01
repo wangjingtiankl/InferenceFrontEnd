@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowRight, Check, CirclePlay, Link2, Share2 } from 'lucide-react'
+import { ArrowDown, ArrowRight, Check, CirclePlay, Link2, Share2 } from 'lucide-react'
 import { PublicLink } from '@/components/PublicLink'
 import { copyText } from '@/lib/unwrap'
 import type { ContactInquiry } from './content'
-import { ModelField } from './fx/ModelField'
+import { HeroLightField } from './fx/HeroLightField'
 import { IndustryPicker, ModelPreview } from './ModelPreview'
 import { usePrimaryCta } from './shared'
 import { example, outcomes, trialLink, type Industry, type Outcome } from './trial'
@@ -57,9 +57,9 @@ export type HeroProps = ActionProps & {
 export function HeroSection({ industry, select, onWatchDemo, ...access }: HeroProps) {
   const { t } = useTranslation()
   return <section id="hero" className="ridge-hero">
-    <ModelField />
-    <div className="ridge-wrap">
-      <div className="ridge-story">
+    <div className="ridge-panorama">
+      <HeroLightField variant="hero" />
+      <div className="ridge-wrap ridge-story">
         <small>{t('landing.trial.eyebrow')}</small>
         <h1>{t('studio.teach')} <span>{t('studio.yours')}</span></h1>
         <p>{t('landing.trial.lead')}</p>
@@ -68,6 +68,9 @@ export function HeroSection({ industry, select, onWatchDemo, ...access }: HeroPr
           <button type="button" onClick={onWatchDemo}><CirclePlay size={19} />{t('landing.hero.watchDemo')}</button>
         </div>
       </div>
+      <a className="ridge-down" href="#examples" aria-label={t('landing.trial.preview')}><ArrowDown size={20} /></a>
+    </div>
+    <div id="examples" className="ridge-wrap" tabIndex={-1}>
       <ModelPreview industry={industry} select={select} />
     </div>
   </section>

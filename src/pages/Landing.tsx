@@ -37,7 +37,7 @@ const FaqSection = lazy(() => import('./landing/faq').then((m) => ({ default: m.
 const STORY = ['workflow', 'evaluation', 'guide', 'plan'] as const
 const EXTRAS = ['models', 'api', 'lab'] as const
 const ALL_SECTIONS = [...STORY, ...LANDING_SECTIONS, ...EXTRAS]
-const HASH_TARGETS = new Set<string>([...ALL_SECTIONS, 'trial', 'closing', 'mechanism-benchmarks'])
+const HASH_TARGETS = new Set<string>([...ALL_SECTIONS, 'examples', 'trial', 'closing', 'mechanism-benchmarks'])
 const DETAILS = new Set<string>([...LANDING_SECTIONS, ...EXTRAS, 'mechanism-benchmarks'])
 
 function readInitialHashTarget(): string | null {

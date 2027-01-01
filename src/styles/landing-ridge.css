@@ -7,18 +7,7 @@
   --field-right: rgb(63 225 185 / 24%);
   --field-shadow: rgb(13 65 84 / 11%);
 }
-.light .landing-shell:has(.ridge-hero) {
-  --ridge-paper: white;
-  --ridge-sky: white;
-  --ridge-ink: rgb(13 29 39);
-  --ridge-body: rgb(55 76 89);
-  --ridge-tint: rgb(245 249 251);
-  --ridge-button: rgb(15 34 45);
-}
 .dark .landing-shell:has(.ridge-hero) {
-  --ridge-paper: rgb(9 19 26);
-  --ridge-sky: var(--ridge-paper);
-  --ridge-tint: rgb(17 32 41);
   --field-left: rgb(40 93 197 / 28%);
   --field-right: rgb(16 193 161 / 18%);
   --field-shadow: rgb(0 0 0 / 30%);
@@ -51,26 +40,37 @@
 .ridge-mobile-nav .ridge-status { font-size: 11px; margin-right: 0; }
 .ridge-mobile-nav button[aria-controls='mobile-nav'] { background: transparent; border: 0; color: var(--ridge-ink); }
 .ridge-mobile-nav #mobile-nav { height: calc(100dvh - var(--ridge-top)); }
-.ridge-hero {
-  position: relative; isolation: isolate; overflow: hidden;
-  padding: clamp(46px,5vw,84px) 0 78px;
-  background: radial-gradient(ellipse 52% 57% at 2% 66%, var(--field-left), transparent), radial-gradient(ellipse 60% 60% at 100% 64%, var(--field-right), transparent), var(--ridge-sky);
+.ridge-hero { padding-bottom: 56px; overflow: hidden; }
+.ridge-panorama, .ridge-closing { position: relative; isolation: isolate; }
+.ridge-panorama {
+  --ridge-land: clamp(245px, 47svh, 580px);
+  display: grid;
+  align-items: center;
+  min-height: calc(100svh - var(--ridge-top));
+  padding: 36px 0 max(210px, 20svh);
+  background: radial-gradient(ellipse 50% 74% at 50% 62%, var(--ridge-sun), transparent), linear-gradient(var(--ridge-sky) 12%, var(--ridge-air));
 }
-.model-field { position: absolute; width: 100%; height: 100%; inset: 0; z-index: -1; pointer-events: none; }
+.ridge-down {
+  position: absolute; bottom: max(22px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  color: white; border: 1px solid rgb(255 255 255 / 42%); background: rgb(5 45 49 / 62%);
+}
+.ridge-down:hover { background: rgb(5 45 49 / 88%); }
+.ridge-hero #examples { padding-top: clamp(52px, 6vw, 96px); scroll-margin-top: var(--ridge-top); }
 .ridge-label { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; letter-spacing: .06em; color: var(--ridge-accent); }
 .ridge-label::before { content: ''; width: 24px; height: 2px; background: currentColor; }
 .ridge-story { text-align: center; }
 .ridge-story small { font-size: 14px; color: var(--ridge-accent); letter-spacing: .08em; font-weight: 600; }
 .ridge-story h1, .ridge-section h2, .ridge-closing h2 { font-weight: 650; line-height: 1.2; letter-spacing: -.045em; text-wrap: balance; }
-.ridge-story h1 { font-size: clamp(62px,6.6vw,100px); margin: 18px 0 21px; letter-spacing: -.025em; }
+.ridge-story h1 { font-size: clamp(62px, min(6.6vw, 10svh), 100px); margin: 14px 0 16px; letter-spacing: -.025em; }
 .ridge-story h1:lang(en) { font-size: clamp(54px,6.2vw,96px); letter-spacing: -.065em; }
-.ridge-story h1 span { background: linear-gradient(112deg, rgb(0 114 108), rgb(0 148 133) 45%, rgb(42 89 185)); background-clip: text; color: transparent; white-space: nowrap; }
-.dark .ridge-story h1 span { background-image: linear-gradient(112deg,rgb(104 248 206),rgb(117 195 255)); }
+.ridge-story h1 span { background: linear-gradient(112deg, var(--ridge-accent), rgb(13 143 126) 48%, rgb(13 86 95)); background-clip: text; color: transparent; white-space: nowrap; }
+.dark .ridge-story h1 span { background-image: linear-gradient(112deg, var(--ridge-accent), rgb(132 211 227)); }
 @media (forced-colors:active) { .ridge-story h1 span { color: CanvasText; } }
 .ridge-story p { max-width: 30em; text-wrap: balance; margin-inline: auto; color: var(--ridge-body); font-size: clamp(17px,1.35vw,20px); line-height: 1.75; }
 .ridge-story p:lang(en) { max-width: 36em; }
 .ridge-actions, .trial-bar, .trial-position, .trial-tools, .trial-answer, .trial-industries, .model-toolbar, .model-foot, .model-caption, .model-toolbar > span { display: flex; align-items: center; }
-.ridge-actions { justify-content: center; gap: 14px; margin: 30px 0 clamp(52px,4.6vw,76px); }
+.ridge-actions { justify-content: center; gap: 14px; margin-top: 24px; }
 .ridge-pill, .ridge-actions > button:last-child { display: inline-flex; justify-content: center; gap: 10px; align-items: center; padding: 0 24px; min-height: 50px; border-radius: 12px; font-size: 16px; font-weight: 600; }
 .ridge-pill { background: var(--ridge-button); color: var(--ridge-on); }
 .ridge-pill:hover { background: var(--ridge-accent); }
@@ -197,7 +197,7 @@ button.trial-answer:hover, .trial-answer[data-pass=true] { color: var(--ridge-ac
 #landing-resources :is(section,div)[id] { scroll-margin-top: var(--ridge-top); }
 .trial-lab table { width: 100%; margin: 26px 0; text-align: left; }
 .trial-lab :is(th,td) { padding: 14px 4px; border-bottom: 1px solid var(--ridge-line); }
-.ridge-closing { text-align: center; padding: 90px 20px 110px; background: radial-gradient(ellipse at 50% 125%,var(--field-right),transparent 70%); }
+.ridge-closing { --ridge-land: 210px; text-align: center; padding: 90px 20px var(--ridge-land); background: linear-gradient(var(--ridge-paper), var(--ridge-sky), var(--ridge-air)); }
 .ridge-closing p { margin: 20px auto 28px; color: var(--ridge-muted); text-wrap: balance; }
 .ridge-closing h2 { font-size: clamp(28px, 3.85vw, 55px); }
 @media (max-width: 1280px) {
@@ -218,16 +218,17 @@ button.trial-answer:hover, .trial-answer[data-pass=true] { color: var(--ridge-ac
 @media (max-width: 760px) {
   .landing-shell:has(.ridge-hero) { --ridge-top: 62px; }
   .ridge-wrap { width: min(90%,540px); }
-  .ridge-hero { padding: 38px 0 48px; }
+  .ridge-hero { padding-bottom: 36px; }
+  .ridge-panorama { --ridge-land: clamp(184px, 36svh, 365px); padding: 32px 0 max(168px, 18svh); }
+  .ridge-hero #examples { padding-top: 42px; }
   .trial-costs, .trial-plan .ridge-wrap, .product-tour { grid-template-columns: 100%; gap: 24px; }
   .ridge-story small, .ridge-label { font-size: 12px; letter-spacing: .04em; }
   .ridge-story h1 { font-size: clamp(33px,10vw,57px); margin: 14px auto; }
   .ridge-story h1:lang(en) { font-size: clamp(39px,11vw,54px); line-height: 1.05; }
   .ridge-story h1:lang(en) span { display: block; }
   .ridge-story p { font-size: 15px; line-height: 1.65; }
-  .ridge-actions { margin: 22px auto 45px; gap: 10px; }
+  .ridge-actions { margin-top: 22px; gap: 10px; }
   .ridge-actions :is(.ridge-pill,button:last-child) { padding: 0 15px; min-height: 46px; gap: 7px; font-size: 14px; }
-  .model-field { top: -18%; }
   .model-window { border-radius: 16px; box-shadow: 0 0 0 5px color-mix(in srgb,var(--ridge-paper) 55%,transparent), 0 12px 38px var(--field-shadow); }
   .model-toolbar > span { display: none; }
   .model-toolbar .trial-industries { width: 100%; gap: 0; }
@@ -279,7 +280,7 @@ button.trial-answer:hover, .trial-answer[data-pass=true] { color: var(--ridge-ac
   .ridge-more { padding-top: 42px; }
   .ridge-more nav { gap: 8px; }
   .ridge-more nav a { font-size: 13px; padding: 10px; }
-  .ridge-closing { padding: 60px 16px; }
+  .ridge-closing { --ridge-land: 142px; padding: 60px 16px var(--ridge-land); }
 }
 @media (max-width: 375px) {
   .ridge-mobile-nav .ridge-status, .trial-position i { display: none; }
