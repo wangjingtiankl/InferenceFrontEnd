@@ -101,7 +101,8 @@ describe('Landing 导航路由入口', () => {
   it.each([['/', ''], ['/en', '/en']])('%s 顶部导航和页面链接按当前语言打开独立页面', async (path, prefix) => {
     const { container, hrefs } = await mountAt(path)
     const nav = [...container.querySelectorAll('header nav a')].map(link => link.getAttribute('href'))
-    expect(nav).toEqual(['product', 'solutions', 'pricing', 'docs', 'enterprise'].map(id => `${prefix}/${id}`))
+    expect(nav).toEqual([path, ...['product', 'solutions', 'pricing', 'docs', 'enterprise'].map(id => `${prefix}/${id}`)])
+    expect(container.querySelector('header nav a[aria-current="page"]')?.getAttribute('href')).toBe(path)
     expect(hrefs()).toContain(`${prefix}/docs?case=contracts#api`)
     expect(hrefs()).toContain(`${prefix}/enterprise#sovereignty`)
   })

@@ -2325,6 +2325,7 @@
       "invite": "Start with one real task from your business."
     },
     "site": {
+      "home": "Home",
       "product": "Product",
       "solutions": "Solutions",
       "pricing": "Pricing",
@@ -2347,7 +2348,7 @@
       "enterpriseTitle": "Enterprise delivery and sign-off",
       "enterpriseText": "Start with a redacted example and the result you expect. Agree on acceptance criteria, deployment and handover. Train with your team or have us train and deliver the results.",
       "researchTitle": "Model test results",
-      "researchText": "Read how we ran each evaluation, what we measured and how to interpret the results.",
+      "researchText": "Read how we ran each evaluation, what we compared and how to interpret the results.",
       "planTitle": "Plan your first trial",
       "planText": "Turn one task into a brief your team can discuss. You can also contact us directly without preparing a brief."
     },

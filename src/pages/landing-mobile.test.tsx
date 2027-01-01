@@ -192,6 +192,7 @@ describe('Landing 手机端纯展示与营销视图', () => {
     })
     const mobileNav = header!.querySelector('#mobile-nav')
     expect(mobileNav).not.toBeNull()
+    expect(mobileNav!.querySelector('a[href="/en"][aria-current="page"]')?.textContent).toContain('Home')
     expect(mobileNav!.querySelector('a[href="/en/pricing"]')).not.toBeNull()
     expect(document.body.style.overflow).toBe('hidden')
 
@@ -356,6 +357,7 @@ describe('Landing 手机端纯展示与营销视图', () => {
       menuBtn.click()
     })
     const mobileNav = header.querySelector('#mobile-nav')!
+    expect(mobileNav.querySelector('a[href="/"][aria-current="page"]')?.textContent).toContain('首页')
     expect(mobileNav.querySelector('a[href="/product"]')).not.toBeNull()
     expect(mobileNav.querySelector('a[href="/pricing"]')).not.toBeNull()
 

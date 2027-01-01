@@ -58,12 +58,13 @@ function PricingFaqSchema() {
 }
 
 function PagePosition() {
-  const { pathname, hash } = useLocation()
+  const { pathname, hash, search, key } = useLocation()
   const action = useNavigationType()
   const previous = useRef<{ pathname: string; hash: string } | null>(null)
   useLayoutEffect(() => {
     const changedPage = previous.current?.pathname !== pathname
-    if (!changedPage && previous.current?.hash === hash) return
+    const returnHome = !hash && !search && action !== 'POP' && pathname === localizedPublicPath(pathname, '/')
+    if (!changedPage && previous.current?.hash === hash && !returnHome) return
     previous.current = { pathname, hash }
     if (changedPage) {
       const y = consumeLandingScroll()
@@ -75,8 +76,8 @@ function PagePosition() {
     if (hash === '#trial') return
     const target = hash && document.getElementById(hash.slice(1))
     if (target) target.scrollIntoView({ behavior: 'instant' })
-    else if (changedPage && window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' })
-  }, [pathname, hash, action])
+    else if ((changedPage || returnHome) && window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [pathname, hash, search, key, action])
   return null
 }
 
@@ -136,7 +137,10 @@ function SitePage({ path }: { path: string }) {
   const lang = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
   const title = home ? t('landing.meta.title') : t(`landing.site.${name}Title`)
   const description = home ? t('landing.meta.description') : t(`landing.site.${name}Text`)
-  const navLinks = navigation.map(id => ({ href: `/${id}`, label: id === 'docs' ? t('landing.nav.docs') : t(`landing.site.${id}`) }))
+  const navLinks = [
+    { href: '/', label: t('landing.site.home') },
+    ...navigation.map(id => ({ href: `/${id}`, label: id === 'docs' ? t('landing.nav.docs') : t(`landing.site.${id}`) })),
+  ]
   const openContact = (inquiry?: ContactInquiry) => setContact(inquiry ?? null)
   const actions = { onOpenContact: openContact, onWatchDemo: () => setDemo(true) }
 
