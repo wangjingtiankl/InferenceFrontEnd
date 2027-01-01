@@ -83,7 +83,14 @@ async function mountAt(path: string) {
   }
 }
 
+async function openResource(container: HTMLElement, id: string) {
+  const link = container.querySelector<HTMLAnchorElement>(`.ridge-more a[href="#${id}"]`)!
+  link.addEventListener('click', event => event.preventDefault(), { once: true })
+  await act(async () => link.click())
+}
+
 beforeEach(() => {
+  HTMLElement.prototype.scrollIntoView = vi.fn()
   sessionStorage.clear()
   act(() => {
     useAuth.setState({ user: null, refresh: async () => {} } as never)
@@ -92,13 +99,14 @@ beforeEach(() => {
 
 afterEach(() => {
   while (mounted.length) mounted.pop()!()
+  Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
   sessionStorage.clear()
 })
 
 describe('Landing 导航路由入口', () => {
   it.each([['/', '/docs'], ['/en', '/en/docs']])('%s 的导航、API 说明与页脚按当前语言打开文档', async (path, expected) => {
     const { container, hrefs } = await mountAt(path)
-    await act(async () => container.querySelector<HTMLButtonElement>('[aria-controls="landing-resources"]')!.click())
+    await openResource(container, 'api')
     expect(container.querySelector('#landing-resources a[href$="/docs"]')?.getAttribute('href')).toBe(expected)
     const docs = hrefs().filter(h => h === '/docs' || h === '/en/docs')
     expect(docs).toEqual([expected, expected, expected])
@@ -121,7 +129,7 @@ describe('Landing 导航路由入口', () => {
     const header = container.querySelector('header')!
     expect(header.querySelector('[data-testid="language-switch"]')).not.toBeNull()
 
-    await act(async () => container.querySelector<HTMLButtonElement>('[aria-controls="landing-resources"]')!.click())
+    await openResource(container, 'models')
     const viewport = container.querySelector('.landing-marquee-viewport--inset')
     expect(viewport).not.toBeNull()
     const groups = container.querySelectorAll('.landing-marquee-group--inset')

@@ -1,144 +1,146 @@
-import { useState, type ReactNode } from 'react'
-import { ArrowRight, ArrowUpRight, ArrowDownRight, Equal, CirclePlay } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { ArrowUpRight, CirclePlay, Download } from 'lucide-react'
+import { formatJsonCompact, formatJsonPretty } from '@/lib/format'
+import { HeroSection, ShareTrial, type Choice, type TrialProps } from './hero'
+import { downloadText, example, outcomes, readTrial, type Industry, type Outcome } from './trial'
+import { TrialPlan } from './TrialPlan'
 
-const CASES = ['win', 'loss', 'tie'] as const
-const STEPS = ['sample', 'train', 'evaluate', 'deploy'] as const
-const VERDICTS = { win: ArrowUpRight, loss: ArrowDownRight, tie: Equal }
-const QUESTIONS = ['when', 'cost', 'export', 'connect'] as const
-const weave = Array.from({ length: 14 }, (_, i) => {
-  const y = 4 + i * 3.5
-  return <path key={i} d={`M0 ${y} Q100 ${80 - y} 220 ${y * 0.6 + 8} T480 ${y}`} />
-})
-
-function Heading({ id, children }: { id: 'evaluation' | 'workflow' | 'guide'; children: ReactNode }) {
-  const { t } = useTranslation()
-  return (
-    <div>
-      <div className="ridge-label"><span>{{ evaluation: '01', workflow: '02', guide: '03' }[id]}</span>{t(`landing.ridge.${id}`)}</div>
-      <h2 id={`${id}-title`}>{children}</h2>
-    </div>
-  )
-}
-
-function GuideQuestion({ topic, expanded, onToggle, children }: {
-  topic: typeof QUESTIONS[number]; expanded: boolean; onToggle: () => void; children?: ReactNode
-}) {
-  const { t } = useTranslation()
-  return (
-    <div className="ridge-question">
-      <h3><button type="button" onClick={onToggle} aria-expanded={expanded} aria-controls={`guide-${topic}`}>
-        {t(`landing.ridge.${topic}Q`)}<span aria-hidden="true">{expanded ? '−' : '+'}</span>
-      </button></h3>
-      <p hidden={!expanded} id={`guide-${topic}`}>{t(`landing.ridge.${topic}A`)}{children}</p>
-    </div>
-  )
-}
-
-function Example({ scenario, step }: { scenario: typeof CASES[number]; step: typeof STEPS[number] }) {
-  const { t } = useTranslation()
-  const value = (key: string) => t(`landing.heroCompare.${scenario}.${key}`)
-  function row(label: string, text: string) {
-    return <div className="ridge-field"><dt>{t(`landing.ridge.${label}`)}</dt><dd>{text}</dd></div>
+export function useTrial() {
+  const { search } = useLocation()
+  const navigate = useNavigate()
+  const { industry, question } = readTrial(search)
+  const [answers, setAnswers] = useState<Record<string, Choice | undefined>>({})
+  const [reversed] = useState(() => ({ win: Math.random() < 0.5, loss: Math.random() < 0.5, tie: false }))
+  function visit(id: Industry, target: Outcome, reveal = false) {
+    const params = new URLSearchParams(search)
+    params.set('case', id)
+    params.set('q', String(outcomes.indexOf(target) + 1))
+    const key = `${id}-${target}`
+    setAnswers(old => ({ ...old, [key]: reveal ? old[key] ?? 'skip' : undefined }))
+    navigate({ search: params.toString(), hash: '#trial' }, { preventScrollReset: true })
+    requestAnimationFrame(() => {
+      const sheet = document.getElementById('trial')
+      sheet?.focus({ preventScroll: true })
+      sheet?.scrollIntoView({ block: 'nearest' })
+    })
   }
-  return (
-    <figure className="ridge-panel" aria-live="polite" aria-atomic="true">
-      <div className="ridge-flex"><span>{value('name')} · {t('landing.ridge.synthetic')}</span><span>0{STEPS.indexOf(step) + 1} / 04</span></div>
-      {step === 'deploy' ? <pre><code>{value('output')}</code></pre> : (
-        <dl>
-          {step === 'sample' && <>{row('record', value('record'))}{row('target', value('target'))}</>}
-          {step === 'train' && <>{row('model', 'Qwen3 · 4B')}{row('method', 'LoRA')}{row('fields', value('fields'))}</>}
-          {step === 'evaluate' && <>{row('question', value('question'))}{row('base', value('base'))}{row('tuned', value('tuned'))}{row('result', value('verdict'))}{row('reason', value('reason'))}{row('review', value('review'))}</>}
-        </dl>
-      )}
-      <figcaption>
-        <h3>{step === 'evaluate' ? value('decision') : step === 'deploy' ? value('delivery') : t(`landing.ridge.${step}Heading`)}</h3>
-        <p>{value(step)}</p>
-      </figcaption>
-      <svg viewBox="0 0 480 52" preserveAspectRatio="none" fill="none" stroke="currentColor" strokeWidth="0.65" aria-hidden="true">{weave}</svg>
-    </figure>
-  )
+  const key = `${industry}-${question}`
+  const reverse = reversed[question]
+  return { industry, question, reverse, choice: answers[key], visit, answer: (value?: Choice) => setAnswers(old => ({ ...old, [key]: value })) }
 }
 
-export function HeroCompare({ onWatchDemo, onAnchorNavigate }: {
-  onWatchDemo: () => void; onAnchorNavigate: (href: string) => void
-}) {
+type Props = TrialProps & { onWatchDemo: () => void; onAnchorNavigate: (href: string) => void }
+
+export function HeroCompare({ onWatchDemo, onAnchorNavigate, ...trial }: Props) {
   const { t } = useTranslation()
-  const [active, setActive] = useState(1)
-  const [step, setStep] = useState<typeof STEPS[number]>('sample')
-  const [expanded, setExpanded] = useState<typeof QUESTIONS[number] | null>('when')
-  const scenario = CASES[active]!
-  const value = (key: string) => t(`landing.heroCompare.${scenario}.${key}`)
-  const Verdict = VERDICTS[scenario]
-  const source = t(`landing.heroCompare.${scenario}.source`, { returnObjects: true }) as unknown as [string, string][]
-  return (
-    <>
-      <section id="evaluation" aria-labelledby="evaluation-title" className="ridge-wrap ridge-section">
-        <div className="ridge-intro">
-          <Heading id="evaluation">{t('landing.heroCompareScreen.title')}</Heading>
-          <p>{t('landing.ridge.compareHint')}</p>
+  const { industry, visit } = trial
+  const rows = outcomes.map(outcome => example(t, industry, outcome))
+  const name = t(`landing.trial.${industry}.name`)
+  const policy = t(`landing.trial.${industry}.policy`)
+  const reason = t(`landing.trial.${industry}.reason`)
+  function saveReport() {
+    downloadText(`${industry}-review`, [name, t('landing.trial.disclaimer'), policy, ...rows.map((row, i) => [
+      `${i + 1}. ${row.question}`, row.input, row.evidence, `${t('landing.trial.base')} · ${row.base}`,
+      `${t('landing.trial.candidate')} · ${row.tuned}`, `${t(`landing.trial.${row.outcome}`)} · ${row.why}`,
+    ].join('\n')), t('landing.trial.hold'), reason].join('\n\n'))
+  }
+  return <>
+    <HeroSection {...trial} />
+    <section id="evaluation" className="ridge-section ridge-wrap">
+      <small className="ridge-label">01　{t('landing.ridge.evaluation')}　/　{name}</small>
+      <h2>{t('landing.trial.report')}</h2>
+      <p>{policy}</p>
+      <div className="trial-table">
+        <div className="trial-row trial-head"><span>{t('landing.trial.synthetic')}</span><span>{t('landing.trial.base')}</span><span>{t('landing.trial.candidate')}</span><span>{t('landing.trial.result')}</span></div>
+        {rows.map((row, i) => <button key={row.outcome} type="button" className="trial-row" onClick={() => visit(industry, row.outcome, true)}>
+          <strong>0{i + 1}　{row.title} <ArrowUpRight size={15} /></strong>
+          <span><small>{t('landing.trial.base')}</small>{row.base}</span><span><small>{t('landing.trial.candidate')}</small>{row.tuned}</span>
+          <b data-outcome={row.outcome}>{t(`landing.trial.${row.outcome}`)}</b>
+        </button>)}
+      </div>
+      <div className="trial-decision"><h3>{t('landing.trial.hold')}</h3><p>{reason}</p></div>
+      <div className="trial-tools">
+        <button type="button" onClick={saveReport}><Download size={15} />{t('landing.trial.export')}</button>
+        <ShareTrial key={industry} industry={industry} />
+        <a href="#lab" onClick={() => onAnchorNavigate('#lab')}>{t('landing.trial.record')} ↗</a>
+      </div>
+      <small>{t('landing.trial.disclaimer')}</small>
+    </section>
+    <Workflow industry={industry} onWatchDemo={onWatchDemo} />
+    <section id="guide" className="ridge-section ridge-wrap">
+      <small className="ridge-label">03　{t('landing.ridge.guide')}</small>
+      <div className="trial-costs">
+        <div><h2>{t('landing.trial.cost')}</h2>
+          {(['job', 'run', 'host'] as const).map(key => <p key={key}>{t(`landing.trial.${key}`)}</p>)}
+          <a href="#pricing" onClick={() => onAnchorNavigate('#pricing')}>{t('landing.trial.calc')} ↗</a>
         </div>
-        <div className="ridge-flex">
-          <div role="group" className="ridge-tabs" aria-label={t('landing.heroCompare.groupLabel')}>
-            {CASES.map((key, i) => <button type="button" key={key} aria-pressed={active === i} onClick={() => setActive(i)}>{t(`landing.heroCompare.${key}.name`)}</button>)}
-          </div>
-          <span className="ridge-counter">0{active + 1} / 03</span>
+        <div><h2>{t('landing.trial.assets')}</h2><p>{t('landing.trial.assetText')}</p>
+          <a href="#delivery" onClick={() => onAnchorNavigate('#delivery')}>{t('landing.nav.delivery')} ↗</a>
         </div>
-        <div className="ridge-demo" aria-live="polite">
-          <article>
-            <small className="ridge-input-label">{t('landing.ridge.input')}</small>
-            <h3>{value('question')}</h3>
-            {Array.isArray(source) && source.map(([speaker, text], i) => (
-              <p key={i}><small>{speaker}</small><span>{text.split('**').map((part, j) => j % 2 ? <mark key={j}>{part}</mark> : part)}</span></p>
-            ))}
-          </article>
-          <div className="ridge-results">
-            <small>{t('landing.heroCompare.baseLabel')}</small><p>{value('base')}</p>
-            <small>{t('landing.ridge.tuned')}<b data-result={scenario}><Verdict size={16} aria-hidden="true" />{value('verdict')}</b></small>
-            <p>{value('tuned')}</p>
-            <div className="ridge-note"><small>{t('landing.ridge.reason')}</small><p>{value('reason')}</p></div>
-            <div className="ridge-note"><small>{t('landing.ridge.review')}</small><p>{value('review')}</p></div>
-          </div>
+      </div>
+    </section>
+    <TrialPlan key={industry} industry={industry} onOpenContact={trial.onOpenContact} />
+  </>
+}
+
+const steps = ['data', 'train', 'eval', 'integrate'] as const
+const fields = { support: 'resolution', contracts: 'payment_start', erp: 'accepted_quantity', finance: 'net_expense' }
+
+function Workflow({ industry, onWatchDemo }: Pick<Props, 'industry' | 'onWatchDemo'>) {
+  const { t, i18n } = useTranslation()
+  const [step, setStep] = useState<typeof steps[number]>('data')
+  const sample = t(`landing.trial.${industry}.sample`)
+  const target = t(`landing.trial.${industry}.target`)
+  const task = t(`landing.trial.${industry}.task`)
+  const input = t(`landing.trial.${industry}.policy`)
+  const lang = i18n.language.startsWith('en') ? 'en' : 'zh'
+  function download(training: boolean) {
+    const records = training ? [{ input: `${input}\n${sample}`, output: target }] : outcomes.map(id => {
+      const row = example(t, industry, id)
+      return { input: `${input}\n${row.input}\n${row.evidence}`, output: row.correct }
+    })
+    downloadText(`${industry}-${training ? 'train' : 'eval'}`, records.map(record => formatJsonCompact(record)).join('\n'), 'jsonl')
+  }
+  return <section id="workflow" className="ridge-section trial-flow">
+    <div className="ridge-wrap">
+      <small className="ridge-label">02　{t('landing.ridge.workflow')}　/　{task}</small>
+      <h2>{t('landing.trial.workflow')}</h2>
+      <div className="trial-steps">
+        {steps.map((id, i) => <button type="button" key={id} aria-pressed={step === id} onClick={() => setStep(id)}>0{i + 1}　{t(`landing.trial.${id}`)}</button>)}
+      </div>
+      <div className="trial-stage" aria-live="polite">
+        <div><h3>{t(`landing.trial.${step}`)}</h3>
+          {step === 'data' ? <><p>{sample}</p><b>{t('landing.trial.expected')}　{target}</b></> :
+            <p>{step === 'integrate' ? t(`landing.trial.${industry}.out`) : t(`landing.trial.${step}Text`)}</p>}
+          {step === 'data' || step === 'eval' ? <button type="button" onClick={() => download(step === 'data')}><Download size={16} />{t(step === 'data' ? 'dashboard.firstTrain.sampleDownload' : 'eval.sample.download')}</button> :
+            step === 'train' ? <a href="#models">{t('landing.ridge.models')} ↗</a> : <a href="#api">{t('landing.ridge.api')} ↗</a>}
         </div>
-        <div className="ridge-flex ridge-demo-end">
-          <small>{t('landing.heroCompare.badge')}</small>
-          <button type="button" className="ridge-link" onClick={() => setActive((active + 1) % CASES.length)}>{t('landing.ridge.next')}<ArrowRight size={17} aria-hidden="true" /></button>
-        </div>
-      </section>
-      <section id="workflow" aria-labelledby="workflow-title" className="ridge-process ridge-section">
-        <div className="ridge-wrap">
-          <div className="ridge-intro">
-            <Heading id="workflow"><span>{t('landing.ridge.from')}</span>{' '}<span>{t('landing.ridge.to')}</span></Heading>
-            <label>{t('landing.ridge.flow')}<select value={active} onChange={e => setActive(Number(e.target.value))}>
-              {CASES.map((key, i) => <option key={key} value={i}>{t(`landing.heroCompare.${key}.name`)}</option>)}
-            </select></label>
-          </div>
-          <div className="ridge-steps">
-            <div role="group" aria-label={t('landing.ridge.workflow')}>
-              {STEPS.map((key, i) => (
-                <button type="button" key={key} aria-pressed={key === step} onClick={() => setStep(key)}>
-                  <strong><small>0{i + 1}</small>{t(`landing.ridge.${key}Title`)}<ArrowRight size={18} aria-hidden="true" /></strong>
-                  {key === step && <span>{t(`landing.ridge.${key}Hint`)}</span>}
-                </button>
-              ))}
-            </div>
-            <Example scenario={scenario} step={step} />
-          </div>
-          <div className="ridge-models">
-            <small>{t('landing.ridge.models')}</small><b>Qwen3 · 4B</b><b>Qwen3.8 · 27B</b><b>Qwen3.5 · 35B-A3B</b>
-            <button type="button" className="ridge-link" onClick={onWatchDemo}><CirclePlay size={17} aria-hidden="true" />{t('landing.hero.watchDemo')}</button>
-            <a className="ridge-link" href="#guide" onClick={() => setExpanded('cost')}>{t('landing.ridge.estimate')}<ArrowRight size={17} aria-hidden="true" /></a>
-          </div>
-        </div>
-      </section>
-      <section id="guide" className="ridge-wrap ridge-section ridge-guide" aria-labelledby="guide-title">
-        <Heading id="guide">{t('landing.ridge.before')}<span>{t('landing.ridge.know')}</span></Heading>
-        <div>{QUESTIONS.map(topic => (
-          <GuideQuestion key={topic} topic={topic} expanded={topic === expanded} onToggle={() => setExpanded(expanded === topic ? null : topic)}>
-            {topic === 'cost' && <a href="#pricing" className="ridge-link" onClick={() => onAnchorNavigate('#pricing')}>{t('landing.nav.pricing')}<ArrowRight size={16} aria-hidden="true" /></a>}
-          </GuideQuestion>
-        ))}</div>
-      </section>
-    </>
-  )
+        {step === 'integrate' ? <figure><figcaption>{t('landing.trial.handoff')}</figcaption><pre>{formatJsonPretty({ [fields[industry]]: target, review_required: true })}</pre></figure> :
+          <figure><figcaption>{t('landing.trial.screens')}</figcaption><img loading="lazy" width={step === 'data' ? 1539 : step === 'train' ? 710 : 1088} height={step === 'data' ? 557 : step === 'train' ? (lang === 'en' ? 396 : 332) : 788} alt={t(`landing.trial.${step}`)} src={`/media/story-${step}.${lang}.webp`} /></figure>}
+      </div>
+      <button type="button" className="trial-video" onClick={onWatchDemo}><CirclePlay size={19} />{t('landing.hero.watchDemo')}</button>
+    </div>
+  </section>
+}
+
+const measurements = [
+  ['27B FP8', '5 / 5', '0 / 5', '0 / 5'],
+  ['35B FP8', '5 / 5', '0 / 5', '0 / 5'],
+]
+export function TestRecords() {
+  const { t } = useTranslation()
+  const columns = ['FP8 + LoRA', t('landing.trial.scored'), t('landing.trial.base'), t('landing.trial.candidate')]
+  const note = t('landing.trial.labNote')
+  const limits = t('landing.trial.limits')
+  return <section className="ridge-wrap ridge-section trial-lab" id="lab">
+    <small className="ridge-label">{t('landing.ridge.lab')}　/　{t('landing.trial.exact')}</small>
+    <h2>{t('landing.trial.labTitle')}</h2><p>{note}</p>
+    <table><thead><tr>{columns.map(label => <th key={label}>{label}</th>)}</tr></thead>
+      <tbody>{measurements.map(row => <tr key={row[0]}>{row.map((value, i) => <td key={i}>{value}</td>)}</tr>)}</tbody>
+    </table>
+    <p>{limits}</p>
+    <button type="button" onClick={() => downloadText('2026-12-28', [note, columns.join('\t'), ...measurements.map(row => row.join('\t')), limits].join('\n'))}><Download size={16} />{t('landing.trial.labExport')}</button>
+  </section>
 }

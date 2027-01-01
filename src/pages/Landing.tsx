@@ -4,7 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigationType } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { MotionConfig } from 'motion/react'
 import { useAuth } from '@/stores/auth'
 import { AUTH_CLOSED, REGISTRATION_CLOSED } from '@/lib/constants'
@@ -21,8 +21,7 @@ import { announcementsKeys, announcementTitle, announcementBody, announcementPub
 import { LANDING_SECTIONS, type ContactInquiry } from './landing/content'
 import { useActiveSection, useScrolled } from './landing/chrome'
 import { consumeLandingScroll, useSignupCta, navLinkDesktop, navPill, footerLink, beianLink, railInner, sectionInner, statusDot } from './landing/shared'
-import { HeroSection } from './landing/hero'
-import { HeroCompare } from './landing/HeroCompare'
+import { HeroCompare, TestRecords, useTrial } from './landing/HeroCompare'
 import { ModelFamilyGrid } from './landing/ModelFamilyGrid'
 import { ApiExample, ClosingSection } from './landing/closing'
 import { applyLandingMeta } from './landing/meta'
@@ -35,10 +34,11 @@ const CompareSection = lazy(() => import('./landing/compare').then((m) => ({ def
 const PricingSection = lazy(() => import('./landing/pricing').then((m) => ({ default: m.PricingSection })))
 const DeliverySection = lazy(() => import('./landing/delivery').then((m) => ({ default: m.DeliverySection })))
 const FaqSection = lazy(() => import('./landing/faq').then((m) => ({ default: m.FaqSection })))
-const STORY = ['evaluation', 'workflow', 'guide'] as const
-const ALL_SECTIONS = [...STORY, ...LANDING_SECTIONS]
-const HASH_TARGETS = new Set<string>([...ALL_SECTIONS, 'closing', 'mechanism-benchmarks'])
-const DETAILS = new Set<string>([...LANDING_SECTIONS, 'mechanism-benchmarks'])
+const STORY = ['evaluation', 'workflow', 'guide', 'plan'] as const
+const EXTRAS = ['models', 'api', 'lab'] as const
+const ALL_SECTIONS = [...STORY, ...LANDING_SECTIONS, ...EXTRAS]
+const HASH_TARGETS = new Set<string>([...ALL_SECTIONS, 'trial', 'closing', 'mechanism-benchmarks'])
+const DETAILS = new Set<string>([...LANDING_SECTIONS, ...EXTRAS, 'mechanism-benchmarks'])
 
 function readInitialHashTarget(): string | null {
   if (typeof window === 'undefined') return null
@@ -63,7 +63,7 @@ export function Landing() {
     return DETAILS.has(id) ? id : ''
   })
   const expanded = !!resource
-  const all = resource === 'all'
+  const trial = useTrial()
   const activeSection = useActiveSection(expanded ? ALL_SECTIONS : STORY)
   const pendingHash = useRef(readInitialHashTarget())
   const restoreY = useRef<number | null>(null)
@@ -72,7 +72,7 @@ export function Landing() {
     setContactOpen(true)
   }, [])
   const alignSection = useCallback(() => {
-    if (restoreY.current !== null && document.getElementById('pricing')) {
+    if (restoreY.current !== null && (document.getElementById('pricing') || document.getElementById('compare'))) {
       window.scrollTo({ top: restoreY.current, behavior: 'instant' })
       restoreY.current = null
       pendingHash.current = null
@@ -91,7 +91,7 @@ export function Landing() {
     }
     restoreY.current = null
     pendingHash.current = id
-    if (DETAILS.has(id)) setResource(current => current === 'all' ? current : id)
+    if (DETAILS.has(id)) setResource(id)
     requestAnimationFrame(alignSection)
   }, [alignSection])
   const resourcesMounted = useCallback((node: HTMLDivElement | null) => {
@@ -146,7 +146,7 @@ export function Landing() {
     restoreY.current = y
     const frame = requestAnimationFrame(() => {
       if (restoreY.current !== null) {
-        setResource('all')
+        setResource(window.location.hash === '#compare' ? 'compare' : 'pricing')
         alignSection()
       }
     })
@@ -188,20 +188,20 @@ export function Landing() {
 
   const announcementVisible = !!topAnnouncement && dismissedAnnouncement !== topAnnouncement.id
   const navLinks = STORY.map(id => ({ href: `#${id}`, label: t(`landing.ridge.${id}`) }))
-  const detailsLinks = LANDING_SECTIONS.map(id => ({ href: `#${id}`, label: t(`landing.nav.${id}`), title: t(`landing.${id}.title`) }))
+  const detailsLinks = [
+    ...EXTRAS.map(id => ({ href: `#${id}`, label: t(`landing.ridge.${id}`), title: t(`landing.ridge.${id}`) })),
+    ...LANDING_SECTIONS.map(id => ({ href: `#${id}`, label: t(`landing.nav.${id}`), title: t(`landing.${id}.title`) })),
+  ]
+  const extra = resource === 'models' ? <div id="models" className="py-12"><ModelFamilyGrid /></div> : resource === 'lab' ? <TestRecords /> : null
   const lang = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
   const story = (
     <>
-      <HeroSection mobile={isMobile} onOpenContact={openContact} />
-      <HeroCompare onWatchDemo={() => setDemoOpen(true)} onAnchorNavigate={onAnchorNavigate} />
+      <HeroCompare {...trial} mobile={isMobile} onOpenContact={openContact} onWatchDemo={() => setDemoOpen(true)} onAnchorNavigate={onAnchorNavigate} />
       <div className="ridge-wrap ridge-more">
-        <button type="button" className="ridge-link" aria-expanded={all} aria-controls="landing-resources" onClick={() => setResource(all ? '' : 'all')}>
-          {t('landing.ridge.resources')}<ChevronDown size={16} aria-hidden="true" />
-        </button>
-        {expanded && <nav aria-label={t('landing.nav.sectionRail')}>
-          {detailsLinks.map(link => <a key={link.href} href={link.href} title={link.title} onClick={() => onAnchorNavigate(link.href)}>{link.label}</a>)}
-        </nav>}
-        {all && <ModelFamilyGrid />}
+        <h2>{t('landing.trial.resources')}</h2>
+        <nav aria-label={t('landing.nav.sectionRail')}>
+          {detailsLinks.map(link => <a key={link.href} href={link.href} title={link.title} aria-current={link.href === `#${resource}` ? 'location' : undefined} onClick={() => onAnchorNavigate(link.href)}>{link.label} ↗</a>)}
+        </nav>
       </div>
     </>
   )
@@ -212,6 +212,8 @@ export function Landing() {
       <LandingMobile
         navLinks={[...navLinks, ...detailsLinks]}
         story={story}
+        extra={extra}
+        industry={trial.industry}
         resource={resource}
         resourcesMounted={resourcesMounted}
         activeSection={activeSection}
@@ -289,15 +291,16 @@ export function Landing() {
       <main>
         {story}
         <div id="landing-resources" hidden={!expanded}>
-          {all && <ApiExample />}
           {expanded && <Suspense fallback={<div role="status" className="ridge-wrap py-8">{t('common.loading')}</div>}>
             <div key={resource} ref={resourcesMounted}>
-              {(all || resource.startsWith('mechanism')) && <MechanismSection />}
-              {(all || resource === 'sovereignty') && <SovereigntySection />}
-              {(all || resource === 'compare') && <CompareSection />}
-              {(all || resource === 'pricing') && <PricingSection onOpenContact={openContact} />}
-              {(all || resource === 'delivery') && <DeliverySection onOpenContact={openContact} />}
-              {(all || resource === 'faq') && <FaqSection />}
+              {extra}
+              {resource === 'api' && <div id="api"><ApiExample industry={trial.industry} /></div>}
+              {resource.startsWith('mechanism') && <MechanismSection />}
+              {resource === 'sovereignty' && <SovereigntySection />}
+              {resource === 'compare' && <CompareSection />}
+              {resource === 'pricing' && <PricingSection onOpenContact={openContact} />}
+              {resource === 'delivery' && <DeliverySection onOpenContact={openContact} />}
+              {resource === 'faq' && <FaqSection />}
             </div>
           </Suspense>}
         </div>

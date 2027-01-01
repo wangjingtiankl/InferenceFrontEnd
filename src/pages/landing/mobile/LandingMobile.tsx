@@ -8,6 +8,7 @@ import type { PublicAnnouncement } from '@/lib/resources/announcements'
 import { announcementBody, announcementPublicActionPath, announcementTitle } from '@/lib/resources/announcements'
 import { useScrolled } from '../chrome'
 import type { ContactInquiry } from '../content'
+import type { Industry } from '../trial'
 import { statusDot } from '../shared'
 import { MobileSignalTerminal } from './MobileSignalTerminal'
 import { MobileMechanism } from './MobileMechanism'
@@ -30,6 +31,8 @@ function defaultMobilePricingSelection(): { modelSizeB: number; tier: PublicTier
 
 export function LandingMobile({
   story,
+  extra,
+  industry,
   resource,
   resourcesMounted,
   navLinks,
@@ -44,6 +47,8 @@ export function LandingMobile({
   pastHero,
 }: {
   story: ReactNode
+  extra: ReactNode
+  industry: Industry
   resource: string
   resourcesMounted: (node: HTMLDivElement | null) => void
   navLinks: ReadonlyArray<{ href: string; label: string }>
@@ -60,12 +65,13 @@ export function LandingMobile({
   const { t, i18n } = useTranslation()
   const [navOpen, setNavOpen] = useState(false)
   const [closingVisible, setClosingVisible] = useState(false)
+  const [planVisible, setPlanVisible] = useState(false)
   const [selectedPricing, setSelectedPricing] = useState<{ modelSizeB: number; tier: PublicTier }>(
     defaultMobilePricingSelection,
   )
   const scrolled = useScrolled(16)
   const lang = i18n.language ?? 'zh'
-  const dockVisible = pastHero && !navOpen && !closingVisible
+  const dockVisible = pastHero && !navOpen && !closingVisible && !planVisible
 
   const onPricingSelectionChange = useCallback((modelSizeB: number, tier: PublicTier) => {
     setSelectedPricing((prev) =>
@@ -75,15 +81,19 @@ export function LandingMobile({
 
   useEffect(() => {
     const closing = document.getElementById('closing')
-    if (!closing || typeof IntersectionObserver === 'undefined') return
+    const plan = document.getElementById('plan')
+    if (!closing || !plan || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver(
       (entries) => {
-        const entry = entries[0]
-        if (entry) setClosingVisible(entry.isIntersecting)
+        for (const entry of entries) {
+          if (entry.target === plan) setPlanVisible(entry.isIntersecting)
+          else setClosingVisible(entry.isIntersecting)
+        }
       },
       { threshold: 0.12 },
     )
     observer.observe(closing)
+    observer.observe(plan)
     return () => observer.disconnect()
   }, [])
 
@@ -143,17 +153,18 @@ export function LandingMobile({
           {story}
           <div id="landing-resources" hidden={!resource}>
             {resource && <div key={resource} ref={resourcesMounted}>
-              {resource === 'all' && <MobileSignalTerminal onWatchDemo={onWatchDemo} />}
-              {(resource === 'all' || resource.startsWith('mechanism')) && <MobileMechanism />}
-              {(resource === 'all' || resource === 'sovereignty') && <MobileSovereignty />}
-              {(resource === 'all' || resource === 'compare') && <MobileCompare />}
-              {(resource === 'all' || resource === 'pricing') && <MobilePricing
+              {extra}
+              {resource === 'api' && <div id="api"><MobileSignalTerminal industry={industry} onWatchDemo={onWatchDemo} /></div>}
+              {resource.startsWith('mechanism') && <MobileMechanism />}
+              {resource === 'sovereignty' && <MobileSovereignty />}
+              {resource === 'compare' && <MobileCompare />}
+              {resource === 'pricing' && <MobilePricing
                 onOpenContact={onOpenContact}
                 onAnchorNavigate={onAnchorNavigate}
                 onSelectionChange={onPricingSelectionChange}
               />}
-              {(resource === 'all' || resource === 'delivery') && <MobileDelivery onOpenContact={onOpenContact} />}
-              {(resource === 'all' || resource === 'faq') && <MobileFaq />}
+              {resource === 'delivery' && <MobileDelivery onOpenContact={onOpenContact} />}
+              {resource === 'faq' && <MobileFaq />}
             </div>}
           </div>
         </main>

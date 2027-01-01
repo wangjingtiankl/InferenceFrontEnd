@@ -8,6 +8,7 @@ import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { PUBLIC_TABLE_ASSUMPTION, type PublicTier } from '@/lib/publicRateCard'
 import { copyText } from '@/lib/unwrap'
+import { readTrial, trialLink } from '../trial'
 import { prefersReducedMotion } from '@/lib/motion'
 import { EASE_EDITORIAL, SPRING_SNAPPY } from '../fx/primitives'
 import type { ContactInquiry } from '../content'
@@ -27,8 +28,11 @@ export function useCopyDesktopLink() {
   }, [])
 
   const copy = useCallback(async () => {
-    const url = typeof window === 'undefined' ? '/' : window.location.href
-    if (await copyText(url)) {
+    const { industry, question } = readTrial(window.location.search)
+    const url = new URL(trialLink(industry, question))
+    const target = document.getElementById(window.location.hash.slice(1))
+    url.hash = target?.closest('main') ? target.id : ''
+    if (await copyText(url.href)) {
       setCopied(true)
       if (timerRef.current !== null) window.clearTimeout(timerRef.current)
       timerRef.current = window.setTimeout(() => setCopied(false), 2200)

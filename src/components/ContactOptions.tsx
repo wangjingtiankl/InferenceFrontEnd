@@ -30,7 +30,7 @@ export function ContactOptions({
   const [selectedTrack, setSelectedTrack] = useState<DeliveryTrack | null>(null)
   const [industry, setIndustry] = useState<IndustryKey | ''>('')
   const [orgContact, setOrgContact] = useState('')
-  const [task, setTask] = useState('')
+  const [task, setTask] = useState(inquiry?.task ?? '')
   const track: DeliveryTrack = selectedTrack ?? inquiry?.track ?? 'cloudDedicated'
 
   const wechatId = String(t('landing.contact.wechatId'))
@@ -96,7 +96,7 @@ export function ContactOptions({
       {!compact ? (
         <div className="space-y-3 border border-enterprise-border bg-enterprise-surface p-3.5">
           <label className="block text-sm font-medium text-enterprise-text">{t('studio.task')}
-            <textarea rows={2} maxLength={400} value={task} onChange={e => setTask(e.target.value)} className="mt-2 w-full rounded-control border border-enterprise-border bg-enterprise-bg p-3 text-sm" />
+            <textarea rows={inquiry?.task ? 6 : 2} maxLength={400} value={task} onChange={e => setTask(e.target.value)} className="mt-2 w-full rounded-control border border-enterprise-border bg-enterprise-bg p-3 text-sm" />
           </label>
           <div className="flex flex-wrap gap-2">
             {(['classify', 'extract', 'rules'] as const).map(key => {

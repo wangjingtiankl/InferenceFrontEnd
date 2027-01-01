@@ -5,6 +5,7 @@ import { motion } from 'motion/react'
 import { prefersReducedMotion } from '@/lib/motion'
 import { EASE_EDITORIAL, RollingNumber, ScrambleMetric, SPRING_SNAPPY } from '../fx/primitives'
 import { mobileFrame } from './MobilePrimitives'
+import type { Industry } from '../trial'
 
 type ProtocolMode = 'openai' | 'anthropic'
 type TracePhase = 'idle' | 'sending' | 'gate' | 'streaming' | 'done'
@@ -56,7 +57,7 @@ const PROTOCOLS: ReadonlyArray<{
   },
 ]
 
-export function MobileSignalTerminal({ onWatchDemo }: { onWatchDemo: () => void }) {
+export function MobileSignalTerminal({ industry, onWatchDemo }: { industry: Industry; onWatchDemo: () => void }) {
   const { t } = useTranslation()
   const [proto, setProto] = useState<ProtocolMode>('openai')
   const [phase, setPhase] = useState<TracePhase>('done')
@@ -145,7 +146,7 @@ export function MobileSignalTerminal({ onWatchDemo }: { onWatchDemo: () => void 
             <span className="font-medium text-enterprise-indigo">{t('landing.mobile.bridgeApi')}</span>
           </div>
           <span className="font-mono text-xs tabular-nums text-enterprise-subtle">
-            {t('landing.mobile.terminalLabel')}
+            {t('landing.trial.synthetic')}
           </span>
         </div>
       </div>
@@ -247,6 +248,7 @@ export function MobileSignalTerminal({ onWatchDemo }: { onWatchDemo: () => void 
                   {active.endpoint}
                 </span>
               </div>
+              <div className="pl-3 break-words">{t(`landing.trial.${industry}.sample`)}</div>
               {active.payload.map((line) => {
                 const colonIdx = line.indexOf(':')
                 const keyPart = colonIdx > 0 ? line.slice(0, colonIdx + 1) : ''
@@ -283,6 +285,7 @@ export function MobileSignalTerminal({ onWatchDemo }: { onWatchDemo: () => void 
 
           <div className="space-y-3 px-4 py-4 font-mono text-xs sm:px-5">
             <div className="space-y-1.5 border-l-2 border-enterprise-indigo/50 pl-3 text-[11px] leading-5">
+              <div>{t('landing.trial.expected')} · {t(`landing.trial.${industry}.target`)}</div>
               {active.streamLines.map((line, i) => {
                 const lit = i === 0 ? showStreamFirst : showStreamDone
                 return (

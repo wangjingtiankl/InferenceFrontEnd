@@ -1,112 +1,102 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import i18n from '@/i18n'
 import { flush } from '@/test/testkit'
-import { HeroCompare } from './landing/HeroCompare'
+import { HeroCompare, useTrial } from './landing/HeroCompare'
+import { trialLink } from './landing/trial'
 
-const mounted: Array<() => void> = []
-
-async function mountCompare(locale: 'zh' | 'en') {
+const cleanup: Array<() => void> = []
+async function mount(locale: 'zh' | 'en', path = '/') {
   await i18n.changeLanguage(locale)
   const container = document.createElement('div')
   document.body.appendChild(container)
   const root = createRoot(container)
-  act(() => {
-    root.render(<HeroCompare onWatchDemo={() => {}} onAnchorNavigate={() => {}} />)
-  })
+  const contact = vi.fn()
+  function Story() {
+    const trial = useTrial()
+    return <HeroCompare {...trial} mobile onOpenContact={contact} onWatchDemo={() => {}} onAnchorNavigate={() => {}} />
+  }
+  HTMLElement.prototype.scrollIntoView = vi.fn()
+  await act(async () => root.render(<MemoryRouter initialEntries={[path]}><Story /></MemoryRouter>))
   await flush()
-  mounted.push(() =>
-    act(() => {
-      root.unmount()
-      container.remove()
-    }),
-  )
-  return container
+  cleanup.push(() => act(() => { root.unmount(); container.remove() }))
+  const click = async (selector: string, index = 0) => act(async () => container.querySelectorAll<HTMLButtonElement>(selector)[index]!.click())
+  const text = (selector: string) => container.querySelector(selector)?.textContent
+  const select = async (index: number, value: string) => act(async () => {
+    const target = container.querySelectorAll('select')[index]!
+    target.value = value
+    target.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  const choose = async (answer: string) => {
+    const button = [...container.querySelectorAll<HTMLButtonElement>('button.trial-answer')].find(b => b.textContent?.includes(answer))!
+    await act(async () => button.click())
+  }
+  return { container, click, text, select, contact, choose }
 }
 
-beforeEach(() => {
-  document.body.innerHTML = ''
-})
-
 afterEach(() => {
-  while (mounted.length) mounted.pop()!()
+  while (cleanup.length) cleanup.pop()!()
+  Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
 })
 
-describe('HeroCompare 同题回答对比', () => {
-  it('首屏之后先展示退步案例，切换案例后判定与工作流同步更新', async () => {
-    const container = await mountCompare('zh')
-    expect(container.querySelector('#evaluation [aria-pressed=true]')?.textContent).toBe('工单分流')
-    await act(async () => container.querySelector<HTMLButtonElement>('#evaluation button[aria-pressed]')!.click())
-    expect(container.textContent).toContain('合成示例')
-    expect(container.querySelector('.ridge-intro p')?.textContent).toContain('合成示例')
-    expect(container.textContent).toContain('实际效果取决于训练数据与模型')
-    expect(container.textContent).toContain('全额退款')
-    expect(container.textContent).toContain('更准确')
-    expect(container.textContent).toContain('客服售后')
-    expect(container.textContent).toContain('工单分流')
-    expect(container.textContent).toContain('字段提取')
-    expect(container.textContent).toContain('同一道题的输入')
-    expect(container.textContent).toContain('复查提示')
-    expect(container.textContent).toContain('判定依据')
-
-    const lossBtn = [...container.querySelectorAll<HTMLButtonElement>('button')].find(
-      (b) => b.textContent?.trim() === '工单分流',
-    )
-    expect(lossBtn).toBeDefined()
-    expect(lossBtn!.getAttribute('aria-pressed')).toBe('false')
-    await act(async () => {
-      lossBtn!.click()
-    })
-    await flush()
-    expect(lossBtn!.getAttribute('aria-pressed')).toBe('true')
-    expect(container.querySelector('mark')?.textContent).toBe('收不到验证码，无法登录')
-    expect(container.textContent).toContain('页面加载队列')
-    expect(container.textContent).toContain('账号登录队列')
-    expect(container.textContent).toContain('出现误判')
-    expect(container.textContent).toContain('先圈出主要诉求')
-    expect(container.textContent).not.toContain('全额退款')
-    const steps = container.querySelectorAll<HTMLButtonElement>('#workflow button[aria-pressed]')
-    const panel = container.querySelector('figure')!
-    expect(panel.textContent).toContain('打印机无法打印')
-    expect(panel.textContent).not.toContain('收不到验证码')
-    await act(async () => steps[2]!.click())
-    expect(panel.textContent).toContain('暂缓上线')
-    expect(panel.textContent).toContain('账号登录队列')
-    expect(panel.textContent).toContain('页面加载队列')
-    expect(panel.textContent).toContain('复查时先圈出主要诉求')
-    await act(async () => steps[3]!.click())
-    expect(panel.textContent).toContain('未切换版本')
-    expect(JSON.parse(panel.querySelector('code')!.textContent!)).toMatchObject({ queue: 'account_login', issue: '无法登录' })
-    const scenario = container.querySelector('select')!
-    await act(async () => {
-      scenario.selectedIndex = 2
-      scenario.dispatchEvent(new Event('change', { bubbles: true }))
-    })
-    expect(container.querySelector('#evaluation [aria-pressed=true]')?.textContent).toBe('字段提取')
-    expect(JSON.parse(panel.querySelector('code')!.textContent!)).toMatchObject({ business_days: 30 })
-    await act(async () => container.querySelector<HTMLButtonElement>('#evaluation button:not([aria-pressed])')!.click())
-    expect(scenario.selectedOptions[0]?.textContent).toBe('客服售后')
-    expect(JSON.parse(panel.querySelector('code')!.textContent!)).toMatchObject({ return_required: false })
+describe('首页同题验收', () => {
+  it('先判断再展示归属，重选、跳过、回看均与报告一致', async () => {
+    const { text, click, choose } = await mount('zh')
+    expect(text('#trial')).not.toContain('微调后')
+    await choose('补发一个杯子')
+    expect(text('#trial')).toContain('和参考答案不同')
+    expect(text('#trial')).toContain('补发一个杯子原始模型')
+    await click('.trial-bottom > button')
+    await choose('全额退款')
+    expect(text('#trial')).toContain('和参考答案一致')
+    await click('.trial-bottom .ridge-pill')
+    expect(text('#trial')).not.toContain('原始模型')
+    await click('.trial-bottom > button')
+    expect(text('#trial')).toContain('已同意退一半微调后')
+    expect(text('#evaluation')).toContain('保留原版本')
+    await click('.trial-bottom .ridge-pill')
+    await click('button.trial-answer', 0)
+    expect(text('#trial')).toContain('都答对')
+    await click('button.trial-row', 1)
+    expect(text('#trial')).toContain('提交申请不代表主管已经批准')
   })
 
-  it('英文下同样可切换且保留示意标示', async () => {
-    const container = await mountCompare('en')
-    expect(container.textContent).toContain('Synthetic example:')
-    expect(container.textContent).toContain('Actual results depend on your training data and model')
-    expect(container.textContent).toContain('Customer support')
-    expect(container.textContent).toContain('Ticket routing')
-    expect(container.textContent).toContain('Review prompt')
-    const tieBtn = [...container.querySelectorAll<HTMLButtonElement>('button')].find(
-      (b) => b.textContent?.trim() === 'Field extraction',
-    )
-    expect(tieBtn).toBeDefined()
-    await act(async () => {
-      tieBtn!.click()
-    })
-    await flush()
-    expect(tieBtn!.getAttribute('aria-pressed')).toBe('true')
-    expect(container.textContent).toContain('Same result')
-    expect(container.querySelector('mark')?.textContent).toContain('valid invoice')
+  it('英文深链直达指定行业和题号，切换同步更新样本、报告和试验任务', async () => {
+    const { click, text, container, choose } = await mount('en', '/en?case=contracts&q=2#trial')
+    expect(text('#trial')).toContain('Only a receipt arrived')
+    await choose('Pending invoice')
+    expect(text('#trial')).toContain('Matches the reference')
+    await click('.trial-industries button', 2)
+    expect(text('#trial')).toContain('100 delivered')
+    expect(text('#trial')).not.toContain('Base model')
+    expect(text('#workflow')).toContain('52 units')
+    expect(text('#evaluation')).toContain('pending units')
+    expect(container.querySelector('select')?.value).toBe('erp')
+  })
+
+  it('非法行业和题号回到首题，分享不带来源和邀请参数', async () => {
+    const { text } = await mount('zh', '/?case=unknown&q=-1')
+    expect(text('#trial')).toContain('杯子')
+    window.history.replaceState(null, '', '/en?invite=private&ref=secret#unknown')
+    try {
+      expect(trialLink('finance', 'loss')).toBe(`${location.origin}/en?case=finance&q=2#trial`)
+      expect(trialLink('erp')).toBe(`${location.origin}/en?case=erp#evaluation`)
+    } finally { window.history.replaceState(null, '', '/') }
+  })
+
+  it('任务与资料共同决定建议，联系时带入最新风险', async () => {
+    const { select, text, click, contact } = await mount('zh')
+    await select(1, 'mixed')
+    expect(text('.trial-brief')).toContain('先统一验收标准')
+    await select(1, 'none')
+    expect(text('.trial-brief')).toContain('先收集')
+    await select(0, 'live')
+    expect(text('.trial-brief')).toContain('实时查询')
+    await select(0, 'fixed')
+    expect(text('.trial-brief')).toContain('先配置明确的规则')
+    await click('#plan .ridge-pill')
+    expect(contact).toHaveBeenCalledWith({ task: expect.stringContaining('恰好等于阈值') })
   })
 })
