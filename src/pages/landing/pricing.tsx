@@ -486,12 +486,12 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
 
         <div className="mt-5 flex flex-col gap-2 text-xs leading-5 text-enterprise-subtle sm:flex-row sm:items-center sm:justify-between">
           <p className="font-sans">{t('landing.pricing.invoice')}</p>
-          <a
-            href="#delivery"
+          <PublicLink
+            to="/enterprise#delivery"
             className="font-mono text-xs font-medium text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 transition-colors duration-fast hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
           >
             {t('landing.pricing.deliveryLink')} →
-          </a>
+          </PublicLink>
         </div>
       </div>
     </section>

@@ -2215,7 +2215,6 @@
       "mechanism": "Training and deployment",
       "compare": "Self-hosted vs. managed",
       "pricing": "Pricing and estimates",
-      "delivery": "Enterprise",
       "docs": "Docs",
       "sovereignty": "Ownership",
       "console": "Console",
@@ -2226,8 +2225,7 @@
       "openNav": "Open navigation menu",
       "closeNav": "Close navigation menu",
       "mobileNav": "Mobile navigation",
-      "mainNav": "Main navigation",
-      "sectionRail": "Product resources"
+      "mainNav": "Main navigation"
     },
     "meta": {
       "title": "Every company can have its own AI model",
@@ -2236,7 +2234,6 @@
     "hero": {
       "title1": "Every company can",
       "title2": "have its own AI model.",
-      "subtitle": "Built for companies and vertical-software developers: train a dedicated small model on your business data, verify it on the same questions, deploy it as an API.",
       "applyCta": "Request access",
       "primaryCta": "Open console",
       "marqueeKicker": "Mainstream open-weight model families · ModelScope, OpenAI & Anthropic compatible",
@@ -2319,39 +2316,40 @@
       "demo": "Compare versions",
       "evaluation": "Evaluation",
       "workflow": "Product",
-      "guide": "Costs & delivery",
+      "guide": "Deployment & ownership",
       "plan": "Plan a trial",
       "lab": "Model test results",
       "models": "Supported models",
       "api": "API example",
       "closing": "Every company can have its own AI model.",
-      "invite": "Tell us about one task your team wants to improve."
+      "invite": "Start with one real task from your business."
     },
-    "questions": {
-      "contact": "Ask our team",
-      "back": "Back to FAQ",
-      "switch": "Switch topic",
-      "more": "More on purchasing and integration",
-      "start": {
-        "title": "How much data do I need to get started?",
-        "answer": "Pick one task and collect a few real inputs with answers your team has approved. Set aside separate examples for testing. The amount of training data you need depends on the range of cases your model will encounter."
-      },
-      "verify": {
-        "title": "How do I know if fine-tuning helped?",
-        "answer": "Run both versions on the same unseen cases and check each answer against your business rules. Look for new mistakes, such as treating a pending refund as approved."
-      },
-      "budget": {
-        "title": "Do I have to pay for hosting after training?",
-        "answer": "No. Training and evaluation are billed separately. You can review the results before choosing hosting. Training is priced again at submission and may cost more than the estimate."
-      },
-      "use": {
-        "title": "Can I integrate the model or run it myself?",
-        "answer": "Call your hosted model via API or export the LoRA adapter. The adapter excludes base weights. To run it yourself, use the matching base model and follow its license."
-      },
-      "help": {
-        "title": "Can you help if our team is new to training?",
-        "answer": "Yes. Bring a redacted example and the result you expect. We can agree on acceptance criteria together, then you can train the model or have us train it and hand over the results."
-      }
+    "site": {
+      "product": "Product",
+      "solutions": "Solutions",
+      "pricing": "Pricing",
+      "enterprise": "Enterprise",
+      "examples": "Teach the model your business rules.",
+      "deploy": "Connect your app or take your work with you.",
+      "hosted": "Use a hosted API",
+      "hostedText": "Choose a version after review, enable hosting and use the deployment name in your app. You can also deploy a supported open-weight base model directly.",
+      "export": "Run it in your own environment",
+      "policy": "Decision rule",
+      "risk": "When to stop",
+      "out": "Human review",
+      "optional": "Want help getting started? Plan a trial first",
+      "productTitle": "From examples to production",
+      "productText": "Pair real inputs with approved answers and reserve separate examples for testing. Compare both versions on the same questions before going live.",
+      "solutionsTitle": "See which decisions still need human review",
+      "solutionsText": "Choose a task in contracts, support, warehousing or finance. Follow the evidence from a source document to a field your team can check.",
+      "pricingTitle": "Training, evaluation and hosting costs",
+      "pricingText": "Training is billed per job. The price is recalculated at submission and may exceed the estimate. Evaluation is billed separately. Hosting is optional. Published prices are starting prices. Confirm your quote in the console.",
+      "enterpriseTitle": "Enterprise delivery and sign-off",
+      "enterpriseText": "Start with a redacted example and the result you expect. Agree on acceptance criteria, deployment and handover. Train with your team or have us train and deliver the results.",
+      "researchTitle": "Model test results",
+      "researchText": "Read how we ran each evaluation, what we measured and how to interpret the results.",
+      "planTitle": "Plan your first trial",
+      "planText": "Turn one task into a brief your team can discuss. You can also contact us directly without preparing a brief."
     },
     "heroCompare": {
       "win": { "name": "Customer support" },
@@ -2413,13 +2411,7 @@
       "screens": "Console screenshot · sample data",
       "expected": "Expected output",
       "handoff": "Expected fields · example",
-      "assets": "What can you take with you?",
-      "assetText": "Export the review and LoRA adapter. To run it yourself, obtain the matching base weights separately and follow their license. Optional hosting provides API access.",
-      "cost": "Test the model before choosing hosting.",
-      "job": "Training is billed per job. The final price is recalculated at submission and may exceed the estimate. A linked prepaid term covers the job at no extra cost.",
-      "run": "Evaluation is metered separately by default. Only completed versions are billed under metering. Capped plans require enough examples.",
-      "host": "Hosting is optional and billed by term. Published prices are starting prices. Confirm the quote in the console.",
-      "calc": "Estimate hosting",
+      "assetText": "Export the evaluation report and LoRA adapter. The adapter excludes base weights. Obtain the matching base model separately and follow its license.",
       "plan": "Should you fine-tune?",
       "local": "Choose two options for a trial brief you can share with colleagues. No customer information needed. Your choices stay on this page.",
       "task": "What do you need to improve?",
@@ -2602,7 +2594,7 @@
       },
       "stepTrainEval": {
         "title": "Train",
-        "desc": "Fine-tune an open-weight model on your data to produce a reviewable, rollback-ready version. Training bills per job; the quote locks at submission and settles on completion."
+        "desc": "Fine-tune an open-weight model on your data. Review the new version or roll back. Training is billed per job. The price is recalculated at submission and may exceed the estimate."
       },
       "stepSizing": {
         "title": "Evaluate",
@@ -2715,7 +2707,7 @@
     "pricing": {
       "eyebrow": "Transparent pricing",
       "title": "Transparent pricing by workload.",
-      "subtitle": "Training locks its quote at submission and settles on completion. Evaluations are metered by default, with optional caps for eligible runs. Choose a hosting term if you decide to deploy.",
+      "subtitle": "Choose a model size, context length and peak concurrency. Compare hosting costs by term.",
       "serving": {
         "title": "Dedicated serving",
         "unit": "Per term",
@@ -2754,14 +2746,14 @@
       "startingWorkload": " ({{size}}B model, {{context}} context, concurrency {{concurrency}})",
       "publishedAt": "Price list published on {{date}}",
       "onDemand": "Quote on demand",
-      "costSplit": "Training locks its quote at submission and settles on completion. Jobs linked to a prepaid term incur no additional training fee. Evaluations are metered by default. Only completed versions are billed. With enough samples for a capped plan, you pay the lower of actual usage and the locked cap. See the report for details. Hosting is optional and billed by term after quote confirmation.",
+      "costSplit": "Training is priced again at submission and billed on completion. The price may exceed the estimate. Jobs linked to a prepaid term incur no additional training fee. Evaluations are metered by default. Only completed versions are billed. With enough samples for a capped plan, you pay the lower of actual usage and the locked cap. See the report for details. Hosting is optional and billed by term after quote confirmation.",
       "perUse": {
         "training": {
           "eyebrow": "Fine-tuning",
           "unit": "Per job",
           "unitNote": "Settled on completion",
-          "desc": "Lock the quote at submission, then run private-data LoRA fine-tuning; independent of serving terms.",
-          "note": "The locked quote governs; see the organization bill for details."
+          "desc": "Run LoRA fine-tuning on private data independently of your hosting term.",
+          "note": "The price is recalculated at submission and may exceed the estimate. See your organization bill for details."
         },
         "eval": {
           "eyebrow": "Paired evaluation",
@@ -2793,12 +2785,12 @@
         },
         "handover": {
           "tag": "OPTION 02 · MANAGED FINE-TUNE + HANDOVER",
-          "scope": "Weights + eval sign-off pack",
+          "scope": "LoRA adapter and evaluation report",
           "title": "Managed Fine-Tune & Handover",
           "desc": "Our engineers fine-tune ≤40B vertical models on your anonymized datasets, run paired evaluations, and deliver the complete portable sign-off bundle.",
           "b1": "Complete transfer: base model manifest + raw LoRA adapter (safetensors)",
           "b2": "Includes 200–300 case paired eval sign-off report and sha256 lineage",
-          "b3": "Org-owned weights with zero lock-in—run on Togence cloud or your own vLLM",
+          "b3": "You own the adapter. Base weights are excluded. To deploy independently, obtain the matching base model and follow its license.",
           "cta": "Discuss Managed Handover",
           "meta": "For software & enterprise teams needing turnkey sign-off"
         }
@@ -2888,7 +2880,7 @@
         },
         {
           "q": "What options does enterprise project delivery include?",
-          "a": "Three options: isolated dedicated cloud with zero hardware procurement, managed fine-tuning with full weight and sign-off bundle handover, and per-environment-year private licensing for air-gapped internal networks. Exact scope and sign-off criteria are confirmed 1-on-1 with our architects."
+          "a": "Choose isolated dedicated cloud, managed fine-tuning with a LoRA adapter and sign-off bundle, or annual private licensing for air-gapped internal networks. The adapter excludes base weights. Confirm scope and acceptance criteria with our architects."
         },
         {
           "q": "How do I open dedicated cloud or book enterprise project delivery?",
@@ -2899,11 +2891,6 @@
     "footer": {
       "copy": "© 2026 Togence",
       "entity": "Togence Enterprise Infrastructure",
-      "colProduct": "Platform",
-      "colResources": "Resources",
-      "colCompany": "Company",
-      "colLegal": "Legal",
-      "security": "Ownership & sign-off",
       "email": "Email",
       "terms": "Terms of Service",
       "privacy": "Privacy Policy",

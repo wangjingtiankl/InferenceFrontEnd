@@ -34,11 +34,9 @@ function cellPrice(prices: PublicTierPrice[], tier: PublicTier): number | null {
 
 export function MobilePricing({
   onOpenContact,
-  onAnchorNavigate,
   onSelectionChange,
 }: {
   onOpenContact: (inquiry?: ContactInquiry) => void
-  onAnchorNavigate: (href: string) => void
   onSelectionChange?: (modelSizeB: number, tier: PublicTier) => void
 }) {
   const { t, i18n } = useTranslation()
@@ -346,13 +344,12 @@ export function MobilePricing({
 
         <div className="mt-6 space-y-2 text-xs leading-5 text-enterprise-subtle">
           <p className="font-sans">{t('landing.pricing.invoice')}</p>
-          <a
-            href="#delivery"
-            onClick={() => onAnchorNavigate('#delivery')}
+          <PublicLink
+            to="/enterprise#delivery"
             className="inline-block font-mono text-xs font-medium text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
           >
             {t('landing.pricing.deliveryLink')} →
-          </a>
+          </PublicLink>
         </div>
       </div>
     </section>

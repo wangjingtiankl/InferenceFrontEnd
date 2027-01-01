@@ -83,14 +83,6 @@ async function mountAt(path: string) {
   }
 }
 
-async function openResource(container: HTMLElement, id: string) {
-  const link = container.querySelector<HTMLAnchorElement>(`.ridge-more a[href="#${id}"]`)!
-  const question = link.closest('details')!
-  if (!question.open) await act(async () => question.querySelector('summary')!.click())
-  link.addEventListener('click', event => event.preventDefault(), { once: true })
-  await act(async () => link.click())
-}
-
 beforeEach(() => {
   HTMLElement.prototype.scrollIntoView = vi.fn()
   sessionStorage.clear()
@@ -106,24 +98,18 @@ afterEach(() => {
 })
 
 describe('Landing 导航路由入口', () => {
-  it.each([['/', '/docs'], ['/en', '/en/docs']])('%s 的导航、API 说明与页脚按当前语言打开文档', async (path, expected) => {
+  it.each([['/', ''], ['/en', '/en']])('%s 顶部导航和页面链接按当前语言打开独立页面', async (path, prefix) => {
     const { container, hrefs } = await mountAt(path)
-    await openResource(container, 'api')
-    expect(container.querySelector('#landing-resources a[href$="/docs"]')?.getAttribute('href')).toBe(expected)
-    const docs = hrefs().filter(h => h === '/docs' || h === '/en/docs')
-    expect(docs).toEqual([expected, expected, expected])
+    const nav = [...container.querySelectorAll('header nav a')].map(link => link.getAttribute('href'))
+    expect(nav).toEqual(['product', 'solutions', 'pricing', 'docs', 'enterprise'].map(id => `${prefix}/${id}`))
+    expect(hrefs()).toContain(`${prefix}/docs?case=contracts#api`)
+    expect(hrefs()).toContain(`${prefix}/enterprise#sovereignty`)
   })
 
-  it('查看接入资料后返回，保留原问题并收起详情', async () => {
+  it('首页滚动到部署与归属后直接收尾，试验规划和采购问题留在独立页面', async () => {
     const { container } = await mountAt('/')
-    await openResource(container, 'api')
-    expect(container.querySelector<HTMLSelectElement>('#resource-nav select')?.value).toBe('api')
-    const back = container.querySelector<HTMLAnchorElement>('#resource-nav a')!
-    back.addEventListener('click', event => event.preventDefault(), { once: true })
-    await act(async () => back.click())
-    expect(container.querySelector('#landing-resources #api')).toBeNull()
-    expect(container.querySelector<HTMLElement>('#resources')?.hidden).toBe(false)
-    expect(container.querySelector('#resources details[open] a[href="#api"]')).not.toBeNull()
+    expect([...container.querySelectorAll('main > section')].map(section => section.id)).toEqual(['hero', 'examples', 'workflow', 'evaluation', 'guide', 'closing'])
+    expect(container.querySelector('main :is(#plan,#faq,#resources,#pricing,#trial)')).toBeNull()
   })
 
   it('受保护控制台路由仍无匿名可点元素', async () => {
@@ -133,30 +119,23 @@ describe('Landing 导航路由入口', () => {
     }
   })
 
-  it('分节锚点仍是裸 hash 链接 —— 交给浏览器原生滚动', async () => {
-    const { hrefs } = await mountAt('/en')
-    for (const id of ['#mechanism', '#compare', '#pricing', '#faq']) expect(hrefs()).toContain(id)
+  it('旧盲测链接保留行业与题号并打开对应题', async () => {
+    const { container } = await mountAt('/en?case=finance&q=2#trial')
+    expect(container.querySelector('#trial')?.textContent).toContain('landing.trial.finance.loss.question')
+    expect(container.querySelector('#hero')).toBeNull()
   })
 
-  it('桌面端顶栏首屏就有语言切换，模型家族栏首尾品牌不被渐隐遮罩裁切', async () => {
+  it('桌面端顶栏可切语言，支持的模型在产品概览中直接可读且没有重复', async () => {
     const { container } = await mountAt('/')
     const header = container.querySelector('header')!
     expect(header.querySelector('[data-testid="language-switch"]')).not.toBeNull()
 
-    await openResource(container, 'models')
-    const viewport = container.querySelector('.landing-marquee-viewport--inset')
-    expect(viewport).not.toBeNull()
-    const groups = container.querySelectorAll('.landing-marquee-group--inset')
-    expect(groups).toHaveLength(2)
-    expect(groups[0]?.textContent).toContain('Qwen')
-    expect(groups[0]?.textContent).toContain('DeepSeek')
+    expect([...container.querySelectorAll('#workflow #models li')].map(el => el.textContent)).toEqual(['Qwen', 'DeepSeek'])
   })
 
-  it('页脚产品列覆盖 LANDING_SECTIONS 的分节锚点', async () => {
-    const { hrefs } = await mountAt('/en')
-    for (const id of ['#sovereignty', '#mechanism', '#compare', '#pricing', '#delivery', '#faq']) {
-      expect(hrefs()).toContain(id)
-    }
-    expect(hrefs()).not.toContain('#closing')
+  it('英文页脚可打开实测记录和采购问题', async () => {
+    const { container } = await mountAt('/en')
+    expect(container.querySelector('footer a[href="/en/research"]')).not.toBeNull()
+    expect(container.querySelector('footer a[href="/en/pricing#faq"]')).not.toBeNull()
   })
 })

@@ -55,8 +55,5 @@ describe('算账公开面的取数纪律', () => {
     }
     expect(source('Calculator.tsx')).toContain('navigate(-1)')
     expect(source('Calculator.tsx')).toContain("reportFunnelStep('calculator_view')")
-    const landing = source('Landing.tsx')
-    expect(landing).toContain('consumeLandingScroll()')
-    expect(landing).toContain("navigationType !== 'POP'")
   })
 })

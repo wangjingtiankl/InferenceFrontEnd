@@ -3,15 +3,16 @@ import { useTranslation } from 'react-i18next'
 import { Check, Copy } from 'lucide-react'
 import { copyText } from '@/lib/unwrap'
 import { cn } from '@/lib/utils'
+import { formatJsonPretty } from '@/lib/format'
 
 export const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
 
-const CURL_SNIPPET = `curl https://togence.com/api/v1/chat/completions \\
-  -H "Authorization: Bearer sk_..." \\
+const curlSnippet = (input: string) => `curl https://togence.com/api/v1/chat/completions \\
+  -H "Authorization: Bearer $TOGENCE_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"model":"my-deployment","messages":[{"role":"user","content":"hi"}]}'`
+  -d '{"model":"my-deployment","messages":[{"role":"user","content":${formatJsonPretty(input).replaceAll("'", "'\\''")}}]}'`
 
-const PYTHON_SNIPPET = `from openai import OpenAI
+const pythonSnippet = (input: string) => `from openai import OpenAI
 
 client = OpenAI(
     base_url="https://togence.com/api/v1",
@@ -20,11 +21,11 @@ client = OpenAI(
 
 resp = client.chat.completions.create(
     model="my-deployment",  # deployment name
-    messages=[{"role": "user", "content": "hi"}],
+    messages=[{"role": "user", "content": ${formatJsonPretty(input)}}],
 )
 print(resp.choices[0].message.content)`
 
-const NODE_SNIPPET = `const res = await fetch("https://togence.com/api/v1/chat/completions", {
+const nodeSnippet = (input: string) => `const res = await fetch("https://togence.com/api/v1/chat/completions", {
   method: "POST",
   headers: {
     Authorization: "Bearer sk_...",
@@ -32,7 +33,7 @@ const NODE_SNIPPET = `const res = await fetch("https://togence.com/api/v1/chat/c
   },
   body: JSON.stringify({
     model: "my-deployment",
-    messages: [{ role: "user", content: "hi" }],
+    messages: [{ role: "user", content: ${formatJsonPretty(input)} }],
     stream: true,
   }),
 });
@@ -87,13 +88,13 @@ export function CodeBlock({ title, code }: { title: string; code: string }) {
 
 type SnippetLang = 'curl' | 'python' | 'node'
 
-const SNIPPET_TABS: ReadonlyArray<{ id: SnippetLang; labelKey: string; code: string }> = [
-  { id: 'curl', labelKey: 'docs.examples.curl', code: CURL_SNIPPET },
-  { id: 'python', labelKey: 'docs.examples.python', code: PYTHON_SNIPPET },
-  { id: 'node', labelKey: 'docs.examples.node', code: NODE_SNIPPET },
+const SNIPPET_TABS: ReadonlyArray<{ id: SnippetLang; labelKey: string; code: (input: string) => string }> = [
+  { id: 'curl', labelKey: 'docs.examples.curl', code: curlSnippet },
+  { id: 'python', labelKey: 'docs.examples.python', code: pythonSnippet },
+  { id: 'node', labelKey: 'docs.examples.node', code: nodeSnippet },
 ]
 
-export function CodeExamples() {
+export function CodeExamples({ input = 'hi' }: { input?: string }) {
   const { t } = useTranslation()
   const [lang, setLang] = useState<SnippetLang>('curl')
   const active = SNIPPET_TABS.find((tab) => tab.id === lang) ?? SNIPPET_TABS[0]!
@@ -146,7 +147,7 @@ export function CodeExamples() {
         tabIndex={0}
         className={cn('mt-4 focus-visible:outline-none', FOCUS_RING)}
       >
-        <CodeBlock title={String(t(active.labelKey))} code={active.code} />
+        <CodeBlock key={lang} title={String(t(active.labelKey))} code={active.code(input)} />
       </div>
     </div>
   )

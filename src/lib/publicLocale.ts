@@ -1,6 +1,7 @@
 import type { Locale } from '@/i18n/config'
 
-export const PUBLIC_PATHS = ['/', '/login', '/register', '/privacy', '/terms', '/docs', '/calculator'] as const
+export const SITE_PATHS = ['/product', '/solutions', '/pricing', '/enterprise', '/research', '/plan'] as const
+export const PUBLIC_PATHS = ['/', '/login', '/register', '/privacy', '/terms', '/docs', '/calculator', ...SITE_PATHS] as const
 
 export const EN_PREFIX = '/en'
 
@@ -35,6 +36,7 @@ export function enRedirectTarget(pathname: string, search = '', hash = ''): stri
 }
 
 export function localizedPublicPath(currentPathname: string, target: string): string {
-  if (!(PUBLIC_PATHS as readonly string[]).includes(target)) return target
-  return isEnPublicPath(currentPathname) ? toEnPath(target) : target
+  const path = target.split(/[?#]/, 1)[0]!
+  if (!isEnPublicPath(currentPathname) || !(PUBLIC_PATHS as readonly string[]).includes(path)) return target
+  return toEnPath(path) + target.slice(path.length)
 }

@@ -28,6 +28,7 @@ import {
   type StackOption,
 } from '@/lib/tcoCalculator'
 import { type CalculatorEntryState, eyebrowLabel, footerLink, beianLink } from './landing/shared'
+import { applyLandingMeta } from './landing/meta'
 import { cn } from '@/lib/utils'
 
 export function Calculator() {
@@ -43,8 +44,9 @@ export function Calculator() {
   }, [refresh])
 
   useEffect(() => {
-    document.title = `${String(t('calculator.title'))} · Togence`
-  }, [t])
+    applyLandingMeta({ title: t('calculator.title'), description: t('calculator.subtitle'), locale })
+    if (window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [locale, t])
 
   const entryState = location.state as CalculatorEntryState | null | undefined
   const entryWorkload = entryState?.from === 'landing' ? entryState.workload : undefined

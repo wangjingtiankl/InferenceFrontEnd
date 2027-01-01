@@ -8,7 +8,7 @@ import { resolveInitialLocale } from '@/i18n/config'
 import { Layout } from '@/components/Layout'
 import { RouteErrorBoundary } from '@/components/ErrorBoundary'
 import { ROUTE_MANIFEST } from '@/lib/nav'
-import { enRedirectTarget, isPublicPath, urlLocale } from '@/lib/publicLocale'
+import { enRedirectTarget, isPublicPath, SITE_PATHS, toEnPath, urlLocale } from '@/lib/publicLocale'
 import { reportPageView } from '@/lib/report'
 import type { NavPath } from '@/lib/nav'
 import { Landing } from '@/pages/Landing'
@@ -150,14 +150,15 @@ export function App() {
       <LocaleGate />
       <AuthGate>
         <Routes>
-          <Route path="/" element={<RouteErrorBoundary><Landing /></RouteErrorBoundary>} />
+          {['/', ...SITE_PATHS].flatMap(path => [path, toEnPath(path)]).map(path => (
+            <Route key={path} path={path} element={<RouteErrorBoundary><Landing /></RouteErrorBoundary>} />
+          ))}
           <Route path="/login" element={withSuspense(<Login />)} />
           <Route path="/register" element={withSuspense(<Register />)} />
           <Route path="/privacy" element={withSuspense(<PrivacyPage />)} />
           <Route path="/terms" element={withSuspense(<TermsPage />)} />
           <Route path="/docs" element={withSuspense(<Docs />)} />
           <Route path="/calculator" element={withSuspense(<Calculator />)} />
-          <Route path="/en" element={<RouteErrorBoundary><Landing /></RouteErrorBoundary>} />
           <Route path="/en/login" element={withSuspense(<Login />)} />
           <Route path="/en/register" element={withSuspense(<Register />)} />
           <Route path="/en/privacy" element={withSuspense(<PrivacyPage />)} />

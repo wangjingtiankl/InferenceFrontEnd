@@ -156,6 +156,6 @@
   .calc-price [data-tier] { padding-inline: 8px; font-size: 14px; }
   .calc-card dl > div { flex-wrap: wrap; row-gap: 0; }
   .auth-content form button[type=button] { padding-inline: 9px; }
-  .public-header nav:lang(en) { font-size: 12px; }
+  .public-header nav:lang(en) { white-space: normal; flex-wrap: wrap; justify-content: flex-start; gap: 0 16px; }
   .calc-card .text-xl { font-size: 17px; overflow-wrap: anywhere; }
 }

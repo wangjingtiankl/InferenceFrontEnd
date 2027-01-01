@@ -1,4 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { MobileSignalTerminal } from './landing/mobile/MobileSignalTerminal'
+import { DemoVideoModal } from '@/components/DemoVideoModal'
+import { readTrial } from './landing/trial'
+import { applyLandingMeta } from './landing/meta'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Search } from 'lucide-react'
@@ -261,7 +266,18 @@ const SECTIONS = {
 const SECTION_IDS = Object.keys(SECTIONS) as (keyof typeof SECTIONS)[]
 
 export function Docs() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const { search, hash } = useLocation()
+  const { industry } = readTrial(search)
+  const [demo, setDemo] = useState(false)
+  const locale = i18n?.language?.startsWith('en') ? 'en' : 'zh'
+  useEffect(() => {
+    applyLandingMeta({ title: t('docs.title'), description: t('docs.intro'), locale })
+  }, [locale, t])
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView?.({ behavior: 'instant' })
+    else if (window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [hash])
   const { user } = useAuth()
 
   const mobile = useIsMobileViewport()
@@ -321,8 +337,12 @@ export function Docs() {
 
         <section className="mt-14 scroll-mt-24" aria-labelledby="docs-examples">
           <h2 id="docs-examples" className="text-base font-semibold text-enterprise-text">{t('docs.examples.title')}</h2>
-          <div className="mt-5">
-            <CodeExamples />
+          <div id="api" className="mt-5 scroll-mt-24">
+            <h3 className="font-semibold">{t('landing.closing.apiTitle')}</h3>
+            <p className="my-3 text-sm text-enterprise-muted">{t('landing.closing.apiNote')}</p>
+            <CodeExamples input={new URLSearchParams(search).has('case') || hash === '#api'
+              ? `${t(`landing.trial.${industry}.policy`)}\n${t(`landing.trial.${industry}.sample`)}` : undefined} />
+            {mobile && <MobileSignalTerminal industry={industry} onWatchDemo={() => setDemo(true)} />}
           </div>
         </section>
 
@@ -371,6 +391,7 @@ export function Docs() {
           </div>
         </div>
       </main>
+      {demo && <DemoVideoModal open onClose={() => setDemo(false)} lang={locale} />}
 
       <footer className="border-t border-enterprise-dim bg-enterprise-raised">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-4 font-mono text-xs text-enterprise-subtle sm:px-6">

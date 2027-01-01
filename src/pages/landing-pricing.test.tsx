@@ -216,7 +216,7 @@ describe('落地页价目表的形状', () => {
     expect(container.textContent).toContain('可选托管')
     expect(container.textContent).toContain('训练完成后结算')
     expect(container.textContent).toContain('报告完成时结算')
-    expect(container.textContent).toContain('提交时锁定报价')
+    expect(container.textContent).toContain('提交时重新计价，金额可能高于预估')
     expect(container.textContent).toContain('已绑定预付包期的训练任务不另行收费')
     expect(container.textContent).not.toContain('预付期内不另行收费')
     expect(container.textContent).toContain('评测：默认按量计费')
@@ -224,7 +224,7 @@ describe('落地页价目表的形状', () => {
     expect(container.textContent).not.toContain('已完成的版本照常计费')
     expect(container.textContent).not.toContain('确认预估价')
     expect(container.textContent).not.toContain('按实际用量实扣')
-    expect(container.querySelector('a[href="#delivery"]')).not.toBeNull()
+    expect(container.querySelector('a[href="/enterprise#delivery"]')).not.toBeNull()
   })
 
   it('独立企业项目制交付分节展示双主推方案并支持按轨预约', async () => {

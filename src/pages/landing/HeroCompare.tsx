@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ArrowUpRight, CirclePlay, Download, Expand, X } from 'lucide-react'
+import { ArrowUpRight, CirclePlay, Cloud, Download, Expand, PackageOpen, X } from 'lucide-react'
+import { PublicLink } from '@/components/PublicLink'
 import { Modal } from '@/components/ui/modal'
 import { formatJsonCompact } from '@/lib/format'
 import { HeroSection, ShareTrial, TrialSheet, type Choice, type HeroProps, type TrialProps } from './hero'
-import { expectedFields } from './ModelPreview'
+import { expectedFields, ModelPreview } from './ModelPreview'
+import { ModelFamilyGrid } from './ModelFamilyGrid'
 import { downloadText, example, outcomes, readTrial, type Industry, type Outcome } from './trial'
-import { TrialPlan } from './TrialPlan'
 
 export function useTrial() {
   const { search, hash } = useLocation()
@@ -34,12 +35,12 @@ export function useTrial() {
   return { industry, select, active: hash === '#trial', question, reverse, choice: answers[key], visit, answer: (value?: Choice) => setAnswers(old => ({ ...old, [key]: value })) }
 }
 
-type Props = HeroProps & TrialProps & { active: boolean; onAnchorNavigate: (href: string) => void }
+type Props = HeroProps & TrialProps & { active: boolean; solutions?: boolean }
 
-export function HeroCompare({ onWatchDemo, onAnchorNavigate, mobile, onOpenContact, select, active, ...trial }: Props) {
+export function HeroCompare({ onWatchDemo, solutions, mobile, onOpenContact, select, active, ...trial }: Props) {
   const { t } = useTranslation()
   const { industry, visit } = trial
-  const rows = outcomes.map(outcome => example(t, industry, outcome))
+  const rows = (solutions ? outcomes : (['win', 'loss'] as const)).map(outcome => example(t, industry, outcome))
   const name = t(`landing.trial.${industry}.name`)
   const policy = t(`landing.trial.${industry}.policy`)
   const reason = t(`landing.trial.${industry}.reason`)
@@ -50,14 +51,34 @@ export function HeroCompare({ onWatchDemo, onAnchorNavigate, mobile, onOpenConta
     ].join('\n')), t('landing.trial.hold'), reason].join('\n\n'))
   }
   return <>
-    <HeroSection industry={industry} select={select} mobile={mobile} onOpenContact={onOpenContact} onWatchDemo={onWatchDemo} />
-    <Workflow industry={industry} onWatchDemo={onWatchDemo} />
+    {!solutions && <HeroSection mobile={mobile} onOpenContact={onOpenContact} onWatchDemo={onWatchDemo} />}
+    <section id="examples" className="ridge-wrap ridge-section" tabIndex={-1}>
+      {!solutions && <><small className="ridge-label">{t('landing.site.solutions')}</small><h2>{t('landing.site.examples')}</h2></>}
+      <ModelPreview industry={industry} select={select} />
+      {solutions && <div className="case-notes" aria-live="polite">
+        {(['policy', 'risk', 'out'] as const).map(id => <div key={id}><h3>{t(`landing.site.${id}`)}</h3><p>{t(`landing.trial.${industry}.${id}`)}</p></div>)}
+      </div>}
+    </section>
+    {!solutions && <Workflow industry={industry} onWatchDemo={onWatchDemo} />}
     <section id="evaluation" className="ridge-section review-section">
       <div className="ridge-wrap">
       <small className="ridge-label">{t('landing.ridge.evaluation')}　/　{name}</small>
       <h2>{t('landing.trial.report')}</h2>
       <p>{policy}</p>
-      {active ? <TrialSheet {...trial} /> : <>
+      {!solutions ? <>
+        <div className="review-pair">
+          {rows.map(row => <div key={row.outcome}>
+            <b data-outcome={row.outcome}>{t(`landing.trial.${row.outcome}`)}</b>
+            <h3>{row.title}</h3>
+            <p><small>{t('landing.trial.base')}</small>{row.base}</p>
+            <p><small>{t('landing.trial.candidate')}</small>{row.tuned}</p>
+            <p>{row.why}</p>
+          </div>)}
+        </div>
+        <h3>{t('landing.trial.hold')}</h3><p>{reason}</p>
+        <div className="trial-tools"><PublicLink to={`/solutions?case=${industry}#evaluation`}>{t('landing.ridge.demo')} →</PublicLink></div>
+        <small>{t('landing.trial.synthetic')}</small>
+      </> : active ? <TrialSheet {...trial} /> : <>
       <div className="trial-table">
         <div className="trial-row trial-head"><span>{t('landing.trial.synthetic')}</span><span>{t('landing.trial.base')}</span><span>{t('landing.trial.candidate')}</span><span>{t('landing.trial.result')}</span></div>
         {rows.map((row, i) => <button key={row.outcome} type="button" className="trial-row" onClick={() => visit(industry, row.outcome, true)}>
@@ -71,25 +92,24 @@ export function HeroCompare({ onWatchDemo, onAnchorNavigate, mobile, onOpenConta
         <button type="button" onClick={() => visit(industry, 'win')}>{t('landing.trial.try')} →</button>
         <button type="button" onClick={saveReport}><Download size={15} />{t('landing.trial.export')}</button>
         <ShareTrial key={industry} industry={industry} />
-        <a href="#lab" onClick={() => onAnchorNavigate('#lab')}>{t('landing.trial.record')} ↗</a>
+        <PublicLink to="/research">{t('landing.trial.record')} ↗</PublicLink>
       </div>
       <small>{t('landing.trial.disclaimer')}</small>
       </>}
       </div>
     </section>
-    <section id="guide" className="ridge-section ridge-wrap">
+    {!solutions && <section id="guide" className="ridge-section ridge-wrap">
       <small className="ridge-label">{t('landing.ridge.guide')}</small>
-      <div className="trial-costs">
-        <div><h2>{t('landing.trial.cost')}</h2>
-          {(['job', 'run', 'host'] as const).map(key => <p key={key}>{t(`landing.trial.${key}`)}</p>)}
-          <a href="#pricing" onClick={() => onAnchorNavigate('#pricing')}>{t('landing.trial.calc')} ↗</a>
+      <h2>{t('landing.site.deploy')}</h2>
+      <div className="delivery-pair">
+        <div><Cloud aria-hidden="true" /><h3>{t('landing.site.hosted')}</h3><p>{t('landing.site.hostedText')}</p>
+          <PublicLink to={`/docs?case=${industry}#api`}>{t('landing.ridge.api')} →</PublicLink>
         </div>
-        <div><h2>{t('landing.trial.assets')}</h2><p>{t('landing.trial.assetText')}</p>
-          <a href="#delivery" onClick={() => onAnchorNavigate('#delivery')}>{t('landing.nav.delivery')} ↗</a>
+        <div><PackageOpen aria-hidden="true" /><h3>{t('landing.site.export')}</h3><p>{t('landing.trial.assetText')}</p>
+          <PublicLink to="/enterprise#sovereignty">{t('landing.nav.sovereignty')} →</PublicLink>
         </div>
       </div>
-    </section>
-    <TrialPlan key={industry} industry={industry} onOpenContact={onOpenContact} />
+    </section>}
   </>
 }
 
@@ -121,7 +141,7 @@ function Workflow({ industry, onWatchDemo }: Pick<Props, 'industry' | 'onWatchDe
             {step === id && <div className="tour-note">
               <p>{id === 'data' ? t('landing.trial.dataText') : id === 'integrate' ? t(`landing.trial.${industry}.out`) : t(`landing.trial.${id}Text`)}</p>
               {id === 'data' || id === 'eval' ? <button type="button" onClick={() => download(id === 'data')}><Download size={16} />{t(id === 'data' ? 'dashboard.firstTrain.sampleDownload' : 'eval.sample.download')}</button> :
-                id === 'train' ? <a href="#models">{t('landing.ridge.models')} ↗</a> : <a href="#api">{t('landing.ridge.api')} ↗</a>}
+                id === 'train' ? <a href="#models">{t('landing.ridge.models')} ↓</a> : <PublicLink to={`/docs?case=${industry}#api`}>{t('landing.ridge.api')} ↗</PublicLink>}
             </div>}
           </div>)}
         </div>
@@ -138,7 +158,11 @@ function Workflow({ industry, onWatchDemo }: Pick<Props, 'industry' | 'onWatchDe
           </>}
         </figure>
       </div>
-      <button type="button" className="trial-video" onClick={onWatchDemo}><CirclePlay size={19} />{t('landing.hero.watchDemo')}</button>
+      <div className="trial-tools">
+        <PublicLink to="/product">{t('landing.nav.mechanism')} →</PublicLink>
+        <button type="button" className="trial-video" onClick={onWatchDemo}><CirclePlay size={19} />{t('landing.hero.watchDemo')}</button>
+      </div>
+      <div id="models"><ModelFamilyGrid /></div>
     </div>
   </section>
 }

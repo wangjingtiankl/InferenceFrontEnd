@@ -44,41 +44,6 @@
             "applicationCategory": "DeveloperApplication",
             "operatingSystem": "Web",
             "description": "For companies and vertical-software developers: train a dedicated small model on your business data, verify it on the same questions, then deploy it as an API; four steps — data, training, paired eval, launch — or deploy an open-weight model directly, with OpenAI / Anthropic-compatible APIs."
-          },
-          {
-            "@type": "FAQPage",
-            "mainEntity": [
-              {
-                "@type": "Question",
-                "name": "Which models are supported?",
-                "acceptedAnswer": { "@type": "Answer", "text": "Native support for 13 open-weight model families including Qwen, DeepSeek, Llama, and GLM. Fine-tuning bases are limited to 40B: bases over 16B support only 8-bit (FP8) weights + LoRA, while bases up to 16B support LoRA/QLoRA. Unsupported architectures report the reason on import." }
-              },
-              {
-                "@type": "Question",
-                "name": "Who owns the model and data, and how does sign-off work?",
-                "acceptedAnswer": { "@type": "Answer", "text": "Base weights remain authoritative on ModelScope and are never kept in our object storage (nodes cache them only for speed). Fine-tuned adapters and versions are org-isolated and downloadable anytime. Prompts and responses are used only for the current request—never stored, logged, or trained on (generated-media deliverables excepted)." }
-              },
-              {
-                "@type": "Question",
-                "name": "How is pricing calculated?",
-                "acceptedAnswer": { "@type": "Answer", "text": "Published prices are starting prices. The console quotes the final price by model size, context, concurrency, and term. Training is billed per job and evaluation per run." }
-              },
-              {
-                "@type": "Question",
-                "name": "How do the first wake-up and peak concurrency limits work?",
-                "acceptedAnswer": { "@type": "Answer", "text": "The first wake-up after launch depends on whether the base weights are already pre-staged on the platform shelf (on-shelf bases skip the cross-network pull and wake much sooner—small models on the shelf can be ready in minutes, while the first load of large 27B–40B weights takes about 10–20 minutes); LoRA adapters load on demand and are never shelved. Live readiness progress and wake-up estimates from observed historical samples are shown in the console; the instance then stays warm for the full term and does not sleep when idle. When requests reach your declared peak concurrency, excess traffic queues or receives an explicit rate-limit code with Retry-After." }
-              },
-              {
-                "@type": "Question",
-                "name": "What options does enterprise project delivery include?",
-                "acceptedAnswer": { "@type": "Answer", "text": "Three options: isolated dedicated cloud with zero hardware procurement, managed fine-tuning with full weight and sign-off bundle handover, and per-environment-year private licensing for air-gapped internal networks. Exact scope and sign-off criteria are confirmed 1-on-1 with our architects." }
-              },
-              {
-                "@type": "Question",
-                "name": "How do I open dedicated cloud or book enterprise project delivery?",
-                "acceptedAnswer": { "@type": "Answer", "text": "Click Sign up to open a dedicated cloud console directly. For isolated dedicated cloud, managed handover, private licensing, corporate contracts, or overseas workloads, contact us via WeChat or email; prices are settled in CNY." }
-              }
-            ]
           }
         ]
       }

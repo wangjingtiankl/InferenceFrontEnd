@@ -5,7 +5,7 @@ import { PublicLink } from '@/components/PublicLink'
 import { copyText } from '@/lib/unwrap'
 import type { ContactInquiry } from './content'
 import { HeroLightField } from './fx/HeroLightField'
-import { IndustryPicker, ModelPreview } from './ModelPreview'
+import { IndustryPicker } from './ModelPreview'
 import { usePrimaryCta } from './shared'
 import { example, outcomes, trialLink, type Industry, type Outcome } from './trial'
 
@@ -54,7 +54,7 @@ export type HeroProps = ActionProps & {
   onWatchDemo: () => void
 }
 
-export function HeroSection({ industry, select, onWatchDemo, ...access }: HeroProps) {
+export function HeroSection({ onWatchDemo, ...access }: ActionProps & Pick<HeroProps, 'onWatchDemo'>) {
   const { t } = useTranslation()
   return <section id="hero" className="ridge-hero">
     <div className="ridge-panorama">
@@ -69,9 +69,6 @@ export function HeroSection({ industry, select, onWatchDemo, ...access }: HeroPr
         </div>
       </div>
       <a className="ridge-down" href="#examples" aria-label={t('landing.trial.preview')}><ArrowDown size={20} /></a>
-    </div>
-    <div id="examples" className="ridge-wrap" tabIndex={-1}>
-      <ModelPreview industry={industry} select={select} />
     </div>
   </section>
 }

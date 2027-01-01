@@ -6,6 +6,7 @@ import i18n from '@/i18n'
 import { flush } from '@/test/testkit'
 import { HeroCompare, useTrial } from './landing/HeroCompare'
 import { trialLink } from './landing/trial'
+import { TrialPlan } from './landing/TrialPlan'
 
 const cleanup: Array<() => void> = []
 async function mount(locale: 'zh' | 'en', path = '/') {
@@ -16,7 +17,8 @@ async function mount(locale: 'zh' | 'en', path = '/') {
   const contact = vi.fn()
   function Story() {
     const trial = useTrial()
-    return <HeroCompare {...trial} mobile onOpenContact={contact} onWatchDemo={() => {}} onAnchorNavigate={() => {}} />
+    return path === '/plan' ? <TrialPlan industry={trial.industry} onOpenContact={contact} /> :
+      <HeroCompare {...trial} mobile solutions={path !== '/'} onOpenContact={contact} onWatchDemo={() => {}} />
   }
   HTMLElement.prototype.scrollIntoView = vi.fn()
   await act(async () => root.render(<MemoryRouter initialEntries={[path]}><Story /></MemoryRouter>))
@@ -42,18 +44,22 @@ afterEach(() => {
 })
 
 describe('首页同题验收', () => {
-  it('切换行业后输入、结构化交付、评测与方案同步，盲测按需打开', async () => {
+  it('切换行业后输入、交付、评测和解决方案链接同步，首页不出现规划表单', async () => {
     const { text, click, container } = await mount('zh')
     expect(container.querySelector('#trial')).toBeNull()
-    await click('#hero .trial-industries button', 2)
-    expect(text('#hero')).toContain('8 件包装破损')
-    await click('#hero button[aria-pressed].model-json')
-    expect(JSON.parse(text('#hero pre')!)).toEqual({ accepted_quantity: '52 件', review_required: true })
+    await click('#examples .trial-industries button', 2)
+    expect(text('#examples')).toContain('8 件包装破损')
+    await click('#examples button[aria-pressed].model-json')
+    expect(JSON.parse(text('#examples pre')!)).toEqual({ accepted_quantity: '52 件', review_required: true })
     expect(text('#evaluation')).toContain('待检品')
-    expect(container.querySelector('select')?.value).toBe('erp')
-    await click('#evaluation .trial-tools button')
-    expect(text('#trial')).toContain('本次应登记几件')
-    expect(container.querySelector('.trial-table')).toBeNull()
+    expect(container.querySelector('#plan')).toBeNull()
+    expect(container.querySelector('#evaluation a')?.getAttribute('href')).toBe('/solutions?case=erp#evaluation')
+    await click('.tour-options > div > button', 3)
+    expect(container.querySelector('#workflow a[href="/docs?case=erp#api"]')).not.toBeNull()
+    const solutions = await mount('zh', '/solutions?case=erp')
+    await solutions.click('#evaluation .trial-tools button')
+    expect(solutions.text('#trial')).toContain('本次应登记几件')
+    expect(solutions.container.querySelector('.trial-table')).toBeNull()
   })
 
   it('先判断再展示归属，重选、跳过、回看均与报告一致', async () => {
@@ -82,7 +88,7 @@ describe('首页同题验收', () => {
     expect(text('#trial')).toContain('提交申请不代表主管已经批准')
   })
 
-  it('英文深链直达指定行业和题号，切换同步更新样本、报告和试验任务', async () => {
+  it('英文深链直达指定行业和题号，切换同步更新样本和报告', async () => {
     const { click, text, container, choose } = await mount('en', '/en?case=contracts&q=2#trial')
     expect(text('#trial')).toContain('Only a receipt arrived')
     await choose('Pending invoice')
@@ -90,10 +96,9 @@ describe('首页同题验收', () => {
     await click('#trial .trial-industries button', 2)
     expect(text('#trial')).toContain('100 delivered')
     expect(text('#trial')).not.toContain('Base model')
-    await click('.tour-options > div > button', 3)
-    expect(text('#workflow')).toContain('52 units')
+    expect(text('#examples')).toContain('52 units')
     expect(text('#evaluation')).toContain('pending')
-    expect(container.querySelector('select')?.value).toBe('erp')
+    expect(container.querySelector('#plan')).toBeNull()
   })
 
   it('非法行业和题号回到首题，分享不带来源和邀请参数', async () => {
@@ -107,7 +112,7 @@ describe('首页同题验收', () => {
   })
 
   it('任务与资料共同决定建议，联系时带入最新风险', async () => {
-    const { select, text, click, contact } = await mount('zh')
+    const { select, text, click, contact } = await mount('zh', '/plan')
     await select(1, 'mixed')
     expect(text('.trial-brief')).toContain('先统一验收标准')
     await select(1, 'none')

@@ -4,16 +4,19 @@ import { X } from 'lucide-react'
 import { IconButton } from '@/components/ui/icon-button'
 import { Modal } from '@/components/ui/modal'
 import { ContactOptions } from '@/components/ContactOptions'
+import { PublicLink } from '@/components/PublicLink'
 import type { ContactInquiry } from '@/pages/landing/content'
 
 export function ContactModal({
   open,
   onClose,
   inquiry = null,
+  planPath,
 }: {
   open: boolean
   onClose: () => void
   inquiry?: ContactInquiry | null
+  planPath?: string
 }) {
   const { t } = useTranslation()
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -48,6 +51,7 @@ export function ContactModal({
       </div>
       <div className="ldg-m-safe-sheet-pad overflow-y-auto p-4 sm:p-6">
         <ContactOptions key={inquiry?.track ?? 'default'} sharp inquiry={inquiry} />
+        {planPath && <PublicLink to={planPath} onClick={onClose} className="mt-4 inline-flex py-2 text-sm font-medium text-enterprise-indigo underline underline-offset-4">{t('landing.site.optional')} →</PublicLink>}
         <p className="mt-5 border-t border-enterprise-border pt-4 text-sm leading-6 text-enterprise-muted">{t('landing.contact.guidance')}</p>
       </div>
     </Modal>
