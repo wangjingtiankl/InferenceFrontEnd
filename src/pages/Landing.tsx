@@ -34,7 +34,7 @@ const CompareSection = lazy(() => import('./landing/compare').then((m) => ({ def
 const PricingSection = lazy(() => import('./landing/pricing').then((m) => ({ default: m.PricingSection })))
 const DeliverySection = lazy(() => import('./landing/delivery').then((m) => ({ default: m.DeliverySection })))
 const FaqSection = lazy(() => import('./landing/faq').then((m) => ({ default: m.FaqSection })))
-const STORY = ['evaluation', 'workflow', 'guide', 'plan'] as const
+const STORY = ['workflow', 'evaluation', 'guide', 'plan'] as const
 const EXTRAS = ['models', 'api', 'lab'] as const
 const ALL_SECTIONS = [...STORY, ...LANDING_SECTIONS, ...EXTRAS]
 const HASH_TARGETS = new Set<string>([...ALL_SECTIONS, 'trial', 'closing', 'mechanism-benchmarks'])

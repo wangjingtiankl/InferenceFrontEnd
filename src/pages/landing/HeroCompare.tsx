@@ -1,18 +1,26 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ArrowUpRight, CirclePlay, Download } from 'lucide-react'
-import { formatJsonCompact, formatJsonPretty } from '@/lib/format'
-import { HeroSection, ShareTrial, type Choice, type TrialProps } from './hero'
+import { ArrowUpRight, CirclePlay, Download, Expand, X } from 'lucide-react'
+import { Modal } from '@/components/ui/modal'
+import { formatJsonCompact } from '@/lib/format'
+import { HeroSection, ShareTrial, TrialSheet, type Choice, type HeroProps, type TrialProps } from './hero'
+import { expectedFields } from './ModelPreview'
 import { downloadText, example, outcomes, readTrial, type Industry, type Outcome } from './trial'
 import { TrialPlan } from './TrialPlan'
 
 export function useTrial() {
-  const { search } = useLocation()
+  const { search, hash } = useLocation()
   const navigate = useNavigate()
   const { industry, question } = readTrial(search)
   const [answers, setAnswers] = useState<Record<string, Choice | undefined>>({})
   const [reversed] = useState(() => ({ win: Math.random() < 0.5, loss: Math.random() < 0.5, tie: false }))
+  function select(id: Industry) {
+    const params = new URLSearchParams(search)
+    params.set('case', id)
+    params.delete('q')
+    navigate({ search: params.toString() }, { preventScrollReset: true })
+  }
   function visit(id: Industry, target: Outcome, reveal = false) {
     const params = new URLSearchParams(search)
     params.set('case', id)
@@ -20,20 +28,15 @@ export function useTrial() {
     const key = `${id}-${target}`
     setAnswers(old => ({ ...old, [key]: reveal ? old[key] ?? 'skip' : undefined }))
     navigate({ search: params.toString(), hash: '#trial' }, { preventScrollReset: true })
-    requestAnimationFrame(() => {
-      const sheet = document.getElementById('trial')
-      sheet?.focus({ preventScroll: true })
-      sheet?.scrollIntoView({ block: 'nearest' })
-    })
   }
   const key = `${industry}-${question}`
   const reverse = reversed[question]
-  return { industry, question, reverse, choice: answers[key], visit, answer: (value?: Choice) => setAnswers(old => ({ ...old, [key]: value })) }
+  return { industry, select, active: hash === '#trial', question, reverse, choice: answers[key], visit, answer: (value?: Choice) => setAnswers(old => ({ ...old, [key]: value })) }
 }
 
-type Props = TrialProps & { onWatchDemo: () => void; onAnchorNavigate: (href: string) => void }
+type Props = HeroProps & TrialProps & { active: boolean; onAnchorNavigate: (href: string) => void }
 
-export function HeroCompare({ onWatchDemo, onAnchorNavigate, ...trial }: Props) {
+export function HeroCompare({ onWatchDemo, onAnchorNavigate, mobile, onOpenContact, select, active, ...trial }: Props) {
   const { t } = useTranslation()
   const { industry, visit } = trial
   const rows = outcomes.map(outcome => example(t, industry, outcome))
@@ -47,11 +50,14 @@ export function HeroCompare({ onWatchDemo, onAnchorNavigate, ...trial }: Props) 
     ].join('\n')), t('landing.trial.hold'), reason].join('\n\n'))
   }
   return <>
-    <HeroSection {...trial} />
-    <section id="evaluation" className="ridge-section ridge-wrap">
-      <small className="ridge-label">01　{t('landing.ridge.evaluation')}　/　{name}</small>
+    <HeroSection industry={industry} select={select} mobile={mobile} onOpenContact={onOpenContact} onWatchDemo={onWatchDemo} />
+    <Workflow industry={industry} onWatchDemo={onWatchDemo} />
+    <section id="evaluation" className="ridge-section review-section">
+      <div className="ridge-wrap">
+      <small className="ridge-label">{t('landing.ridge.evaluation')}　/　{name}</small>
       <h2>{t('landing.trial.report')}</h2>
       <p>{policy}</p>
+      {active ? <TrialSheet {...trial} /> : <>
       <div className="trial-table">
         <div className="trial-row trial-head"><span>{t('landing.trial.synthetic')}</span><span>{t('landing.trial.base')}</span><span>{t('landing.trial.candidate')}</span><span>{t('landing.trial.result')}</span></div>
         {rows.map((row, i) => <button key={row.outcome} type="button" className="trial-row" onClick={() => visit(industry, row.outcome, true)}>
@@ -62,15 +68,17 @@ export function HeroCompare({ onWatchDemo, onAnchorNavigate, ...trial }: Props) 
       </div>
       <div className="trial-decision"><h3>{t('landing.trial.hold')}</h3><p>{reason}</p></div>
       <div className="trial-tools">
+        <button type="button" onClick={() => visit(industry, 'win')}>{t('landing.trial.try')} →</button>
         <button type="button" onClick={saveReport}><Download size={15} />{t('landing.trial.export')}</button>
         <ShareTrial key={industry} industry={industry} />
         <a href="#lab" onClick={() => onAnchorNavigate('#lab')}>{t('landing.trial.record')} ↗</a>
       </div>
       <small>{t('landing.trial.disclaimer')}</small>
+      </>}
+      </div>
     </section>
-    <Workflow industry={industry} onWatchDemo={onWatchDemo} />
     <section id="guide" className="ridge-section ridge-wrap">
-      <small className="ridge-label">03　{t('landing.ridge.guide')}</small>
+      <small className="ridge-label">{t('landing.ridge.guide')}</small>
       <div className="trial-costs">
         <div><h2>{t('landing.trial.cost')}</h2>
           {(['job', 'run', 'host'] as const).map(key => <p key={key}>{t(`landing.trial.${key}`)}</p>)}
@@ -81,19 +89,18 @@ export function HeroCompare({ onWatchDemo, onAnchorNavigate, ...trial }: Props) 
         </div>
       </div>
     </section>
-    <TrialPlan key={industry} industry={industry} onOpenContact={trial.onOpenContact} />
+    <TrialPlan key={industry} industry={industry} onOpenContact={onOpenContact} />
   </>
 }
 
 const steps = ['data', 'train', 'eval', 'integrate'] as const
-const fields = { support: 'resolution', contracts: 'payment_start', erp: 'accepted_quantity', finance: 'net_expense' }
 
 function Workflow({ industry, onWatchDemo }: Pick<Props, 'industry' | 'onWatchDemo'>) {
   const { t, i18n } = useTranslation()
   const [step, setStep] = useState<typeof steps[number]>('data')
+  const [zoom, setZoom] = useState(false)
   const sample = t(`landing.trial.${industry}.sample`)
   const target = t(`landing.trial.${industry}.target`)
-  const task = t(`landing.trial.${industry}.task`)
   const input = t(`landing.trial.${industry}.policy`)
   const lang = i18n.language.startsWith('en') ? 'en' : 'zh'
   function download(training: boolean) {
@@ -105,20 +112,31 @@ function Workflow({ industry, onWatchDemo }: Pick<Props, 'industry' | 'onWatchDe
   }
   return <section id="workflow" className="ridge-section trial-flow">
     <div className="ridge-wrap">
-      <small className="ridge-label">02　{t('landing.ridge.workflow')}　/　{task}</small>
+      <small className="ridge-label">{t('landing.ridge.workflow')}</small>
       <h2>{t('landing.trial.workflow')}</h2>
-      <div className="trial-steps">
-        {steps.map((id, i) => <button type="button" key={id} aria-pressed={step === id} onClick={() => setStep(id)}>0{i + 1}　{t(`landing.trial.${id}`)}</button>)}
-      </div>
-      <div className="trial-stage" aria-live="polite">
-        <div><h3>{t(`landing.trial.${step}`)}</h3>
-          {step === 'data' ? <><p>{sample}</p><b>{t('landing.trial.expected')}　{target}</b></> :
-            <p>{step === 'integrate' ? t(`landing.trial.${industry}.out`) : t(`landing.trial.${step}Text`)}</p>}
-          {step === 'data' || step === 'eval' ? <button type="button" onClick={() => download(step === 'data')}><Download size={16} />{t(step === 'data' ? 'dashboard.firstTrain.sampleDownload' : 'eval.sample.download')}</button> :
-            step === 'train' ? <a href="#models">{t('landing.ridge.models')} ↗</a> : <a href="#api">{t('landing.ridge.api')} ↗</a>}
+      <div className="product-tour">
+        <div className="tour-options">
+          {steps.map((id, i) => <div key={id}>
+            <button type="button" aria-pressed={step === id} onClick={() => setStep(id)}><span>0{i + 1}</span>{t(`landing.trial.${id}`)}</button>
+            {step === id && <div className="tour-note">
+              <p>{id === 'data' ? t('landing.trial.dataText') : id === 'integrate' ? t(`landing.trial.${industry}.out`) : t(`landing.trial.${id}Text`)}</p>
+              {id === 'data' || id === 'eval' ? <button type="button" onClick={() => download(id === 'data')}><Download size={16} />{t(id === 'data' ? 'dashboard.firstTrain.sampleDownload' : 'eval.sample.download')}</button> :
+                id === 'train' ? <a href="#models">{t('landing.ridge.models')} ↗</a> : <a href="#api">{t('landing.ridge.api')} ↗</a>}
+            </div>}
+          </div>)}
         </div>
-        {step === 'integrate' ? <figure><figcaption>{t('landing.trial.handoff')}</figcaption><pre>{formatJsonPretty({ [fields[industry]]: target, review_required: true })}</pre></figure> :
-          <figure><figcaption>{t('landing.trial.screens')}</figcaption><img loading="lazy" width={step === 'data' ? 1539 : step === 'train' ? 710 : 1088} height={step === 'data' ? 557 : step === 'train' ? (lang === 'en' ? 396 : 332) : 788} alt={t(`landing.trial.${step}`)} src={`/media/story-${step}.${lang}.webp`} /></figure>}
+        <figure className="tour-screen" aria-live="polite">
+          {step === 'integrate' ? <><pre>{expectedFields(industry, target)}</pre><figcaption>{t('landing.trial.handoff')}</figcaption></> : <>
+            <button type="button" aria-label={t('landing.trial.zoom')} onClick={() => setZoom(true)}>
+              <img loading="lazy" alt={t(`landing.trial.${step}`)} src={`/media/story-${step}.${lang}.webp`} /><Expand size={17} />
+            </button>
+            <figcaption>{t('landing.trial.screens')}</figcaption>
+            <Modal open={zoom} onClose={() => setZoom(false)} label={t('landing.trial.screens')} className="max-w-5xl bg-enterprise-bg p-4">
+              <button type="button" className="ml-auto block p-2" aria-label={t('common.close')} onClick={() => setZoom(false)}><X size={20} /></button>
+              <div className="max-h-[75dvh] overflow-auto"><img className="min-w-[680px]" alt={t(`landing.trial.${step}`)} src={`/media/story-${step}.${lang}.webp`} /></div>
+            </Modal>
+          </>}
+        </figure>
       </div>
       <button type="button" className="trial-video" onClick={onWatchDemo}><CirclePlay size={19} />{t('landing.hero.watchDemo')}</button>
     </div>

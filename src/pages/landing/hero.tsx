@@ -1,12 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowDown, ArrowRight, Check, Link2, Share2 } from 'lucide-react'
+import { ArrowRight, Check, CirclePlay, Link2, Share2 } from 'lucide-react'
 import { PublicLink } from '@/components/PublicLink'
 import { copyText } from '@/lib/unwrap'
 import type { ContactInquiry } from './content'
-import { HeroLightField } from './fx/HeroLightField'
+import { ModelField } from './fx/ModelField'
+import { IndustryPicker, ModelPreview } from './ModelPreview'
 import { usePrimaryCta } from './shared'
-import { example, industries, outcomes, trialLink, type Industry, type Outcome } from './trial'
+import { example, outcomes, trialLink, type Industry, type Outcome } from './trial'
 
 type ActionProps = { mobile?: boolean; onOpenContact: (inquiry?: ContactInquiry) => void }
 
@@ -47,7 +48,32 @@ export function ShareTrial({ industry, question }: { industry: Industry; questio
 }
 
 export type Choice = 0 | 1 | 'skip'
-export type TrialProps = ActionProps & {
+export type HeroProps = ActionProps & {
+  industry: Industry
+  select: (id: Industry) => void
+  onWatchDemo: () => void
+}
+
+export function HeroSection({ industry, select, onWatchDemo, ...access }: HeroProps) {
+  const { t } = useTranslation()
+  return <section id="hero" className="ridge-hero">
+    <ModelField />
+    <div className="ridge-wrap">
+      <div className="ridge-story">
+        <small>{t('landing.trial.eyebrow')}</small>
+        <h1>{t('studio.teach')} <span>{t('studio.yours')}</span></h1>
+        <p>{t('landing.trial.lead')}</p>
+        <div className="ridge-actions">
+          <AccessAction {...access} />
+          <button type="button" onClick={onWatchDemo}><CirclePlay size={19} />{t('landing.hero.watchDemo')}</button>
+        </div>
+      </div>
+      <ModelPreview industry={industry} select={select} />
+    </div>
+  </section>
+}
+
+export type TrialProps = {
   industry: Industry
   question: Outcome
   choice?: Choice
@@ -56,32 +82,22 @@ export type TrialProps = ActionProps & {
   visit: (industry: Industry, question: Outcome, reveal?: boolean) => void
 }
 
-export function HeroSection({ industry, question, choice, answer, visit, reverse, ...access }: TrialProps) {
+export function TrialSheet({ industry, question, choice, answer, visit, reverse }: TrialProps) {
   const { t } = useTranslation()
   const row = example(t, industry, question)
+  const sheet = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    sheet.current?.focus({ preventScroll: true })
+    sheet.current?.scrollIntoView({ block: 'center' })
+  }, [industry, question])
   const next = outcomes[outcomes.indexOf(question) + 1]
   const revealed = choice !== undefined
   const same = question === 'tie'
   const answers = reverse ? [row.tuned, row.base] : [row.base, row.tuned]
   const reference = answers.indexOf(row.correct)
   const choices = same && !revealed ? [t('landing.trial.accept'), t('landing.trial.reject')] : answers
-  return <section id="hero" className="ridge-hero">
-    <HeroLightField variant="hero" />
-    <div className="ridge-wrap ridge-stage">
-      <div className="ridge-story">
-        <small className="ridge-label">{t('landing.trial.eyebrow')}</small>
-        <h1><span>{t('studio.teach')}</span> <span>{t('studio.yours')}</span></h1>
-        <p>{t('landing.trial.lead')}</p>
-        <div className="ridge-actions">
-          <button type="button" className="ridge-pill" onClick={() => visit(industry, 'win')}>{t('landing.trial.try')}<ArrowDown size={17} /></button>
-          <a href="#plan">{t('landing.trial.fit')}</a>
-        </div>
-        <div className="trial-secondary"><AccessAction {...access} /><a href="#evaluation">{t('landing.ridge.demo')} ↓</a></div>
-      </div>
-      <div id="trial" className="trial-sheet" tabIndex={-1}>
-        <div className="trial-industries" role="group" aria-label={t('landing.trial.picker')}>
-          {industries.map(id => <button type="button" key={id} aria-pressed={industry === id} onClick={() => visit(id, 'win')}>{t(`landing.trial.${id}.name`)}</button>)}
-        </div>
+  return <div id="trial" className="trial-sheet" tabIndex={-1} ref={sheet}>
+        <IndustryPicker industry={industry} select={id => visit(id, 'win')} />
         <div className="trial-main" key={`${industry}-${question}`}>
           <div className="trial-bar"><span>{t('landing.trial.synthetic')}</span><span className="trial-position">{outcomes.map(id => <i key={id} data-current={id === question} />)} 0{outcomes.indexOf(question) + 1} / 03</span></div>
           <h2 aria-live="polite">{row.question}</h2>
@@ -98,13 +114,12 @@ export function HeroSection({ industry, question, choice, answer, visit, reverse
           {revealed && <p className="trial-explain"><b>{t(`landing.trial.${question}`)}</b>　{row.why}</p>}
           <div className="trial-bar trial-bottom">
             <ShareTrial industry={industry} question={question} />
+            <a href="#evaluation">{t('landing.trial.exit')}</a>
             {revealed ? <>
               <button type="button" onClick={() => answer()}>{t('landing.trial.again')}</button>
               {next ? <button className="ridge-pill" type="button" onClick={() => visit(industry, next)}>{t('landing.trial.next')} →</button> : <a className="ridge-pill" href="#evaluation">{t('landing.ridge.evaluation')} ↓</a>}
             </> : <button type="button" onClick={() => answer('skip')}>{t('landing.trial.skip')} ↗</button>}
           </div>
         </div>
-      </div>
     </div>
-  </section>
 }

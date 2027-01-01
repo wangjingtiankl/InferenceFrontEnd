@@ -22,7 +22,7 @@ export function TrialPlan({ industry, onOpenContact }: { industry: Industry; onO
   return <section id="plan" className="ridge-section trial-plan">
     <div className="ridge-wrap">
       <div>
-        <small className="ridge-label">04　{t('landing.ridge.plan')}</small>
+        <small className="ridge-label">{t('landing.ridge.plan')}</small>
         <h2>{t('landing.trial.plan')}</h2><p>{t('landing.trial.local')}</p>
         <label>{t('landing.trial.task')}
           <select value={task} onChange={e => { setTask(e.target.value as typeof task); setCopied(undefined) }}>

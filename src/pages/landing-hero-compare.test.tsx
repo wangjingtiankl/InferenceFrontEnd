@@ -42,8 +42,22 @@ afterEach(() => {
 })
 
 describe('首页同题验收', () => {
+  it('切换行业后输入、结构化交付、评测与方案同步，盲测按需打开', async () => {
+    const { text, click, container } = await mount('zh')
+    expect(container.querySelector('#trial')).toBeNull()
+    await click('#hero .trial-industries button', 2)
+    expect(text('#hero')).toContain('8 件包装破损')
+    await click('#hero button[aria-pressed].model-json')
+    expect(JSON.parse(text('#hero pre')!)).toEqual({ accepted_quantity: '52 件', review_required: true })
+    expect(text('#evaluation')).toContain('待检品')
+    expect(container.querySelector('select')?.value).toBe('erp')
+    await click('#evaluation .trial-tools button')
+    expect(text('#trial')).toContain('本次应登记几件')
+    expect(container.querySelector('.trial-table')).toBeNull()
+  })
+
   it('先判断再展示归属，重选、跳过、回看均与报告一致', async () => {
-    const { text, click, choose } = await mount('zh')
+    const { text, click, choose } = await mount('zh', '/?case=support#trial')
     expect(text('#trial')).not.toContain('微调后')
     await choose('补发一个杯子')
     expect(text('#trial')).toContain('和参考答案不同')
@@ -55,10 +69,15 @@ describe('首页同题验收', () => {
     expect(text('#trial')).not.toContain('原始模型')
     await click('.trial-bottom > button')
     expect(text('#trial')).toContain('已同意退一半微调后')
-    expect(text('#evaluation')).toContain('保留原版本')
+    expect(text('#trial')).toContain('出现误判')
     await click('.trial-bottom .ridge-pill')
     await click('button.trial-answer', 0)
     expect(text('#trial')).toContain('都答对')
+  })
+
+  it('从对比表进入退步样本时直接给出判定依据', async () => {
+    const { text, click } = await mount('zh', '/?case=support#evaluation')
+    expect(text('#evaluation')).toContain('保留原版本')
     await click('button.trial-row', 1)
     expect(text('#trial')).toContain('提交申请不代表主管已经批准')
   })
@@ -68,16 +87,17 @@ describe('首页同题验收', () => {
     expect(text('#trial')).toContain('Only a receipt arrived')
     await choose('Pending invoice')
     expect(text('#trial')).toContain('Matches the reference')
-    await click('.trial-industries button', 2)
+    await click('#trial .trial-industries button', 2)
     expect(text('#trial')).toContain('100 delivered')
     expect(text('#trial')).not.toContain('Base model')
+    await click('.tour-options > div > button', 3)
     expect(text('#workflow')).toContain('52 units')
-    expect(text('#evaluation')).toContain('pending units')
+    expect(text('#evaluation')).toContain('pending')
     expect(container.querySelector('select')?.value).toBe('erp')
   })
 
   it('非法行业和题号回到首题，分享不带来源和邀请参数', async () => {
-    const { text } = await mount('zh', '/?case=unknown&q=-1')
+    const { text } = await mount('zh', '/?case=unknown&q=-1#trial')
     expect(text('#trial')).toContain('杯子')
     window.history.replaceState(null, '', '/en?invite=private&ref=secret#unknown')
     try {

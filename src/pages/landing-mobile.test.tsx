@@ -143,7 +143,9 @@ describe('Landing 手机端纯展示与营销视图', () => {
   it('窄屏从同题对比进入详细资料，保留协议终端与六大分节', async () => {
     const container = await mountMobile('/', 'zh')
     expect(container.querySelector('#hero a[href="#evaluation"]')).not.toBeNull()
-    expect(container.querySelector('#hero')?.textContent).toContain('全额退款')
+    expect(container.querySelector('#hero')?.textContent).toContain('付款期限起算日')
+    expect(container.querySelector('#hero')?.textContent).toContain('3 月 4 日')
+    expect(container.querySelector('#trial')).toBeNull()
     expect(container.querySelector('#evaluation')?.textContent).toContain('出现误判')
     expect(container.querySelector('img[src="/media/console-eval-report.zh.png"]')).toBeNull()
     expect(container.querySelectorAll('h1')).toHaveLength(1)

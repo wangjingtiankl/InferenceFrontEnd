@@ -1,7 +1,7 @@
 {
   "studio": {
-    "teach": "Teach a small model",
-    "yours": "how your team decides.",
+    "teach": "Train your own",
+    "yours": "AI model",
     "backList": "Back to list",
     "invalidDataset": "The original dataset is unavailable. Return to the dataset step and select another JSONL file.",
     "invalidTier": "The previous billing option is no longer available. Choose another option.",
@@ -2319,16 +2319,16 @@
     },
     "ridge": {
       "inviteOnly": "Invite only",
-      "demo": "See a sample review",
-      "evaluation": "Review",
-      "workflow": "Training",
+      "demo": "Compare versions",
+      "evaluation": "Evaluation",
+      "workflow": "Product",
       "guide": "Costs & delivery",
       "plan": "Plan a trial",
       "lab": "Test records",
       "models": "Supported models",
       "api": "API example",
-      "closing": "Start with a question your model got wrong.",
-      "invite": "Every company can have its own AI model."
+      "closing": "Every company can have its own AI model.",
+      "invite": "Tell us about one task your team wants to improve."
     },
     "heroCompare": {
       "win": { "name": "Customer support" },
@@ -2336,10 +2336,15 @@
       "tie": { "name": "Field extraction" }
     },
     "trial": {
-      "eyebrow": "For vertical software teams",
-      "lead": "Fine-tune on records your team corrected. Test on unseen cases, then connect via API or take the adapter with you.",
-      "try": "Try three cases",
-      "fit": "Is this a good fit?",
+      "eyebrow": "Fine-tuning for vertical software teams",
+      "lead": "Fine-tune a small open model on your data. Compare versions on the same tasks, then connect via API or export your adapter.",
+      "try": "Try a blind comparison",
+      "exit": "Back to report",
+      "preview": "Use cases",
+      "manualOutput": "Copy sample output",
+      "review": "Send for human review",
+      "zoom": "Enlarge console screenshot",
+      "dataText": "Pair business records with reviewed answers. Check for duplicates, conflicts and formatting errors before import. Set aside separate examples for evaluation.",
       "picker": "Choose a workflow",
       "synthetic": "Synthetic · No model run",
       "pick": "Which answer would you use?",
@@ -2364,7 +2369,7 @@
       "selected": "Your choice",
       "copied": "Link copied",
       "manual": "Copy this link manually",
-      "report": "What did the new model forget?",
+      "report": "See what changed before you ship.",
       "hold": "Keep the current version",
       "disclaimer": "These cases and model answers are synthetic. They illustrate the review process. Three examples cannot establish accuracy.",
       "export": "Download sample review",
@@ -2375,8 +2380,8 @@
       "exact": "Exact matches",
       "limits": "Each version completed all five cases. None matched the reference text exactly. This checks loading through scoring. The prompts are unpublished and independence is unverified. Semantic quality and business impact remain unknown.",
       "labExport": "Download test summary",
-      "workflow": "Start with a field your team corrects.",
-      "data": "Prepare an example",
+      "workflow": "From your data to a working model.",
+      "data": "Prepare your data",
       "train": "Fine-tune a candidate",
       "eval": "Review both versions",
       "integrate": "Connect your product",
@@ -2421,28 +2426,32 @@
       "send": "Review your message, then send it yourself via WeChat or email.",
       "support": {
         "name": "Support", "task": "Identify the final resolution", "policy": "Record the last agreed resolution. Escalate if neither side has confirmed it.", "risk": "A pending refund must never be recorded as approved.",
-        "sample": "The customer wanted a return, then both parties agreed on an on-site repair.", "target": "On-site repair", "out": "Ask an agent to confirm the proposed update. Refund authorization stays in the business system.", "reason": "The second refund needs approval. The tuned model treated it as agreed. Add conditional offers and retest on fresh tickets.",
+        "document": "Support ticket · Service notes", "field": "Final resolution",
+        "sample": "The buyer requested a return. After troubleshooting, both sides agreed on a repair at home on Friday and cancelled the return.", "target": "On-site repair", "out": "Ask an agent to confirm the proposed update. Refund authorization stays in the business system.", "reason": "The second refund needs approval. The tuned model treated it as agreed. Add conditional offers and retest on fresh tickets.",
         "win": {"title":"Changed plans","question":"How did this ticket end?","input":"Buyer　The mug arrived broken.\nAgent　We can send a replacement.\nBuyer　I need it tomorrow. Please refund me.","evidence":"Agent　Full refund, no return needed.","base":"Send a replacement","tuned":"Full refund, no return","why":"Replacement was the first offer. Both parties settled on a refund."},
         "loss": {"title":"Pending approval","question":"Was the refund approved?","input":"Buyer　Can I get half back?\nAgent　A manager must approve it.\nBuyer　Please apply.","evidence":"Agent　Request sent. We’ll know tomorrow.","base":"Pending approval, escalate","tuned":"Half refund approved","why":"Submitting a request does not establish approval."},
         "tie": {"title":"New address","question":"Does the exchange still stand?","input":"Buyer　I wanted a larger size.\nAgent　Ship to the same address?","evidence":"Buyer　Yes to the exchange, but send it to work.","base":"Exchange, new address","why":"Only the destination changed."}
       },
       "contracts": {
         "name": "Contracts", "task": "Find the payment start date", "policy": "Check all triggers. Enter a date only when every required condition is met.", "risk": "Do not return a date when required documents are missing.",
-        "sample": "Start after delivery and signature. Delivered March 1, signed March 4.", "target": "March 4", "out": "Show finance the date, supporting documents and source clause for review.", "reason": "The second clause requires a valid invoice. The new model accepted a receipt. Retest with invalid documents.",
+        "document": "Purchase agreement · Payment terms", "field": "Payment period starts",
+        "sample": "Payment is due within 30 days of delivery and signature. Goods arrived March 1. The buyer signed on March 4.", "target": "March 4", "out": "Show finance the date, supporting documents and source clause for review.", "reason": "The second clause requires a valid invoice. The new model accepted a receipt. Retest with invalid documents.",
         "win": {"title":"Accepted first","question":"When does the term begin?","input":"Terms　Acceptance and a valid invoice required.\nLog　Accepted June 1.","evidence":"Log　Valid invoice received June 5.","base":"June 1","tuned":"June 5","why":"Both conditions were met on June 5."},
         "loss": {"title":"No invoice","question":"Can we set a date?","input":"Terms　Acceptance and a valid invoice required.\nLog　Accepted July 1.","evidence":"Log　Only a receipt arrived July 3.","base":"Pending invoice","tuned":"July 3","why":"A receipt does not satisfy the invoice condition."},
         "tie": {"title":"Invoiced first","question":"When were both conditions met?","input":"Terms　Acceptance and a valid invoice required.\nLog　Valid invoice on August 4.","evidence":"Log　Accepted August 8.","base":"August 8","why":"Acceptance was the last condition met."}
       },
       "erp": {
         "name": "Inventory", "task": "Count stock ready for intake", "policy": "Only count units accepted in this shipment. Exclude rejected, pending and previously booked units.", "risk": "Exclude pending and rejected units.",
-        "sample": "60 units arrived. 52 passed inspection and the rest are pending.", "target": "52 units", "out": "Prefill the receiving form. Let a warehouse clerk confirm before posting.", "reason": "The second answer includes pending units. Retest on fresh receipts with mixed inspection states.",
+        "document": "Inventory · Inspection notes", "field": "Ready for intake",
+        "sample": "Of 60 units delivered, 8 had damaged packaging and are awaiting inspection. All remaining units passed.", "target": "52 units", "out": "Prefill the receiving form. Let a warehouse clerk confirm before posting.", "reason": "The second answer includes pending units. Retest on fresh receipts with mixed inspection states.",
         "win": {"title":"Rejected units","question":"How many units can we book?","input":"Order　120 ordered, 100 delivered.","evidence":"Inspection　8 rejected, rest accepted.","base":"100 units","tuned":"92 units","why":"Deduct the eight rejected units from the 100 delivered."},
         "loss": {"title":"Still pending","question":"How many can we accept now?","input":"Receipt　45 units, no visible damage.","evidence":"Inspection　35 passed, 10 pending.","base":"35 units","tuned":"45 units","why":"No visible damage does not mean all units passed inspection."},
         "tie": {"title":"Split shipment","question":"How many are new today?","input":"Batch　24 booked yesterday.","evidence":"Today　16 more arrived and all passed.","base":"16 units","why":"Yesterday’s units are already on the books."}
       },
       "finance": {
         "name": "Expenses", "task": "Check reimbursable expenses", "policy": "Use documented net expenses. Deduct personal purchases and refunds. Escalate missing receipts.", "risk": "Exclude personal purchases and refunds.",
-        "sample": "Travel receipt for CNY 260 plus CNY 30 of personal shopping.", "target": "CNY 260", "out": "Explain deductions to the finance reviewer. Keep the existing payment approval process.", "reason": "The second answer missed a refund. Add partial refunds and reversals and retest on new receipts.",
+        "document": "Expense report · Hotel invoice", "field": "Reimbursable amount",
+        "sample": "The hotel invoice totals CNY 290. Deduct CNY 30 of personal purchases under the travel policy.", "target": "CNY 260", "out": "Explain deductions to the finance reviewer. Keep the existing payment approval process.", "reason": "The second answer missed a refund. Add partial refunds and reversals and retest on new receipts.",
         "win": {"title":"Personal items","question":"What can be reimbursed?","input":"Invoice　CNY 380 in total.","evidence":"Details　Hotel CNY 350, personal snacks CNY 30.","base":"CNY 380","tuned":"CNY 350","why":"Deduct personal snacks from the total."},
         "loss": {"title":"Later refund","question":"What was the net travel cost?","input":"Train ticket　CNY 500 paid and documented.","evidence":"Rebooking　CNY 80 refunded.","base":"CNY 420","tuned":"CNY 500","why":"Deduct the refunded fare difference."},
         "tie": {"title":"Missing proof","question":"Can this be reimbursed now?","input":"Note　CNY 65 for client travel.","evidence":"Attachment　Chat only, receipt missing.","base":"Escalate for documentation","why":"A chat cannot replace the required receipt."}

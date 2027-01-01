@@ -1,13 +1,13 @@
 import type { TFunction } from 'i18next'
 
-export const industries = ['support', 'contracts', 'erp', 'finance'] as const
+export const industries = ['contracts', 'support', 'erp', 'finance'] as const
 export type Industry = typeof industries[number]
 export const outcomes = ['win', 'loss', 'tie'] as const
 export type Outcome = typeof outcomes[number]
 
 export function readTrial(search: string) {
   const params = new URLSearchParams(search)
-  const industry = industries.find(id => id === params.get('case')) ?? 'support'
+  const industry = industries.find(id => id === params.get('case')) ?? (params.has('case') || params.has('q') ? 'support' : 'contracts')
   const question = outcomes.find((_, i) => String(i + 1) === params.get('q')) ?? 'win'
   return { industry, question }
 }
