@@ -85,6 +85,35 @@ describe('ActiveOpsPanel', () => {
     expect(container.querySelector('a[href="/training/broken-job"]')?.textContent).toContain('查看原因')
   })
 
+  it('does not leave a dangling count fragment after a single-item cause', async () => {
+    const run = {
+      id: 'eval-fail-1',
+      orgId: 'org-1',
+      candidateVersionId: 'ver-1',
+      baseVersionId: null,
+      mode: 'single',
+      datasetId: 'ds-1',
+      state: 'failed',
+      scorer: { type: 'exact_match' },
+      examplesCount: 3,
+      candidateSummary: null,
+      baseSummary: null,
+      reportUri: null,
+      error: null,
+      errorCode: 'EVAL_OUTPUT_TRUNCATED',
+      projectId: null,
+      resolutionTierId: null,
+      quote: null,
+      chargedCny: null,
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    }
+    const container = await mount({ deployments: [], jobs: [], evalRuns: [run as never] })
+
+    expect(container.textContent).toContain('输出达到长度上限')
+    expect(container.textContent).not.toContain(' · 1')
+  })
+
   it('uses two columns when both panels render', async () => {
     const container = await mount({
       deployments: [deployment({ id: 'dep-fail', name: 'bad-ep', state: 'failed' })],

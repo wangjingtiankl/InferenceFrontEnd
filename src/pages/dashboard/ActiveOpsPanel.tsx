@@ -149,7 +149,7 @@ export function ActiveOpsPanel({
               <p className="mt-1 text-xs text-enterprise-muted">{t('studio.attention')}</p>
               <div className="mt-2 max-h-64 divide-y divide-enterprise-border overflow-auto">
                 {Array.from(groups, ([key, group]) => <div key={key}>
-                  {group[0]?.cause && <p className="pt-2 text-xs font-medium text-enterprise-muted">{group[0].cause} · {group.length}</p>}
+                  {group[0]?.cause && <p className="pt-2 text-xs font-medium text-enterprise-muted">{group[0].cause}{group.length > 1 ? ` · ${group.length}` : ''}</p>}
                   <ul>{group.map(alertRow)}</ul>
                 </div>)}
                 {done.length > 0 && <details className="py-2 text-xs text-enterprise-muted">
@@ -177,7 +177,7 @@ export function ActiveOpsPanel({
                       className="flex items-center justify-between gap-2 py-2 text-xs text-enterprise-text hover:text-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                     >
                       <span className="min-w-0 truncate font-mono">
-                        {t('nav.tuning')} · {names?.get(j.baseVersionId) ?? shortId(j.id)} ({j.method})
+                        {t('nav.tuning')} · {names?.get(j.baseVersionId) ?? shortId(j.id)} ({t(`training.methods.${j.method}`, { defaultValue: j.method })})
                       </span>
                       <Badge variant={stateBadge(j.state)} className="shrink-0 font-mono text-xs">
                         {humanStateLabel(j.state, { t, domain: 'training' }).label}
@@ -192,7 +192,7 @@ export function ActiveOpsPanel({
                       className="flex items-center justify-between gap-2 py-2 text-xs text-enterprise-text hover:text-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                     >
                       <span className="min-w-0 truncate font-mono">
-                        {t('nav.eval')} · {names?.get(r.candidateVersionId) ?? shortId(r.id)} ({r.scorer.type})
+                        {t('nav.eval')} · {names?.get(r.candidateVersionId) ?? shortId(r.id)} ({t(`eval.scorers.${r.scorer.type}`, { defaultValue: r.scorer.type })})
                       </span>
                       <Badge variant={stateBadge(r.state, 'eval')} className="shrink-0 font-mono text-xs">
                         {humanStateLabel(r.state, { t, domain: 'eval' }).label}

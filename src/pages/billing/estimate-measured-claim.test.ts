@@ -38,8 +38,12 @@ const ALLOWED: Record<(typeof LOCALES)[number], Record<string, string>> = {
       '否定句：QUOTE_UNAVAILABLE 只在该版本无法定价时出现；文案陈述的是「尚未实测定价」这一缺失状态，不冒称已有实测。',
     'training.price.quoteSizingMissing':
       '否定句：SIZING_ENTRY_NOT_FOUND 表示尺寸表没有覆盖该规模；文案陈述的是「尚未实测」的缺失状态。',
+    'deployments.pickVersion.unmeasuredNotice':
+      '否定句：no_measurement 拒绝码只在该版本没有实测数据时出现；文案陈述的正是这一缺失状态。',
+    'deployments.reserved.refusalHint.no_measurement':
+      '否定句：no_measurement 拒绝码只在该版本没有实测数据时出现；文案陈述的正是这一缺失状态，不冒称已有实测。',
     'deployments.reserved.refusalHint.cold_start_over_budget':
-      '真话：这个拒绝的判据就是 analytics_deploy_facts.cold_start_ms 的 30 天实测窗口对上平台的冷启动预算（gh #296，ADR-0564）；数值由 wire 的 detail 原样上屏，文案自己不写数字。',
+      '真话：这个拒绝的判据就是 analytics_deploy_facts.cold_start_ms 的 30 天实测窗口对上平台的冷启动预算（gh #296，ADR-0564）；文案只提实测历史这一事实，不写数字。',
     'dedicated.metrics.tpsAt':
       '真话：数值是 dedicated profile 的 verifiedSingleStreamTps 实测回填（与 TTFT 同批、同一上下文测得），限定语只标明测得的上下文，不承诺 SLA。',
     'dedicated.metrics.ttftAt':
@@ -58,8 +62,12 @@ const ALLOWED: Record<(typeof LOCALES)[number], Record<string, string>> = {
       'Negative statement: QUOTE_UNAVAILABLE fires only when the version cannot be priced; the copy states the missing measured pricing, claiming no measurement exists.',
     'training.price.quoteSizingMissing':
       'Negative statement: SIZING_ENTRY_NOT_FOUND means no sizing row covers this size; the copy states the unmeasured state.',
+    'deployments.pickVersion.unmeasuredNotice':
+      'Negative statement: the no_measurement refusal fires only when the version has no measured data; the copy states exactly that missing state.',
+    'deployments.reserved.refusalHint.no_measurement':
+      'Negative statement: the no_measurement refusal fires only when the version has no measured data; the copy states exactly that missing state.',
     'deployments.reserved.refusalHint.cold_start_over_budget':
-      'True statement: this refusal is decided by the 30-day measured window over analytics_deploy_facts.cold_start_ms against the platform cold-start budget (gh #296, ADR-0564); the numbers reach the screen verbatim through the wire detail, the copy states none.',
+      'True statement: this refusal is decided by the 30-day measured window over analytics_deploy_facts.cold_start_ms against the platform cold-start budget (gh #296, ADR-0564); the copy cites the measured history fact and states no numbers.',
     'dedicated.metrics.tpsAt':
       'True statement: the value is the measured verifiedSingleStreamTps backfill taken at one context (same batch as TTFT); the qualifier only names that context and promises no SLA.',
     'dedicated.metrics.ttftAt':

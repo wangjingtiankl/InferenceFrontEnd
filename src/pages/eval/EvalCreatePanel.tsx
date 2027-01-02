@@ -84,7 +84,7 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
     : quoteQ.isError ? t('eval.submit.quoteFailed')
     : !quoteQ.data ? t('eval.submit.quoteRequiredHint')
     : `${formatPrice(quoteQ.data.priceCents / 100, { locale })} · ${t(quoteQ.data.chargedOn === 'reserved_window' ? 'eval.detail.quoteChargedOnReserved' : 'eval.detail.quoteChargedOnCompletion')}`
-  const confirmText = [candidateSummary, mode === 'paired' ? baseSummary : null, datasetSummary, t('studio.scope', { legs: mode === 'paired' ? 2 : 1, samples: quoteQ.data?.samples ?? (limit || EVAL_MAX_EXAMPLES) }), ec.overlap && t('studio.overlap'), fee].filter(Boolean).join(' · ')
+  const confirmText = [candidateSummary, mode === 'paired' ? baseSummary : null, datasetSummary, t('studio.scope', { legs: mode === 'paired' ? 2 : 1, samples: quoteQ.data?.samples ?? (limit || EVAL_MAX_EXAMPLES) }), ec.overlapState === 'overlap' ? t('studio.overlap') : ec.overlapState === 'unknown' ? t('studio.unverified') : t('studio.independent'), fee].filter(Boolean).join(' · ')
 
   return formOpen ? (
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border border-0" id="eval-form-panel">
@@ -536,7 +536,7 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
 
                 <div className="mt-4">
                   <ProjectSelect id="eval-project" value={projectId} onChange={setProjectId} />
-                  <p className={ec.overlap ? 'mt-3 text-sm font-semibold text-enterprise-danger' : 'mt-3 text-xs text-enterprise-muted'} role="status">{ec.overlap ? t('studio.overlap') : t('studio.unverified')}</p>
+                  <p className={ec.overlap ? 'mt-3 text-sm font-semibold text-enterprise-danger' : 'mt-3 text-xs text-enterprise-muted'} role="status">{ec.overlapState === 'overlap' ? t('studio.overlap') : ec.overlapState === 'independent' ? t('studio.independent') : t('studio.unverified')}</p>
                 </div>
 
                 <div className="sticky bottom-0 z-10 mt-4 space-y-1.5 border-t border-enterprise-border bg-enterprise-surface py-3">

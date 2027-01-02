@@ -84,13 +84,14 @@ function Report() {
   const versionDisplayMap = useVersionModelDisplay([snapshotRun?.candidateVersionId, snapshotRun?.baseVersionId])
   const training = useOrgQuery(trainingKeys.jobs, id => fetchTrainingJobs(id), { enabled: snapshotRun?.state === 'completed' })
   const seen = snapshotRun && trainingDatasets(training.data?.jobs, snapshotRun.candidateVersionId, snapshotRun.baseVersionId).has(snapshotRun.datasetId)
+  const overlapUnknown = training.isError
 
   const [exporting, setExporting] = useState(false)
   function prepareRetry(run: EvalRun) {
     navigate(`/eval?new=1&retry=${encodeURIComponent(run.id)}${projectSuffix(run)}`)
   }
   function verdictRetry(run: EvalRun) {
-    if (seen && run.baseVersionId) navigate(compareOutputUrl(run.candidateVersionId, run.baseVersionId, run))
+    if ((seen || overlapUnknown) && run.baseVersionId) navigate(compareOutputUrl(run.candidateVersionId, run.baseVersionId, run))
     else prepareRetry(run)
   }
   const [rowFilter, setRowFilter] = useState<'all' | 'failed' | 'improved' | 'regressed' | 'tied' | 'diff'>('all')
@@ -187,7 +188,9 @@ function Report() {
     allExampleRows.map((r) => ({ candidateScore: r.candidate.score, baseScore: r.base?.score })),
   )
   const diffCount = pairedSummary.improved + pairedSummary.regressed
-  const acceptanceKey = seen
+  const acceptanceKey = overlapUnknown
+    ? 'eval.acceptance.unknown'
+    : seen
     ? 'eval.acceptance.fitOnly'
     : !cmp
       ? 'eval.acceptance.single'
@@ -262,7 +265,7 @@ function Report() {
           {run ? (
             <span className="ml-auto inline-flex flex-wrap items-center gap-2">
               {run.projectId && <Link className="text-sm text-enterprise-indigo" to={`/projects/${encodeURIComponent(run.projectId)}`}>{t('eval.outcome.project')}</Link>}
-              {run.state === 'completed' && winningVersionId && !training.isLoading && !seen && pairedSummary.usable > 0 && cmp?.stats?.significant !== false ? (
+              {run.state === 'completed' && winningVersionId && !training.isLoading && !seen && !overlapUnknown && pairedSummary.usable > 0 && cmp?.stats?.significant !== false ? (
                 <Link
                   to={deployVersionUrl(winningModelId, winningVersionId, run)}
                   className="inline-flex min-h-9 items-center rounded-control border border-enterprise-border px-3 text-sm text-enterprise-indigo hover:bg-enterprise-raised"

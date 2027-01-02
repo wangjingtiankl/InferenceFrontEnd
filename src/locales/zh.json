@@ -30,6 +30,7 @@
     "saveError": "本机未能保存此次标记，请检查浏览器存储权限。",
     "overlap": "该数据集参与过所选版本的训练，结果只能用于检查拟合情况。要验收模型，请改选独立测试集。",
     "unverified": "数据独立性尚未核实，请确认测试题未参与训练。",
+    "independent": "已核实：该数据集未参与所选版本的训练，可作为独立测试集。",
     "used": "训练用过",
     "confirm": "确认新建评测",
     "fitOnly": "仅检查拟合，确认新建评测",
@@ -364,6 +365,8 @@
       "jobCta": "查看任务",
       "trainingDesc": "打开任务详情，查看进度、日志和模型产出。",
       "trainingCta": "去训练",
+      "baseRole": "基座版本",
+      "candidateRole": "候选版本",
       "evalTitle": "用同一组题比较两个版本",
       "evalDesc": "最近一次训练已有产出。选一组训练时没用过的题，对比微调前后的回答。",
       "evalCta": "配置同题评测",
@@ -709,6 +712,9 @@
       "clear": "清除",
       "noMatch": "没有版本匹配 “{{query}}”。",
       "availableOnly": "仅就绪版本",
+      "unmeasuredNotice": "尚无实测数据，暂无法报价，请改选其他版本。",
+      "unavailableNotice": "当前暂无可用库存，请改选其他版本或稍后重试。",
+      "checkFailedNotice": "结果未知：暂时查不到该版本的报价信息。",
       "expert": "专家：直接粘贴版本 ID",
       "next": "下一步：声明需求"
     },
@@ -839,7 +845,7 @@
       },
       "refusalHint": {
         "over_limit": "超出可售规格范围，请降低速度、上下文或并发后重试。",
-        "no_measurement": "该规格暂无定价数据，暂不可售。",
+        "no_measurement": "该版本尚无实测数据，平台不会为未测版本承诺服务，暂不可售。",
         "no_capacity": "当前可用容量不足，请稍后重试。",
         "cold_start_over_budget": "实测历史显示该配置冷启动超出就绪预算，请调整规格或查看下方说明。"
       },
@@ -851,6 +857,9 @@
         "lower_concurrency": "降低并发",
         "other_version": "换用其他版本"
       },
+      "alternativeVersion": "改用版本：",
+      "alternativeVersionFallback": "同模型的其他版本",
+      "refusalBackToVersions": "返回版本列表改选其他版本",
       "menuLoading": "正在读取平台可售规格…",
       "pricing": "报价中…",
       "next": "下一步：部署"
@@ -1399,6 +1408,7 @@
       "tie": "尚不能验收：两个版本未分出优劣。",
       "baseBetter": "尚不能验收：基座在本次评测中更好。",
       "reviewBeforeAccept": "可进入验收复查：先查退步题与业务关键场景，涨分本身不承诺可上线。",
+      "unknown": "先核实题集独立性，再下验收结论：暂时无法确认测试题是否参与过训练。",
       "retestIndependent": "换独立测试集重测两版本"
     },
     "outcome": {

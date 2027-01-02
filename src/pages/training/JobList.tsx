@@ -200,7 +200,10 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
                   ? t('training.list.nextRunning')
                   : null
             const title = baseDisplay && outputDisplay ? `${baseDisplay} → ${outputDisplay}` : baseDisplay ? `${baseDisplay} · ${methodLabel}` : methodLabel
-            const descriptionParts = [methodLabel, datasetName, priceText].filter(Boolean)
+            const descriptionParts = [
+              baseDisplay && outputDisplay ? methodLabel : null,
+              priceText ? `${t('trainingDetail.quote.price')} ${priceText}` : null,
+            ].filter(Boolean)
             const num = String(idx + 1).padStart(2, '0')
             return (
               <NumberedRow key={jId} num={num} title={title} description={descriptionParts.join(' · ')} href={`/training/${jId}`}>
@@ -261,13 +264,13 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
                   </span>
                 </span>
                 <span className="mt-1 flex flex-wrap items-center gap-1 text-xs text-enterprise-muted">
-                  <span>{t('training.list.base')}</span> <span className="text-enterprise-text">{baseDisplay ?? (baseVersionId ? shortId(baseVersionId) : '—')}</span>
-                  {outputVersionId ? (
-                    <>
-                      <span aria-hidden="true">→</span> <span>{t('training.list.candidate')}</span> <span className="text-enterprise-text">{outputDisplay ?? shortId(outputVersionId)}</span>
-                    </>
+                  {!baseDisplay && baseVersionId ? (
+                    <><span>{t('training.list.base')}</span> <span className="text-enterprise-text">{shortId(baseVersionId)}</span><span aria-hidden="true">·</span></>
                   ) : null}
-                  <span aria-hidden="true">·</span> <span>{t('training.list.dataset')}</span> <span className="text-enterprise-text">{datasetName ?? '—'}</span>
+                  {outputVersionId && !outputDisplay ? (
+                    <><span>{t('training.list.candidate')}</span> <span className="text-enterprise-text">{shortId(outputVersionId)}</span><span aria-hidden="true">·</span></>
+                  ) : null}
+                  <span>{t('training.list.dataset')}</span> <span className="text-enterprise-text">{datasetName ?? '—'}</span>
                   {nextStepText ? <><span aria-hidden="true">·</span> <span>{nextStepText}</span></> : null}
                 </span>
                 {jr.error ? (

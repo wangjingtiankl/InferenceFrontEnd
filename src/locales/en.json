@@ -30,6 +30,7 @@
     "saveError": "Could not save this mark. Check browser storage permissions.",
     "overlap": "A selected version trained on this dataset. Use it only to check fit. Choose an independent test set for acceptance.",
     "unverified": "Independence is unverified. Check that these questions were held out of training.",
+    "independent": "Verified: this dataset was not used to train the selected versions, so it can serve as an independent test set.",
     "used": "Training data",
     "confirm": "Confirm new evaluation",
     "fitOnly": "Confirm a training fit check only",
@@ -364,6 +365,8 @@
       "jobCta": "View job",
       "trainingDesc": "Review progress, logs and model output in the job details.",
       "trainingCta": "Go to training",
+      "baseRole": "Base version",
+      "candidateRole": "Candidate version",
       "evalTitle": "Compare both versions on the same questions",
       "evalDesc": "Your latest job produced a model. Compare it with the base on questions held out of training.",
       "evalCta": "Set up an evaluation",
@@ -709,6 +712,9 @@
       "clear": "Clear",
       "noMatch": "No versions match “{{query}}”.",
       "availableOnly": "Ready versions only",
+      "unmeasuredNotice": "has no measured data yet and cannot be quoted. Pick another version.",
+      "unavailableNotice": "has no capacity available right now. Pick another version or try again later.",
+      "checkFailedNotice": "unknown result: this version's quote information could not be retrieved.",
       "expert": "Expert: paste a version ID",
       "next": "Next: Declare usage"
     },
@@ -839,7 +845,7 @@
       },
       "refusalHint": {
         "over_limit": "Exceeds sellable limits. Lower speed, context, or concurrency.",
-        "no_measurement": "No pricing data for this spec yet.",
+        "no_measurement": "This version has no measured data yet, so the platform cannot promise it — currently unsellable.",
         "no_capacity": "Insufficient capacity right now. Please try again later.",
         "cold_start_over_budget": "Measured history shows this configuration exceeds the cold-start budget. Adjust specs or review the note below."
       },
@@ -851,6 +857,9 @@
         "lower_concurrency": "Lower the concurrency",
         "other_version": "Use another version"
       },
+      "alternativeVersion": "Switch to version:",
+      "alternativeVersionFallback": "Another version of this model",
+      "refusalBackToVersions": "Back to the version list to pick another version",
       "menuLoading": "Reading the platform's sellable specs…",
       "pricing": "Pricing…",
       "next": "Next: Deploy"
@@ -1399,6 +1408,7 @@
       "tie": "Not ready to accept: neither version leads.",
       "baseBetter": "Not ready to accept: the base scored better on this evaluation.",
       "reviewBeforeAccept": "Ready for acceptance review: check regressions and critical business cases first — a higher score alone does not mean ready to ship.",
+      "unknown": "Verify question independence first: it is not yet confirmed whether these questions were used in training.",
       "retestIndependent": "Retest both versions on an independent set"
     },
     "outcome": {

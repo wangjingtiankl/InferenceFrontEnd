@@ -20,9 +20,16 @@ export function NextStepStrip({ models, jobs, runs, deployments }: {
   const service = latest(deployments)
   const model = latest(models)
   const step = deriveNextStep(job, run, service)
-  const names = useVersionModelDisplay([run?.candidateVersionId, job?.baseVersionId])
-  const trained = job && (names.get(job.baseVersionId) ?? models.find(m => m.id === job.baseModelId)?.name ?? shortId(job.id))
-  const evaluated = run && (names.get(run.candidateVersionId) ?? shortId(run.id))
+  const names = useVersionModelDisplay([run?.candidateVersionId, run?.baseVersionId, job?.baseVersionId, job?.outputVersionId])
+  const trained = job && (names.get(job.baseVersionId) ?? models.find(m => m.id === job.baseModelId)?.name ?? (job.baseVersionId ? shortId(job.baseVersionId) : t('dashboard.nextStep.baseRole')))
+  const evaluated = run && (names.get(run.candidateVersionId) ?? shortId(run.candidateVersionId))
+  function pairLabel(baseId: string | null | undefined, candidateId: string | null | undefined, baseModelId?: string | null): string {
+    const base = baseId
+      ? names.get(baseId) ?? (baseModelId ? models.find(m => m.id === baseModelId)?.name : undefined) ?? shortId(baseId)
+      : t('dashboard.nextStep.baseRole')
+    const candidate = candidateId ? names.get(candidateId) ?? shortId(candidateId) : t('dashboard.nextStep.candidateRole')
+    return baseId && candidateId && baseId === candidateId ? candidate : `${base} → ${candidate}`
+  }
   if (!step) return null
   const recent = [
     model && { icon: Box, label: t('nav.models'), to: `/models/${model.id}`, value: model.name },
@@ -30,9 +37,13 @@ export function NextStepStrip({ models, jobs, runs, deployments }: {
     run && { icon: Scale, label: t('nav.eval'), to: `/eval/${run.id}`, value: evaluated },
     service && { icon: Radio, label: t('nav.deploy'), to: `/deployments/${service.id}`, value: service.name },
   ]
-  const subject = step.kind === 'training' || step.kind === 'eval'
-    ? trained
-    : step.kind === 'review' || step.kind === 'run' ? evaluated : service?.name
+  const subject = step.kind === 'eval' && job
+    ? pairLabel(job.baseVersionId, job.outputVersionId, job.baseModelId)
+    : step.kind === 'training'
+      ? trained
+      : step.kind === 'review' || step.kind === 'run'
+        ? run?.baseVersionId ? pairLabel(run.baseVersionId, run.candidateVersionId) : evaluated
+        : service?.name
   return (
     <section className="desk-focus" aria-label={t('dashboard.nextStep.eyebrow')}>
       <div className="desk-prompt">

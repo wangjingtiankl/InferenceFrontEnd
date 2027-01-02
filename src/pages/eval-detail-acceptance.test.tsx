@@ -12,6 +12,7 @@ import { EvalDetail } from './EvalDetail'
 const state = vi.hoisted(() => ({
   response: {} as Record<string, unknown>,
   trainingJobs: [] as Array<Record<string, unknown>>,
+  trainingFails: false,
 }))
 
 vi.mock('react-i18next', async () => {
@@ -28,7 +29,10 @@ vi.mock('@/lib/resources/training', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/resources/training')>()
   return {
     ...actual,
-    fetchTrainingJobs: vi.fn(async () => ({ jobs: state.trainingJobs, total: state.trainingJobs.length })),
+    fetchTrainingJobs: vi.fn(async () => {
+      if (state.trainingFails) throw new Error('boom')
+      return { jobs: state.trainingJobs, total: state.trainingJobs.length }
+    }),
   }
 })
 
@@ -135,6 +139,21 @@ describe('EvalDetail — acceptance conclusion', () => {
     resetOrg()
     document.body.innerHTML = ''
     state.trainingJobs = []
+    state.trainingFails = false
+  })
+
+  it('unknown overlap (training history unavailable) is not treated as independent: no acceptance, no deploy link', async () => {
+    state.trainingFails = true
+    const { root, container } = await renderDetail()
+
+    expect(container.textContent).toContain('«eval.acceptance.unknown»')
+    expect(container.textContent).not.toContain('«eval.acceptance.reviewBeforeAccept»')
+    expect(container.textContent).not.toContain('«eval.acceptance.fitOnly»')
+    const hrefs = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? '')
+    expect(hrefs.some((h) => h.startsWith('/deployments?'))).toBe(false)
+    await act(async () => {
+      root.unmount()
+    })
   })
 
   it('overlap report leads with fit-only acceptance, offers independent retest of both versions, and no deploy link', async () => {

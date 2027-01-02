@@ -200,7 +200,7 @@ function EvalWorkspace({ previous }: { previous?: EvalRun }) {
               const scorerLabel = t(`eval.scorers.${r.scorer.type}`, { defaultValue: r.scorer.type })
               const nextStepText = r.state === 'failed' ? t('eval.list.nextFailed') : r.state === 'completed' ? t('eval.list.nextReview') : isEvalActive(r.state) ? t('eval.list.nextRunning') : null
               return (
-                <NumberedRow key={r.id} num={num} title={baseDisplay ? t('eval.list.runTitle', { candidate: candidateDisplay, base: baseDisplay }) : t('eval.list.runTitleSingle', { candidate: candidateDisplay })} description={`${scorerLabel} · ${datasetName} · ${t('eval.examplesCount', { count: formatCount(r.examplesCount, locale) })}`} href={`/eval/${r.id}`}>
+                <NumberedRow key={r.id} num={num} title={baseDisplay ? t('eval.list.runTitle', { candidate: candidateDisplay, base: baseDisplay }) : t('eval.list.runTitleSingle', { candidate: candidateDisplay })} description={`${scorerLabel} · ${t('eval.examplesCount', { count: formatCount(r.examplesCount, locale) })}`} href={`/eval/${r.id}`}>
                   <span className="flex flex-wrap items-center gap-1.5">
                     <Badge variant={stateBadge(r.state)} className="font-mono text-xs tabular-nums" title={r.state}>{h.label}</Badge>
                     {isPartiallyChargedEvalRun(r) ? (
@@ -230,9 +230,7 @@ function EvalWorkspace({ previous }: { previous?: EvalRun }) {
                     </span>
                   </span>
                   <span className="mt-1 flex flex-wrap items-center gap-1 text-xs text-enterprise-muted">
-                    <span>{t('eval.list.candidate')}</span> <span className="text-enterprise-text">{candidateDisplay}</span>
-                    {baseDisplay ? <><span aria-hidden="true">·</span> <span>{t('eval.list.base')}</span> <span className="text-enterprise-text">{baseDisplay}</span></> : null}
-                    <span aria-hidden="true">·</span> <span>{t('eval.list.dataset')}</span> <span className="text-enterprise-text">{datasetName}</span> <span aria-hidden="true">·</span> <span className="font-mono">{formatDateLocale(r.createdAt, locale)}</span>
+                    <span>{t('eval.list.dataset')}</span> <span className="text-enterprise-text">{datasetName}</span> <span aria-hidden="true">·</span> <span className="font-mono">{formatDateLocale(r.createdAt, locale)}</span>
                     {nextStepText ? <><span aria-hidden="true">·</span> <span>{nextStepText}</span></> : null}
                   </span>
                   <details className="mt-1 text-xs text-enterprise-subtle">
