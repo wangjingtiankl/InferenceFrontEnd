@@ -50,6 +50,14 @@ const ALLOWED: Record<(typeof LOCALES)[number], Record<string, string>> = {
       '真话：数值是 verifiedTtftMs 实测回填（与单流 TPS 同批、同一上下文测得），限定语只标明测得的上下文。',
     'deployments.reserved.ttftContextHint':
       '真话：说明卡片 TTFT/TPS 数值均为对应上下文下的实测回填，并提示首字耗时随提示长度增长。',
+    'landing.trial.recordIntro':
+      '真话：页面明确把这两条标为 Togence 内部试验的实际运行记录、与合成示例分开呈现，并明说暂无可公开的真实业务同题记录，不冒称客户案例或 benchmark。',
+    'landing.trial.recordLink':
+      '真话：链接文案只指向同一批内部试验实测记录，并标注与合成示例分开，不承诺效果。',
+    'landing.trial.recordA.source':
+      '真话：只是内部试验归档文件的标题出处引用，该归档为实际运行记录，文案不据此宣称可复现的性能结论。',
+    'landing.trial.recordB.source':
+      '真话：只是内部试验归档报告的出处引用并给出章节范围，文案不据此宣称可复现的性能结论。',
   },
   en: {
     'deployments.reserved.startup.interval':
@@ -74,6 +82,12 @@ const ALLOWED: Record<(typeof LOCALES)[number], Record<string, string>> = {
       'True statement: the value is the measured verifiedTtftMs backfill taken at one context (same batch as single-stream TPS); the qualifier only names that context.',
     'deployments.reserved.ttftContextHint':
       'True statement: explains that card TTFT/TPS figures are measured at the stated context and that time-to-first-token grows with prompt length.',
+    'landing.trial.recordIntro':
+      'True statement: the page labels both records as actual internal Togence trial runs, kept separate from the synthetic examples, and states no real business record is public yet; no customer case or benchmark claim.',
+    'landing.trial.recordLink':
+      'True statement: the link only points to the same internal measured records, labelled as separate from the synthetic examples; no outcome promised.',
+    'landing.trial.recordB.source':
+      'True statement: a source citation of the internal trial archive report with its section range; the copy draws no reproducible performance conclusion from it.',
   },
 }
 

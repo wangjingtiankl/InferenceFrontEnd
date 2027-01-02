@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Input, Label } from '@/components/ui/input'
-import { formatCnyWhole, formatPrice } from '@/lib/format'
+import { formatPrice } from '@/lib/format'
 import { publicTableStartingRow } from '@/lib/publicRateCard'
 import type { ContactInquiry } from './content'
 import { eyebrowLabel, primaryBtn } from './shared'
@@ -177,7 +177,7 @@ export function TrialBudget({ onOpenContact, className = '' }: { onOpenContact: 
             <p className="mt-1.5 font-sans text-xs leading-5 text-enterprise-muted">
               {dayPriceCents === undefined
                 ? t('landing.pricing.trialBudget.hostingTextNoPrice')
-                : t('landing.pricing.trialBudget.hostingText', { dayPrice: formatCnyWhole(dayPriceCents / 100, { locale }) })}
+                : t('landing.pricing.trialBudget.hostingText', { dayPrice: formatPrice(dayPriceCents / 100, { locale }) })}
             </p>
             <a href="#cloud-pricing" className="mt-2 inline-flex min-h-[44px] items-center font-sans text-xs font-medium text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:min-h-0">
               {t('landing.pricing.trialBudget.hostingCta')} →

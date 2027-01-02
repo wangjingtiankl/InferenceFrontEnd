@@ -79,7 +79,7 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
     pickCandidateVersion, pickBaseVersion, pickDataset,
     handleCardKeyDown,
   } = ec
-  const fee = !pricingTierId ? t('eval.submit.pricingMeasuredHint')
+  const fee = !pricingTierId ? t('eval.submit.pricingMeasured')
     : quoteQ.isFetching ? t('eval.submit.quoteLoading')
     : quoteQ.isError ? t('eval.submit.quoteFailed')
     : !quoteQ.data ? t('eval.submit.quoteRequiredHint')

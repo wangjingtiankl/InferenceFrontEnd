@@ -94,6 +94,7 @@ function Report() {
     if ((seen || overlapUnknown) && run.baseVersionId) navigate(compareOutputUrl(run.candidateVersionId, run.baseVersionId, run))
     else prepareRetry(run)
   }
+  const [marksTick, setMarksTick] = useState(0)
   const [rowFilter, setRowFilter] = useState<'all' | 'failed' | 'improved' | 'regressed' | 'tied' | 'diff'>('all')
   const [activeExamplePos, setActiveExamplePos] = useState<number | null>(null)
   const [selectedPos, setSelectedPos] = useState(0)
@@ -188,6 +189,8 @@ function Report() {
     allExampleRows.map((r) => ({ candidateScore: r.candidate.score, baseScore: r.base?.score })),
   )
   const diffCount = pairedSummary.improved + pairedSummary.regressed
+  const criticalMarkCount = activeOrgId && runId ? Object.values(readMarks(activeOrgId, runId)).filter((v) => v === 'critical').length : 0
+  void marksTick
   const acceptanceKey = overlapUnknown
     ? 'eval.acceptance.unknown'
     : seen
@@ -304,7 +307,7 @@ function Report() {
                   <>
                     <h2 className={seen ? 'mt-1 text-base font-semibold text-enterprise-danger' : 'mt-1 text-base font-semibold text-enterprise-text'}>{t(acceptanceKey)}</h2>
                     {seen ? <p className="mt-1 text-xs text-enterprise-muted">{t('studio.overlap')}</p> : null}
-                    {seen && run.baseVersionId ? (
+                    {(seen || overlapUnknown) && run.baseVersionId ? (
                       <Link
                         to={compareOutputUrl(run.candidateVersionId, run.baseVersionId, run)}
                         className="mt-2 inline-flex h-8 items-center rounded-control bg-enterprise-indigo px-3.5 text-xs font-medium text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
@@ -317,7 +320,7 @@ function Report() {
                 {cmp ? (
                   <>
                     <div className="eval-headline">
-                      <p className="text-sm text-enterprise-muted">{pairedSummary.usable === 0 ? t('eval.outcome.insufficient') : cmp.stats?.significant === false ? t('eval.outcome.uncertain') : t(`eval.verdict.headline.${cmp.winner}`)}</p>
+                      <p className="text-sm text-enterprise-muted">{pairedSummary.usable === 0 ? t('eval.outcome.insufficient') : seen || overlapUnknown ? t('eval.outcome.fitOnlyNote') : cmp.stats?.significant === false ? t('eval.outcome.uncertain') : t(`eval.verdict.headline.${cmp.winner}`)}</p>
                       <span>{t('eval.detail.feeLabel')} <strong>{run.chargedCny == null ? '—' : formatPrice(run.chargedCny, { locale })}</strong></span>
                     </div>
                     {pairedSummary.usable > 0 && <p className="my-3 text-base font-semibold" role="status">
@@ -344,6 +347,14 @@ function Report() {
                         <Button type="button" size="sm" variant="outline" onClick={() => verdictRetry(run)}>
                           {t('eval.detail.rerun')}
                         </Button>
+                      </div>
+                    ) : seen || overlapUnknown ? (
+                      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
+                        {pairedSummary.regressed > 0 ? (
+                          <Button type="button" size="sm" variant="outline" onClick={() => selectFilter('regressed')}>
+                            {t('eval.outcome.reviewRegressed')}
+                          </Button>
+                        ) : null}
                       </div>
                     ) : cmp.winner === 'tie' || cmp.stats?.significant === false ? (
                       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
@@ -377,6 +388,7 @@ function Report() {
                         </Button>}
                       </div>
                     )}
+                    {criticalMarkCount > 0 ? <p className="mt-2 text-xs text-enterprise-danger" role="status">{t('eval.outcome.businessHold')}</p> : null}
                   </>
                 ) : (
                   <>
@@ -397,6 +409,7 @@ function Report() {
                     </p>}
                     <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
                       <span>{t('eval.outcome.single')}</span>
+                      {criticalMarkCount > 0 ? <span className="text-enterprise-danger">{t('eval.outcome.businessHold')}</span> : null}
                       <Button type="button" size="sm" variant="outline" onClick={() => verdictRetry(run)}>
                         {t('eval.detail.rerun')}
                       </Button>
@@ -550,7 +563,8 @@ function Report() {
                       {truncatedCount > 0 ? (
                         <p className="text-xs leading-4 text-enterprise-muted">{t('eval.report.truncatedNote', { count: formatCount(truncatedCount, locale) })}</p>
                       ) : null}
-                      {activeOrgId && <ReviewDesk key={`${activeOrgId}:${run.id}`} orgId={activeOrgId} runId={run.id}
+                      {activeOrgId && <ReviewDesk
+                          onMarksChange={() => setMarksTick((x) => x + 1)} key={`${activeOrgId}:${run.id}`} orgId={activeOrgId} runId={run.id}
                         rows={exampleRows} selected={selectedRow} position={selectedIndex} select={setSelectedPos} inspect={setActiveExamplePos} />}
                     </div>
                 </div>

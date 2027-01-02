@@ -11,7 +11,7 @@ import { AUTH_CLOSED, REGISTRATION_CLOSED } from '@/lib/constants'
 import { markAcquisitionEntry } from '@/lib/acquisition'
 import { reportFunnelStep } from '@/lib/report'
 import { Input, Label, Select } from '@/components/ui/input'
-import { formatCount, formatCnyWhole } from '@/lib/format'
+import { formatCount, formatPrice } from '@/lib/format'
 import {
   PUBLIC_CONCURRENCY_LADDER,
   PUBLIC_CONTEXT_LADDER,
@@ -80,7 +80,7 @@ export function Calculator() {
     if (!user) markAcquisitionEntry('landing', 'calculator')
   }
 
-  const yuan = (cny: number) => formatCnyWhole(cny, { locale })
+  const yuan = (cny: number) => formatPrice(cny, { locale })
   const days = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1))
 
   const a = CALC_ASSUMPTIONS

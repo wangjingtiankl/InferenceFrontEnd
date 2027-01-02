@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import i18n from '@/i18n'
 import { flush, flushTask } from '@/test/testkit'
-import { formatCnyWhole } from '@/lib/format'
+import { formatPrice } from '@/lib/format'
 import { publicSizeIntervals } from '@/lib/publicRateCard'
 import { Landing } from './Landing'
 import { Docs } from './Docs'
@@ -260,13 +260,13 @@ describe('Landing 手机端纯展示与营销视图', () => {
     const first = pricedIntervals[0]!
     const second = pricedIntervals[1] ?? first
     const dayPrice = first.prices.find((p) => p.tier === 'day')!
-    expect(container.querySelector('#pricing [role="tabpanel"]')?.textContent).toContain(formatCnyWhole(dayPrice.cents / 100))
+    expect(container.querySelector('#pricing [role="tabpanel"]')?.textContent).toContain(formatPrice(dayPrice.cents / 100))
 
     await act(async () => {
       tabs[2]!.click()
     })
     const monthPrice = first.prices.find((p) => p.tier === 'month')!
-    expect(container.querySelector('#pricing [role="tabpanel"]')?.textContent).toContain(formatCnyWhole(monthPrice.cents / 100))
+    expect(container.querySelector('#pricing [role="tabpanel"]')?.textContent).toContain(formatPrice(monthPrice.cents / 100))
 
     const sizeBtn = [...container.querySelectorAll<HTMLButtonElement>('#pricing [role="tabpanel"] button')].find((b) =>
       b.textContent?.includes(`≤${second.maxSizeB}B`),

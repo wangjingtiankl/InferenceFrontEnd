@@ -100,15 +100,6 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
 
   return (
     <div className="space-y-4">
-      {reservedArm ? (
-        <p className="text-sm leading-6 text-enterprise-muted">
-          {t(
-            reservedArm === 'speech'
-              ? 'deployments.reserved.speechDeclarationDesc'
-              : 'deployments.reserved.declarationDesc',
-          )}
-        </p>
-      ) : null}
 
       {reservedMenuError ? <ListError message={reservedMenuError} /> : null}
       {reservedMenuLoading ? (

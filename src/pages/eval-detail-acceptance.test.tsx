@@ -147,6 +147,9 @@ describe('EvalDetail — acceptance conclusion', () => {
     const { root, container } = await renderDetail()
 
     expect(container.textContent).toContain('«eval.acceptance.unknown»')
+    expect(container.textContent).toContain('«eval.outcome.fitOnlyNote»')
+    expect(container.textContent).not.toContain('«eval.verdict.headline.candidate»')
+    expect(container.textContent).not.toContain('«eval.outcome.candidate»')
     expect(container.textContent).not.toContain('«eval.acceptance.reviewBeforeAccept»')
     expect(container.textContent).not.toContain('«eval.acceptance.fitOnly»')
     const hrefs = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? '')
@@ -161,6 +164,9 @@ describe('EvalDetail — acceptance conclusion', () => {
     const { root, container } = await renderDetail()
 
     expect(container.textContent).toContain('«eval.acceptance.fitOnly»')
+    expect(container.textContent).toContain('«eval.outcome.fitOnlyNote»')
+    expect(container.textContent).not.toContain('«eval.verdict.headline.candidate»')
+    expect(container.textContent).not.toContain('«eval.outcome.candidate»')
     const hrefs = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? '')
     expect(hrefs.some((h) => h.startsWith('/deployments?'))).toBe(false)
     const retest = hrefs.find((h) => h.startsWith('/eval?'))

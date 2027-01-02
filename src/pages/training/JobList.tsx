@@ -37,7 +37,7 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
   const { t } = useTranslation()
   const { locale } = useLocale()
   const { list, jobs, count, activeCount, terminalCount, stateCounts } = jobsQ
-  const { cancel, resume, confirmCancelId, setConfirmCancelId } = actions
+  const { cancel, resume, confirmCancelId, setConfirmCancelId, confirmResumeId, setConfirmResumeId } = actions
   const [search, setSearch] = useState('')
 
   const versionDisplayMap = useVersionModelDisplay(jobs.flatMap((j) => [
@@ -70,6 +70,7 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
     })
   }, [jobs, groupFilter, search])
 
+  const resumeTarget = confirmResumeId ? jobs.find((j) => String(j.id) === confirmResumeId) : undefined
   if (children) return children
   return (
     <>
@@ -194,11 +195,9 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
             const failureKind = jr.error ? classifyTrainingFailure(String(jr.error)) : null
             const nextStepText = jState === 'failed'
               ? t('training.list.nextFailed')
-              : jState === 'completed' && outputVersionId
-                ? t('training.list.nextCompare')
-                : isTrainingActive(jState as TrainingState)
-                  ? t('training.list.nextRunning')
-                  : null
+              : isTrainingActive(jState as TrainingState)
+                ? t('training.list.nextRunning')
+                : null
             const title = baseDisplay && outputDisplay ? `${baseDisplay} → ${outputDisplay}` : baseDisplay ? `${baseDisplay} · ${methodLabel}` : methodLabel
             const descriptionParts = [
               baseDisplay && outputDisplay ? methodLabel : null,
@@ -255,7 +254,7 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
                         onClick={(e) => {
                           e.preventDefault()
                           e.stopPropagation()
-                          resume.mutate(jId)
+                          setConfirmResumeId(jId)
                         }}
                         title={t('training.list.resumeTitle')}
                         className="inline-flex h-7 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
@@ -312,6 +311,23 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
           setConfirmCancelId(null)
         }}
         onCancel={() => setConfirmCancelId(null)}
+      />
+      <ConfirmDialog
+        open={!!confirmResumeId}
+        onOpenChange={(open) => {
+          if (!open) setConfirmResumeId(null)
+        }}
+        title={t('trainingDetail.resumeConfirmTitle')}
+        description={[t('trainingDetail.resumeConfirmDesc', { current: resumeTarget?.resume.count ?? 0, max: resumeTarget?.resume.limit ?? 0 }), resumeTarget?.error && ['oom', 'quota'].includes(classifyTrainingFailure(String(resumeTarget.error))) ? t('trainingDetail.resumeConfirmServerDecides') : null].filter(Boolean).join(' ')}
+        confirmText={t('trainingDetail.resume')}
+        cancelText={t('common.cancel')}
+        variant="default"
+        loading={resume.isPending}
+        onConfirm={() => {
+          if (confirmResumeId) resume.mutate(confirmResumeId)
+          setConfirmResumeId(null)
+        }}
+        onCancel={() => setConfirmResumeId(null)}
       />
     </>
   )

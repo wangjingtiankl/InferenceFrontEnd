@@ -4,7 +4,7 @@ import { Scale, Server, SlidersHorizontal } from 'lucide-react'
 import { motion } from 'motion/react'
 import { PublicLink } from '@/components/PublicLink'
 import { Label, Select } from '@/components/ui/input'
-import { formatCnyWhole } from '@/lib/format'
+import { formatPrice } from '@/lib/format'
 import {
   PUBLIC_CONCURRENCY_LADDER, PUBLIC_CONTEXT_LADDER, PUBLIC_RATE_CARD_PUBLISHED_AT,
   PUBLIC_SIZE_LADDER, PUBLIC_TABLE_ASSUMPTION, PUBLIC_TIER_ORDER,
@@ -167,7 +167,7 @@ function TierPriceList({
                       transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
                       className="font-mono text-2xl font-semibold tabular-nums text-enterprise-text sm:text-3xl"
                     >
-                      {formatCnyWhole(price, { locale })}
+                      {formatPrice(price, { locale })}
                     </motion.span>
                   </>
                 )}
@@ -365,7 +365,7 @@ function QuickQuote({
             transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
             className={`font-mono font-semibold tabular-nums ${cents === undefined ? 'text-sm text-enterprise-text' : 'text-3xl text-enterprise-indigo'}`}
           >
-            {cents === undefined ? t('landing.pricing.quickQuote.unavailable') : formatCnyWhole(cents / 100, { locale })}
+            {cents === undefined ? t('landing.pricing.quickQuote.unavailable') : formatPrice(cents / 100, { locale })}
           </motion.p>
         </div>
         <div className="mt-4 space-y-2">

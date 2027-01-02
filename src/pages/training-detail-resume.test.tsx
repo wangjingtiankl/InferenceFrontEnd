@@ -100,6 +100,22 @@ function resumeButton(scope: ParentNode): HTMLButtonElement | undefined {
   return Array.from(scope.querySelectorAll('button')).find((b) => b.textContent === '«trainingDetail.resume»')
 }
 
+function lastResumeConfirmButton(): HTMLButtonElement | undefined {
+  const all = Array.from(document.body.querySelectorAll('button')).filter((b) => b.textContent === '«trainingDetail.resume»')
+  return all[all.length - 1]
+}
+
+async function confirmResume(container: HTMLElement): Promise<void> {
+  await act(async () => {
+    resumeButton(container)?.click()
+  })
+  await flush()
+  await act(async () => {
+    lastResumeConfirmButton()?.click()
+  })
+  await flush()
+}
+
 describe('TrainingDetail — the resume budget comes off the wire', () => {
   beforeEach(() => {
     seedOrg()
@@ -135,15 +151,46 @@ describe('TrainingDetail — the resume budget comes off the wire', () => {
     })
   })
 
-  it('a spent budget disables the button and stops promising a retry', async () => {
+  it('a spent budget hides resume, explains the limit, and leads with retrain', async () => {
     failedJob({ count: 3, limit: 3, resumedFrom: null })
     const { root, container } = await renderDetail()
 
     expect(container.textContent).toContain('3/3')
-    const btn = resumeButton(container)
-    expect(btn?.disabled).toBe(true)
-    expect(btn?.getAttribute('title')).toBe('«trainingDetail.resumeLimit»')
-    expect(btn?.getAttribute('title')).not.toContain('retryFromCheckpoint')
+    expect(resumeButton(container)).toBeUndefined()
+    expect(container.textContent).toContain('«trainingDetail.recovery.resumeLimitLine»')
+    expect(container.querySelector('a[href^="/training?new=1"]')).not.toBeNull()
+    await act(async () => {
+      root.unmount()
+    })
+  })
+
+  it('cancelling the resume confirmation sends no request', async () => {
+    failedJob({ count: 0, limit: 3, resumedFrom: null })
+    const { root, container } = await renderDetail()
+
+    await act(async () => {
+      resumeButton(container)?.click()
+    })
+    await flush()
+    expect(document.body.textContent).toContain('«trainingDetail.resumeConfirmTitle»')
+    const cancelBtn = Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent === '«common.cancel»')
+    await act(async () => {
+      cancelBtn?.click()
+    })
+    await flush()
+    expect(state.resume).not.toHaveBeenCalled()
+    await act(async () => {
+      root.unmount()
+    })
+  })
+
+  it('confirming the resume confirmation sends exactly one request', async () => {
+    failedJob({ count: 1, limit: 3, resumedFrom: null })
+    const { root, container } = await renderDetail()
+
+    await confirmResume(container)
+    expect(state.resume).toHaveBeenCalledTimes(1)
+    expect(state.resume).toHaveBeenCalledWith('org-1', 'job-7')
     await act(async () => {
       root.unmount()
     })
@@ -213,10 +260,7 @@ describe('TrainingDetail — the resume budget comes off the wire', () => {
       state.resume.mockRejectedValueOnce(
         new ApiError({ code, message: 'refused', status: code.endsWith('CHECKPOINT_NOT_FOUND') ? 404 : 409 }),
       )
-      await act(async () => {
-        resumeButton(container)?.click()
-      })
-      await flush()
+      await confirmResume(container)
       expect(container.textContent).toContain(copy)
       if (!code.endsWith('NON_RECOVERABLE_FAILURE')) {
         expect(container.textContent).not.toContain('«trainingDetail.oomNonRecoverable»')

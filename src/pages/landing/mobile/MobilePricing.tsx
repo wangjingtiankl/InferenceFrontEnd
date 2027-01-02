@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Scale, Server, SlidersHorizontal } from 'lucide-react'
 import { motion } from 'motion/react'
 import { PublicLink } from '@/components/PublicLink'
-import { formatCnyWhole } from '@/lib/format'
+import { formatPrice } from '@/lib/format'
 import {
   PUBLIC_RATE_CARD_PUBLISHED_AT,
   PUBLIC_TABLE_ASSUMPTION,
@@ -230,7 +230,7 @@ export function MobilePricing({
                       </div>
                       <span className="inline-flex shrink-0 items-baseline gap-0.5 font-mono leading-none tabular-nums text-enterprise-text">
                         <span className="text-[25px] font-semibold">
-                          <RollingNumber value={price} format={(n) => formatCnyWhole(Math.round(n), { locale })} />
+                          <RollingNumber value={price} format={(n) => formatPrice(n, { locale })} />
                         </span>
                         <span className="font-sans text-[11px] font-medium text-enterprise-subtle">
                           {t('landing.mobile.startingTag')}
