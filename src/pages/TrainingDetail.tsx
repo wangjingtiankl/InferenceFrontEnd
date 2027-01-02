@@ -112,7 +112,7 @@ export function TrainingDetail() {
 
   const { cancel, resume, err, isQuotaError, isUpstreamUnreachable, confirmCancelId, setConfirmCancelId } = useJobActions()
 
-  const versionDisplayMap = useVersionModelDisplay([q.data?.job?.baseVersionId])
+  const versionDisplayMap = useVersionModelDisplay([q.data?.job?.baseVersionId, q.data?.job?.outputVersionId])
   const modelsQ = useOrgQuery(modelsKeys.list, (orgId) => fetchModels(orgId), { enabled: !!q.data?.job?.baseModelId })
 
   if (orgGuard.state !== 'ready')
@@ -214,6 +214,7 @@ export function TrainingDetail() {
 
   const baseModelName = modelsQ.data?.models.find((m) => m.id === job.baseModelId)?.name?.trim()
   const baseVersionDisplay = versionDisplayMap.get(String(job.baseVersionId))
+  const outputVersionDisplay = outputVersionIdStr ? versionDisplayMap.get(outputVersionIdStr) : undefined
 
   const metaItems: DetailItem[] = [
     {
@@ -372,7 +373,7 @@ export function TrainingDetail() {
               </ol>
               {job.state === 'completed' && outputVersionIdStr && (
                 <div className="flex flex-wrap items-center gap-3">
-                  <CopyableId id={outputVersionIdStr} len={12} />
+                  <p>{t('trainingDetail.evalPairLine', { base: baseVersionDisplay ?? shortId(String(job.baseVersionId)), candidate: outputVersionDisplay ?? shortId(outputVersionIdStr) })}</p>
                   <p>{t('trainingDetail.evalHoldoutHint')}</p>
                 </div>
               )}

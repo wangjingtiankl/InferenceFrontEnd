@@ -15,6 +15,9 @@ import { isTrainingActive, isTrainingTerminal, TRAINING_ACTIVE_STATES, TRAINING_
 import { Input, Select } from '@/components/ui/input'
 import { useTranslation } from 'react-i18next'
 import { useVersionModelDisplay } from '@/lib/modelDisplay'
+import { useOrgQuery } from '@/lib/queries'
+import { datasetsKeys, fetchDatasets } from '@/lib/resources/datasets'
+import { classifyTrainingFailure } from '../trainingRecovery'
 import type { useJobsList } from './useJobsList'
 import { compareOutputUrl, deployVersionUrl } from './outputLinks'
 import type { useJobActions } from './useJobActions'
@@ -37,7 +40,16 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
   const { cancel, resume, confirmCancelId, setConfirmCancelId } = actions
   const [search, setSearch] = useState('')
 
-  const versionDisplayMap = useVersionModelDisplay(jobs.map((j) => (typeof j.baseVersionId === 'string' ? j.baseVersionId : null)))
+  const versionDisplayMap = useVersionModelDisplay(jobs.flatMap((j) => [
+    typeof j.baseVersionId === 'string' ? j.baseVersionId : null,
+    typeof j.outputVersionId === 'string' ? j.outputVersionId : null,
+  ]))
+  const datasetsQ = useOrgQuery(datasetsKeys.list, (orgId) => fetchDatasets(orgId), { enabled: jobs.length > 0 })
+  const datasetNameById = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const d of datasetsQ.data?.datasets ?? []) map.set(String(d.id), String(d.name ?? d.id))
+    return map
+  }, [datasetsQ.data])
 
   const filteredJobs = useMemo(() => {
     const byGroup = groupFilter === 'active'
@@ -176,10 +188,22 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
             const baseModelId = typeof jr.baseModelId === 'string' && jr.baseModelId ? jr.baseModelId : null
             const baseVersionId = typeof jr.baseVersionId === 'string' && jr.baseVersionId ? jr.baseVersionId : null
             const baseDisplay = baseVersionId ? versionDisplayMap.get(baseVersionId) : undefined
-            const title = baseDisplay ? `${baseDisplay} · ${methodLabel}` : methodLabel
+            const outputDisplay = outputVersionId ? versionDisplayMap.get(outputVersionId) : undefined
+            const datasetName = typeof jr.datasetId === 'string' ? (datasetNameById.get(jr.datasetId) ?? shortId(jr.datasetId)) : null
+            const compareLabel = `${t('consoleUx.handoff.compareVsBase')}：${baseDisplay ?? (baseVersionId ? shortId(baseVersionId) : '—')} → ${outputDisplay ?? (outputVersionId ? shortId(outputVersionId) : '—')}`
+            const failureKind = jr.error ? classifyTrainingFailure(String(jr.error)) : null
+            const nextStepText = jState === 'failed'
+              ? t('training.list.nextFailed')
+              : jState === 'completed' && outputVersionId
+                ? t('training.list.nextCompare')
+                : isTrainingActive(jState as TrainingState)
+                  ? t('training.list.nextRunning')
+                  : null
+            const title = baseDisplay && outputDisplay ? `${baseDisplay} → ${outputDisplay}` : baseDisplay ? `${baseDisplay} · ${methodLabel}` : methodLabel
+            const descriptionParts = [methodLabel, datasetName, priceText].filter(Boolean)
             const num = String(idx + 1).padStart(2, '0')
             return (
-              <NumberedRow key={jId} num={num} title={title} description={priceText ? `${methodLabel} · ${priceText}` : methodLabel} href={`/training/${jId}`}>
+              <NumberedRow key={jId} num={num} title={title} description={descriptionParts.join(' · ')} href={`/training/${jId}`}>
                 <span className="flex flex-wrap items-center gap-1.5">
                   {(() => {
                     const h = humanStateLabel(jState, { t, domain: 'training' })
@@ -187,26 +211,27 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
                       <Badge variant={stateBadge(jState)} className="font-mono text-xs tabular-nums" title={jState}>{h.label}</Badge>
                     )
                   })()}
-                  <span className="font-mono text-xs text-enterprise-muted">{jMethod}</span>
                   <span className="ml-1 inline-flex flex-wrap items-center gap-1">
                     {jState === 'completed' && outputVersionId ? (
                       <>
-                        <Link
-                          to={deployVersionUrl(baseModelId, outputVersionId, j)}
-                          onClick={(e) => e.stopPropagation()}
-                          className="inline-flex h-7 items-center rounded-full border border-enterprise-indigo/40 bg-enterprise-indigo/10 px-3 text-xs font-medium tabular-nums text-enterprise-indigo hover:bg-enterprise-indigo/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
-                        >
-                          {t('consoleUx.handoff.deploy')}
-                        </Link>
                         {baseVersionId ? (
                           <Link
                             to={compareOutputUrl(outputVersionId, baseVersionId, j)}
                             onClick={(e) => e.stopPropagation()}
-                            className="inline-flex h-7 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                            aria-label={compareLabel}
+                            title={compareLabel}
+                            className="inline-flex h-7 items-center rounded-full bg-enterprise-indigo px-3 text-xs font-medium tabular-nums text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
                           >
-                            {t('consoleUx.handoff.useInEval')}
+                            {t('consoleUx.handoff.compareVsBase')}
                           </Link>
                         ) : null}
+                        <Link
+                          to={deployVersionUrl(baseModelId, outputVersionId, j)}
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex h-7 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                        >
+                          {t('consoleUx.handoff.deployOutput')}
+                        </Link>
                       </>
                     ) : null}
                     <Link to={`/training/${jId}`} onClick={(e) => e.stopPropagation()} className="inline-flex h-7 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('training.list.detail')}</Link>
@@ -235,15 +260,32 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
                     )}
                   </span>
                 </span>
-                <span className="mt-1 flex flex-wrap items-center gap-1 text-xs">
-                  <span>{t('training.list.base')}</span> <CopyableId id={jr.baseModelId} /> <span>/</span> <CopyableId id={jr.baseVersionId} /> <span aria-hidden="true">·</span> <span>{t('training.list.dataset')}</span> <CopyableId id={jr.datasetId} />
-                  {jr.outputVersionId ? (
+                <span className="mt-1 flex flex-wrap items-center gap-1 text-xs text-enterprise-muted">
+                  <span>{t('training.list.base')}</span> <span className="text-enterprise-text">{baseDisplay ?? (baseVersionId ? shortId(baseVersionId) : '—')}</span>
+                  {outputVersionId ? (
                     <>
-                      <span aria-hidden="true">→</span> <span>{t('training.list.output')}</span> <CopyableId id={jr.outputVersionId} />
+                      <span aria-hidden="true">→</span> <span>{t('training.list.candidate')}</span> <span className="text-enterprise-text">{outputDisplay ?? shortId(outputVersionId)}</span>
                     </>
                   ) : null}
-                  {jr.error ? <span className="break-all font-mono text-enterprise-danger">{t('common.error')}: {t('trainingDetail.unknownFailure')}</span> : null}
+                  <span aria-hidden="true">·</span> <span>{t('training.list.dataset')}</span> <span className="text-enterprise-text">{datasetName ?? '—'}</span>
+                  {nextStepText ? <><span aria-hidden="true">·</span> <span>{nextStepText}</span></> : null}
                 </span>
+                {jr.error ? (
+                  <span className="mt-1 block text-xs text-enterprise-danger">
+                    {failureKind && failureKind !== 'generic'
+                      ? t(`training.list.failureKind.${failureKind}`)
+                      : <>{t('common.error')}: {t('trainingDetail.unknownFailure')}</>}
+                  </span>
+                ) : null}
+                <details className="mt-1 text-xs text-enterprise-subtle">
+                  <summary className="cursor-pointer hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('training.list.idsDetails')}</summary>
+                  <span className="mt-1 flex flex-wrap items-center gap-1">
+                    <span>{t('training.list.job')}</span><CopyableId id={jId} />
+                    <span>{t('training.list.base')}</span><CopyableId id={jr.baseModelId} /><CopyableId id={jr.baseVersionId} />
+                    <span>{t('training.list.dataset')}</span><CopyableId id={jr.datasetId} />
+                    {jr.outputVersionId ? <><span>{t('training.list.output')}</span><CopyableId id={jr.outputVersionId} /></> : null}
+                  </span>
+                </details>
               </NumberedRow>
             )
           })}

@@ -115,9 +115,9 @@
       "deploy": "Deploy",
       "tune": "Fine-tune",
       "deployNow": "Deploy now",
-      "compareVsBase": "Same-set compare vs base",
+      "compareVsBase": "Compare with base on the same questions",
       "deployOutput": "Deploy output",
-      "deployWinner": "View deployment options for the leading version",
+      "deployWinner": "Deploy this version manually",
       "inspectInObs": "Inspect",
       "openPlayground": "Playground",
       "useInEval": "Use in eval"

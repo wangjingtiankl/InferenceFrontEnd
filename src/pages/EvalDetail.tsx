@@ -32,7 +32,7 @@ import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/Bluepri
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { ExampleDiffDrawer, type ExampleDiffRow } from './eval/ExampleDiffDrawer'
 import { classifyExample, summarizePairedExamples } from './eval/exampleVerdict'
-import { deployVersionUrl, projectSuffix } from './training/outputLinks'
+import { compareOutputUrl, deployVersionUrl, projectSuffix } from './training/outputLinks'
 import type { EvalExampleScore, EvalLegReport, EvalRun, EvalSettledLeg } from '@/types/api'
 
 function pct(value: number | undefined): string {
@@ -88,6 +88,10 @@ function Report() {
   const [exporting, setExporting] = useState(false)
   function prepareRetry(run: EvalRun) {
     navigate(`/eval?new=1&retry=${encodeURIComponent(run.id)}${projectSuffix(run)}`)
+  }
+  function verdictRetry(run: EvalRun) {
+    if (seen && run.baseVersionId) navigate(compareOutputUrl(run.candidateVersionId, run.baseVersionId, run))
+    else prepareRetry(run)
   }
   const [rowFilter, setRowFilter] = useState<'all' | 'failed' | 'improved' | 'regressed' | 'tied' | 'diff'>('all')
   const [activeExamplePos, setActiveExamplePos] = useState<number | null>(null)
@@ -183,6 +187,19 @@ function Report() {
     allExampleRows.map((r) => ({ candidateScore: r.candidate.score, baseScore: r.base?.score })),
   )
   const diffCount = pairedSummary.improved + pairedSummary.regressed
+  const acceptanceKey = seen
+    ? 'eval.acceptance.fitOnly'
+    : !cmp
+      ? 'eval.acceptance.single'
+      : pairedSummary.usable === 0
+        ? 'eval.acceptance.none'
+        : cmp.stats?.significant === false
+          ? 'eval.acceptance.uncertain'
+          : cmp.winner === 'base'
+            ? 'eval.acceptance.baseBetter'
+            : cmp.winner === 'tie'
+              ? 'eval.acceptance.tie'
+              : 'eval.acceptance.reviewBeforeAccept'
   const truncatedCount = allExampleRows.filter((r) => r.candidate.truncated || r.base?.truncated).length
 
   function selectFilter(filter: typeof rowFilter) {
@@ -277,12 +294,27 @@ function Report() {
           <>
             {run.state === 'completed' && report ? (
               <div className="eval-verdict bg-enterprise-surface px-4 py-3">
-                <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.verdict.label')}</p>
-                <p className={seen ? 'mt-2 text-sm font-semibold text-enterprise-danger' : 'mt-1 text-xs text-enterprise-muted'}>{seen ? t('studio.overlap') : t('studio.unverified')}</p>
+                <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.acceptance.label')}</p>
+                {training.isLoading ? (
+                  <p className="mt-1 text-xs text-enterprise-muted">{t('studio.unverified')}</p>
+                ) : (
+                  <>
+                    <h2 className={seen ? 'mt-1 text-base font-semibold text-enterprise-danger' : 'mt-1 text-base font-semibold text-enterprise-text'}>{t(acceptanceKey)}</h2>
+                    {seen ? <p className="mt-1 text-xs text-enterprise-muted">{t('studio.overlap')}</p> : null}
+                    {seen && run.baseVersionId ? (
+                      <Link
+                        to={compareOutputUrl(run.candidateVersionId, run.baseVersionId, run)}
+                        className="mt-2 inline-flex h-8 items-center rounded-control bg-enterprise-indigo px-3.5 text-xs font-medium text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                      >
+                        {t('eval.acceptance.retestIndependent')}
+                      </Link>
+                    ) : null}
+                  </>
+                )}
                 {cmp ? (
                   <>
                     <div className="eval-headline">
-                      <h2>{pairedSummary.usable === 0 ? t('eval.outcome.insufficient') : cmp.stats?.significant === false ? t('eval.outcome.uncertain') : t(`eval.verdict.headline.${cmp.winner}`)}</h2>
+                      <p className="text-sm text-enterprise-muted">{pairedSummary.usable === 0 ? t('eval.outcome.insufficient') : cmp.stats?.significant === false ? t('eval.outcome.uncertain') : t(`eval.verdict.headline.${cmp.winner}`)}</p>
                       <span>{t('eval.detail.feeLabel')} <strong>{run.chargedCny == null ? '—' : formatPrice(run.chargedCny, { locale })}</strong></span>
                     </div>
                     {pairedSummary.usable > 0 && <p className="my-3 text-base font-semibold" role="status">
@@ -306,7 +338,7 @@ function Report() {
                     {pairedSummary.usable === 0 ? (
                       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
                         <span>{t('eval.outcome.none')}</span>
-                        <Button type="button" size="sm" variant="outline" onClick={() => prepareRetry(run)}>
+                        <Button type="button" size="sm" variant="outline" onClick={() => verdictRetry(run)}>
                           {t('eval.detail.rerun')}
                         </Button>
                       </div>
@@ -318,7 +350,7 @@ function Report() {
                             {t('eval.outcome.reviewRegressed')}
                           </Button>
                         ) : null}
-                        <Button type="button" size="sm" variant="outline" onClick={() => prepareRetry(run)}>
+                        <Button type="button" size="sm" variant="outline" onClick={() => verdictRetry(run)}>
                           {t('eval.detail.rerun')}
                         </Button>
                       </div>
@@ -362,7 +394,7 @@ function Report() {
                     </p>}
                     <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
                       <span>{t('eval.outcome.single')}</span>
-                      <Button type="button" size="sm" variant="outline" onClick={() => prepareRetry(run)}>
+                      <Button type="button" size="sm" variant="outline" onClick={() => verdictRetry(run)}>
                         {t('eval.detail.rerun')}
                       </Button>
                     </div>

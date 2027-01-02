@@ -7,7 +7,7 @@ import { AlertCircle, Search } from 'lucide-react'
 import { ListError } from '@/components/ui/list-row'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
-import { formatApiError } from '@/lib/api'
+import { explainQuoteError } from '@/lib/error-taxonomy'
 import { shortId } from '@/lib/unwrap'
 import { formatCount, formatPrice } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
@@ -261,7 +261,7 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                   </div>
                   {datasetsQ.isError ? (
                     <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 text-xs text-enterprise-muted">
-                      {t('eval.loadFailed')} {formatApiError(datasetsQ.error, t('common.failed'))}
+                      {t('eval.loadFailed')} {explainQuoteError(datasetsQ.error, 'eval', t, 'eval.submit.loadFailedGeneric')}
                       <Button type="button" variant="secondary" size="sm" onClick={() => datasetsQ.refetch()} className="ml-2 h-6 min-h-6 px-2.5 text-xs">{t('common.retry')}</Button>
                     </div>
                   ) : filteredDatasets.length === 0 ? (
@@ -469,7 +469,7 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                   <span className="block text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.submit.pricingTitle')}</span>
                   {tiersQ.isError ? (
                     <p className="text-xs leading-4 text-enterprise-danger">
-                      {t('eval.submit.quoteFailed')}：{formatApiError(tiersQ.error, t('common.failed'))}
+                      {t('eval.submit.quoteFailed')}：{explainQuoteError(tiersQ.error, 'eval', t, 'eval.submit.quoteFailedGeneric')}
                       <Button type="button" variant="secondary" size="sm" onClick={() => void tiersQ.refetch()} className="ml-2 h-6 min-h-6 px-2.5 text-xs">{t('eval.submit.quoteRetry')}</Button>
                     </p>
                   ) : null}
@@ -518,7 +518,7 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                         <span>{t('eval.submit.quoteLoading')}</span>
                       ) : quoteQ.isError ? (
                         <span className="inline-flex flex-wrap items-center gap-2 text-enterprise-danger">
-                          <span>{t('eval.submit.quoteFailed')}：{formatApiError(quoteQ.error, t('eval.submit.quoteRequiredHint'))}</span>
+                          <span>{t('eval.submit.quoteFailed')}：{explainQuoteError(quoteQ.error, 'eval', t, 'eval.submit.quoteFailedGeneric')}</span>
                           <Button type="button" variant="secondary" size="sm" onClick={() => void quoteQ.refetch()} className="h-7 min-h-7 px-2.5 text-xs">{t('eval.submit.quoteRetry')}</Button>
                         </span>
                       ) : quoteQ.data ? (

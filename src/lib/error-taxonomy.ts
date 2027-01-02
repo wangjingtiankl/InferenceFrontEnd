@@ -4,7 +4,7 @@ export type ErrorKind = 'quota' | 'cold-start' | 'rate-limit' | 'auth' | 'forbid
 
 export type ErrorAction = 'focus-model-field' | 'focus-api-key' | 'select-org'
 
-type ErrorScope = 'auth' | 'members' | 'models' | 'contracts' | 'invoices' | 'deployments' | 'projects' | 'training' | 'observability' | 'dedicatedProfiles'
+type ErrorScope = 'auth' | 'members' | 'models' | 'contracts' | 'invoices' | 'deployments' | 'projects' | 'training' | 'observability' | 'dedicatedProfiles' | 'eval'
 
 type FieldHint = 'email' | 'password' | 'phone'
 
@@ -155,9 +155,10 @@ const SCOPE_NS: Record<ErrorScope, readonly string[]> = {
   invoices: ['invoicing'],
   deployments: ['deployment-lifecycle', 'contract-settlement', 'serving-dispatch', 'gpu-sourcing', 'gpu-sizing', 'admin-guard', 'billing'],
   projects: ['projects'],
-  training: ['training-lifecycle'],
+  training: ['training-lifecycle', 'training-billing'],
   observability: ['observability'],
   dedicatedProfiles: ['gpu-sizing', 'admin-guard', 'core'],
+  eval: ['eval', 'core'],
 }
 
 function rateLimitedCopy(f: RawFields): Copy {
@@ -279,6 +280,10 @@ const SCOPE_RULES: Record<ErrorScope, readonly MessageRule[]> = {
     { codes: ['INVALID_STATE_TRANSITION'], copy: { key: 'trainingDetail.staleState' } },
     { codes: ['CHECKPOINT_NOT_FOUND'], copy: { key: 'trainingDetail.noCheckpoint' } },
     { codes: ['BASE_MODEL_OUT_OF_SCOPE'], copy: { key: 'training.errors.baseOutOfScope' } },
+    { codes: ['QUOTE_UNAVAILABLE'], copy: { key: 'training.price.quoteUnavailable' } },
+    { codes: ['DATASET_INVALID'], copy: { key: 'training.price.quoteDatasetInvalid' } },
+    { codes: ['NO_MACHINE'], copy: { key: 'training.price.quoteNoMachine' } },
+    { codes: ['SIZING_ENTRY_NOT_FOUND'], copy: { key: 'training.price.quoteSizingMissing' } },
   ],
   observability: [
     { codes: ['DEPLOYMENT_NOT_FOUND'], copy: { key: 'deploymentDetail.notFound404' } },
@@ -289,6 +294,12 @@ const SCOPE_RULES: Record<ErrorScope, readonly MessageRule[]> = {
     { codes: ['DEDICATED_PROFILE_NOT_FOUND'], copy: { key: 'adminDedicatedProfiles.errors.notFound' } },
     { codes: ['NOT_OPERATOR'], copy: { key: 'adminDedicatedProfiles.errors.notOperator' } },
     { codes: ['INVALID_ARGUMENT'], copy: { key: 'adminDedicatedProfiles.errors.invalidInput' } },
+  ],
+  eval: [
+    { codes: ['QUOTE_UNAVAILABLE'], copy: { key: 'eval.submit.quoteUnavailableReason' } },
+    { codes: ['DATASET_UNAVAILABLE'], copy: { key: 'eval.submit.quoteDatasetReason' } },
+    { codes: ['EMPTY_DATASET'], copy: { key: 'eval.submit.quoteDatasetReason' } },
+    { codes: ['INVALID_ARGUMENT'], copy: { key: 'eval.submit.quoteInvalidReason' } },
   ],
 }
 
@@ -394,6 +405,15 @@ const EVAL_RUN_ERROR_KEYS: readonly { codes: readonly string[]; key: string }[] 
   { codes: ['EVAL_EXECUTION_FAILED'], key: 'eval.runErrors.EVAL_EXECUTION_FAILED' },
   { codes: ['DATASET_UNAVAILABLE'], key: 'eval.runErrors.DATASET_UNAVAILABLE' },
 ]
+
+export function explainQuoteError(e: unknown, scope: ErrorScope, t: TranslateFn, fallbackKey: string): string {
+  const message = explainError(e, { scope, t, fallback: '' }).message
+  if (!message || message === formatApiError(e, '') || /failed to fetch|networkerror|load failed/i.test(message)) {
+    const v = t(fallbackKey)
+    return v && v !== fallbackKey ? v : fallbackKey
+  }
+  return message
+}
 
 export function explainEvalRunError(code: string | null | undefined, t: TranslateFn | undefined, fallback: string): string {
   if (!code) return tr(t, 'eval.runErrors.UNCODED_FAILURE', fallback)

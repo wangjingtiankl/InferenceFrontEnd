@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
 import { formatApiError } from '@/lib/api'
+import { explainQuoteError } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { evalsKeys, createEvalRun, fetchEvalQuote, fetchEvalTiers, type EvalQuoteInput } from '@/lib/resources/evals'
 import { fetchDatasets, datasetsKeys } from '@/lib/resources/datasets'
@@ -274,7 +275,7 @@ export function useEvalCreate(previous?: EvalRun) {
             : pricingTierId && quoteQ.isLoading
               ? t('eval.submit.quoteLoading')
               : pricingTierId && quoteQ.isError
-                ? t('eval.submit.quoteFailed')
+                ? explainQuoteError(quoteQ.error, 'eval', t, 'eval.submit.quoteFailedGeneric')
                 : pricingTierId && !quoteQ.data
                   ? t('eval.submit.quoteRequiredHint')
                   : null

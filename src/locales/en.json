@@ -353,7 +353,7 @@
       "directDeploy": "Deploy an open model directly",
       "importModel": "Import a model",
       "stepQuote": "Configure & view quote",
-      "stepQuoteTodo": "Pick data and method in the wizard and confirm the locked quote before submitting",
+      "stepQuoteTodo": "Pick data and method in the wizard, confirm the quote, then submit — you will be re-priced at submission",
       "openWizard": "Open the wizard",
       "evalNote": "Review the quote before confirming. After training, compare both versions on questions held out of training."
     },
@@ -692,7 +692,9 @@
       "priceLoading": "Checking price…",
       "priceFromDay": "Default version from {{price}}/day. Confirm the deployment quote for actual cost.",
       "priceAfterVersion": "Pick a version to see its price",
-      "priceUnavailable": "Default version is not sellable",
+      "priceUnavailable": "Default version is not sellable — pick another version for a quote",
+      "priceCheckFailed": "Reference price unavailable right now — pick a version to get a fresh quote",
+      "priceRetry": "Re-quote",
       "empty": "No models yet. Import one first.",
       "goToModels": "Go to Models",
       "selected": "selected",
@@ -1122,9 +1124,14 @@
       "unavailable": "Quote unavailable",
       "failed": "Could not get the quote",
       "value": "{{price}}",
-      "heuristic": "Estimated from setup; final price locks on submit.",
-      "empirical": "Estimated from measured platform data; final price locks on submit.",
-      "estimateFallback": "Estimate (not locked) {{price}}"
+      "heuristic": "Estimate for this configuration. You will be re-priced at submission; the amount may be higher and is charged when training completes.",
+      "empirical": "Estimated from measured platform data. You will be re-priced at submission; the amount may be higher and is charged when training completes.",
+      "estimateFallback": "Estimate (not locked) {{price}}",
+      "quoteUnavailable": "Cannot quote yet: this base version has no measured pricing. Pick another version and request a quote again; submit only after you confirm it.",
+      "quoteDatasetInvalid": "Cannot quote: the dataset is unreadable or incomplete. Pick a well-formed dataset and request a quote again.",
+      "quoteNoMachine": "Cannot quote yet: no training capacity is available. Try again later or pick another version.",
+      "quoteSizingMissing": "Cannot quote yet: this model size has not been measured. Pick a measured version and request a quote again.",
+      "quoteFailedGeneric": "Quote failed: the network or service is temporarily unavailable. Request a quote again later; an estimate cannot be submitted directly — you will be re-priced at submission."
     },
     "errors": {
       "baseOutOfScope": "LoRA/QLoRA supports base models up to 40B. Select a smaller version."
@@ -1160,7 +1167,19 @@
       "output": "output",
       "noMatchingDesc": "No jobs match the current filter.",
       "groupNoMatching": "No jobs in this group.",
-      "resumeTitle": "Resume from checkpoint"
+      "resumeTitle": "Resume from checkpoint",
+      "candidate": "Candidate",
+      "job": "Job",
+      "nextRunning": "Next: a new version is minted when this finishes",
+      "nextCompare": "Next: compare against the base on the same questions",
+      "nextFailed": "Next: open the job to resume or retrain",
+      "idsDetails": "IDs (copy & troubleshoot)",
+      "failureKind": {
+        "oom": "Out of memory: retrain with a smaller batch, or resume from a checkpoint",
+        "quota": "Quota: check your balance before resuming",
+        "wait": "Capacity unavailable: resume as-is later",
+        "retry": "Temporary failure: resume as-is later"
+      }
     },
     "confirm": {
       "cancelTitle": "Cancel training job?",
@@ -1341,8 +1360,8 @@
       "cancelling": "cancelling"
     },
     "quote": {
-      "title": "Locked quote",
-      "price": "Locked price",
+      "title": "Quoted at submission",
+      "price": "Job quote",
       "chargedOn": "Charged on",
       "chargedOnCompletion": "Charged when training completes",
       "chargedOnReserved": "No extra charge inside the prepaid window",
@@ -1353,7 +1372,8 @@
       "tokensHeuristic": "heuristic",
       "epochs": "Epochs"
     },
-    "evalHoldoutHint": "For eval, choose a holdout dataset that was not used for training, compared against the base on the same questions."
+    "evalHoldoutHint": "For eval, choose a holdout dataset that was not used for training, compared against the base on the same questions.",
+    "evalPairLine": "Base: {{base}} → Candidate: {{candidate}}. Both versions are carried into the evaluation."
   },
   "eval": {
     "title": "Eval",
@@ -1369,6 +1389,17 @@
     "sample": {
       "download": "Download eval sample JSONL",
       "note": "Synthetic support Q&A whose questions do not overlap the training sample. Import it as a separate eval dataset instead of reusing the training set for the paired check."
+    },
+    "acceptance": {
+      "label": "Acceptance conclusion",
+      "fitOnly": "Fit check only — not acceptance evidence: these questions were used in training.",
+      "none": "Not ready to accept: no comparable questions.",
+      "uncertain": "Not ready to accept: the difference is not statistically significant.",
+      "single": "Not ready to accept: a single-version run has no baseline.",
+      "tie": "Not ready to accept: neither version leads.",
+      "baseBetter": "Not ready to accept: the base scored better on this evaluation.",
+      "reviewBeforeAccept": "Ready for acceptance review: check regressions and critical business cases first — a higher score alone does not mean ready to ship.",
+      "retestIndependent": "Retest both versions on an independent set"
     },
     "outcome": {
       "candidate": "The candidate scored higher on this evaluation. Check errors and critical business cases before deploying.",
@@ -1433,14 +1464,19 @@
       "pricingTitle": "Pricing",
       "pricingMeasured": "Pay as you go (no locked price)",
       "pricingMeasuredHint": "Pay as you go: settled on actual usage when the report completes (paired runs bill the candidate and base legs separately); no price is locked before submission — the final charge is what the bill shows.",
-      "pricingTierHint": "With a tier selected, the run settles at that tier locked price.",
+      "pricingTierHint": "With a tier selected, the fee is confirmed at that tier quote and charged when the report completes. Evaluation fees are separate from hosting.",
       "tierExamples": "≥{{count}} examples",
       "tierClaimPaired": "Resolves differences of about ±{{delta}}",
       "tierClaimSingle": "Pass-rate interval half-width about ±{{halfWidth}}",
-      "quoteLoading": "Getting the locked quote…",
-      "quoteFailed": "Could not get the locked quote",
+      "quoteLoading": "Getting a quote…",
+      "quoteFailed": "Could not get a quote",
       "quoteRetry": "Get a new quote",
-      "quoteRequiredHint": "No locked quote yet — wait for it or switch to pay as you go.",
+      "quoteRequiredHint": "No quote yet — wait for it or switch to pay as you go.",
+      "quoteUnavailableReason": "That pricing tier cannot be quoted right now. Switch to pay as you go, or request a quote again later.",
+      "quoteDatasetReason": "The dataset cannot be quoted (unreadable or empty). Pick a readable JSONL dataset and request a quote again.",
+      "quoteInvalidReason": "The selected versions, dataset, or tier do not match, so no quote is available. Check your selection and request a quote again.",
+      "quoteFailedGeneric": "Quote failed: the network or service is temporarily unavailable. Request a quote again, or switch to pay as you go.",
+      "loadFailedGeneric": "Load failed: the network or service is temporarily unavailable. Please retry.",
       "tierTooFew": "The sample cap is below this tier required {{count}} examples — raise the cap, pick a dataset with more rows, or use pay as you go.",
       "tierTooFewDataset": "This dataset has only {{have}} examples, below the {{count}} this tier requires — pick a dataset with more rows or use pay as you go.",
       "holdoutHint": "Choose a holdout dataset not used for training — never the training set as the independent test set; both versions answer the same questions.",
@@ -1458,7 +1494,11 @@
       "partiallyCharged": "Partly charged",
       "failedTitle": "Failed to load eval runs",
       "emptyTitle": "No evaluations yet",
-      "emptyDesc": "Pick versions and a dataset to generate a per-example and summary comparison report."
+      "emptyDesc": "Pick versions and a dataset to generate a per-example and summary comparison report.",
+      "idsDetails": "IDs (copy & troubleshoot)",
+      "nextRunning": "Next: open the report when it finishes",
+      "nextReview": "Next: review regressed cases before accepting",
+      "nextFailed": "Next: open the report for the failure reason and re-run"
     },
     "detail": {
       "rerun": "Re-run",
@@ -1479,7 +1519,7 @@
       "createdLabel": "Created",
       "notFoundTitle": "Eval run not found",
       "notFoundDesc": "Check the URL or return to the eval list.",
-      "quoteLabel": "Locked quote",
+      "quoteLabel": "Tier quote",
       "quoteChargedOnCompletion": "Charged when the report completes",
       "quoteChargedOnReserved": "No extra charge inside the prepaid window",
       "returnToData": "Back to data to improve the dataset"
@@ -1494,7 +1534,6 @@
       "UNKNOWN_FAILURE": "Evaluation did not complete. Re-run or contact support."
     },
     "verdict": {
-      "label": "Verdict",
       "headline": {
         "candidate": "Candidate leads on this evaluation",
         "base": "Base leads on this evaluation",
@@ -1718,7 +1757,7 @@
       "datasetRowsLabel": "Dataset rows",
       "epochsLabel": "Epochs",
       "estimate": "Estimate",
-      "estimateNote": "Preview only; final price is set at submission.",
+      "estimateNote": "Price preview only. The amount is re-priced at submission, may be higher than the estimate, and is charged when training completes.",
       "estimatedSeeDetails": "Estimated, view details",
       "estimating": "Estimating…",
       "lora": "LoRA",
@@ -3289,11 +3328,11 @@
       "noService": "No online service yet",
       "viewServices": "View online services",
       "feesLabel": "Project costs (verifiable)",
-      "trainingQuoted": "Training locked quote (completed)",
+      "trainingQuoted": "Training quote (completed)",
       "evalCharged": "Eval (settled)",
       "reservedSuffix": "({{n}} covered by a reserved term)",
       "missingSuffix": "(+{{n}} missing item(s))",
-      "scopeNote": "Completed records in this project only. Training shows the locked quote, whose basis differs from the metered billing lines below — do not compare or add them directly; eval summaries keep fractional pricing while bill lines are whole cents. See the organization ledger for hosting, service charges and refunds.",
+      "scopeNote": "Completed records in this project only. Training shows the quote taken at submission (charged when training completes), whose basis differs from the metered billing lines below — do not compare or add them directly; eval summaries keep fractional pricing while bill lines are whole cents. See the organization ledger for hosting, service charges and refunds.",
       "viewBilling": "View billing ledger"
     },
     "meta": {

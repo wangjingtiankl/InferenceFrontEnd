@@ -92,7 +92,7 @@ export function StepPickModel({ w }: { w: DeployWizard }) {
             const isSelected = modelId === id
             const priceQuery = priceHints[idx]
             const pricePending = !!model.defaultVersionId && !!priceQuery?.isPending
-            const unavailable = priceQuery?.data?.priceCents === 'unavailable'
+            const priceCheckFailed = !!model.defaultVersionId && !!priceQuery?.isError
             const stateLabel = humanStateLabel(model.lifecycleState, { t }).label
             const inputId = `deploy-model-${idx}`
             return (
@@ -103,15 +103,13 @@ export function StepPickModel({ w }: { w: DeployWizard }) {
                   name="deploy-model"
                   value={id}
                   checked={isSelected}
-                  disabled={unavailable}
                   onChange={() => handleModelSelect(id)}
                   aria-label={`${model.name} ${shortId(id)} ${stateLabel}`}
                   className="peer sr-only"
                 />
                 <label
                   htmlFor={inputId}
-                  aria-disabled={unavailable || undefined}
-                  className={`flex flex-col rounded-none border p-3 pr-12 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-enterprise-indigo peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none ${unavailable ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'} ${isSelected ? 'border-enterprise-indigo bg-enterprise-surface ring-2 ring-enterprise-indigo ring-offset-2 ring-offset-enterprise-bg' : 'border-enterprise-border bg-enterprise-surface hover:border-enterprise-dim hover:bg-enterprise-raised'}`}
+                  className={`flex flex-col rounded-none border p-3 pr-12 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-enterprise-indigo peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none cursor-pointer ${isSelected ? 'border-enterprise-indigo bg-enterprise-surface ring-2 ring-enterprise-indigo ring-offset-2 ring-offset-enterprise-bg' : 'border-enterprise-border bg-enterprise-surface hover:border-enterprise-dim hover:bg-enterprise-raised'}`}
                 >
                   <div className="flex items-start justify-between gap-2 pr-6">
                     <span className="truncate font-mono text-sm font-medium leading-none text-enterprise-text">{model.name}</span>
@@ -122,17 +120,24 @@ export function StepPickModel({ w }: { w: DeployWizard }) {
                   <span className="mt-2 block text-xs leading-5 text-enterprise-muted">
                     {pricePending
                       ? t('deployments.pickModel.priceLoading')
-                      : priceQuery?.data?.priceCents === 'unavailable'
-                        ? t('deployments.pickModel.priceUnavailable')
-                        : typeof priceQuery?.data?.priceCents === 'number'
-                          ? t('deployments.pickModel.priceFromDay', { price: formatPrice(priceQuery.data.priceCents / 100, { locale }) })
-                          : t('deployments.pickModel.priceAfterVersion')}
+                      : priceCheckFailed
+                        ? t('deployments.pickModel.priceCheckFailed')
+                        : priceQuery?.data?.priceCents === 'unavailable'
+                          ? t('deployments.pickModel.priceUnavailable')
+                          : typeof priceQuery?.data?.priceCents === 'number'
+                            ? t('deployments.pickModel.priceFromDay', { price: formatPrice(priceQuery.data.priceCents / 100, { locale }) })
+                            : t('deployments.pickModel.priceAfterVersion')}
                   </span>
                   {selectedModel && isSelected ? <span className="mt-2 inline-flex self-start rounded-full bg-enterprise-indigo px-2 py-0.5 font-mono text-xs font-semibold text-white">{t('deployments.pickModel.selected')}</span> : null}
-                  <span aria-disabled={unavailable || undefined} className={`mt-3 inline-flex w-full items-center justify-center rounded-full border px-4 py-1.5 text-xs font-medium ${unavailable ? 'border-enterprise-border bg-enterprise-bg text-enterprise-subtle opacity-60' : 'border-enterprise-border bg-enterprise-bg text-enterprise-text group-hover:border-enterprise-dim group-hover:bg-enterprise-raised'}`} aria-hidden="true">
+                  <span className="mt-3 inline-flex w-full items-center justify-center rounded-full border border-enterprise-border bg-enterprise-bg px-4 py-1.5 text-xs font-medium text-enterprise-text group-hover:border-enterprise-dim group-hover:bg-enterprise-raised" aria-hidden="true">
                     {t('deployments.selectModel')}
                   </span>
                 </label>
+                {priceCheckFailed ? (
+                  <Button type="button" size="sm" variant="ghost" onClick={() => void priceQuery?.refetch()} className="mt-1 h-6 px-2 text-xs">
+                    {t('deployments.pickModel.priceRetry')}
+                  </Button>
+                ) : null}
                 <CopyableId id={id} len={0} className="absolute right-2 top-2" />
               </div>
             )

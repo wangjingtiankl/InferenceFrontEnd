@@ -14,6 +14,7 @@ import { EVAL_POLL_MS } from '@/lib/constants'
 import { isEvalActive } from '@/lib/states'
 import { isPartiallyChargedEvalRun } from '@/lib/evalCharge'
 import { useVersionModelDisplay } from '@/lib/modelDisplay'
+import { datasetsKeys, fetchDatasets } from '@/lib/resources/datasets'
 import { Button } from '@/components/ui/button'
 import { ChevronDown } from 'lucide-react'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
@@ -62,6 +63,12 @@ function EvalWorkspace({ previous }: { previous?: EvalRun }) {
 
   const runs = runsQ.data?.runs ?? NO_RUNS
   const versionDisplayMap = useVersionModelDisplay(runs.flatMap((r) => [r.candidateVersionId, r.baseVersionId]))
+  const datasetsQ = useOrgQuery(datasetsKeys.list, (orgId) => fetchDatasets(orgId), { enabled: runs.length > 0 })
+  const datasetNameById = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const d of datasetsQ.data?.datasets ?? []) map.set(String(d.id), String(d.name ?? d.id))
+    return map
+  }, [datasetsQ.data])
   const filteredRuns = useMemo(() => {
     const q = search.trim().toLowerCase()
     return runs.filter((r) => {
@@ -189,8 +196,11 @@ function EvalWorkspace({ previous }: { previous?: EvalRun }) {
               const showsOutcome = !!(r.candidateSummary || r.error || r.errorCode)
               const candidateDisplay = versionDisplayMap.get(r.candidateVersionId) ?? shortId(r.candidateVersionId)
               const baseDisplay = r.baseVersionId ? (versionDisplayMap.get(r.baseVersionId) ?? shortId(r.baseVersionId)) : null
+              const datasetName = datasetNameById.get(r.datasetId) ?? shortId(r.datasetId)
+              const scorerLabel = t(`eval.scorers.${r.scorer.type}`, { defaultValue: r.scorer.type })
+              const nextStepText = r.state === 'failed' ? t('eval.list.nextFailed') : r.state === 'completed' ? t('eval.list.nextReview') : isEvalActive(r.state) ? t('eval.list.nextRunning') : null
               return (
-                <NumberedRow key={r.id} num={num} title={baseDisplay ? t('eval.list.runTitle', { candidate: candidateDisplay, base: baseDisplay }) : t('eval.list.runTitleSingle', { candidate: candidateDisplay })} description={`${r.scorer.type} · ${t('eval.examplesCount', { count: formatCount(r.examplesCount, locale) })}`} href={`/eval/${r.id}`}>
+                <NumberedRow key={r.id} num={num} title={baseDisplay ? t('eval.list.runTitle', { candidate: candidateDisplay, base: baseDisplay }) : t('eval.list.runTitleSingle', { candidate: candidateDisplay })} description={`${scorerLabel} · ${datasetName} · ${t('eval.examplesCount', { count: formatCount(r.examplesCount, locale) })}`} href={`/eval/${r.id}`}>
                   <span className="flex flex-wrap items-center gap-1.5">
                     <Badge variant={stateBadge(r.state)} className="font-mono text-xs tabular-nums" title={r.state}>{h.label}</Badge>
                     {isPartiallyChargedEvalRun(r) ? (
@@ -220,8 +230,17 @@ function EvalWorkspace({ previous }: { previous?: EvalRun }) {
                     </span>
                   </span>
                   <span className="mt-1 flex flex-wrap items-center gap-1 text-xs text-enterprise-muted">
-                    <span>{t('eval.list.candidate')}</span> <CopyableId id={r.candidateVersionId} /> <span aria-hidden="true">·</span> <span>{t('eval.list.base')}</span> <CopyableId id={r.baseVersionId} /> <span aria-hidden="true">·</span> <span>{t('eval.list.dataset')}</span> <CopyableId id={r.datasetId} /> <span aria-hidden="true">·</span> <span className="font-mono">{formatDateLocale(r.createdAt, locale)}</span>
+                    <span>{t('eval.list.candidate')}</span> <span className="text-enterprise-text">{candidateDisplay}</span>
+                    {baseDisplay ? <><span aria-hidden="true">·</span> <span>{t('eval.list.base')}</span> <span className="text-enterprise-text">{baseDisplay}</span></> : null}
+                    <span aria-hidden="true">·</span> <span>{t('eval.list.dataset')}</span> <span className="text-enterprise-text">{datasetName}</span> <span aria-hidden="true">·</span> <span className="font-mono">{formatDateLocale(r.createdAt, locale)}</span>
+                    {nextStepText ? <><span aria-hidden="true">·</span> <span>{nextStepText}</span></> : null}
                   </span>
+                  <details className="mt-1 text-xs text-enterprise-subtle">
+                    <summary className="cursor-pointer hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('eval.list.idsDetails')}</summary>
+                    <span className="mt-1 flex flex-wrap items-center gap-1">
+                      <CopyableId id={r.id} /><span>{t('eval.list.candidate')}</span><CopyableId id={r.candidateVersionId} /><span>{t('eval.list.base')}</span><CopyableId id={r.baseVersionId} /><span>{t('eval.list.dataset')}</span><CopyableId id={r.datasetId} />
+                    </span>
+                  </details>
                 </NumberedRow>
               )
             })}

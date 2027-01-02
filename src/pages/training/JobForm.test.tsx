@@ -145,6 +145,8 @@ describe('JobForm — submit price', () => {
     )
 
     expect(container.textContent).toContain('«training.price.failed»')
+    expect(container.textContent).toContain('«training.price.quoteFailedGeneric»')
+    expect(container.textContent).not.toContain('DATASET_INVALID')
     expect(container.textContent).toContain('training.price.estimateFallback:¥99.99')
     expect(container.textContent).toContain('«training.price.heuristic»')
     const submitButton = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('training.submit.button'))
