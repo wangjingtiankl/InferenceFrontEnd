@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { DedicatedPublicSummaryCard } from '@/components/DedicatedBadgeCard'
 import { formatDeclaredSpec } from '@/lib/declaredSpec'
+import { motionSafeScrollBehavior } from '@/lib/motion'
 import {
   menuConcurrency,
   menuContexts,
@@ -14,6 +15,8 @@ import {
   menuSpeeds,
 } from '@/lib/reservedMenu'
 import { reservedRefusalVerdict, resolveReservedStartupWait } from '@/lib/resources/reservedEndpoints'
+import { resolveVersionDisplay } from '@/lib/modelDisplay'
+import { shortId } from '@/lib/unwrap'
 import type { ReservedAlternative, ReservedRefusal } from '@/lib/resources/reservedEndpoints'
 import type { DeployWizard } from './useDeployWizard'
 
@@ -64,6 +67,19 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
   const rtfSpeeds = reservedMenu && reservedArm === 'speech' ? menuSpeechSpeeds(reservedMenu) : []
   const startupWait = reservedSellable ? resolveReservedStartupWait(reservedSellable.startupEstimate) : null
   const dedicatedSummary = reservedSellable?.dedicated ?? reservedMenu?.dedicated
+  const versionsByModel = new Map([[w.modelId, w.versions]])
+  const selectedVersionLabel = w.versionId
+    ? resolveVersionDisplay(w.models, versionsByModel, w.versionId) ?? shortId(w.versionId)
+    : null
+  const alternativeVersionLabel = (alternative: ReservedAlternative): string | null =>
+    alternative.params.modelId === w.modelId
+      ? resolveVersionDisplay(w.models, versionsByModel, alternative.params.versionId)
+      : null
+  const backToVersions = () => {
+    w.setStep(2)
+    document.getElementById('deploy-step-2')?.scrollIntoView({ behavior: motionSafeScrollBehavior() })
+  }
+  const blocked = Boolean(reservedRefusal || reservedMenuRefusal)
 
   const concurrencyField = (
     <div className="space-y-1.5">
@@ -85,15 +101,6 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
 
   return (
     <div className="space-y-4">
-      {reservedArm ? (
-        <p className="text-sm leading-6 text-enterprise-muted">
-          {t(
-            reservedArm === 'speech'
-              ? 'deployments.reserved.speechDeclarationDesc'
-              : 'deployments.reserved.declarationDesc',
-          )}
-        </p>
-      ) : null}
 
       {reservedMenuError ? <ListError message={reservedMenuError} /> : null}
       {reservedMenuLoading ? (
@@ -160,21 +167,47 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" onClick={handleReservedContinue} disabled={!reservedSellable}>
-          {t('deployments.reserved.next')}
-        </Button>
-        {reservedQuoteLoading ? (
-          <span className="text-xs text-enterprise-muted">{t('deployments.reserved.pricing')}</span>
-        ) : null}
-        {reservedSellable ? (
-          <span className="text-xs text-enterprise-muted">
-            {t('deployments.reserved.quoteExpires', {
-              at: new Date(reservedSellable.expiresAt).toLocaleString(locale),
-            })}
-          </span>
-        ) : null}
-      </div>
+      {reservedRefusal ? (
+        <RefusalBlock
+          reasons={reservedRefusal.reasons}
+          alternatives={reservedRefusal.alternatives}
+          loading={reservedQuoteLoading}
+          onAdopt={adoptAlternative}
+          selectedVersionLabel={selectedVersionLabel}
+          alternativeVersionLabel={alternativeVersionLabel}
+          onBackToVersions={backToVersions}
+        />
+      ) : null}
+
+      {reservedMenuRefusal ? (
+        <RefusalBlock
+          reasons={reservedMenuRefusal.reasons}
+          alternatives={reservedMenuRefusal.alternatives}
+          loading={reservedQuoteLoading}
+          onAdopt={adoptAlternative}
+          selectedVersionLabel={selectedVersionLabel}
+          alternativeVersionLabel={alternativeVersionLabel}
+          onBackToVersions={backToVersions}
+        />
+      ) : null}
+
+      {!blocked ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" onClick={handleReservedContinue} disabled={!reservedSellable}>
+            {t('deployments.reserved.next')}
+          </Button>
+          {reservedQuoteLoading ? (
+            <span className="text-xs text-enterprise-muted">{t('deployments.reserved.pricing')}</span>
+          ) : null}
+          {reservedSellable ? (
+            <span className="text-xs text-enterprise-muted">
+              {t('deployments.reserved.quoteExpires', {
+                at: new Date(reservedSellable.expiresAt).toLocaleString(locale),
+              })}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
 
       {reservedQuoteErr ? <ListError message={reservedQuoteErr} /> : null}
 
@@ -214,23 +247,6 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
         </div>
       ) : null}
 
-      {reservedRefusal ? (
-        <RefusalBlock
-          reasons={reservedRefusal.reasons}
-          alternatives={reservedRefusal.alternatives}
-          loading={reservedQuoteLoading}
-          onAdopt={adoptAlternative}
-        />
-      ) : null}
-
-      {reservedMenuRefusal ? (
-        <RefusalBlock
-          reasons={reservedMenuRefusal.reasons}
-          alternatives={reservedMenuRefusal.alternatives}
-          loading={reservedQuoteLoading}
-          onAdopt={adoptAlternative}
-        />
-      ) : null}
     </div>
   )
 }
@@ -240,11 +256,17 @@ function RefusalBlock({
   alternatives,
   loading,
   onAdopt,
+  selectedVersionLabel,
+  alternativeVersionLabel,
+  onBackToVersions,
 }: {
   reasons: ReservedRefusal[]
   alternatives: ReservedAlternative[]
   loading: boolean
   onAdopt: (alternative: ReservedAlternative) => void
+  selectedVersionLabel: string | null
+  alternativeVersionLabel: (alternative: ReservedAlternative) => string | null
+  onBackToVersions: () => void
 }) {
   const { t } = useTranslation()
   return (
@@ -260,10 +282,11 @@ function RefusalBlock({
               <Badge variant="warning" className="mr-2 align-middle">
                 {t(`deployments.reserved.refusal.${verdict}`)}
               </Badge>
-              <span className="align-middle leading-6">{t(`deployments.reserved.refusalHint.${verdict}`)}</span>
-              {reason.detail ? (
-                <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">{reason.detail}</p>
-              ) : null}
+              {verdict === 'no_measurement' && selectedVersionLabel ? (
+                <span className="align-middle leading-6"><span className="font-medium">{selectedVersionLabel}</span> {t('deployments.pickVersion.unmeasuredNotice')}</span>
+              ) : (
+                <span className="align-middle leading-6">{t(`deployments.reserved.refusalHint.${verdict}`)}</span>
+              )}
             </li>
           )
         })}
@@ -275,7 +298,7 @@ function RefusalBlock({
         <div className="space-y-2">
           <p className="text-xs font-medium text-enterprise-muted">{t('deployments.reserved.alternativesTitle')}</p>
           <ul className="space-y-2">
-            {alternatives.map((alternative) => {
+            {alternatives.map((alternative, altIndex) => {
               const p = alternative.params
               const key =
                 'speedTps' in p
@@ -285,12 +308,15 @@ function RefusalBlock({
                 <li key={key}>
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant={altIndex === 0 ? 'default' : 'outline'}
                     className="h-auto min-h-8 flex-wrap justify-start gap-x-2 py-1.5 text-left"
                     loading={loading}
                     onClick={() => onAdopt(alternative)}
                   >
                     <span>{t(`deployments.reserved.alternative.${alternative.kind}`)}</span>
+                    {alternative.kind === 'other_version' ? (
+                      <span className="text-xs text-enterprise-text">{t('deployments.reserved.alternativeVersion')} <span className="font-medium">{alternativeVersionLabel(alternative) ?? t('deployments.reserved.alternativeVersionFallback')}</span></span>
+                    ) : null}
                     <span className="font-mono text-xs tabular-nums text-enterprise-muted">{formatDeclaredSpec(p)}</span>
                   </Button>
                 </li>
@@ -299,6 +325,9 @@ function RefusalBlock({
           </ul>
         </div>
       ) : null}
+      <Button size="sm" variant="outline" onClick={onBackToVersions} className="text-xs">
+        {t('deployments.reserved.refusalBackToVersions')}
+      </Button>
     </div>
   )
 }

@@ -7,7 +7,7 @@ import { AlertCircle, Search } from 'lucide-react'
 import { ListError } from '@/components/ui/list-row'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
-import { formatApiError } from '@/lib/api'
+import { explainQuoteError } from '@/lib/error-taxonomy'
 import { shortId } from '@/lib/unwrap'
 import { formatCount, formatPrice } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
@@ -79,12 +79,12 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
     pickCandidateVersion, pickBaseVersion, pickDataset,
     handleCardKeyDown,
   } = ec
-  const fee = !pricingTierId ? t('eval.submit.pricingMeasuredHint')
+  const fee = !pricingTierId ? t('eval.submit.pricingMeasured')
     : quoteQ.isFetching ? t('eval.submit.quoteLoading')
     : quoteQ.isError ? t('eval.submit.quoteFailed')
     : !quoteQ.data ? t('eval.submit.quoteRequiredHint')
     : `${formatPrice(quoteQ.data.priceCents / 100, { locale })} · ${t(quoteQ.data.chargedOn === 'reserved_window' ? 'eval.detail.quoteChargedOnReserved' : 'eval.detail.quoteChargedOnCompletion')}`
-  const confirmText = [candidateSummary, mode === 'paired' ? baseSummary : null, datasetSummary, t('studio.scope', { legs: mode === 'paired' ? 2 : 1, samples: quoteQ.data?.samples ?? (limit || EVAL_MAX_EXAMPLES) }), ec.overlap && t('studio.overlap'), fee].filter(Boolean).join(' · ')
+  const confirmText = [candidateSummary, mode === 'paired' ? baseSummary : null, datasetSummary, t('studio.scope', { legs: mode === 'paired' ? 2 : 1, samples: quoteQ.data?.samples ?? (limit || EVAL_MAX_EXAMPLES) }), ec.overlapState === 'overlap' ? t('studio.overlap') : ec.overlapState === 'unknown' ? t('studio.unverified') : t('studio.independent'), fee].filter(Boolean).join(' · ')
 
   return formOpen ? (
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border border-0" id="eval-form-panel">
@@ -261,7 +261,7 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                   </div>
                   {datasetsQ.isError ? (
                     <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 text-xs text-enterprise-muted">
-                      {t('eval.loadFailed')} {formatApiError(datasetsQ.error, t('common.failed'))}
+                      {t('eval.loadFailed')} {explainQuoteError(datasetsQ.error, 'eval', t, 'eval.submit.loadFailedGeneric')}
                       <Button type="button" variant="secondary" size="sm" onClick={() => datasetsQ.refetch()} className="ml-2 h-6 min-h-6 px-2.5 text-xs">{t('common.retry')}</Button>
                     </div>
                   ) : filteredDatasets.length === 0 ? (
@@ -469,7 +469,7 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                   <span className="block text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.submit.pricingTitle')}</span>
                   {tiersQ.isError ? (
                     <p className="text-xs leading-4 text-enterprise-danger">
-                      {t('eval.submit.quoteFailed')}：{formatApiError(tiersQ.error, t('common.failed'))}
+                      {t('eval.submit.quoteFailed')}：{explainQuoteError(tiersQ.error, 'eval', t, 'eval.submit.quoteFailedGeneric')}
                       <Button type="button" variant="secondary" size="sm" onClick={() => void tiersQ.refetch()} className="ml-2 h-6 min-h-6 px-2.5 text-xs">{t('eval.submit.quoteRetry')}</Button>
                     </p>
                   ) : null}
@@ -518,7 +518,7 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                         <span>{t('eval.submit.quoteLoading')}</span>
                       ) : quoteQ.isError ? (
                         <span className="inline-flex flex-wrap items-center gap-2 text-enterprise-danger">
-                          <span>{t('eval.submit.quoteFailed')}：{formatApiError(quoteQ.error, t('eval.submit.quoteRequiredHint'))}</span>
+                          <span>{t('eval.submit.quoteFailed')}：{explainQuoteError(quoteQ.error, 'eval', t, 'eval.submit.quoteFailedGeneric')}</span>
                           <Button type="button" variant="secondary" size="sm" onClick={() => void quoteQ.refetch()} className="h-7 min-h-7 px-2.5 text-xs">{t('eval.submit.quoteRetry')}</Button>
                         </span>
                       ) : quoteQ.data ? (
@@ -536,7 +536,7 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
 
                 <div className="mt-4">
                   <ProjectSelect id="eval-project" value={projectId} onChange={setProjectId} />
-                  <p className={ec.overlap ? 'mt-3 text-sm font-semibold text-enterprise-danger' : 'mt-3 text-xs text-enterprise-muted'} role="status">{ec.overlap ? t('studio.overlap') : t('studio.unverified')}</p>
+                  <p className={ec.overlap ? 'mt-3 text-sm font-semibold text-enterprise-danger' : 'mt-3 text-xs text-enterprise-muted'} role="status">{ec.overlapState === 'overlap' ? t('studio.overlap') : ec.overlapState === 'independent' ? t('studio.independent') : t('studio.unverified')}</p>
                 </div>
 
                 <div className="sticky bottom-0 z-10 mt-4 space-y-1.5 border-t border-enterprise-border bg-enterprise-surface py-3">

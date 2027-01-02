@@ -2,7 +2,7 @@ import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Cpu, FileCheck2, Globe, Terminal } from 'lucide-react'
 import { motion } from 'motion/react'
-import { formatCnyWhole } from '@/lib/format'
+import { formatPrice } from '@/lib/format'
 import {
   PUBLIC_TIER_ORDER,
   publicTableStartingRow,
@@ -118,8 +118,8 @@ export function TierSavingsStrip({
           {t('landing.pricing.dailyRate.title')}{' '}
           <strong className="font-mono font-semibold tabular-nums text-enterprise-text">
             <RollingNumber
-              value={Math.round(currentDaily)}
-              format={(n) => formatCnyWhole(Math.round(n), { locale })}
+              value={currentDaily}
+              format={(n) => formatPrice(n, { locale })}
             />
             {t('landing.pricing.dailyRate.unit')}
           </strong>

@@ -147,7 +147,7 @@ export function MobileHeader({
               transition={{ duration: 0.2, ease: EASE_EDITORIAL }}
               onClick={() => {
                 onCloseNav()
-                onOpenContact({ track: 'cloudDedicated' })
+                onOpenContact()
               }}
               className="inline-flex h-10 items-center justify-center rounded-none bg-enterprise-inverse px-3.5 text-xs font-semibold tracking-wide text-enterprise-on-inverse transition-all duration-fast hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
             >
@@ -213,6 +213,18 @@ export function MobileHeader({
               </div>
 
               <div className="mt-auto shrink-0 space-y-3 border-t border-enterprise-border px-4 py-4 sm:px-6">
+                {inviteOnly && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onCloseNav()
+                      onOpenContact()
+                    }}
+                    className="inline-flex h-11 w-full items-center justify-center rounded-none bg-enterprise-inverse px-6 text-sm font-semibold text-enterprise-on-inverse transition-all duration-fast hover:opacity-90 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                  >
+                    {t('landing.hero.applyCta')}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => void copy()}

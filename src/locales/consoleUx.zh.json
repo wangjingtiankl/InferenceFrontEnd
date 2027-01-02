@@ -117,7 +117,7 @@
       "deployNow": "立即部署",
       "compareVsBase": "同题对比评测（vs 基座）",
       "deployOutput": "部署产出版本",
-      "deployWinner": "查看领先版本的部署方案",
+      "deployWinner": "手动部署该版本",
       "inspectInObs": "观测排查",
       "openPlayground": "去调试",
       "useInEval": "用于评测"

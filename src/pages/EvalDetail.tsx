@@ -32,7 +32,7 @@ import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/Bluepri
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { ExampleDiffDrawer, type ExampleDiffRow } from './eval/ExampleDiffDrawer'
 import { classifyExample, summarizePairedExamples } from './eval/exampleVerdict'
-import { deployVersionUrl, projectSuffix } from './training/outputLinks'
+import { compareOutputUrl, deployVersionUrl, projectSuffix } from './training/outputLinks'
 import type { EvalExampleScore, EvalLegReport, EvalRun, EvalSettledLeg } from '@/types/api'
 
 function pct(value: number | undefined): string {
@@ -84,11 +84,17 @@ function Report() {
   const versionDisplayMap = useVersionModelDisplay([snapshotRun?.candidateVersionId, snapshotRun?.baseVersionId])
   const training = useOrgQuery(trainingKeys.jobs, id => fetchTrainingJobs(id), { enabled: snapshotRun?.state === 'completed' })
   const seen = snapshotRun && trainingDatasets(training.data?.jobs, snapshotRun.candidateVersionId, snapshotRun.baseVersionId).has(snapshotRun.datasetId)
+  const overlapUnknown = training.isError
 
   const [exporting, setExporting] = useState(false)
   function prepareRetry(run: EvalRun) {
     navigate(`/eval?new=1&retry=${encodeURIComponent(run.id)}${projectSuffix(run)}`)
   }
+  function verdictRetry(run: EvalRun) {
+    if ((seen || overlapUnknown) && run.baseVersionId) navigate(compareOutputUrl(run.candidateVersionId, run.baseVersionId, run))
+    else prepareRetry(run)
+  }
+  const [marksTick, setMarksTick] = useState(0)
   const [rowFilter, setRowFilter] = useState<'all' | 'failed' | 'improved' | 'regressed' | 'tied' | 'diff'>('all')
   const [activeExamplePos, setActiveExamplePos] = useState<number | null>(null)
   const [selectedPos, setSelectedPos] = useState(0)
@@ -183,6 +189,26 @@ function Report() {
     allExampleRows.map((r) => ({ candidateScore: r.candidate.score, baseScore: r.base?.score })),
   )
   const diffCount = pairedSummary.improved + pairedSummary.regressed
+  const criticalMarkCount = activeOrgId && runId ? Object.values(readMarks(activeOrgId, runId)).filter((v) => v === 'critical').length : 0
+  void marksTick
+  const holdOverridesWin = criticalMarkCount > 0 && !!cmp && cmp.winner === 'candidate' && cmp.stats?.significant !== false && !seen && !overlapUnknown && pairedSummary.usable > 0
+  const acceptanceKey = overlapUnknown
+    ? 'eval.acceptance.unknown'
+    : seen
+    ? 'eval.acceptance.fitOnly'
+    : !cmp
+      ? 'eval.acceptance.single'
+      : pairedSummary.usable === 0
+        ? 'eval.acceptance.none'
+        : cmp.stats?.significant === false
+          ? 'eval.acceptance.uncertain'
+          : cmp.winner === 'base'
+            ? 'eval.acceptance.baseBetter'
+            : cmp.winner === 'tie'
+              ? 'eval.acceptance.tie'
+              : holdOverridesWin
+                ? 'eval.acceptance.businessHold'
+                : 'eval.acceptance.reviewBeforeAccept'
   const truncatedCount = allExampleRows.filter((r) => r.candidate.truncated || r.base?.truncated).length
 
   function selectFilter(filter: typeof rowFilter) {
@@ -245,7 +271,7 @@ function Report() {
           {run ? (
             <span className="ml-auto inline-flex flex-wrap items-center gap-2">
               {run.projectId && <Link className="text-sm text-enterprise-indigo" to={`/projects/${encodeURIComponent(run.projectId)}`}>{t('eval.outcome.project')}</Link>}
-              {run.state === 'completed' && winningVersionId && !training.isLoading && !seen && pairedSummary.usable > 0 && cmp?.stats?.significant !== false ? (
+              {run.state === 'completed' && winningVersionId && !training.isLoading && !seen && !overlapUnknown && pairedSummary.usable > 0 && cmp?.stats?.significant !== false ? (
                 <Link
                   to={deployVersionUrl(winningModelId, winningVersionId, run)}
                   className="inline-flex min-h-9 items-center rounded-control border border-enterprise-border px-3 text-sm text-enterprise-indigo hover:bg-enterprise-raised"
@@ -277,12 +303,27 @@ function Report() {
           <>
             {run.state === 'completed' && report ? (
               <div className="eval-verdict bg-enterprise-surface px-4 py-3">
-                <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.verdict.label')}</p>
-                <p className={seen ? 'mt-2 text-sm font-semibold text-enterprise-danger' : 'mt-1 text-xs text-enterprise-muted'}>{seen ? t('studio.overlap') : t('studio.unverified')}</p>
+                <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.acceptance.label')}</p>
+                {training.isLoading ? (
+                  <p className="mt-1 text-xs text-enterprise-muted">{t('studio.unverified')}</p>
+                ) : (
+                  <>
+                    <h2 className={seen || holdOverridesWin ? 'mt-1 text-base font-semibold text-enterprise-danger' : 'mt-1 text-base font-semibold text-enterprise-text'}>{t(acceptanceKey)}</h2>
+                    {seen ? <p className="mt-1 text-xs text-enterprise-muted">{t('studio.overlap')}</p> : null}
+                    {(seen || overlapUnknown) && run.baseVersionId ? (
+                      <Link
+                        to={compareOutputUrl(run.candidateVersionId, run.baseVersionId, run)}
+                        className="mt-2 inline-flex h-8 items-center rounded-control bg-enterprise-indigo px-3.5 text-xs font-medium text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                      >
+                        {t('eval.acceptance.retestIndependent')}
+                      </Link>
+                    ) : null}
+                  </>
+                )}
                 {cmp ? (
                   <>
                     <div className="eval-headline">
-                      <h2>{pairedSummary.usable === 0 ? t('eval.outcome.insufficient') : cmp.stats?.significant === false ? t('eval.outcome.uncertain') : t(`eval.verdict.headline.${cmp.winner}`)}</h2>
+                      <p className="text-sm text-enterprise-muted">{pairedSummary.usable === 0 ? t('eval.outcome.insufficient') : seen || overlapUnknown ? t('eval.outcome.fitOnlyNote') : cmp.stats?.significant === false ? t('eval.outcome.uncertain') : holdOverridesWin ? t('eval.outcome.businessHold') : t(`eval.verdict.headline.${cmp.winner}`)}</p>
                       <span>{t('eval.detail.feeLabel')} <strong>{run.chargedCny == null ? '—' : formatPrice(run.chargedCny, { locale })}</strong></span>
                     </div>
                     {pairedSummary.usable > 0 && <p className="my-3 text-base font-semibold" role="status">
@@ -306,9 +347,17 @@ function Report() {
                     {pairedSummary.usable === 0 ? (
                       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
                         <span>{t('eval.outcome.none')}</span>
-                        <Button type="button" size="sm" variant="outline" onClick={() => prepareRetry(run)}>
+                        <Button type="button" size="sm" variant="outline" onClick={() => verdictRetry(run)}>
                           {t('eval.detail.rerun')}
                         </Button>
+                      </div>
+                    ) : seen || overlapUnknown ? (
+                      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
+                        {pairedSummary.regressed > 0 ? (
+                          <Button type="button" size="sm" variant="outline" onClick={() => selectFilter('regressed')}>
+                            {t('eval.outcome.reviewRegressed')}
+                          </Button>
+                        ) : null}
                       </div>
                     ) : cmp.winner === 'tie' || cmp.stats?.significant === false ? (
                       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
@@ -318,7 +367,7 @@ function Report() {
                             {t('eval.outcome.reviewRegressed')}
                           </Button>
                         ) : null}
-                        <Button type="button" size="sm" variant="outline" onClick={() => prepareRetry(run)}>
+                        <Button type="button" size="sm" variant="outline" onClick={() => verdictRetry(run)}>
                           {t('eval.detail.rerun')}
                         </Button>
                       </div>
@@ -336,12 +385,13 @@ function Report() {
                       </div>
                     ) : (
                       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
-                        <span>{t('eval.outcome.candidate')}</span>
+                        <span>{holdOverridesWin ? t('eval.outcome.businessHold') : t('eval.outcome.candidate')}</span>
                         {pairedSummary.regressed > 0 && <Button type="button" size="sm" variant="outline" onClick={() => selectFilter('regressed')}>
                           {t('eval.outcome.reviewRegressed')}
                         </Button>}
                       </div>
                     )}
+                    {criticalMarkCount > 0 && !holdOverridesWin ? <p className="mt-2 text-xs text-enterprise-danger" role="status">{t('eval.outcome.businessHold')}</p> : null}
                   </>
                 ) : (
                   <>
@@ -362,7 +412,8 @@ function Report() {
                     </p>}
                     <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
                       <span>{t('eval.outcome.single')}</span>
-                      <Button type="button" size="sm" variant="outline" onClick={() => prepareRetry(run)}>
+                      {criticalMarkCount > 0 ? <span className="text-enterprise-danger">{t('eval.outcome.businessHold')}</span> : null}
+                      <Button type="button" size="sm" variant="outline" onClick={() => verdictRetry(run)}>
                         {t('eval.detail.rerun')}
                       </Button>
                     </div>
@@ -515,7 +566,8 @@ function Report() {
                       {truncatedCount > 0 ? (
                         <p className="text-xs leading-4 text-enterprise-muted">{t('eval.report.truncatedNote', { count: formatCount(truncatedCount, locale) })}</p>
                       ) : null}
-                      {activeOrgId && <ReviewDesk key={`${activeOrgId}:${run.id}`} orgId={activeOrgId} runId={run.id}
+                      {activeOrgId && <ReviewDesk
+                          onMarksChange={() => setMarksTick((x) => x + 1)} key={`${activeOrgId}:${run.id}`} orgId={activeOrgId} runId={run.id}
                         rows={exampleRows} selected={selectedRow} position={selectedIndex} select={setSelectedPos} inspect={setActiveExamplePos} />}
                     </div>
                 </div>

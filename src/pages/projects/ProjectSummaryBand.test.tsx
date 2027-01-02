@@ -140,7 +140,7 @@ describe('ProjectSummaryBand', () => {
     expect(container.textContent).toContain('projects.summary.viewBilling')
   })
 
-  it('lists locked quote and charged eval separately without summing them', () => {
+  it('lists the training quote and charged eval separately without summing them', () => {
     render(
       <ProjectSummaryBand
         projectId="proj-1"

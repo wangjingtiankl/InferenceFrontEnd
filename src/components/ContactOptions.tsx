@@ -7,6 +7,7 @@ import { copyText } from '@/lib/unwrap'
 import type { ContactInquiry, DeliveryTrack } from '@/pages/landing/content'
 
 const TRACK_OPTIONS: ReadonlyArray<DeliveryTrack> = [
+  'undecided',
   'cloudDedicated',
   'managedHandover',
   'selfServe',
@@ -31,7 +32,7 @@ export function ContactOptions({
   const [industry, setIndustry] = useState<IndustryKey | ''>('')
   const [orgContact, setOrgContact] = useState('')
   const [task, setTask] = useState(inquiry?.task ?? '')
-  const track: DeliveryTrack = selectedTrack ?? inquiry?.track ?? 'cloudDedicated'
+  const track: DeliveryTrack = selectedTrack ?? inquiry?.track ?? 'undecided'
 
   const wechatId = String(t('landing.contact.wechatId'))
   const email = String(t('landing.contact.email'))
@@ -54,6 +55,7 @@ export function ContactOptions({
 
   const summaryParts = [
     ...(task.trim() ? [task.trim()] : []),
+    ...(inquiry?.budgetSummary ? [inquiry.budgetSummary] : []),
     `${String(t('landing.contact.brief.trackLabel'))}：${String(t(`landing.contact.tracks.${track}`))}`,
     ...(industry
       ? [`${String(t('landing.contact.brief.industryLabel'))}：${String(t(`landing.contact.industries.${industry}`))}`]
@@ -105,6 +107,12 @@ export function ContactOptions({
             })}
           </div>
           <p className="text-xs text-enterprise-muted">{t('studio.taskHint')}</p>
+          {inquiry?.budgetSummary ? (
+            <div>
+              <p className="font-sans text-xs font-medium text-enterprise-subtle">{t('landing.contact.budgetLabel')}</p>
+              <p className="mt-1.5 select-all whitespace-pre-line border-l-2 border-l-enterprise-indigo/70 bg-enterprise-bg/70 py-1.5 pl-2.5 pr-2 font-mono text-[11px] leading-5 text-enterprise-text">{inquiry.budgetSummary}</p>
+            </div>
+          ) : null}
           <div>
             <p className="font-sans text-xs font-medium text-enterprise-subtle">
               {t('landing.contact.brief.trackLabel')}

@@ -23,10 +23,6 @@ export function formatScore(value: number): string {
   return trimmed === '-0' ? '0' : trimmed
 }
 
-export function formatCnyWhole(cny: number, opts?: { locale?: Locale }): string {
-  return formatPrice(Math.round(cny), opts).replace(/\.00$/, '')
-}
-
 export function formatCount(n: number, locale: Locale = 'zh'): string {
   if (!Number.isFinite(n)) return '—'
   return n.toLocaleString(locale === 'en' ? 'en-US' : 'zh-CN')

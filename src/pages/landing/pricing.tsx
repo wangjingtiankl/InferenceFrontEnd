@@ -4,7 +4,7 @@ import { Scale, Server, SlidersHorizontal } from 'lucide-react'
 import { motion } from 'motion/react'
 import { PublicLink } from '@/components/PublicLink'
 import { Label, Select } from '@/components/ui/input'
-import { formatCnyWhole } from '@/lib/format'
+import { formatPrice } from '@/lib/format'
 import {
   PUBLIC_CONCURRENCY_LADDER, PUBLIC_CONTEXT_LADDER, PUBLIC_RATE_CARD_PUBLISHED_AT,
   PUBLIC_SIZE_LADDER, PUBLIC_TABLE_ASSUMPTION, PUBLIC_TIER_ORDER,
@@ -14,11 +14,9 @@ import {
 import { SectionHeader, useHeadReveal } from './chrome'
 import { EASE_EDITORIAL, SPRING_FLUID, SPRING_SNAPPY, SpotlightFrame } from './fx/primitives'
 import { TierSavingsStrip } from './PricingCharts'
+import { TrialBudget } from './trialBudget'
 import { sectionIndex, type ContactInquiry } from './content'
-import {
-  CALC_ENTRY_STATE, type CalculatorEntryState, eyebrowLabel,
-  landingFrame, landingSectionAlt, onCalcEntryClick, primaryBtn, tierTrack, usePrimaryCta,
-} from './shared'
+import { CALC_ENTRY_STATE, type CalculatorEntryState, eyebrowLabel, landingFrame, landingSectionAlt, onCalcEntryClick, primaryBtn, tierTrack, usePrimaryCta } from './shared'
 
 function cellPrice(prices: PublicTierPrice[], tier: PublicTier): number | null {
   const cents = prices.find((p) => p.tier === tier)?.cents
@@ -169,7 +167,7 @@ function TierPriceList({
                       transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
                       className="font-mono text-2xl font-semibold tabular-nums text-enterprise-text sm:text-3xl"
                     >
-                      {formatCnyWhole(price, { locale })}
+                      {formatPrice(price, { locale })}
                     </motion.span>
                   </>
                 )}
@@ -367,7 +365,7 @@ function QuickQuote({
             transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
             className={`font-mono font-semibold tabular-nums ${cents === undefined ? 'text-sm text-enterprise-text' : 'text-3xl text-enterprise-indigo'}`}
           >
-            {cents === undefined ? t('landing.pricing.quickQuote.unavailable') : formatCnyWhole(cents / 100, { locale })}
+            {cents === undefined ? t('landing.pricing.quickQuote.unavailable') : formatPrice(cents / 100, { locale })}
           </motion.p>
         </div>
         <div className="mt-4 space-y-2">
@@ -419,6 +417,7 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
           subtitle={String(t('landing.pricing.subtitle'))}
           titleId="pricing-title"
         />
+        <TrialBudget onOpenContact={onOpenContact} className="mt-10" />
 
         <SpotlightFrame id="cloud-pricing" className="landing-panel mt-10 scroll-mt-24 border border-enterprise-border bg-enterprise-surface">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-enterprise-border bg-enterprise-bg px-5 py-3.5 sm:px-6">

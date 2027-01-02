@@ -23,6 +23,11 @@ vi.mock('@/lib/resources/evals', async (importOriginal) => {
   return { ...actual, fetchEvalRun: vi.fn(async () => state.response) }
 })
 
+vi.mock('@/lib/resources/training', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/resources/training')>()
+  return { ...actual, fetchTrainingJobs: vi.fn(async () => ({ jobs: [], total: 0 })) }
+})
+
 vi.mock('@/lib/resources/models', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/resources/models')>()
   return {

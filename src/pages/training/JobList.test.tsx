@@ -109,6 +109,32 @@ describe('JobList — readable titles and masked failure reasons', () => {
     expect(container.textContent).not.toContain('«training.list.resume»')
     await act(async () => root.unmount())
   })
+  it('leads completed rows with same-question comparison carrying both versions, deploy secondary', async () => {
+    const { root, container } = await renderJobList([
+      job({ state: 'completed', outputVersionId: 'tuned' }),
+    ])
+    const compare = container.querySelector('a[href^="/eval?"]')
+    const href = compare?.getAttribute('href') ?? ''
+    expect(href).toContain('new=1')
+    expect(href).toContain('candidateVersionId=tuned')
+    expect(href).toContain('baseVersionId=ver-llama')
+    expect(compare?.className).toContain('bg-enterprise-indigo')
+    expect(compare?.className).toContain('text-enterprise-on-accent')
+    expect(compare?.getAttribute('aria-label')).toContain('Llama Demo')
+    expect(compare?.getAttribute('aria-label')).toContain('tuned')
+    const deploy = container.querySelector('a[href^="/deployments?"]')
+    expect(deploy?.className).toContain('bg-enterprise-surface')
+    expect(deploy?.className).not.toContain('text-enterprise-on-accent')
+    await act(async () => root.unmount())
+  })
+  it('shows a concise matched recovery hint for a memory failure without the raw reason', async () => {
+    const { root, container } = await renderJobList([
+      job({ error: 'CUDA out of memory at step 9 SECRETDETAIL' }),
+    ])
+    expect(container.textContent).toContain('«training.list.failureKind.oom»')
+    expect(container.textContent).not.toContain('SECRETDETAIL')
+    await act(async () => root.unmount())
+  })
   it('titles rows with the readable base model name plus method, not the method alone', async () => {
     const { root, container } = await renderJobList([
       job({ id: 'job-1', baseModelId: 'mdl-llama', baseVersionId: 'ver-llama' }),

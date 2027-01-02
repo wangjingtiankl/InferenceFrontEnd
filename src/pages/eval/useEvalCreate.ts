@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
 import { formatApiError } from '@/lib/api'
+import { explainQuoteError } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { evalsKeys, createEvalRun, fetchEvalQuote, fetchEvalTiers, type EvalQuoteInput } from '@/lib/resources/evals'
 import { fetchDatasets, datasetsKeys } from '@/lib/resources/datasets'
@@ -191,6 +192,10 @@ export function useEvalCreate(previous?: EvalRun) {
   const used = useMemo(() => trainingDatasets(training.data?.jobs, candidateVersionId, mode === 'paired' ? baseVersionId : null),
     [training.data, candidateVersionId, baseVersionId, mode])
   const overlap = used.has(datasetId)
+  const overlapState: 'overlap' | 'independent' | 'unknown' =
+    overlap ? 'overlap'
+    : training.isLoading || training.isError || !training.data ? 'unknown'
+    : 'independent'
   const modelOptions = modelsQ.data?.models ?? []
   const jsonlDatasets = datasetOptions.filter((d) => (d as unknown as Record<string, unknown>).format === 'jsonl')
   const candidateVersionOptions = ((candidateVersionsQ.data as unknown as ModelVersion[] | undefined) ?? []).filter(
@@ -274,7 +279,7 @@ export function useEvalCreate(previous?: EvalRun) {
             : pricingTierId && quoteQ.isLoading
               ? t('eval.submit.quoteLoading')
               : pricingTierId && quoteQ.isError
-                ? t('eval.submit.quoteFailed')
+                ? explainQuoteError(quoteQ.error, 'eval', t, 'eval.submit.quoteFailedGeneric')
                 : pricingTierId && !quoteQ.data
                   ? t('eval.submit.quoteRequiredHint')
                   : null
@@ -308,7 +313,7 @@ export function useEvalCreate(previous?: EvalRun) {
     if (id) setStep(4)
   }
 
-  const identity = canSubmit && formOpen ? formatJsonCompact([activeOrgId, buildRunPayload(pricingTierId), quoteQ.data?.priceCents, quoteQ.data?.chargedOn, overlap]) : null
+  const identity = canSubmit && formOpen ? formatJsonCompact([activeOrgId, buildRunPayload(pricingTierId), quoteQ.data?.priceCents, quoteQ.data?.chargedOn, overlapState]) : null
   if (confirmation !== null && confirmation !== identity) setConfirmation(null)
   const prepare = () => setConfirmation(identity)
   const confirm = () => {
@@ -350,7 +355,7 @@ export function useEvalCreate(previous?: EvalRun) {
     canShowStep2, canShowStep3, canShowStep4,
     candidateSummary, baseSummary, datasetSummary,
     pickCandidateVersion, pickBaseVersion, pickDataset,
-    handleCardKeyDown, used, overlap, prepare, confirm, confirming: !!confirmation && confirmation === identity,
+    handleCardKeyDown, used, overlap, overlapState, prepare, confirm, confirming: !!confirmation && confirmation === identity,
     dismiss: () => setConfirmation(null),
   }
 }

@@ -30,6 +30,7 @@
     "saveError": "Could not save this mark. Check browser storage permissions.",
     "overlap": "A selected version trained on this dataset. Use it only to check fit. Choose an independent test set for acceptance.",
     "unverified": "Independence is unverified. Check that these questions were held out of training.",
+    "independent": "Verified: this dataset was not used to train the selected versions, so it can serve as an independent test set.",
     "used": "Training data",
     "confirm": "Confirm new evaluation",
     "fitOnly": "Confirm a training fit check only",
@@ -57,7 +58,7 @@
     "resume": "Continue · {{name}}",
     "sdk": "Integration code",
     "keys": "Manage API keys",
-    "billing": "Top-ups increase your balance. Confirm training quotes at submission. Evaluations can be metered. Hosting is prepaid for the selected term. Project statements exclude storage.",
+    "billing": "Top-ups increase your balance. Training is re-priced at submission (may exceed the estimate) and settles on completion; training bound to a prepaid term is not charged separately. Evaluations are metered by actual usage. Hosting is prepaid for the selected term. Project statements exclude storage.",
     "bases": "Choose a base",
     "mine": "My models",
     "trainingRisk": "This dataset has an evaluation history. After training on it, use a separate set for acceptance. View evaluation",
@@ -353,7 +354,7 @@
       "directDeploy": "Deploy an open model directly",
       "importModel": "Import a model",
       "stepQuote": "Configure & view quote",
-      "stepQuoteTodo": "Pick data and method in the wizard and confirm the locked quote before submitting",
+      "stepQuoteTodo": "Pick data and method in the wizard, confirm the quote, then submit — you will be re-priced at submission",
       "openWizard": "Open the wizard",
       "evalNote": "Review the quote before confirming. After training, compare both versions on questions held out of training."
     },
@@ -364,6 +365,8 @@
       "jobCta": "View job",
       "trainingDesc": "Review progress, logs and model output in the job details.",
       "trainingCta": "Go to training",
+      "baseRole": "Base version",
+      "candidateRole": "Candidate version",
       "evalTitle": "Compare both versions on the same questions",
       "evalDesc": "Your latest job produced a model. Compare it with the base on questions held out of training.",
       "evalCta": "Set up an evaluation",
@@ -692,7 +695,9 @@
       "priceLoading": "Checking price…",
       "priceFromDay": "Default version from {{price}}/day. Confirm the deployment quote for actual cost.",
       "priceAfterVersion": "Pick a version to see its price",
-      "priceUnavailable": "Default version is not sellable",
+      "priceUnavailable": "Default version is not sellable — pick another version for a quote",
+      "priceCheckFailed": "Reference price unavailable right now — pick a version to get a fresh quote",
+      "priceRetry": "Re-quote",
       "empty": "No models yet. Import one first.",
       "goToModels": "Go to Models",
       "selected": "selected",
@@ -707,6 +712,9 @@
       "clear": "Clear",
       "noMatch": "No versions match “{{query}}”.",
       "availableOnly": "Ready versions only",
+      "unmeasuredNotice": "has no measured data yet and cannot be quoted. Pick another version.",
+      "unavailableNotice": "has no capacity available right now. Pick another version or try again later.",
+      "checkFailedNotice": "unknown result: this version's quote information could not be retrieved.",
       "expert": "Expert: paste a version ID",
       "next": "Next: Declare usage"
     },
@@ -837,7 +845,7 @@
       },
       "refusalHint": {
         "over_limit": "Exceeds sellable limits. Lower speed, context, or concurrency.",
-        "no_measurement": "No pricing data for this spec yet.",
+        "no_measurement": "This version has no measured data yet, so the platform cannot promise it — currently unsellable.",
         "no_capacity": "Insufficient capacity right now. Please try again later.",
         "cold_start_over_budget": "Measured history shows this configuration exceeds the cold-start budget. Adjust specs or review the note below."
       },
@@ -849,6 +857,9 @@
         "lower_concurrency": "Lower the concurrency",
         "other_version": "Use another version"
       },
+      "alternativeVersion": "Switch to version:",
+      "alternativeVersionFallback": "Another version of this model",
+      "refusalBackToVersions": "Back to the version list to pick another version",
       "menuLoading": "Reading the platform's sellable specs…",
       "pricing": "Pricing…",
       "next": "Next: Deploy"
@@ -1122,9 +1133,14 @@
       "unavailable": "Quote unavailable",
       "failed": "Could not get the quote",
       "value": "{{price}}",
-      "heuristic": "Estimated from setup; final price locks on submit.",
-      "empirical": "Estimated from measured platform data; final price locks on submit.",
-      "estimateFallback": "Estimate (not locked) {{price}}"
+      "heuristic": "Estimate for this configuration. You will be re-priced at submission; the amount may be higher and is charged when training completes.",
+      "empirical": "Estimated from measured platform data. You will be re-priced at submission; the amount may be higher and is charged when training completes.",
+      "estimateFallback": "Estimate (not locked) {{price}}",
+      "quoteUnavailable": "Cannot quote yet: this base version has no measured pricing. Pick another version and request a quote again; submit only after you confirm it.",
+      "quoteDatasetInvalid": "Cannot quote: the dataset is unreadable or incomplete. Pick a well-formed dataset and request a quote again.",
+      "quoteNoMachine": "Cannot quote yet: no training capacity is available. Try again later or pick another version.",
+      "quoteSizingMissing": "Cannot quote yet: this model size has not been measured. Pick a measured version and request a quote again.",
+      "quoteFailedGeneric": "Quote failed: the network or service is temporarily unavailable. Request a quote again later; an estimate cannot be submitted directly — you will be re-priced at submission."
     },
     "errors": {
       "baseOutOfScope": "LoRA/QLoRA supports base models up to 40B. Select a smaller version."
@@ -1160,7 +1176,18 @@
       "output": "output",
       "noMatchingDesc": "No jobs match the current filter.",
       "groupNoMatching": "No jobs in this group.",
-      "resumeTitle": "Resume from checkpoint"
+      "resumeTitle": "Resume from checkpoint",
+      "candidate": "Candidate",
+      "job": "Job",
+      "nextRunning": "Next: a new version is minted when this finishes",
+      "nextFailed": "Next: open the job to resume or retrain",
+      "idsDetails": "IDs (copy & troubleshoot)",
+      "failureKind": {
+        "oom": "Out of memory: retrain with a smaller batch, or resume from a checkpoint",
+        "quota": "Quota: check your balance before resuming",
+        "wait": "Capacity unavailable: resume as-is later",
+        "retry": "Temporary failure: resume as-is later"
+      }
     },
     "confirm": {
       "cancelTitle": "Cancel training job?",
@@ -1288,12 +1315,15 @@
     "refresh": "Refresh",
     "copyJobId": "Copy job ID",
     "resume": "Resume",
-    "oomNonRecoverable": "Out of resources and cannot resume. Start a new job.",
+    "oomNonRecoverable": "This failure cannot resume from a checkpoint. Retrain with a smaller scale or batch.",
     "resumeLimit": "Resume limit {{current}}/{{max}} reached",
-    "resumeLimitReached": "Resume limit reached. Start a new job.",
+    "resumeLimitReached": "Resume limit reached; the original task cannot resume. Retrain instead.",
     "staleState": "Job state changed. Refresh and try again.",
-    "noCheckpoint": "No checkpoint available.",
+    "noCheckpoint": "No checkpoint available, so the original task cannot resume. Retrain instead.",
     "retryFromCheckpoint": "Retry from last save",
+    "resumeConfirmTitle": "Resume training?",
+    "resumeConfirmDesc": "The original task will continue from the latest checkpoint. This resume counts toward the resume limit (used {{current}} / max {{max}}). Resuming does not create a new quote confirmation; final charges settle when the task completes.",
+    "resumeConfirmServerDecides": "If the server finds this failure non-recoverable, has no checkpoint, or lacks capacity, the resume will be refused; retrain instead.",
     "stageTitle": "Training progress",
     "stageDesc": "Status updates automatically while running",
     "recovery": {
@@ -1341,8 +1371,8 @@
       "cancelling": "cancelling"
     },
     "quote": {
-      "title": "Locked quote",
-      "price": "Locked price",
+      "title": "Quoted at submission",
+      "price": "Job quote",
       "chargedOn": "Charged on",
       "chargedOnCompletion": "Charged when training completes",
       "chargedOnReserved": "No extra charge inside the prepaid window",
@@ -1353,7 +1383,8 @@
       "tokensHeuristic": "heuristic",
       "epochs": "Epochs"
     },
-    "evalHoldoutHint": "For eval, choose a holdout dataset that was not used for training, compared against the base on the same questions."
+    "evalHoldoutHint": "For eval, choose a holdout dataset that was not used for training, compared against the base on the same questions.",
+    "evalPairLine": "Base: {{base}} → Candidate: {{candidate}}. Both versions are carried into the evaluation."
   },
   "eval": {
     "title": "Eval",
@@ -1370,8 +1401,23 @@
       "download": "Download eval sample JSONL",
       "note": "Synthetic support Q&A whose questions do not overlap the training sample. Import it as a separate eval dataset instead of reusing the training set for the paired check."
     },
+    "acceptance": {
+      "label": "Acceptance conclusion",
+      "fitOnly": "Fit check only — not acceptance evidence: these questions were used in training.",
+      "none": "Not ready to accept: no comparable questions.",
+      "uncertain": "Not ready to accept: the difference is not statistically significant.",
+      "single": "Not ready to accept: a single-version run has no baseline.",
+      "tie": "Not ready to accept: neither version leads.",
+      "baseBetter": "Not ready to accept: the base scored better on this evaluation.",
+      "reviewBeforeAccept": "Ready for acceptance review: check regressions and critical business cases first — a higher score alone does not mean ready to ship.",
+      "businessHold": "Hold acceptance: resolve the cases marked business-unacceptable first, then re-review.",
+      "unknown": "Verify question independence first: it is not yet confirmed whether these questions were used in training.",
+      "retestIndependent": "Retest both versions on an independent set"
+    },
     "outcome": {
       "candidate": "The candidate scored higher on this evaluation. Check errors and critical business cases before deploying.",
+      "fitOnlyNote": "These scores are a fit check only, not a verdict on which version is better; re-evaluate on a held-out set before acceptance.",
+      "businessHold": "Business-unacceptable issues are marked; do not treat this run as ready to ship or accept until they are addressed.",
       "legacy": "This report has no significance test. The observed difference may not generalize beyond this sample.",
       "insufficient": "No comparable questions",
       "uncertain": "No statistically significant difference",
@@ -1433,14 +1479,19 @@
       "pricingTitle": "Pricing",
       "pricingMeasured": "Pay as you go (no locked price)",
       "pricingMeasuredHint": "Pay as you go: settled on actual usage when the report completes (paired runs bill the candidate and base legs separately); no price is locked before submission — the final charge is what the bill shows.",
-      "pricingTierHint": "With a tier selected, the run settles at that tier locked price.",
+      "pricingTierHint": "With a tier selected, the fee is confirmed at that tier quote and charged when the report completes. Evaluation fees are separate from hosting.",
       "tierExamples": "≥{{count}} examples",
       "tierClaimPaired": "Resolves differences of about ±{{delta}}",
       "tierClaimSingle": "Pass-rate interval half-width about ±{{halfWidth}}",
-      "quoteLoading": "Getting the locked quote…",
-      "quoteFailed": "Could not get the locked quote",
+      "quoteLoading": "Getting a quote…",
+      "quoteFailed": "Could not get a quote",
       "quoteRetry": "Get a new quote",
-      "quoteRequiredHint": "No locked quote yet — wait for it or switch to pay as you go.",
+      "quoteRequiredHint": "No quote yet — wait for it or switch to pay as you go.",
+      "quoteUnavailableReason": "That pricing tier cannot be quoted right now. Switch to pay as you go, or request a quote again later.",
+      "quoteDatasetReason": "The dataset cannot be quoted (unreadable or empty). Pick a readable JSONL dataset and request a quote again.",
+      "quoteInvalidReason": "The selected versions, dataset, or tier do not match, so no quote is available. Check your selection and request a quote again.",
+      "quoteFailedGeneric": "Quote failed: the network or service is temporarily unavailable. Request a quote again, or switch to pay as you go.",
+      "loadFailedGeneric": "Load failed: the network or service is temporarily unavailable. Please retry.",
       "tierTooFew": "The sample cap is below this tier required {{count}} examples — raise the cap, pick a dataset with more rows, or use pay as you go.",
       "tierTooFewDataset": "This dataset has only {{have}} examples, below the {{count}} this tier requires — pick a dataset with more rows or use pay as you go.",
       "holdoutHint": "Choose a holdout dataset not used for training — never the training set as the independent test set; both versions answer the same questions.",
@@ -1458,7 +1509,11 @@
       "partiallyCharged": "Partly charged",
       "failedTitle": "Failed to load eval runs",
       "emptyTitle": "No evaluations yet",
-      "emptyDesc": "Pick versions and a dataset to generate a per-example and summary comparison report."
+      "emptyDesc": "Pick versions and a dataset to generate a per-example and summary comparison report.",
+      "idsDetails": "IDs (copy & troubleshoot)",
+      "nextRunning": "Next: open the report when it finishes",
+      "nextReview": "Next: review regressed cases before accepting",
+      "nextFailed": "Next: open the report for the failure reason and re-run"
     },
     "detail": {
       "rerun": "Re-run",
@@ -1479,7 +1534,7 @@
       "createdLabel": "Created",
       "notFoundTitle": "Eval run not found",
       "notFoundDesc": "Check the URL or return to the eval list.",
-      "quoteLabel": "Locked quote",
+      "quoteLabel": "Tier quote",
       "quoteChargedOnCompletion": "Charged when the report completes",
       "quoteChargedOnReserved": "No extra charge inside the prepaid window",
       "returnToData": "Back to data to improve the dataset"
@@ -1494,7 +1549,6 @@
       "UNKNOWN_FAILURE": "Evaluation did not complete. Re-run or contact support."
     },
     "verdict": {
-      "label": "Verdict",
       "headline": {
         "candidate": "Candidate leads on this evaluation",
         "base": "Base leads on this evaluation",
@@ -1718,7 +1772,7 @@
       "datasetRowsLabel": "Dataset rows",
       "epochsLabel": "Epochs",
       "estimate": "Estimate",
-      "estimateNote": "Preview only; final price is set at submission.",
+      "estimateNote": "Price preview only. The amount is re-priced at submission, may be higher than the estimate, and is charged when training completes.",
       "estimatedSeeDetails": "Estimated, view details",
       "estimating": "Estimating…",
       "lora": "LoRA",
@@ -2402,6 +2456,38 @@
       "exact": "Exact matches",
       "limits": "Each version completed all five cases. None matched the reference text exactly. This checks loading through scoring. The prompts are unpublished and independence is unverified. Semantic quality and business impact remain unknown.",
       "labExport": "Download test summary",
+      "recordTitle": "Actual trial records",
+      "recordIntro": "The two records below are actual internal Togence trial runs. Their questions are program-generated or unpublished internal cases, not customer business cases. No real business record is public yet; the contract and similar examples above are synthetic and only demonstrate the acceptance method, kept separate from these measured runs.",
+      "recordRule": "The launch decision follows the question-by-question review, not the total score: one critical miss means keep the current version, add cases, and re-test.",
+      "recordLink": "See the internal measured records (separate from the synthetic examples)",
+      "fieldTask": "Task",
+      "fieldSample": "Samples and holdout",
+      "fieldCost": "Cost",
+      "fieldResult": "Before vs after",
+      "fieldFailure": "Failures or regressions",
+      "fieldDecision": "Suggested next step",
+      "fieldSource": "Source",
+      "recordATitle": "27B / 35B FP8 LoRA, five shared questions (2026-12-28)",
+      "recordA": {
+        "task": "Two FP8 base models and their LoRA candidates answered the same questions, scored by exact match, checking the path from model loading to scoring.",
+        "sample": "Five questions per pair; both versions answered the same set. The questions are unpublished and independence is unverified.",
+        "cost": "Four evaluation runs charged ¥0.08 in total on the platform (¥0.03 + ¥0.03 + ¥0.02 + ¥0): two complete runs at ¥0.03 each, one run where only the candidate version completed at ¥0.02, and one failed run at ¥0. These are that period's actual charges, not current quotes.",
+        "result": "Base 0/5 and candidate 0/5 in both pairs: no output matched the reference exactly.",
+        "failure": "The first candidate run crashed during engine start-up; the first 35B base run timed out loading and completed on a re-run, after which both runs were verified.",
+        "decision": "Suggested next step: keep the current version, increase the number of questions and review critical errors question by question before judging further. This record verifies the technical pipeline only and is not a business launch decision.",
+        "source": "Internal trial archive, 2026-12-28, 27B/35B FP8 LoRA same-question evaluation and hosting closed loop."
+      },
+      "recordBTitle": "0.5B LoRA, 24 shared questions (2026-12-27)",
+      "recordB": {
+        "task": "A LoRA version of Qwen2-0.5B-Instruct in a same-question evaluation: program-generated addition problems, answer with the number only, exact-match scoring.",
+        "sample": "32 program-generated training rows; evaluation drew 24 questions from the same dataset. Training and evaluation share the source, with no held-out set.",
+        "cost": "Training quoted ¥2.00 and charged ¥2.00 on completion in that period; evaluation metered ¥0.0033 in total, under one cent, so the amount actually charged was 0 cents. These are that period's actual charges, not current quotes.",
+        "result": "Candidate 8/24 (33.3%), base 0/24, exact match.",
+        "failure": "The first two runs in that batch never completed a training job (¥0 charged); the third run completed training, evaluation and a hosting call.",
+        "decision": "Suggested next step: re-test on held-out questions that were not trained on, check critical errors question by question, and only then decide on a launch. This record verifies the technical pipeline only and is not a business launch decision.",
+        "source": "Internal trial archive, 2026-12-27, Batch 3 post-training end-to-end measured report, sections 2.2–2.3."
+      },
+      "recordNext": "Want to run the same-question trial on your own records? First set aside an independent held-out sample the way described above, then bring it to the conversation.",
       "workflow": "From your data to a working model.",
       "data": "Prepare your data",
       "train": "Fine-tune a candidate",
@@ -2765,7 +2851,43 @@
         }
       },
       "invoice": "Self-serve top-up, corporate wire, and VAT invoices. Settled in CNY.",
-      "deliveryLink": "Need isolated cloud or managed handover? View Enterprise Delivery"
+      "deliveryLink": "Need isolated cloud or managed handover? View Enterprise Delivery",
+      "trialBudget": {
+        "eyebrow": "First trial budget",
+        "title": "Add up one trial before deciding whether to launch.",
+        "dataTitle": "Data a first trial needs",
+        "budgetTitle": "Enter your quotes to total one trial",
+        "budgetHint": "No quote yet? Ask for one below; you do not need a price first. If your console already quoted this trial, enter those numbers here to total them.",
+        "modeLabel": "How to enter the evaluation quote",
+        "modeTotal": "Whole-evaluation total quote",
+        "modeTotalNote": "Enter the total quote for this one same-question evaluation (both base and candidate versions are usually covered by a single total).",
+        "modeSplit": "Per-version quotes (base / candidate)",
+        "modeSplitNote": "Use this when your quote lists the versions separately; the two versions may be priced differently. With only a whole-run total, use the option above.",
+        "trainingLabel": "One training run quote (¥)",
+        "evalTotalLabel": "Whole evaluation quote (¥)",
+        "evalBaseLabel": "Base version evaluation quote (¥)",
+        "evalCandidateLabel": "Candidate version evaluation quote (¥)",
+        "placeholder": "To be filled in",
+        "invalid": "Enter an amount of 0 or more, with at most two decimal places.",
+        "incomplete": "Quotes still missing. Unknowns are not counted as 0; the total appears once every quote is entered.",
+        "totalInvalid": "An amount above is invalid: correct it before reading the total.",
+        "trainLine": "One training run",
+        "evalLineTotal": "Evaluation (whole same-question run)",
+        "evalBaseLine": "Evaluation (base version)",
+        "evalCandidateLine": "Evaluation (candidate version)",
+        "total": "Total trial budget",
+        "caliberTitle": "How the numbers work",
+        "caliberTrain": "The training quote is an estimate at submission time. It is re-priced on submission and may come out higher; settlement happens on completion.",
+        "caliberEval": "Evaluation is billed on actual use and only for completed versions. With the locked-cap option, you pay the lower of actual use and the cap; see the report for detail.",
+        "caliberHosting": "This page totals only this training run and this same-question evaluation. Hosting after acceptance is confirmed separately by term and is not included in the trial total above.",
+        "hostingTitle": "Long-term hosting (separate)",
+        "hostingText": "If you host long term after acceptance, the published price is billed by term for your workload, starting at {{dayPrice}} per day; the console quote is final, and idle days are billed days. Hosting is not part of the trial budget.",
+        "hostingTextNoPrice": "Long-term hosting is billed by term for your workload after acceptance; workloads without a published price are quoted on request, and the console quote is final. Hosting is not part of the trial budget.",
+        "trialCta": "Request a first trial with this budget",
+        "consultCta": "Ask for a quote",
+        "summaryEstimate": "The amounts below are visitor-entered estimates, not platform quotes:",
+        "hostingCta": "See hosting daily prices"
+      }
     },
     "delivery": {
       "eyebrow": "Enterprise project delivery",
@@ -2828,6 +2950,7 @@
       "qrAlt": "Togence WeChat QR code",
       "placeholderNote": "Replies within 2 business hours.",
       "guidance": "Send the copied brief via WeChat or select the email address to open a draft. This form does not send your request automatically.",
+      "budgetLabel": "Trial budget (visitor-entered estimates)",
       "inquiryLabel": "Structured inquiry brief",
       "inquirySummary": "Model size: {{size}}B · Context: {{context}} · Peak concurrency: {{concurrency}} · Term: {{term}}",
       "inquiryMailSubject": "Togence workload quote ({{size}}B)",
@@ -2845,6 +2968,7 @@
         "mailSubject": "Togence inquiry ({{track}})"
       },
       "tracks": {
+        "undecided": "Not decided yet",
         "cloudDedicated": "Isolated Dedicated Cloud (zero hardware)",
         "managedHandover": "Managed Fine-Tune + Handover",
         "selfServe": "Self-Serve SaaS / High-Concurrency Quote",
@@ -3289,11 +3413,11 @@
       "noService": "No online service yet",
       "viewServices": "View online services",
       "feesLabel": "Project costs (verifiable)",
-      "trainingQuoted": "Training locked quote (completed)",
+      "trainingQuoted": "Training quote (completed)",
       "evalCharged": "Eval (settled)",
       "reservedSuffix": "({{n}} covered by a reserved term)",
       "missingSuffix": "(+{{n}} missing item(s))",
-      "scopeNote": "Completed records in this project only. Training shows the locked quote, whose basis differs from the metered billing lines below — do not compare or add them directly; eval summaries keep fractional pricing while bill lines are whole cents. See the organization ledger for hosting, service charges and refunds.",
+      "scopeNote": "Completed records in this project only. Training shows the quote taken at submission (charged when training completes), whose basis differs from the metered billing lines below — do not compare or add them directly; eval summaries keep fractional pricing while bill lines are whole cents. See the organization ledger for hosting, service charges and refunds.",
       "viewBilling": "View billing ledger"
     },
     "meta": {

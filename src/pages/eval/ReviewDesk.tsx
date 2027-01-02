@@ -39,9 +39,10 @@ export function reviewNotes(marks: Marks, rows: ExampleDiffRow[], dataset: strin
   return lines.length ? `\n\n## ${t('studio.review')} · ${dataset}\n\n${t('studio.caution')}\n\n${lines.join('\n')}\n` : ''
 }
 
-export function ReviewDesk({ orgId, runId, rows, selected, position, select, inspect }: {
+export function ReviewDesk({ orgId, runId, rows, selected, position, select, inspect, onMarksChange }: {
   orgId: string; runId: string; rows: ExampleDiffRow[]; selected?: ExampleDiffRow; position: number
   select: (index: number) => void; inspect: (index: number) => void
+  onMarksChange?: () => void
 }) {
   const { t } = useTranslation()
   const [marks, setMarks] = useState(() => readMarks(orgId, runId))
@@ -59,7 +60,7 @@ export function ReviewDesk({ orgId, runId, rows, selected, position, select, ins
     else next[index] = value
     const saved = writePreference(reviewKey(orgId, runId), formatJsonCompact(next))
     setFailed(!saved.ok)
-    if (saved.ok) setMarks(next)
+    if (saved.ok) { setMarks(next); onMarksChange?.() }
   }
   const pending = rows.filter(r => !marks[r.index]).length
   const nextPending = rows.findIndex((row, i) => i > position && !marks[row.index])

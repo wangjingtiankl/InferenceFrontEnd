@@ -101,7 +101,7 @@ export function DeployWizardSteps({ w, list }: { w: DeployWizard; list: Deployme
         <StepShell
           n={3}
           title={t('deployments.wizard.declare')}
-          desc={t('deployments.reserved.declarationDesc')}
+          desc={t(w.reservedArm === 'speech' ? 'deployments.reserved.speechDeclarationDesc' : 'deployments.reserved.declarationDesc')}
           current={expandAll || step === 3}
           done={!!reservedSellable}
           unlocked={expandAll || canShowStep3}

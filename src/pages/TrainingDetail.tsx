@@ -60,7 +60,7 @@ function FailureRecoveryPanel({
       <div className="flex flex-wrap items-center gap-2">
         <Link
           to={retrainTo}
-          className={`${linkCls} border border-enterprise-border bg-enterprise-surface text-enterprise-text hover:border-enterprise-dim hover:bg-enterprise-raised`}
+          className={!canResumeNow || kind === 'oom' || kind === 'quota' ? `${linkCls} bg-enterprise-indigo text-white hover:bg-enterprise-strong` : `${linkCls} border border-enterprise-border bg-enterprise-surface text-enterprise-text hover:border-enterprise-dim hover:bg-enterprise-raised`}
         >
           {t('trainingDetail.recovery.retrain')}
         </Link>
@@ -110,9 +110,9 @@ export function TrainingDetail() {
     },
   )
 
-  const { cancel, resume, err, isQuotaError, isUpstreamUnreachable, confirmCancelId, setConfirmCancelId } = useJobActions()
+  const { cancel, resume, err, isQuotaError, isUpstreamUnreachable, confirmCancelId, setConfirmCancelId, confirmResumeId, setConfirmResumeId } = useJobActions()
 
-  const versionDisplayMap = useVersionModelDisplay([q.data?.job?.baseVersionId])
+  const versionDisplayMap = useVersionModelDisplay([q.data?.job?.baseVersionId, q.data?.job?.outputVersionId])
   const modelsQ = useOrgQuery(modelsKeys.list, (orgId) => fetchModels(orgId), { enabled: !!q.data?.job?.baseModelId })
 
   if (orgGuard.state !== 'ready')
@@ -214,6 +214,7 @@ export function TrainingDetail() {
 
   const baseModelName = modelsQ.data?.models.find((m) => m.id === job.baseModelId)?.name?.trim()
   const baseVersionDisplay = versionDisplayMap.get(String(job.baseVersionId))
+  const outputVersionDisplay = outputVersionIdStr ? versionDisplayMap.get(outputVersionIdStr) : undefined
 
   const metaItems: DetailItem[] = [
     {
@@ -340,9 +341,19 @@ export function TrainingDetail() {
                 {t('trainingDetail.recovery.goBilling')}
               </Link>
             )}
+            {job.state === 'failed' && !canResumeNow && failureKind !== 'oom' && failureKind !== 'quota' && (
+              <Link
+                to={retrainTo}
+                className="inline-flex min-h-8 items-center rounded-full bg-enterprise-indigo px-4 text-xs font-medium text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+              >
+                {t('trainingDetail.recovery.retrain')}
+              </Link>
+            )}
             {job.state === 'failed' && (
               <>
-                <Button type="button" size="sm" variant={failureKind === 'oom' || failureKind === 'quota' ? 'outline' : 'default'} loading={resume.isPending} disabled={!canResumeNow} title={resumeTitle} onClick={() => resume.mutate(idStr)}>{t('trainingDetail.resume')}</Button>
+                {canResumeNow && (
+                  <Button type="button" size="sm" variant={failureKind === 'oom' || failureKind === 'quota' ? 'outline' : 'default'} loading={resume.isPending} title={resumeTitle} onClick={() => setConfirmResumeId(idStr)}>{t('trainingDetail.resume')}</Button>
+                )}
                 <Badge variant="outline" className="font-mono text-xs tabular-nums">{resumeSpent}/{resumeCeiling}</Badge>
               </>
             )}
@@ -372,7 +383,7 @@ export function TrainingDetail() {
               </ol>
               {job.state === 'completed' && outputVersionIdStr && (
                 <div className="flex flex-wrap items-center gap-3">
-                  <CopyableId id={outputVersionIdStr} len={12} />
+                  <p>{t('trainingDetail.evalPairLine', { base: baseVersionDisplay ?? shortId(String(job.baseVersionId)), candidate: outputVersionDisplay ?? shortId(outputVersionIdStr) })}</p>
                   <p>{t('trainingDetail.evalHoldoutHint')}</p>
                 </div>
               )}
@@ -438,6 +449,23 @@ export function TrainingDetail() {
             setConfirmCancelId(null)
           }}
           onCancel={() => setConfirmCancelId(null)}
+        />
+        <ConfirmDialog
+          open={!!confirmResumeId}
+          onOpenChange={(open) => {
+            if (!open) setConfirmResumeId(null)
+          }}
+          title={t('trainingDetail.resumeConfirmTitle')}
+          description={[t('trainingDetail.resumeConfirmDesc', { current: resumeSpent, max: resumeCeiling }), failureKind === 'oom' || failureKind === 'quota' ? t('trainingDetail.resumeConfirmServerDecides') : null].filter(Boolean).join(' ')}
+          confirmText={t('trainingDetail.resume')}
+          cancelText={t('common.cancel')}
+          variant="default"
+          loading={resume.isPending}
+          onConfirm={() => {
+            if (confirmResumeId) resume.mutate(confirmResumeId)
+            setConfirmResumeId(null)
+          }}
+          onCancel={() => setConfirmResumeId(null)}
         />
       </div>
     </BlueprintShell>

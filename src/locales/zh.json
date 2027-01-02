@@ -30,6 +30,7 @@
     "saveError": "本机未能保存此次标记，请检查浏览器存储权限。",
     "overlap": "该数据集参与过所选版本的训练，结果只能用于检查拟合情况。要验收模型，请改选独立测试集。",
     "unverified": "数据独立性尚未核实，请确认测试题未参与训练。",
+    "independent": "已核实：该数据集未参与所选版本的训练，可作为独立测试集。",
     "used": "训练用过",
     "confirm": "确认新建评测",
     "fitOnly": "仅检查拟合，确认新建评测",
@@ -57,7 +58,7 @@
     "resume": "继续项目 · {{name}}",
     "sdk": "查看接入代码",
     "keys": "管理 API 密钥",
-    "billing": "充值增加可用余额。训练提交时确认报价，评测可按实际用量结算，托管按所选期限预付。项目账单按项目归属汇总，不含存储。",
+    "billing": "充值增加可用余额。训练提交时重新计价，金额可能高于预估，完成后结算；已绑定预付包期的训练不另行收费。评测按实际用量结算，托管按所选期限预付。项目账单按项目归属汇总，不含存储。",
     "bases": "选择底座",
     "mine": "我的模型",
     "trainingRisk": "该数据集已有评测记录。用于训练后，原题不能再作为该版本的独立验收依据。查看评测",
@@ -353,7 +354,7 @@
       "directDeploy": "直接部署开源模型",
       "importModel": "去导入模型",
       "stepQuote": "配置并查看报价",
-      "stepQuoteTodo": "在向导里选数据与方法，确认锁定报价后提交",
+      "stepQuoteTodo": "在向导里选数据与方法，确认报价后提交；提交时重新计价",
       "openWizard": "开始配置",
       "evalNote": "先看报价，再确认训练。完成后，用模型没见过的问题对比微调前后的回答。"
     },
@@ -364,6 +365,8 @@
       "jobCta": "查看任务",
       "trainingDesc": "打开任务详情，查看进度、日志和模型产出。",
       "trainingCta": "去训练",
+      "baseRole": "基座版本",
+      "candidateRole": "候选版本",
       "evalTitle": "用同一组题比较两个版本",
       "evalDesc": "最近一次训练已有产出。选一组训练时没用过的题，对比微调前后的回答。",
       "evalCta": "配置同题评测",
@@ -692,7 +695,9 @@
       "priceLoading": "查询包价…",
       "priceFromDay": "默认版本参考起价 {{price}}/天，实际费用以部署报价为准",
       "priceAfterVersion": "选择版本后查看包价",
-      "priceUnavailable": "默认版本暂不可售",
+      "priceUnavailable": "默认版本暂不可售，可进入选择其他版本报价",
+      "priceCheckFailed": "参考价暂时查不到，可进入选择版本后重新报价",
+      "priceRetry": "重新报价",
       "empty": "暂无可用模型，请先导入。",
       "goToModels": "前往模型页",
       "selected": "已选",
@@ -707,6 +712,9 @@
       "clear": "清除",
       "noMatch": "没有版本匹配 “{{query}}”。",
       "availableOnly": "仅就绪版本",
+      "unmeasuredNotice": "尚无实测数据，暂无法报价，请改选其他版本。",
+      "unavailableNotice": "当前暂无可用库存，请改选其他版本或稍后重试。",
+      "checkFailedNotice": "结果未知：暂时查不到该版本的报价信息。",
       "expert": "专家：直接粘贴版本 ID",
       "next": "下一步：声明需求"
     },
@@ -837,7 +845,7 @@
       },
       "refusalHint": {
         "over_limit": "超出可售规格范围，请降低速度、上下文或并发后重试。",
-        "no_measurement": "该规格暂无定价数据，暂不可售。",
+        "no_measurement": "该版本尚无实测数据，平台不会为未测版本承诺服务，暂不可售。",
         "no_capacity": "当前可用容量不足，请稍后重试。",
         "cold_start_over_budget": "实测历史显示该配置冷启动超出就绪预算，请调整规格或查看下方说明。"
       },
@@ -849,6 +857,9 @@
         "lower_concurrency": "降低并发",
         "other_version": "换用其他版本"
       },
+      "alternativeVersion": "改用版本：",
+      "alternativeVersionFallback": "同模型的其他版本",
+      "refusalBackToVersions": "返回版本列表改选其他版本",
       "menuLoading": "正在读取平台可售规格…",
       "pricing": "报价中…",
       "next": "下一步：部署"
@@ -1122,9 +1133,14 @@
       "unavailable": "暂无法报价",
       "failed": "报价获取失败",
       "value": "{{price}}",
-      "heuristic": "按当前配置估算，提交时锁定最终价格。",
-      "empirical": "基于平台实测数据估算，提交时锁定最终价格。",
-      "estimateFallback": "预估（未锁定） {{price}}"
+      "heuristic": "按当前配置估算；提交时重新计价，可能高于预估，训练完成后结算。",
+      "empirical": "基于平台实测数据估算；提交时重新计价，可能高于预估，训练完成后结算。",
+      "estimateFallback": "预估（未锁定） {{price}}",
+      "quoteUnavailable": "暂时无法报价：该基础版本尚未实测定价。请改选其他版本后重新报价，结果由您确认后再提交。",
+      "quoteDatasetInvalid": "无法报价：数据集不可读或字段不完整。请改选符合格式的数据集后重新报价。",
+      "quoteNoMachine": "暂时无法报价：没有可用的训练资源。请稍后重新报价，或改选其他版本。",
+      "quoteSizingMissing": "暂时无法报价：该模型规模尚未实测。请改选已有实测的版本后重新报价。",
+      "quoteFailedGeneric": "报价获取失败：网络或服务暂时不可用。请稍后重新报价；预估价不能直接提交，提交时会重新计价。"
     },
     "errors": {
       "baseOutOfScope": "LoRA/QLoRA 支持 40B 以内的基础模型，请选择更小的版本。"
@@ -1160,7 +1176,18 @@
       "output": "输出",
       "noMatchingDesc": "当前筛选无匹配任务。",
       "groupNoMatching": "该状态组暂无任务。",
-      "resumeTitle": "从上次检查点恢复训练"
+      "resumeTitle": "从上次检查点恢复训练",
+      "candidate": "候选",
+      "job": "任务",
+      "nextRunning": "下一步：运行完成后生成新版本",
+      "nextFailed": "下一步：查看详情恢复或重新训练",
+      "idsDetails": "编号（复制与排障）",
+      "failureKind": {
+        "oom": "内存不足：请减小批量后重新训练，或从检查点恢复",
+        "quota": "额度不足：请先检查余额再恢复训练",
+        "wait": "资源暂缺：可稍后原样恢复",
+        "retry": "暂时失败：可稍后原样恢复"
+      }
     },
     "confirm": {
       "cancelTitle": "取消训练任务？",
@@ -1288,12 +1315,15 @@
     "refresh": "刷新",
     "copyJobId": "复制任务 ID",
     "resume": "恢复",
-    "oomNonRecoverable": "资源不足，无法恢复，请新建任务。",
+    "oomNonRecoverable": "该失败不可从检查点恢复，请调整参数规模或批次后重新训练。",
     "resumeLimit": "恢复次数已达上限 {{current}}/{{max}}",
-    "resumeLimitReached": "已达最大恢复次数，请新建任务。",
+    "resumeLimitReached": "已达最大恢复次数，无法恢复原任务；请重新训练。",
     "staleState": "任务状态已变更，请刷新后重试。",
-    "noCheckpoint": "暂无可用检查点。",
+    "noCheckpoint": "暂无可用检查点，无法恢复原任务；请重新训练。",
     "retryFromCheckpoint": "从上次保存处重试",
+    "resumeConfirmTitle": "恢复训练？",
+    "resumeConfirmDesc": "将从最近检查点继续原任务。本次恢复计入恢复次数（已用 {{current}} / 上限 {{max}}）。恢复不产生新的报价确认，最终费用以任务结算为准。",
+    "resumeConfirmServerDecides": "若服务端判定该失败不可恢复、无可用检查点或资源不足，恢复不会被执行，届时请改用重新训练。",
     "stageTitle": "训练进度",
     "stageDesc": "运行期间状态自动更新",
     "recovery": {
@@ -1341,8 +1371,8 @@
       "cancelling": "取消中"
     },
     "quote": {
-      "title": "锁定报价",
-      "price": "锁定价格",
+      "title": "提交时报价",
+      "price": "任务报价",
       "chargedOn": "结算方式",
       "chargedOnCompletion": "训练完成后结算",
       "chargedOnReserved": "预付窗口内不另行收费",
@@ -1353,7 +1383,8 @@
       "tokensHeuristic": "启发式估算",
       "epochs": "训练轮数"
     },
-    "evalHoldoutHint": "评测时请另选未参与训练的留出数据集，与基座在同一批题目上对比。"
+    "evalHoldoutHint": "评测时请另选未参与训练的留出数据集，与基座在同一批题目上对比。",
+    "evalPairLine": "基座：{{base}} → 候选：{{candidate}}。评测将带入这两个版本。"
   },
   "eval": {
     "title": "评测",
@@ -1370,8 +1401,23 @@
       "download": "下载评测样例 JSONL",
       "note": "样例为合成客服问答，题目与教学训练样例不重叠；请导入为独立评测数据集，不要直接复用训练集做同题对照。"
     },
+    "acceptance": {
+      "label": "验收结论",
+      "fitOnly": "仅检查拟合，不能据此验收：测试题参与过训练。",
+      "none": "尚不能验收：没有可比较的题目。",
+      "uncertain": "尚不能验收：差异未达统计显著。",
+      "single": "尚不能验收：单版本评测没有对照。",
+      "tie": "尚不能验收：两个版本未分出优劣。",
+      "baseBetter": "尚不能验收：基座在本次评测中更好。",
+      "reviewBeforeAccept": "可进入验收复查：先查退步题与业务关键场景，涨分本身不承诺可上线。",
+      "businessHold": "暂缓验收：请先处理标为业务不可接受的问题，再复核是否验收。",
+      "unknown": "先核实题集独立性，再下验收结论：暂时无法确认测试题是否参与过训练。",
+      "retestIndependent": "换独立测试集重测两版本"
+    },
     "outcome": {
       "candidate": "候选版本在本次评测中得分更高。上线前请核对关键业务场景和错误回答。",
+      "fitOnlyNote": "以上分数仅用于检查拟合，不作为版本优劣结论；请用未参与训练的测试集重新评测后再验收。",
+      "businessHold": "已标记业务不可接受的问题，在处理前不要据此判定上线或验收通过。",
       "legacy": "这份报告未提供显著性检验结果。分数差异仅描述本次样本，不代表稳定提升。",
       "insufficient": "没有可比较的题目",
       "uncertain": "差异未达到统计显著性",
@@ -1433,14 +1479,19 @@
       "pricingTitle": "计费方式",
       "pricingMeasured": "按量计费（无预先锁定价）",
       "pricingMeasuredHint": "按量计费，提交前不锁价。候选和基座分别按实际用量结算。部分完成时只收已完成版本的费用，最终金额以账单为准。",
-      "pricingTierHint": "选择档位后，提交时以该档位的锁定价结算。",
+      "pricingTierHint": "选择档位后以该档位报价确认费用，报告完成时结算；评测费用与托管费用分开计算。",
       "tierExamples": "≥{{count}} 样本",
       "tierClaimPaired": "可分辨约 ±{{delta}} 的差异",
       "tierClaimSingle": "通过率区间半宽约 ±{{halfWidth}}",
-      "quoteLoading": "锁定报价获取中…",
-      "quoteFailed": "锁定报价获取失败",
+      "quoteLoading": "报价获取中…",
+      "quoteFailed": "报价获取失败",
       "quoteRetry": "重新报价",
-      "quoteRequiredHint": "锁定报价尚未生成，请等待或改用按量计费。",
+      "quoteRequiredHint": "报价尚未生成，请等待或改用按量计费。",
+      "quoteUnavailableReason": "该计费档位暂不可报价。请改用按量计费，或稍后重新报价。",
+      "quoteDatasetReason": "数据集不可用于报价（不可读或为空）。请改选可读的 JSONL 数据集后重新报价。",
+      "quoteInvalidReason": "所选版本、数据集或档位不匹配，无法报价。请核对选择后重新报价。",
+      "quoteFailedGeneric": "报价获取失败：网络或服务暂时不可用。请重新报价，或改用按量计费。",
+      "loadFailedGeneric": "加载失败：网络或服务暂时不可用，请重试。",
       "tierTooFew": "样本上限小于该档位要求的 {{count}} 条，请提高上限、改选行数更多的数据集或改用按量计费。",
       "tierTooFewDataset": "当前数据集只有 {{have}} 条样本，达不到该档位要求的 {{count}} 条，请改选行数更多的数据集或改用按量计费。",
       "holdoutHint": "请选择未参与训练的留出数据集，不要把训练集当作独立测试集；同一批题目将分别交给候选与基座回答。",
@@ -1458,7 +1509,11 @@
       "partiallyCharged": "部分已结",
       "failedTitle": "评测列表加载失败",
       "emptyTitle": "还没有评测",
-      "emptyDesc": "选择候选版本、基座版本与数据集，生成逐例与汇总对比报告。"
+      "emptyDesc": "选择候选版本、基座版本与数据集，生成逐例与汇总对比报告。",
+      "idsDetails": "编号（复制与排障）",
+      "nextRunning": "下一步：运行完成后查看报告",
+      "nextReview": "下一步：复查退步题后决定是否验收",
+      "nextFailed": "下一步：查看报告失败原因并重新评测"
     },
     "detail": {
       "rerun": "重新评测",
@@ -1479,7 +1534,7 @@
       "createdLabel": "创建时间",
       "notFoundTitle": "未找到评测任务",
       "notFoundDesc": "请检查链接或返回评测列表。",
-      "quoteLabel": "锁定报价",
+      "quoteLabel": "档位报价",
       "quoteChargedOnCompletion": "报告完成时结算",
       "quoteChargedOnReserved": "预付窗口内不另行收费",
       "returnToData": "返回数据，补改进数据集"
@@ -1494,7 +1549,6 @@
       "UNKNOWN_FAILURE": "评测未完成，请重试；若持续失败请联系支持。"
     },
     "verdict": {
-      "label": "评测结论",
       "headline": {
         "candidate": "候选版本在本次评测中领先",
         "base": "基座在本次评测中领先",
@@ -1718,7 +1772,7 @@
       "datasetRowsLabel": "数据集行数",
       "epochsLabel": "训练轮次",
       "estimate": "预估",
-      "estimateNote": "费用预览，实际以提交训练时为准。",
+      "estimateNote": "费用预览；实际以提交时重新计价为准，可能高于预估，训练完成后结算。",
       "estimatedSeeDetails": "已估算，查看明细",
       "estimating": "预估中…",
       "lora": "LoRA",
@@ -2402,6 +2456,38 @@
       "exact": "逐字匹配",
       "limits": "每组两版都完成了 5 题，均无输出与参考答案完全一致。测试只验证从模型加载到评分的流程。未公布原题，也未核实独立性，不能据此判断语义质量或业务收益。",
       "labExport": "下载评测摘要",
+      "recordTitle": "实际试验记录",
+      "recordIntro": "下面两次是 Togence 内部试验的实际运行记录：题目是程序生成或未公开的内部题目，不是客户业务案例。本页暂无可公开的真实业务同题记录；上面的合同等示例是合成示例，只演示验收方法，与这里的实测分开呈现。",
+      "recordRule": "上线决定看逐题复查，不看总分：关键题改错一例，就先保留原版本，补上样本再复测。",
+      "recordLink": "查看内部实测记录（与合成示例分开）",
+      "fieldTask": "任务",
+      "fieldSample": "样本与留出",
+      "fieldCost": "成本",
+      "fieldResult": "前后表现",
+      "fieldFailure": "失败或退步",
+      "fieldDecision": "建议下一步",
+      "fieldSource": "来源",
+      "recordATitle": "27B / 35B FP8 LoRA 五题同题评测（2026-12-28）",
+      "recordA": {
+        "task": "两组 FP8 基座与各自的 LoRA 候选版本同题评测，逐字匹配评分，检查从模型加载到评分的流程。",
+        "sample": "每组 5 题，两版做同一批题。原题未公布，独立性未核实。",
+        "cost": "评测运行四轮，平台实扣合计 ¥0.08（¥0.03 + ¥0.03 + ¥0.02 + ¥0）：两轮完整运行各 ¥0.03，一轮只完成候选版本 ¥0.02，一轮失败 ¥0。这是那段时间的实际扣费记录，不是当前报价。",
+        "result": "基座 0/5、候选 0/5：两组都没有输出与参考答案完全一致。",
+        "failure": "第一轮候选版本运行在引擎初始化阶段崩溃；35B 第一轮基座版本加载超时失败，补跑后两次运行均完成并复验。",
+        "decision": "建议保留现行版本，先增加题目数量并逐题复查关键错误，再判断是否继续；这份记录只验证技术流程，不构成业务上线决定。",
+        "source": "2026-12-28 内部试验归档《27B/35B FP8 LoRA 同题评测与专享托管闭环实测归档》。"
+      },
+      "recordBTitle": "0.5B LoRA 24 题同题评测（2026-12-27）",
+      "recordB": {
+        "task": "Qwen2-0.5B-Instruct 的 LoRA 版本参加同题评测，题目是程序生成的加法题，只回答数字，逐字匹配评分。",
+        "sample": "训练数据 32 行（程序生成），评测用同一数据集取 24 题。训练与评测同源，没有留出独立样本。",
+        "cost": "训练报价 ¥2.00、完成实扣 ¥2.00（该次一致）；评测量化金额合计 ¥0.0033，不足 1 分，实际扣款 0 分。这是那段时间的实际扣费记录，不是当前报价。",
+        "result": "候选 8/24（33.3%），基座 0/24，均为逐字匹配。",
+        "failure": "同批前序两轮训练未完成，平台实扣 ¥0；第三轮才走通训练、评测与托管调用。",
+        "decision": "建议换一批未参与训练的留出题复测，逐题检查关键错误，通过后才决定是否上线；这份记录只验证技术流程，不构成业务上线决定。",
+        "source": "2026-12-27 内部试验归档《Batch 3 后训练全链路实测报告》§2.2–2.3。"
+      },
+      "recordNext": "想用自己的业务记录做一次同题试验？先按上面的方法留出独立样本，再带样本来谈训练与评测。",
       "workflow": "从业务样本到可调用的模型。",
       "data": "整理业务数据",
       "train": "微调一个候选版本",
@@ -2765,7 +2851,43 @@
         }
       },
       "invoice": "支持自助充值、对公转账与增值税发票，人民币结算。",
-      "deliveryLink": "需要云端独占或代训移交？查看企业交付"
+      "deliveryLink": "需要云端独占或代训移交？查看企业交付",
+      "trialBudget": {
+        "eyebrow": "首次试验预算",
+        "title": "先算清一次试验要花多少，再决定要不要上线。",
+        "dataTitle": "首次试验需要什么数据",
+        "budgetTitle": "填入报价，合计一次试验预算",
+        "budgetHint": "还没拿到报价？可以直接在下面咨询获取，不必先有价格。已有控制台报价就填在这里合计。",
+        "modeLabel": "评测报价的填法",
+        "modeTotal": "整次评测总报价",
+        "modeTotalNote": "直接填这一次同题评测的总报价（基座与候选两个版本通常在一个整次报价里）。",
+        "modeSplit": "分版报价（基座 / 候选）",
+        "modeSplitNote": "你拿到的报价分版本给时分开填，两个版本可以不同价；只有整次总价就选上面的填法。",
+        "trainingLabel": "训练一次报价（¥）",
+        "evalTotalLabel": "整次评测总报价（¥）",
+        "evalBaseLabel": "基座评测报价（¥）",
+        "evalCandidateLabel": "候选评测报价（¥）",
+        "placeholder": "待填入",
+        "invalid": "请输入 0 或以上的金额（最多两位小数）。",
+        "incomplete": "还差报价：未知不按 0 计算，补全后显示总预算。",
+        "totalInvalid": "有金额填错了：先纠正上面的输入，再看总预算。",
+        "trainLine": "训练一次",
+        "evalLineTotal": "评测（整次同题）",
+        "evalBaseLine": "评测（基座版本）",
+        "evalCandidateLine": "评测（候选版本）",
+        "total": "试验总预算",
+        "caliberTitle": "口径说明",
+        "caliberTrain": "训练报价是提交时的预估，提交时重新计价，金额可能高于预估；完成后按实际结算。",
+        "caliberEval": "评测按实际用量结算，只收已完成版本的费用；选择锁价档时，以实际用量与费用上限中较低的金额结算，明细见报告。",
+        "caliberHosting": "本页只合计本次训练与本次同题评测。验收后如需托管，费用按包期另行确认，不计入上面的试验总预算。",
+        "hostingTitle": "长期托管（单列）",
+        "hostingText": "验收后如需长期托管，发布价按所选负载的包期计费，包天 {{dayPrice}} 起，最终以控制台报价为准；闲置那天也在价里。试验预算不含托管。",
+        "hostingTextNoPrice": "验收后如需长期托管，按所选负载的包期计费；暂无发布价的负载按需报价，最终以控制台报价为准。试验预算不含托管。",
+        "trialCta": "带预算申请首次试验",
+        "consultCta": "咨询获取报价",
+        "summaryEstimate": "以下金额为访客填入的预估，不是平台报价：",
+        "hostingCta": "查看托管日价"
+      }
     },
     "delivery": {
       "eyebrow": "企业项目制交付",
@@ -2828,6 +2950,7 @@
       "qrAlt": "Togence 微信联系二维码",
       "placeholderNote": "工作日 2 小时内回复。",
       "guidance": "复制摘要后通过微信发送，或点击邮箱生成邮件草稿。填写此表不会自动提交。",
+      "budgetLabel": "试验预算（访客填入的预估）",
       "inquiryLabel": "已生成对接摘要",
       "inquirySummary": "模型规模：{{size}}B · 上下文：{{context}} · 峰值并发：{{concurrency}} · 时长：{{term}}",
       "inquiryMailSubject": "Togence 负载询价（{{size}}B）",
@@ -2845,6 +2968,7 @@
         "mailSubject": "Togence 需求对接（{{track}}）"
       },
       "tracks": {
+        "undecided": "尚未确定",
         "cloudDedicated": "云端独占隔离（免自备算力）",
         "managedHandover": "云端代训 + 打包移交",
         "selfServe": "自助 SaaS 开通 / 高并发询价",
@@ -3289,11 +3413,11 @@
       "noService": "尚未创建在线服务",
       "viewServices": "查看在线服务",
       "feesLabel": "项目费用（可核对）",
-      "trainingQuoted": "训练锁定报价（已完成）",
+      "trainingQuoted": "训练报价（已完成）",
       "evalCharged": "评测（已结算）",
       "reservedSuffix": "（{{n}} 项已包期，不按任务计费）",
       "missingSuffix": "（另有 {{n}} 项缺失）",
-      "scopeNote": "仅统计本项目已完成记录：训练为锁定报价，与下方账单计量金额口径不同，不可直接比较或相加；评测摘要保留小数计价，账单行以分为单位。在线服务、托管和退款请查看组织账单。",
+      "scopeNote": "仅统计本项目已完成记录：训练为提交时报价（训练完成后结算），与下方账单计量金额口径不同，不可直接比较或相加；评测摘要保留小数计价，账单行以分为单位。在线服务、托管和退款请查看组织账单。",
       "viewBilling": "查看项目账单明细"
     },
     "meta": {

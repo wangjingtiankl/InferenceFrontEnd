@@ -43,7 +43,7 @@ export function TrialPlan({ industry, onOpenContact }: { industry: Industry; onO
           <button type="button" onClick={async () => setCopied(await copyText(brief))}><Copy size={15} />{t(copied ? 'common.copied' : 'common.copy')}</button>
         </div>
         {copied === false && <textarea readOnly aria-label={t('landing.trial.brief')} value={brief} onFocus={e => e.target.select()} />}
-        <button type="button" className="ridge-pill" onClick={() => onOpenContact({ task: brief })}>{t('landing.trial.contact')} →</button>
+        <button type="button" className="ridge-pill" onClick={() => onOpenContact({ task: brief, intent: 'trial' })}>{t('landing.trial.contact')} →</button>
         <small>{t('landing.trial.send')}</small>
       </div>
     </div>

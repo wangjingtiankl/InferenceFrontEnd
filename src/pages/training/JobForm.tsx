@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useLocale } from '@/stores/locale'
 import { shortId } from '@/lib/unwrap'
 import { versionSuffix } from '@/lib/modelDisplay'
-import { formatApiError } from '@/lib/api'
+import { explainQuoteError } from '@/lib/error-taxonomy'
 import { formatCount, formatPrice } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
@@ -299,7 +299,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                     </div>
                   ) : datasets.isError ? (
                     <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 text-xs text-enterprise-muted">
-                      {t('training.loadFailed')} {formatApiError(datasets.error, t('common.failed'))}
+                      {t('training.loadFailed')} {explainQuoteError(datasets.error, 'training', t, 'training.price.quoteFailedGeneric')}
                       <Button type="button" variant="secondary" size="sm" onClick={() => datasets.refetch()} className="ml-2 h-6 min-h-6 px-2.5 text-xs">{t('common.retry')}</Button>
                     </div>
                   ) : filteredDatasets.length === 0 ? (
@@ -453,7 +453,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                   {quoteQ.isError ? (
                     <div className="space-y-1.5">
                       <p className="text-xs leading-4 text-enterprise-danger">
-                        {t('training.price.failed')}：{formatApiError(quoteQ.error, t('training.price.unavailable'))}
+                        {t('training.price.failed')}：{explainQuoteError(quoteQ.error, 'training', t, 'training.price.quoteFailedGeneric')}
                       </p>
                       {estimateQ.data ? (
                         <p className="text-xs leading-4 text-enterprise-muted">

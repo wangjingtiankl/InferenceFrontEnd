@@ -148,14 +148,26 @@ describe('StepPickModel', () => {
     expect(Array.from(container.querySelectorAll('span')).some((s) => s.textContent === 'active')).toBe(false)
   })
 
-  it('disables selection for a model whose default version is not sellable', async () => {
+  it('keeps a model selectable when its default version is not sellable so a named version can be quoted', async () => {
     vi.mocked(quoteReservedEndpoint).mockResolvedValue({ ...QUOTE, sellable: false, tiers: [] } as never)
     const container = await mount()
 
     expect(container.textContent).toContain('deployments.pickModel.priceUnavailable')
     const radio = container.querySelector<HTMLInputElement>('input[type="radio"]')
-    expect(radio?.disabled).toBe(true)
-    expect(container.querySelector('label')?.getAttribute('aria-disabled')).toBe('true')
+    expect(radio?.disabled).toBe(false)
+    expect(container.querySelector('label')?.getAttribute('aria-disabled')).toBeNull()
+  })
+
+  it('marks a failed price check as unknown with a re-quote action, not as unquotable', async () => {
+    vi.mocked(quoteReservedEndpoint).mockRejectedValue(new Error('boom'))
+    const container = await mount()
+
+    expect(container.textContent).toContain('deployments.pickModel.priceCheckFailed')
+    expect(container.textContent).not.toContain('deployments.pickModel.priceUnavailable')
+    const retry = [...container.querySelectorAll('button')].find((b) => b.textContent?.includes('deployments.pickModel.priceRetry'))
+    expect(retry).toBeTruthy()
+    const radio = container.querySelector<HTMLInputElement>('input[type="radio"]')
+    expect(radio?.disabled).toBe(false)
   })
 
   it('hides the expert paste-ID block in guided mode and shows it in expert mode', async () => {
