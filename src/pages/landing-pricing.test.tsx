@@ -137,6 +137,20 @@ describe('落地页价目表的形状', () => {
     expect(rowsOf(container)[0]!.lastElementChild?.textContent?.trim()).toBe(formatPrice(monthPrice.cents / 100))
   })
 
+  it('折合日均是面向客户的实际金额：按到分显示，不取整', async () => {
+    const container = await mountPricing()
+    const tabs = tabsOf(container)
+    act(() => {
+      tabs[2]!.click()
+    })
+    await flush()
+
+    const first = publicSizeIntervals()[0]!
+    const monthPrice = first.prices.find((p) => p.tier === 'month')!
+    const dailyText = formatPrice(monthPrice.cents / 100 / 30)
+    expect(container.textContent).toContain(dailyText)
+  })
+
   it('默认档是包天 —— 公开价是起价，默认态不给更长承诺的暗示', async () => {
     const container = await mountPricing()
     const tabs = tabsOf(container)

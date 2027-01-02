@@ -191,6 +191,7 @@ function Report() {
   const diffCount = pairedSummary.improved + pairedSummary.regressed
   const criticalMarkCount = activeOrgId && runId ? Object.values(readMarks(activeOrgId, runId)).filter((v) => v === 'critical').length : 0
   void marksTick
+  const holdOverridesWin = criticalMarkCount > 0 && !!cmp && cmp.winner === 'candidate' && cmp.stats?.significant !== false && !seen && !overlapUnknown && pairedSummary.usable > 0
   const acceptanceKey = overlapUnknown
     ? 'eval.acceptance.unknown'
     : seen
@@ -205,7 +206,9 @@ function Report() {
             ? 'eval.acceptance.baseBetter'
             : cmp.winner === 'tie'
               ? 'eval.acceptance.tie'
-              : 'eval.acceptance.reviewBeforeAccept'
+              : holdOverridesWin
+                ? 'eval.acceptance.businessHold'
+                : 'eval.acceptance.reviewBeforeAccept'
   const truncatedCount = allExampleRows.filter((r) => r.candidate.truncated || r.base?.truncated).length
 
   function selectFilter(filter: typeof rowFilter) {
@@ -305,7 +308,7 @@ function Report() {
                   <p className="mt-1 text-xs text-enterprise-muted">{t('studio.unverified')}</p>
                 ) : (
                   <>
-                    <h2 className={seen ? 'mt-1 text-base font-semibold text-enterprise-danger' : 'mt-1 text-base font-semibold text-enterprise-text'}>{t(acceptanceKey)}</h2>
+                    <h2 className={seen || holdOverridesWin ? 'mt-1 text-base font-semibold text-enterprise-danger' : 'mt-1 text-base font-semibold text-enterprise-text'}>{t(acceptanceKey)}</h2>
                     {seen ? <p className="mt-1 text-xs text-enterprise-muted">{t('studio.overlap')}</p> : null}
                     {(seen || overlapUnknown) && run.baseVersionId ? (
                       <Link
@@ -320,7 +323,7 @@ function Report() {
                 {cmp ? (
                   <>
                     <div className="eval-headline">
-                      <p className="text-sm text-enterprise-muted">{pairedSummary.usable === 0 ? t('eval.outcome.insufficient') : seen || overlapUnknown ? t('eval.outcome.fitOnlyNote') : cmp.stats?.significant === false ? t('eval.outcome.uncertain') : t(`eval.verdict.headline.${cmp.winner}`)}</p>
+                      <p className="text-sm text-enterprise-muted">{pairedSummary.usable === 0 ? t('eval.outcome.insufficient') : seen || overlapUnknown ? t('eval.outcome.fitOnlyNote') : cmp.stats?.significant === false ? t('eval.outcome.uncertain') : holdOverridesWin ? t('eval.outcome.businessHold') : t(`eval.verdict.headline.${cmp.winner}`)}</p>
                       <span>{t('eval.detail.feeLabel')} <strong>{run.chargedCny == null ? '—' : formatPrice(run.chargedCny, { locale })}</strong></span>
                     </div>
                     {pairedSummary.usable > 0 && <p className="my-3 text-base font-semibold" role="status">
@@ -382,13 +385,13 @@ function Report() {
                       </div>
                     ) : (
                       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
-                        <span>{t('eval.outcome.candidate')}</span>
+                        <span>{holdOverridesWin ? t('eval.outcome.businessHold') : t('eval.outcome.candidate')}</span>
                         {pairedSummary.regressed > 0 && <Button type="button" size="sm" variant="outline" onClick={() => selectFilter('regressed')}>
                           {t('eval.outcome.reviewRegressed')}
                         </Button>}
                       </div>
                     )}
-                    {criticalMarkCount > 0 ? <p className="mt-2 text-xs text-enterprise-danger" role="status">{t('eval.outcome.businessHold')}</p> : null}
+                    {criticalMarkCount > 0 && !holdOverridesWin ? <p className="mt-2 text-xs text-enterprise-danger" role="status">{t('eval.outcome.businessHold')}</p> : null}
                   </>
                 ) : (
                   <>

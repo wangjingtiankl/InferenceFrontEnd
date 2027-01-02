@@ -1410,6 +1410,7 @@
       "tie": "Not ready to accept: neither version leads.",
       "baseBetter": "Not ready to accept: the base scored better on this evaluation.",
       "reviewBeforeAccept": "Ready for acceptance review: check regressions and critical business cases first — a higher score alone does not mean ready to ship.",
+      "businessHold": "Hold acceptance: resolve the cases marked business-unacceptable first, then re-review.",
       "unknown": "Verify question independence first: it is not yet confirmed whether these questions were used in training.",
       "retestIndependent": "Retest both versions on an independent set"
     },

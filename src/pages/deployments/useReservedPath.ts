@@ -137,7 +137,7 @@ export function useReservedPath({ modelId, versionId, t, setModelId, setVersionI
     quoteM.data && priced && effective && sameDeclaration(priced, effective) ? quoteM.data : null
 
   const reservedSellable: ReservedSellableQuote | null =
-    reservedQuote && reservedQuote.sellable ? reservedQuote : null
+    reservedQuote && reservedQuote.sellable && !reservedMenuRefusal ? reservedQuote : null
   const reservedRefusal: ReservedUnsellableQuote | null =
     reservedQuote && !reservedQuote.sellable ? reservedQuote : null
 

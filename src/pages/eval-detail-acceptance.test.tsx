@@ -193,4 +193,41 @@ describe('EvalDetail — acceptance conclusion', () => {
       root.unmount()
     })
   })
+
+  it('a business-unacceptable mark replaces the win conclusion with a hold; clearing it restores review', async () => {
+    state.trainingJobs = [{ id: 'job-1', outputVersionId: 'ver-cand', baseVersionId: 'ver-base', datasetId: 'ds-other' }]
+    localStorage.setItem('togence:review:org-1:run-1', JSON.stringify({ 2: 'critical' }))
+    const held = await renderDetail()
+
+    expect(held.container.textContent).toContain('«eval.acceptance.businessHold»')
+    expect(held.container.textContent).not.toContain('«eval.acceptance.reviewBeforeAccept»')
+    expect(held.container.textContent).not.toContain('«eval.verdict.headline.candidate»')
+    expect(held.container.textContent).not.toContain('«eval.outcome.candidate»')
+    expect(held.container.textContent).toContain('«eval.outcome.reviewRegressed»')
+    const heldHrefs = [...held.container.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? '')
+    expect(heldHrefs.some((h) => h.startsWith('/deployments?') && h.includes('versionId=ver-cand'))).toBe(true)
+    await act(async () => {
+      held.root.unmount()
+    })
+
+    localStorage.removeItem('togence:review:org-1:run-1')
+    const restored = await renderDetail()
+    expect(restored.container.textContent).toContain('«eval.acceptance.reviewBeforeAccept»')
+    expect(restored.container.textContent).not.toContain('«eval.acceptance.businessHold»')
+    await act(async () => {
+      restored.root.unmount()
+    })
+  })
+
+  it('a business-unacceptable mark never loosens the stricter overlap restriction', async () => {
+    state.trainingJobs = [{ id: 'job-1', outputVersionId: 'ver-cand', baseVersionId: 'ver-base', datasetId: 'ds-1' }]
+    localStorage.setItem('togence:review:org-1:run-1', JSON.stringify({ 2: 'critical' }))
+    const { root, container } = await renderDetail()
+
+    expect(container.textContent).toContain('«eval.acceptance.fitOnly»')
+    expect(container.textContent).not.toContain('«eval.acceptance.businessHold»')
+    await act(async () => {
+      root.unmount()
+    })
+  })
 })

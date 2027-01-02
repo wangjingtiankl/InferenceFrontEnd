@@ -238,6 +238,9 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     const step = mountStep(hook.result.current)
     const text = step.container.textContent ?? ''
     expect(text).toContain('64 tok/s · 8192 ctx · 8×')
+    const next = findButton(step.container, 'deployments.reserved.next')
+    expect(next).toBeTruthy()
+    expect(next?.disabled).toBe(false)
     step.unmount()
   })
 
@@ -308,6 +311,8 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     expect(text).toContain('deployments.reserved.alternative.lower_speed')
     expect(text).not.toContain('deployments.reserved.promiseLabel')
     expect(text).toContain('32 tok/s · 4096 ctx · 4×')
+    expect(findButton(step.container, 'deployments.reserved.next')).toBeUndefined()
+    expect(findButton(step.container, 'deployments.reserved.alternative.lower_speed')).toBeTruthy()
     step.unmount()
   })
 
