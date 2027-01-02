@@ -1,9 +1,11 @@
 import type { PublicTier } from '@/lib/publicRateCard'
 
-export type DeliveryTrack = 'cloudDedicated' | 'managedHandover' | 'selfServe' | 'privateLicense'
+export type DeliveryTrack = 'undecided' | 'cloudDedicated' | 'managedHandover' | 'selfServe' | 'privateLicense'
 
 export type ContactInquiry = {
   task?: string
+  intent?: 'trial' | 'hosting'
+  budgetSummary?: string
   modelSizeB?: number
   contextTokens?: number
   peakConcurrency?: number

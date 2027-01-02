@@ -16,7 +16,7 @@ export function AccessAction({ mobile, onOpenContact }: ActionProps) {
   const cta = usePrimaryCta()
   const arrow = <ArrowRight size={18} aria-hidden="true" />
   return mobile || cta.closed ? (
-    <button type="button" className="ridge-pill" onClick={() => onOpenContact({ track: 'cloudDedicated' })}>
+    <button type="button" className="ridge-pill" onClick={() => onOpenContact()}>
       {t('landing.hero.applyCta')}{arrow}
     </button>
   ) : (

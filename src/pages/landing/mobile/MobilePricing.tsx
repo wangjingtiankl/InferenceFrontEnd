@@ -19,6 +19,7 @@ import { sectionIndex, type ContactInquiry } from '../content'
 import { RollingNumber, SPRING_FLUID, SPRING_SNAPPY } from '../fx/primitives'
 import { CALC_ENTRY_STATE, type CalculatorEntryState, onCalcEntryClick } from '../shared'
 import { MobileSectionHead, mobileFrame } from './MobilePrimitives'
+import { TrialBudget } from '../trialBudget'
 
 const TIER_DAYS: Record<PublicTier, number> = {
   day: 1,
@@ -106,6 +107,8 @@ export function MobilePricing({
           subtitle={String(t('landing.pricing.subtitle'))}
           titleId="pricing-title"
         />
+
+        <TrialBudget onOpenContact={onOpenContact} className="mt-8" />
 
         <div id="cloud-pricing" className="mt-10 scroll-mt-20">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
