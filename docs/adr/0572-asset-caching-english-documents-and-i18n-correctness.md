@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0133 through ADR-0138. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0133 through ADR-0138. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0133 through ADR-0138. The originals were ex
 
 ## Consequences
 
-- **ADR-0133:** API requests cannot fall through to the SPA as HTML, hard navigation to pages cannot hit the backend, and development and compose behavior cannot drift. See [archived source comments](archive/source-comments/0133-development-and-compose-proxy-parity.md).
-- **ADR-0134:** Unhashed root files revalidate across deploys while content-hashed assets can be cached indefinitely. See [archived source comments](archive/source-comments/0134-hashed-assets-alone-are-immutable.md).
-- **ADR-0135:** English readers receive English tab titles and share previews instead of the Chinese shell. See [archived source comments](archive/source-comments/0135-english-routes-require-the-english-document.md).
-- **ADR-0136:** The application still resolves a navigator or fallback locale when persistence is unavailable. See [archived source comments](archive/source-comments/0136-locale-storage-fails-soft.md).
-- **ADR-0137:** A missing placeholder cannot silently turn a numeric choice or quota into unit-only or numberless copy. See [archived source comments](archive/source-comments/0137-interpolation-counts-must-render.md).
-- **ADR-0138:** The guard finds genuinely unused copy without letting comments, plural suffixes, dynamic prefixes, or returnObjects reads create false positives. See [archived source comments](archive/source-comments/0138-dead-key-detection-models-real-i18next-reads.md).
+- **ADR-0133:** API requests cannot fall through to the SPA as HTML, hard navigation to pages cannot hit the backend, and development and compose behavior cannot drift.
+- **ADR-0134:** Unhashed root files revalidate across deploys while content-hashed assets can be cached indefinitely.
+- **ADR-0135:** English readers receive English tab titles and share previews instead of the Chinese shell.
+- **ADR-0136:** The application still resolves a navigator or fallback locale when persistence is unavailable.
+- **ADR-0137:** A missing placeholder cannot silently turn a numeric choice or quota into unit-only or numberless copy.
+- **ADR-0138:** The guard finds genuinely unused copy without letting comments, plural suffixes, dynamic prefixes, or returnObjects reads create false positives.
 
-## Sources
-
-- [ADR-0133 — Development and compose proxy parity](archive/pre-consolidation/0133-development-and-compose-proxy-parity.md)
-- [ADR-0134 — Hashed assets alone are immutable](archive/pre-consolidation/0134-hashed-assets-alone-are-immutable.md)
-- [ADR-0135 — English routes require the English document](archive/pre-consolidation/0135-english-routes-require-the-english-document.md)
-- [ADR-0136 — Locale storage fails soft](archive/pre-consolidation/0136-locale-storage-fails-soft.md)
-- [ADR-0137 — Interpolation counts must render](archive/pre-consolidation/0137-interpolation-counts-must-render.md)
-- [ADR-0138 — Dead-key detection models real i18next reads](archive/pre-consolidation/0138-dead-key-detection-models-real-i18next-reads.md)

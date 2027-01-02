@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0019 through ADR-0024. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0019 through ADR-0024. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0019 through ADR-0024. The originals were ex
 
 ## Consequences
 
-- **ADR-0019:** Renaming the key requires updating the recorder or the Chinese master can start in another language. See [archived source comments](archive/source-comments/0019-deterministic-demo-locale-pin.md).
-- **ADR-0020:** Removing it or changing capture backends requires revalidating media duration against wall time. See [archived source comments](archive/source-comments/0020-playwright-keepalive-preserves-media-time.md).
-- **ADR-0021:** Focus capture must not hang the timeline; timeout and settle delay changes need joint review. See [archived source comments](archive/source-comments/0021-short-focus-capture-timeout-avoids-render-stalls.md).
-- **ADR-0022:** Timing, cookie, or polling changes require recorder updates or the ready shot can be missed. See [archived source comments](archive/source-comments/0022-mock-readiness-timing-and-cookie-forwarding.md).
-- **ADR-0023:** Encoding, frame-rate, or trim changes require both modules and subtitle/focus mapping to be rechecked. See [archived source comments](archive/source-comments/0023-deterministic-render-transcode-and-trim-contract.md).
-- **ADR-0024:** Reusing a zh-resolved composition makes English output byte-identical; per-language resolution is required. See [archived source comments](archive/source-comments/0024-resolve-remotion-composition-per-language.md).
+- **ADR-0019:** Renaming the key requires updating the recorder or the Chinese master can start in another language.
+- **ADR-0020:** Removing it or changing capture backends requires revalidating media duration against wall time.
+- **ADR-0021:** Focus capture must not hang the timeline; timeout and settle delay changes need joint review.
+- **ADR-0022:** Timing, cookie, or polling changes require recorder updates or the ready shot can be missed.
+- **ADR-0023:** Encoding, frame-rate, or trim changes require both modules and subtitle/focus mapping to be rechecked.
+- **ADR-0024:** Reusing a zh-resolved composition makes English output byte-identical; per-language resolution is required.
 
-## Sources
-
-- [ADR-0019 — Deterministic demo locale pin](archive/pre-consolidation/0019-deterministic-demo-locale-pin.md)
-- [ADR-0020 — Playwright keepalive preserves media time](archive/pre-consolidation/0020-playwright-keepalive-preserves-media-time.md)
-- [ADR-0021 — Short focus-capture timeout avoids render stalls](archive/pre-consolidation/0021-short-focus-capture-timeout-avoids-render-stalls.md)
-- [ADR-0022 — Mock readiness timing and cookie forwarding](archive/pre-consolidation/0022-mock-readiness-timing-and-cookie-forwarding.md)
-- [ADR-0023 — Deterministic render transcode and trim contract](archive/pre-consolidation/0023-deterministic-render-transcode-and-trim-contract.md)
-- [ADR-0024 — Resolve Remotion composition per language](archive/pre-consolidation/0024-resolve-remotion-composition-per-language.md)

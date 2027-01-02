@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0199 through ADR-0204. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0199 through ADR-0204. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0199 through ADR-0204. The originals were ex
 
 ## Consequences
 
-- **ADR-0199:** No client machine choice or client-generated idempotency key can alter the purchased arrangement or cause a double charge. See [archived source comments](archive/source-comments/0199-reserved-purchase-is-requirement-in-and-package-out.md).
-- **ADR-0200:** The declaration step can describe first-load risk without turning an anchorless quote into a false ready-time promise. See [archived source comments](archive/source-comments/0200-reserved-startup-class-and-estimate-are-measured-facts.md).
-- **ADR-0201:** The console cannot invent a sellable rung, patch a declaration incorrectly, or compose advice that contradicts the platform. See [archived source comments](archive/source-comments/0201-reserved-menus-and-refusals-use-platform-owned-packets.md).
-- **ADR-0202:** Callers cannot submit a context axis for speech or accidentally select an arm that disagrees with the version. See [archived source comments](archive/source-comments/0202-reserved-declarations-have-token-and-speech-arms.md).
-- **ADR-0203:** The panel gives each refusal the correct remedy and does not turn sold-out capacity or an exceeded cold-start budget into misleading sizing advice. See [archived source comments](archive/source-comments/0203-reserved-refusal-codes-have-distinct-remedies.md).
-- **ADR-0204:** The console cannot renew from a stale expiry, invent a client idempotency key, or read a price table for an ineligible deployment. See [archived source comments](archive/source-comments/0204-reserved-price-and-renewal-are-server-owned-operations.md).
+- **ADR-0199:** No client machine choice or client-generated idempotency key can alter the purchased arrangement or cause a double charge.
+- **ADR-0200:** The declaration step can describe first-load risk without turning an anchorless quote into a false ready-time promise.
+- **ADR-0201:** The console cannot invent a sellable rung, patch a declaration incorrectly, or compose advice that contradicts the platform.
+- **ADR-0202:** Callers cannot submit a context axis for speech or accidentally select an arm that disagrees with the version.
+- **ADR-0203:** The panel gives each refusal the correct remedy and does not turn sold-out capacity or an exceeded cold-start budget into misleading sizing advice.
+- **ADR-0204:** The console cannot renew from a stale expiry, invent a client idempotency key, or read a price table for an ineligible deployment.
 
-## Sources
-
-- [ADR-0199 — Reserved purchase is requirement in and package out](archive/pre-consolidation/0199-reserved-purchase-is-requirement-in-and-package-out.md)
-- [ADR-0200 — Reserved startup class and estimate are measured facts](archive/pre-consolidation/0200-reserved-startup-class-and-estimate-are-measured-facts.md)
-- [ADR-0201 — Reserved menus and refusals use platform-owned packets](archive/pre-consolidation/0201-reserved-menus-and-refusals-use-platform-owned-packets.md)
-- [ADR-0202 — Reserved declarations have token and speech arms](archive/pre-consolidation/0202-reserved-declarations-have-token-and-speech-arms.md)
-- [ADR-0203 — Reserved refusal codes have distinct remedies](archive/pre-consolidation/0203-reserved-refusal-codes-have-distinct-remedies.md)
-- [ADR-0204 — Reserved price and renewal are server-owned operations](archive/pre-consolidation/0204-reserved-price-and-renewal-are-server-owned-operations.md)

@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0433 through ADR-0438. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0433 through ADR-0438. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0433 through ADR-0438. The originals were ex
 
 ## Consequences
 
-- **ADR-0433:** Users in non-UTC timezones see the correct local day and tests verify calendar semantics. See [archived source comments](archive/source-comments/0433-detection-timestamps-render-as-local-calendar-days.md).
-- **ADR-0434:** Diagnosis remains useful while public and reserved surfaces stay within their disclosure contract. See [archived source comments](archive/source-comments/0434-observability-inspection-exposes-purchase-facts-not-hidden-machine-details.md).
-- **ADR-0435:** A failed deployment fetch cannot strand mobile users behind hidden controls, and reopening does not create a permanent forced-open state. See [archived source comments](archive/source-comments/0435-playground-mobile-controls-reopen-after-deployment-fetch-failure.md).
-- **ADR-0436:** The client avoids requests that can only fail and reserves server errors for genuine runtime conditions. See [archived source comments](archive/source-comments/0436-playground-run-gating-prevents-known-invalid-requests.md).
-- **ADR-0437:** A blocked storage API does not break the form or Playground; the preference simply is not retained. See [archived source comments](archive/source-comments/0437-playground-advanced-preferences-use-best-effort-browser-storage.md).
-- **ADR-0438:** Playground and API-key pages cannot drift in masking, revocation, or tenant scoping. See [archived source comments](archive/source-comments/0438-playground-keys-ui-shares-one-organization-scoped-component.md).
+- **ADR-0433:** Users in non-UTC timezones see the correct local day and tests verify calendar semantics.
+- **ADR-0434:** Diagnosis remains useful while public and reserved surfaces stay within their disclosure contract.
+- **ADR-0435:** A failed deployment fetch cannot strand mobile users behind hidden controls, and reopening does not create a permanent forced-open state.
+- **ADR-0436:** The client avoids requests that can only fail and reserves server errors for genuine runtime conditions.
+- **ADR-0437:** A blocked storage API does not break the form or Playground; the preference simply is not retained.
+- **ADR-0438:** Playground and API-key pages cannot drift in masking, revocation, or tenant scoping.
 
-## Sources
-
-- [ADR-0433 — Detection timestamps render as local calendar days](archive/pre-consolidation/0433-detection-timestamps-render-as-local-calendar-days.md)
-- [ADR-0434 — Observability inspection exposes purchase facts, not hidden machine details](archive/pre-consolidation/0434-observability-inspection-exposes-purchase-facts-not-hidden-machine-details.md)
-- [ADR-0435 — Playground mobile controls reopen after deployment-fetch failure](archive/pre-consolidation/0435-playground-mobile-controls-reopen-after-deployment-fetch-failure.md)
-- [ADR-0436 — Playground run gating prevents known-invalid requests](archive/pre-consolidation/0436-playground-run-gating-prevents-known-invalid-requests.md)
-- [ADR-0437 — Playground advanced preferences use best-effort browser storage](archive/pre-consolidation/0437-playground-advanced-preferences-use-best-effort-browser-storage.md)
-- [ADR-0438 — Playground keys UI shares one organization-scoped component](archive/pre-consolidation/0438-playground-keys-ui-shares-one-organization-scoped-component.md)

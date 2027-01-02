@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0313 through ADR-0318. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0313 through ADR-0318. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0313 through ADR-0318. The originals were ex
 
 ## Consequences
 
-- **ADR-0313:** The UI must not infer a price before settlement, hide charges after failure, fabricate a second leg, or turn platform measurement records into tenant-facing machine facts. Comparisons and exports must use identical verdict phrasing and the same wire statistics. See [archived source comments](archive/source-comments/0313-evaluation-exposes-one-charged-fee-and-qualified-paired-results.md).
-- **ADR-0314:** Visitors must not see announcement errors, layout shift, wrong-language links, stale scroll jumps, duplicate primary actions, or protected-route dead ends. Reordering sections must update rail, headers, and footer anchors from the same source, and the closing signature remains outside the numbered decisions. See [archived source comments](archive/source-comments/0314-landing-composition-has-one-section-model-and-safe-public-navigation.md).
-- **ADR-0315:** Tests must supply array-returning translation stubs and a minimal matchMedia polyfill, must not treat code-sample paths as rendered spec copy, and must fail when a documented key disappears, a retired key returns, a section writes its own literal number, or a public link loses its locale prefix. See [archived source comments](archive/source-comments/0315-landing-navigation-and-content-structure-are-machine-guarded.md).
-- **ADR-0316:** Copy changes cannot silently restore operator jargon, machine capability tables, unqualified sovereignty or zero-retention claims, duplicated synonyms, or stale price framing. The guards are deliberately bounded patterns rather than a substitute for editorial review, and publication dates must change with price content rather than every build. See [archived source comments](archive/source-comments/0316-public-pricing-and-vocabulary-guards-prevent-claim-drift.md).
-- **ADR-0317:** Hero copy changes must preserve glyph coverage or expand the font asset deliberately. New serif selectors require updating the guard, and the repository must not maintain a second hand-written character inventory that can drift from the font. See [archived source comments](archive/source-comments/0317-landing-serif-headings-are-limited-to-the-bundled-glyph-subset.md).
-- **ADR-0318:** The build flag must never be treated as the backend authorization mechanism, closing registration must not close login, anonymous users must not receive dead sign-up actions, and attribution must not record a conversion that cannot occur. See [archived source comments](archive/source-comments/0318-authentication-closure-and-attribution-preserve-backend-authority.md).
+- **ADR-0313:** The UI must not infer a price before settlement, hide charges after failure, fabricate a second leg, or turn platform measurement records into tenant-facing machine facts. Comparisons and exports must use identical verdict phrasing and the same wire statistics.
+- **ADR-0314:** Visitors must not see announcement errors, layout shift, wrong-language links, stale scroll jumps, duplicate primary actions, or protected-route dead ends. Reordering sections must update rail, headers, and footer anchors from the same source, and the closing signature remains outside the numbered decisions.
+- **ADR-0315:** Tests must supply array-returning translation stubs and a minimal matchMedia polyfill, must not treat code-sample paths as rendered spec copy, and must fail when a documented key disappears, a retired key returns, a section writes its own literal number, or a public link loses its locale prefix.
+- **ADR-0316:** Copy changes cannot silently restore operator jargon, machine capability tables, unqualified sovereignty or zero-retention claims, duplicated synonyms, or stale price framing. The guards are deliberately bounded patterns rather than a substitute for editorial review, and publication dates must change with price content rather than every build.
+- **ADR-0317:** Hero copy changes must preserve glyph coverage or expand the font asset deliberately. New serif selectors require updating the guard, and the repository must not maintain a second hand-written character inventory that can drift from the font.
+- **ADR-0318:** The build flag must never be treated as the backend authorization mechanism, closing registration must not close login, anonymous users must not receive dead sign-up actions, and attribution must not record a conversion that cannot occur.
 
-## Sources
-
-- [ADR-0313 — Evaluation exposes one charged fee and qualified paired results](archive/pre-consolidation/0313-evaluation-exposes-one-charged-fee-and-qualified-paired-results.md)
-- [ADR-0314 — Landing composition has one section model and safe public navigation](archive/pre-consolidation/0314-landing-composition-has-one-section-model-and-safe-public-navigation.md)
-- [ADR-0315 — Landing navigation and content structure are machine-guarded](archive/pre-consolidation/0315-landing-navigation-and-content-structure-are-machine-guarded.md)
-- [ADR-0316 — Public pricing and vocabulary guards prevent claim drift](archive/pre-consolidation/0316-public-pricing-and-vocabulary-guards-prevent-claim-drift.md)
-- [ADR-0317 — Landing serif headings are limited to the bundled glyph subset](archive/pre-consolidation/0317-landing-serif-headings-are-limited-to-the-bundled-glyph-subset.md)
-- [ADR-0318 — Authentication closure and attribution preserve backend authority](archive/pre-consolidation/0318-authentication-closure-and-attribution-preserve-backend-authority.md)

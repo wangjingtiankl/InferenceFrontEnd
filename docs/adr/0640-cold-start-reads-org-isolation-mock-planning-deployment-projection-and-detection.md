@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0541 through ADR-0546. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0541 through ADR-0546. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0541 through ADR-0546. The originals were ex
 
 ## Consequences
 
-- **ADR-0541:** Live wake shows future ETA and duplicate state knowledge is explicit. See [archived source comments](archive/source-comments/0541-cold-start-estimates-duplicate-state-gates-deliberately-and-recompute-ready-time-at-read.md).
-- **ADR-0542:** Dispatch cannot bypass auth, ordering is stable, and identifiers do not leak existence. See [archived source comments](archive/source-comments/0542-organization-guards-enforce-session-shape-membership-and-resource-isolation-in-order.md).
-- **ADR-0543:** Attribution cannot cross orgs or target archived projects. See [archived source comments](archive/source-comments/0543-cross-org-not-found-and-active-project-attribution-share-one-contract.md).
-- **ADR-0544:** No unused plan surface is invented and estimate matches sizing resource. See [archived source comments](archive/source-comments/0544-mock-planning-and-serverless-estimation-expose-only-the-facts-their-routes-consume.md).
-- **ADR-0545:** Historical rows remain representable and machines stay hidden. See [archived source comments](archive/source-comments/0545-tenant-deployment-projection-publishes-the-promise-never-fulfillment-hardware.md).
-- **ADR-0546:** Mock planning remains deterministic and plausible without presenting the estimate as a backend measurement. See [archived source comments](archive/source-comments/0546-fallback-detection-budgets-fp16-weights-plus-activation-headroom.md).
+- **ADR-0541:** Live wake shows future ETA and duplicate state knowledge is explicit.
+- **ADR-0542:** Dispatch cannot bypass auth, ordering is stable, and identifiers do not leak existence.
+- **ADR-0543:** Attribution cannot cross orgs or target archived projects.
+- **ADR-0544:** No unused plan surface is invented and estimate matches sizing resource.
+- **ADR-0545:** Historical rows remain representable and machines stay hidden.
+- **ADR-0546:** Mock planning remains deterministic and plausible without presenting the estimate as a backend measurement.
 
-## Sources
-
-- [ADR-0541 — Cold-start estimates duplicate state gates deliberately and recompute ready time at read](archive/pre-consolidation/0541-cold-start-estimates-duplicate-state-gates-deliberately-and-recompute-ready-time-at-read.md)
-- [ADR-0542 — Organization guards enforce session, shape, membership, and resource isolation in order](archive/pre-consolidation/0542-organization-guards-enforce-session-shape-membership-and-resource-isolation-in-order.md)
-- [ADR-0543 — Cross-org not-found and active-project attribution share one contract](archive/pre-consolidation/0543-cross-org-not-found-and-active-project-attribution-share-one-contract.md)
-- [ADR-0544 — Mock planning and serverless estimation expose only the facts their routes consume](archive/pre-consolidation/0544-mock-planning-and-serverless-estimation-expose-only-the-facts-their-routes-consume.md)
-- [ADR-0545 — Tenant deployment projection publishes the promise, never fulfillment hardware](archive/pre-consolidation/0545-tenant-deployment-projection-publishes-the-promise-never-fulfillment-hardware.md)
-- [ADR-0546 — Fallback detection budgets FP16 weights plus activation headroom](archive/pre-consolidation/0546-fallback-detection-budgets-fp16-weights-plus-activation-headroom.md)

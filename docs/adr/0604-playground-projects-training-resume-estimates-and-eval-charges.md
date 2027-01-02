@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0325 through ADR-0330. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0325 through ADR-0330. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0325 through ADR-0330. The originals were ex
 
 ## Consequences
 
-- **ADR-0325:** Credentials and output must never cross org boundaries, every tab aria-controls target must exist, keyboard focus and selection must move together, errors must outrank transient saved notices, and streaming counters must remain silent to avoid screen-reader storms. See [archived source comments](archive/source-comments/0325-playground-resets-tenant-state-and-preserves-apg-tab-semantics.md).
-- **ADR-0326:** Project attribution must not become an isolation boundary, usage totals must keep the documented ledger basis, picker filtering cannot replace backend validation, and missing schema fields require narrow hand-written refinements rather than rest-spreading wire objects. See [archived source comments](archive/source-comments/0326-projects-are-attribution-labels-with-backend-validated-delivery-references.md).
-- **ADR-0327:** The console must assert no cap of its own, must render quota, non-recoverable, limit, and missing-checkpoint refusals through the taxonomy, must not expose hidden training machine data, and must preserve the wire-derived resumedFrom identity without leaking stored source-job fields. See [archived source comments](archive/source-comments/0327-training-resume-budget-and-recoverability-belong-to-the-wire.md).
-- **ADR-0328:** English readers must not receive hardcoded Chinese terms, clause counts, dates, amounts, entities, and filing numbers must stay aligned across translations, and footer identity changes must be made in one shared source. See [archived source comments](archive/source-comments/0328-public-legal-pages-keep-localized-facts-and-shared-footer-identity.md).
-- **ADR-0329:** Locale regressions fail the dedicated copy guard, and future measured claims require an evidence-backed allowlist entry rather than a relaxed rule. See [archived source comments](archive/source-comments/0329-training-estimates-expose-job-price-with-honest-provenance.md).
-- **ADR-0330:** The billing face cannot reconstruct machine economics, while customers can still see charges incurred by failed runs. See [archived source comments](archive/source-comments/0330-eval-charges-are-totals-only-and-partial-failures-remain-visible.md).
+- **ADR-0325:** Credentials and output must never cross org boundaries, every tab aria-controls target must exist, keyboard focus and selection must move together, errors must outrank transient saved notices, and streaming counters must remain silent to avoid screen-reader storms.
+- **ADR-0326:** Project attribution must not become an isolation boundary, usage totals must keep the documented ledger basis, picker filtering cannot replace backend validation, and missing schema fields require narrow hand-written refinements rather than rest-spreading wire objects.
+- **ADR-0327:** The console must assert no cap of its own, must render quota, non-recoverable, limit, and missing-checkpoint refusals through the taxonomy, must not expose hidden training machine data, and must preserve the wire-derived resumedFrom identity without leaking stored source-job fields.
+- **ADR-0328:** English readers must not receive hardcoded Chinese terms, clause counts, dates, amounts, entities, and filing numbers must stay aligned across translations, and footer identity changes must be made in one shared source.
+- **ADR-0329:** Locale regressions fail the dedicated copy guard, and future measured claims require an evidence-backed allowlist entry rather than a relaxed rule.
+- **ADR-0330:** The billing face cannot reconstruct machine economics, while customers can still see charges incurred by failed runs.
 
-## Sources
-
-- [ADR-0325 — Playground resets tenant state and preserves APG tab semantics](archive/pre-consolidation/0325-playground-resets-tenant-state-and-preserves-apg-tab-semantics.md)
-- [ADR-0326 — Projects are attribution labels with backend-validated delivery references](archive/pre-consolidation/0326-projects-are-attribution-labels-with-backend-validated-delivery-references.md)
-- [ADR-0327 — Training resume budget and recoverability belong to the wire](archive/pre-consolidation/0327-training-resume-budget-and-recoverability-belong-to-the-wire.md)
-- [ADR-0328 — Public legal pages keep localized facts and shared footer identity](archive/pre-consolidation/0328-public-legal-pages-keep-localized-facts-and-shared-footer-identity.md)
-- [ADR-0329 — Training estimates expose job price with honest provenance](archive/pre-consolidation/0329-training-estimates-expose-job-price-with-honest-provenance.md)
-- [ADR-0330 — Eval charges are totals-only and partial failures remain visible](archive/pre-consolidation/0330-eval-charges-are-totals-only-and-partial-failures-remain-visible.md)

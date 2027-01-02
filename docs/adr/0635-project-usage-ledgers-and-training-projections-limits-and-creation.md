@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0511 through ADR-0516. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0511 through ADR-0516. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0511 through ADR-0516. The originals were ex
 
 ## Consequences
 
-- **ADR-0511:** Usage has production ledger shape without double billing and exports survive source deletion. See [archived source comments](archive/source-comments/0511-project-usage-is-a-lazily-materialized-idempotent-settlement-ledger-rollup.md).
-- **ADR-0512:** Clients get readable documents without foreign data; easier mock refs are not a production guarantee. See [archived source comments](archive/source-comments/0512-project-charge-line-refs-and-white-label-exports-preserve-tenant-boundaries.md).
-- **ADR-0513:** New row fields cannot leak and UI/server share resume budget without fabricated lineage. See [archived source comments](archive/source-comments/0513-training-tenant-projections-are-explicit-allow-lists-with-derived-resume-budget.md).
-- **ADR-0514:** Metering is deterministic without a tenant sizing contract. See [archived source comments](archive/source-comments/0514-training-machine-selection-is-an-internal-mock-approximation.md).
-- **ADR-0515:** Unsupported jobs are refused and hub training follows the no-pin production flow. See [archived source comments](archive/source-comments/0515-training-creation-enforces-method-base-project-and-upstream-constraints.md).
-- **ADR-0516:** The UI reads one ceiling and no retired entitlements. See [archived source comments](archive/source-comments/0516-training-limits-report-platform-concurrency-and-active-jobs-only.md).
+- **ADR-0511:** Usage has production ledger shape without double billing and exports survive source deletion.
+- **ADR-0512:** Clients get readable documents without foreign data; easier mock refs are not a production guarantee.
+- **ADR-0513:** New row fields cannot leak and UI/server share resume budget without fabricated lineage.
+- **ADR-0514:** Metering is deterministic without a tenant sizing contract.
+- **ADR-0515:** Unsupported jobs are refused and hub training follows the no-pin production flow.
+- **ADR-0516:** The UI reads one ceiling and no retired entitlements.
 
-## Sources
-
-- [ADR-0511 — Project usage is a lazily materialized, idempotent settlement-ledger rollup](archive/pre-consolidation/0511-project-usage-is-a-lazily-materialized-idempotent-settlement-ledger-rollup.md)
-- [ADR-0512 — Project charge-line refs and white-label exports preserve tenant boundaries](archive/pre-consolidation/0512-project-charge-line-refs-and-white-label-exports-preserve-tenant-boundaries.md)
-- [ADR-0513 — Training tenant projections are explicit allow-lists with derived resume budget](archive/pre-consolidation/0513-training-tenant-projections-are-explicit-allow-lists-with-derived-resume-budget.md)
-- [ADR-0514 — Training machine selection is an internal mock approximation](archive/pre-consolidation/0514-training-machine-selection-is-an-internal-mock-approximation.md)
-- [ADR-0515 — Training creation enforces method, base, project, and upstream constraints](archive/pre-consolidation/0515-training-creation-enforces-method-base-project-and-upstream-constraints.md)
-- [ADR-0516 — Training limits report platform concurrency and active jobs only](archive/pre-consolidation/0516-training-limits-report-platform-concurrency-and-active-jobs-only.md)

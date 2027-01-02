@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0073 through ADR-0078. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0073 through ADR-0078. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0073 through ADR-0078. The originals were ex
 
 ## Consequences
 
-- **ADR-0073:** New Chinese copy must update the subset or coverage guard; the hero exception stays narrow and test-enforced. See [archived source comments](archive/source-comments/0073-cjk-serif-coverage-and-language-fallback.md).
-- **ADR-0074:** Stack changes happen in one place; duplication would allow drift and mixed glyphs. See [archived source comments](archive/source-comments/0074-shared-display-font-stack-source.md).
-- **ADR-0075:** One token affects multiple surfaces; coordinated timing must be checked across landing and console effects. See [archived source comments](archive/source-comments/0075-shared-reveal-and-ambient-timing.md).
-- **ADR-0076:** Progress must not appear to decelerate, loops must not jump at seams, and grid changes should not need hand-tuned delays. See [archived source comments](archive/source-comments/0076-easing-and-stagger-semantics.md).
-- **ADR-0077:** Color changes require contrast and separation checks in both themes; channel form preserves guard and modifier support. See [archived source comments](archive/source-comments/0077-hero-gradient-contrast-and-alpha-channels.md).
-- **ADR-0078:** Scroll-heavy pages avoid infinite offscreen animations; new call sites reuse one behavior. See [archived source comments](archive/source-comments/0078-hover-only-chevron-motion-limits-offscreen-cost.md).
+- **ADR-0073:** New Chinese copy must update the subset or coverage guard; the hero exception stays narrow and test-enforced.
+- **ADR-0074:** Stack changes happen in one place; duplication would allow drift and mixed glyphs.
+- **ADR-0075:** One token affects multiple surfaces; coordinated timing must be checked across landing and console effects.
+- **ADR-0076:** Progress must not appear to decelerate, loops must not jump at seams, and grid changes should not need hand-tuned delays.
+- **ADR-0077:** Color changes require contrast and separation checks in both themes; channel form preserves guard and modifier support.
+- **ADR-0078:** Scroll-heavy pages avoid infinite offscreen animations; new call sites reuse one behavior.
 
-## Sources
-
-- [ADR-0073 — CJK serif coverage and language fallback](archive/pre-consolidation/0073-cjk-serif-coverage-and-language-fallback.md)
-- [ADR-0074 — Shared display font stack source](archive/pre-consolidation/0074-shared-display-font-stack-source.md)
-- [ADR-0075 — Shared reveal and ambient timing](archive/pre-consolidation/0075-shared-reveal-and-ambient-timing.md)
-- [ADR-0076 — Easing and stagger semantics](archive/pre-consolidation/0076-easing-and-stagger-semantics.md)
-- [ADR-0077 — Hero gradient contrast and alpha channels](archive/pre-consolidation/0077-hero-gradient-contrast-and-alpha-channels.md)
-- [ADR-0078 — Hover-only chevron motion limits offscreen cost](archive/pre-consolidation/0078-hover-only-chevron-motion-limits-offscreen-cost.md)

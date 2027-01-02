@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0385 through ADR-0390. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0385 through ADR-0390. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0385 through ADR-0390. The originals were ex
 
 ## Consequences
 
-- **ADR-0385:** Section components do not compete over global scroll state and repeated mounts do not leak listeners. See [archived source comments](archive/source-comments/0385-landing-scroll-progress-is-isolated-per-page-instance.md).
-- **ADR-0386:** Adding or reordering a section cannot silently desynchronize labels and scroll highlighting. See [archived source comments](archive/source-comments/0386-landing-section-rail-uses-one-shared-index-contract.md).
-- **ADR-0387:** The indicator remains meaningful for international visitors and does not imply a deployment region. See [archived source comments](archive/source-comments/0387-landing-header-clock-is-localized-for-the-active-locale.md).
-- **ADR-0388:** Long localized headings fit narrow viewports without clipping or horizontal overflow. See [archived source comments](archive/source-comments/0388-landing-headings-allow-natural-chinese-line-wrapping.md).
-- **ADR-0389:** The narrative has four substantive decision sections while the final CTA remains visually distinct. See [archived source comments](archive/source-comments/0389-landing-closing-is-an-unnumbered-signature-section.md).
-- **ADR-0390:** The CTA stays persuasive without misrepresenting pricing or reserved-capacity economics. See [archived source comments](archive/source-comments/0390-landing-closing-copy-avoids-unsupported-capacity-promises.md).
+- **ADR-0385:** Section components do not compete over global scroll state and repeated mounts do not leak listeners.
+- **ADR-0386:** Adding or reordering a section cannot silently desynchronize labels and scroll highlighting.
+- **ADR-0387:** The indicator remains meaningful for international visitors and does not imply a deployment region.
+- **ADR-0388:** Long localized headings fit narrow viewports without clipping or horizontal overflow.
+- **ADR-0389:** The narrative has four substantive decision sections while the final CTA remains visually distinct.
+- **ADR-0390:** The CTA stays persuasive without misrepresenting pricing or reserved-capacity economics.
 
-## Sources
-
-- [ADR-0385 — Landing scroll progress is isolated per page instance](archive/pre-consolidation/0385-landing-scroll-progress-is-isolated-per-page-instance.md)
-- [ADR-0386 — Landing section rail uses one shared index contract](archive/pre-consolidation/0386-landing-section-rail-uses-one-shared-index-contract.md)
-- [ADR-0387 — Landing header clock is localized for the active locale](archive/pre-consolidation/0387-landing-header-clock-is-localized-for-the-active-locale.md)
-- [ADR-0388 — Landing headings allow natural Chinese line wrapping](archive/pre-consolidation/0388-landing-headings-allow-natural-chinese-line-wrapping.md)
-- [ADR-0389 — Landing closing is an unnumbered signature section](archive/pre-consolidation/0389-landing-closing-is-an-unnumbered-signature-section.md)
-- [ADR-0390 — Landing closing copy avoids unsupported capacity promises](archive/pre-consolidation/0390-landing-closing-copy-avoids-unsupported-capacity-promises.md)

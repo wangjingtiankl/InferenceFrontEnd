@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0409 through ADR-0414. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0409 through ADR-0414. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0409 through ADR-0414. The originals were ex
 
 ## Consequences
 
-- **ADR-0409:** The chain remains legible and connected across breakpoints and translations. See [archived source comments](archive/source-comments/0409-landing-mechanism-chain-layout-preserves-cascade-and-connection-order.md).
-- **ADR-0410:** Public pages stay consistent with reserved/training/billing claim restrictions and backend-owned prices. See [archived source comments](archive/source-comments/0410-public-landing-prices-describe-workload-not-machine-inventory.md).
-- **ADR-0411:** The displayed range accurately summarizes the generated rate card without inventing intermediate prices. See [archived source comments](archive/source-comments/0411-public-pricing-merges-adjacent-equal-price-model-sizes.md).
-- **ADR-0412:** Users are not shown contradictory bundles and can operate the selector with a keyboard or screen reader. See [archived source comments](archive/source-comments/0412-public-pricing-tier-selector-is-single-choice-and-accessible.md).
-- **ADR-0413:** Visitors can compare like-for-like offers and are not led to apply the lowest price to every workload. See [archived source comments](archive/source-comments/0413-public-pricing-assumptions-and-edition-claims-stay-explicit.md).
-- **ADR-0414:** The UI never guesses a price or shows a dead dash, and reduced-motion users retain stable readable content. See [archived source comments](archive/source-comments/0414-missing-public-prices-use-quotation-fallback-and-accessible-transitions.md).
+- **ADR-0409:** The chain remains legible and connected across breakpoints and translations.
+- **ADR-0410:** Public pages stay consistent with reserved/training/billing claim restrictions and backend-owned prices.
+- **ADR-0411:** The displayed range accurately summarizes the generated rate card without inventing intermediate prices.
+- **ADR-0412:** Users are not shown contradictory bundles and can operate the selector with a keyboard or screen reader.
+- **ADR-0413:** Visitors can compare like-for-like offers and are not led to apply the lowest price to every workload.
+- **ADR-0414:** The UI never guesses a price or shows a dead dash, and reduced-motion users retain stable readable content.
 
-## Sources
-
-- [ADR-0409 — Landing mechanism chain layout preserves cascade and connection order](archive/pre-consolidation/0409-landing-mechanism-chain-layout-preserves-cascade-and-connection-order.md)
-- [ADR-0410 — Public landing prices describe workload, not machine inventory](archive/pre-consolidation/0410-public-landing-prices-describe-workload-not-machine-inventory.md)
-- [ADR-0411 — Public pricing merges adjacent equal-price model sizes](archive/pre-consolidation/0411-public-pricing-merges-adjacent-equal-price-model-sizes.md)
-- [ADR-0412 — Public pricing tier selector is single-choice and accessible](archive/pre-consolidation/0412-public-pricing-tier-selector-is-single-choice-and-accessible.md)
-- [ADR-0413 — Public pricing assumptions and edition claims stay explicit](archive/pre-consolidation/0413-public-pricing-assumptions-and-edition-claims-stay-explicit.md)
-- [ADR-0414 — Missing public prices use quotation fallback and accessible transitions](archive/pre-consolidation/0414-missing-public-prices-use-quotation-fallback-and-accessible-transitions.md)

@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0181 through ADR-0186. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0181 through ADR-0186. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0181 through ADR-0186. The originals were ex
 
 ## Consequences
 
-- **ADR-0181:** The console cannot silently accept a retired channel or omit a newly supported one. See [archived source comments](archive/source-comments/0181-referral-channel-enum-is-pinned-to-the-wire.md).
-- **ADR-0182:** Announcements work for landing visitors without org context and cannot turn legacy or hand-edited rows into external redirects or dead anonymous links. See [archived source comments](archive/source-comments/0182-announcements-are-platform-level-and-cta-safe.md).
-- **ADR-0183:** A wrapper-key rename fails at a route-naming contract line and additive siblings remain visible to the explicit dig. See [archived source comments](archive/source-comments/0183-resource-modules-own-named-wire-wrappers.md).
-- **ADR-0184:** A real secret with a different configured prefix is not discarded after a successful creation. See [archived source comments](archive/source-comments/0184-api-key-creation-validates-presence-not-a-prefix.md).
-- **ADR-0185:** Upload progress and file lists cannot be corrupted by generic wrapper guesses, and presigned egress retains its separate transport contract. See [archived source comments](archive/source-comments/0185-artifact-upload-and-download-preserve-endpoint-specific-payloads.md).
-- **ADR-0186:** The page cannot confuse offset pagination with keyset pagination or present a shrinking later-page total as the full org count. See [archived source comments](archive/source-comments/0186-audit-reads-preserve-filter-envelope-and-cursor-semantics.md).
+- **ADR-0181:** The console cannot silently accept a retired channel or omit a newly supported one.
+- **ADR-0182:** Announcements work for landing visitors without org context and cannot turn legacy or hand-edited rows into external redirects or dead anonymous links.
+- **ADR-0183:** A wrapper-key rename fails at a route-naming contract line and additive siblings remain visible to the explicit dig.
+- **ADR-0184:** A real secret with a different configured prefix is not discarded after a successful creation.
+- **ADR-0185:** Upload progress and file lists cannot be corrupted by generic wrapper guesses, and presigned egress retains its separate transport contract.
+- **ADR-0186:** The page cannot confuse offset pagination with keyset pagination or present a shrinking later-page total as the full org count.
 
-## Sources
-
-- [ADR-0181 — Referral channel enum is pinned to the wire](archive/pre-consolidation/0181-referral-channel-enum-is-pinned-to-the-wire.md)
-- [ADR-0182 — Announcements are platform-level and CTA-safe](archive/pre-consolidation/0182-announcements-are-platform-level-and-cta-safe.md)
-- [ADR-0183 — Resource modules own named wire wrappers](archive/pre-consolidation/0183-resource-modules-own-named-wire-wrappers.md)
-- [ADR-0184 — API key creation validates presence, not a prefix](archive/pre-consolidation/0184-api-key-creation-validates-presence-not-a-prefix.md)
-- [ADR-0185 — Artifact upload and download preserve endpoint-specific payloads](archive/pre-consolidation/0185-artifact-upload-and-download-preserve-endpoint-specific-payloads.md)
-- [ADR-0186 — Audit reads preserve filter, envelope, and cursor semantics](archive/pre-consolidation/0186-audit-reads-preserve-filter-envelope-and-cursor-semantics.md)

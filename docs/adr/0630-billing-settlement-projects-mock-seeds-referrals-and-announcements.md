@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0481 through ADR-0486. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0481 through ADR-0486. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0481 through ADR-0486. The originals were ex
 
 ## Consequences
 
-- **ADR-0481:** Financial state remains reconcilable, demo error paths stay reachable, and tenant routes cannot perform operator actions. See [archived source comments](archive/source-comments/0481-billing-invoices-trades-and-contract-settlement.md).
-- **ADR-0482:** Client attribution cannot cross orgs or mutate archived projects, and packaged deliverables retain resolvable references. See [archived source comments](archive/source-comments/0482-project-attribution-and-delivery-manifests.md).
-- **ADR-0483:** Notifications and other user-scoped surfaces work in mock mode without weakening the unregistered-phone test or introducing runtime coupling to src. See [archived source comments](archive/source-comments/0483-seed-orchestration-and-phone-only-demo-identity.md).
-- **ADR-0484:** These rationales are retained even though the two source lines are outside the 805-entry inventory reconciliation. See [archived source comments](archive/source-comments/0484-supplemental-seed-constraints-omitted-by-the-ast-inventory.md).
-- **ADR-0485:** Signup remains usable, duplicate binding is safe, and no payable mock reward is implied. See [archived source comments](archive/source-comments/0485-referral-binding-is-an-idempotent-non-monetary-acquisition-decision.md).
-- **ADR-0486:** Landing pages work pre-auth and direct calls preserve backend authorization. See [archived source comments](archive/source-comments/0486-announcements-are-platform-level-and-operator-mutations-are-roster-gated.md).
+- **ADR-0481:** Financial state remains reconcilable, demo error paths stay reachable, and tenant routes cannot perform operator actions.
+- **ADR-0482:** Client attribution cannot cross orgs or mutate archived projects, and packaged deliverables retain resolvable references.
+- **ADR-0483:** Notifications and other user-scoped surfaces work in mock mode without weakening the unregistered-phone test or introducing runtime coupling to src.
+- **ADR-0484:** These rationales are retained even though the two source lines are outside the 805-entry inventory reconciliation.
+- **ADR-0485:** Signup remains usable, duplicate binding is safe, and no payable mock reward is implied.
+- **ADR-0486:** Landing pages work pre-auth and direct calls preserve backend authorization.
 
-## Sources
-
-- [ADR-0481 — Billing invoices trades and contract settlement](archive/pre-consolidation/0481-billing-invoices-trades-and-contract-settlement.md)
-- [ADR-0482 — Project attribution and delivery manifests](archive/pre-consolidation/0482-project-attribution-and-delivery-manifests.md)
-- [ADR-0483 — Seed orchestration and phone-only demo identity](archive/pre-consolidation/0483-seed-orchestration-and-phone-only-demo-identity.md)
-- [ADR-0484 — Supplemental seed constraints omitted by the AST inventory](archive/pre-consolidation/0484-supplemental-seed-constraints-omitted-by-the-ast-inventory.md)
-- [ADR-0485 — Referral binding is an idempotent non-monetary acquisition decision](archive/pre-consolidation/0485-referral-binding-is-an-idempotent-non-monetary-acquisition-decision.md)
-- [ADR-0486 — Announcements are platform-level and operator mutations are roster-gated](archive/pre-consolidation/0486-announcements-are-platform-level-and-operator-mutations-are-roster-gated.md)

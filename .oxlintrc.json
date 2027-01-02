@@ -88,8 +88,7 @@
         "mock/rows.ts",
         "src/components/closedLoop/render.ts",
         "src/components/ClosedLoopFigure.tsx",
-        "src/lib/error-taxonomy.test.ts",
-        "scripts/check-docs.mjs"
+        "src/lib/error-taxonomy.test.ts"
       ],
       "rules": {
         "max-lines": "off"

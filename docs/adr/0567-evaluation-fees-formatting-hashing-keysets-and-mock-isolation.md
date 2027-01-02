@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0103 through ADR-0108. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0103 through ADR-0108. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0103 through ADR-0108. The originals were ex
 
 ## Consequences
 
-- **ADR-0103:** Zero-debit failures are not labeled as charged, partially charged failures remain visible, and internal cost or quote data never reaches the tenant-facing fee slot. See [archived source comments](archive/source-comments/0103-customer-charged-evaluation-fee-semantics.md).
-- **ADR-0104:** Views remain self-consistent and localized, large values are readable, reduced-motion and non-secure-context behavior is predictable, and transport envelope peeling stays outside view helpers. See [archived source comments](archive/source-comments/0104-shared-display-formatting-and-clipboard-conventions.md).
-- **ADR-0105:** There is one price-table owner, operator displays stay aligned with backend rates, and retired public band pricing cannot silently return. See [archived source comments](archive/source-comments/0105-generated-operator-gpu-band-ledger.md).
-- **ADR-0106:** Memory stays bounded by chunk size, worker startup does not change the digest, and test or older environments without Worker still have a safe path. See [archived source comments](archive/source-comments/0106-bounded-memory-content-hashing.md).
-- **ADR-0107:** Stale pages cannot mix rows under a new header or overwrite its cursor, while all shared list call sites use one collision-resistant implementation. See [archived source comments](archive/source-comments/0107-keyset-walk-identity-guard.md).
-- **ADR-0108:** Developers are not misled by unchanged backend data or mock-backed screenshots, and tests cannot accidentally exercise the ambient mock flag. See [archived source comments](archive/source-comments/0108-mock-mode-visibility-and-test-isolation.md).
+- **ADR-0103:** Zero-debit failures are not labeled as charged, partially charged failures remain visible, and internal cost or quote data never reaches the tenant-facing fee slot.
+- **ADR-0104:** Views remain self-consistent and localized, large values are readable, reduced-motion and non-secure-context behavior is predictable, and transport envelope peeling stays outside view helpers.
+- **ADR-0105:** There is one price-table owner, operator displays stay aligned with backend rates, and retired public band pricing cannot silently return.
+- **ADR-0106:** Memory stays bounded by chunk size, worker startup does not change the digest, and test or older environments without Worker still have a safe path.
+- **ADR-0107:** Stale pages cannot mix rows under a new header or overwrite its cursor, while all shared list call sites use one collision-resistant implementation.
+- **ADR-0108:** Developers are not misled by unchanged backend data or mock-backed screenshots, and tests cannot accidentally exercise the ambient mock flag.
 
-## Sources
-
-- [ADR-0103 — Customer charged evaluation fee semantics](archive/pre-consolidation/0103-customer-charged-evaluation-fee-semantics.md)
-- [ADR-0104 — Shared display formatting and clipboard conventions](archive/pre-consolidation/0104-shared-display-formatting-and-clipboard-conventions.md)
-- [ADR-0105 — Generated operator GPU band ledger](archive/pre-consolidation/0105-generated-operator-gpu-band-ledger.md)
-- [ADR-0106 — Bounded-memory content hashing](archive/pre-consolidation/0106-bounded-memory-content-hashing.md)
-- [ADR-0107 — Keyset walk identity guard](archive/pre-consolidation/0107-keyset-walk-identity-guard.md)
-- [ADR-0108 — Mock mode visibility and test isolation](archive/pre-consolidation/0108-mock-mode-visibility-and-test-isolation.md)

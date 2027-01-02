@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0487 through ADR-0492. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0487 through ADR-0492. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0487 through ADR-0492. The originals were ex
 
 ## Consequences
 
-- **ADR-0487:** Mock links cannot bypass console validation; whitelist changes must be mirrored deliberately. See [archived source comments](archive/source-comments/0487-announcement-action-urls-duplicate-the-console-safe-path-whitelist.md).
-- **ADR-0488:** Scheduling matches backend SQL and invalid values are not mistaken for absent fields. See [archived source comments](archive/source-comments/0488-announcement-live-windows-and-patch-field-presence-are-wire-contracts.md).
-- **ADR-0489:** The UI must not treat later-page totals as global, foreign orgs fail closed, and no audit-write route exists. See [archived source comments](archive/source-comments/0489-audit-reads-are-member-visible-read-only-filtered-and-keyset-paginated.md).
-- **ADR-0490:** Equivalent instants filter consistently. See [archived source comments](archive/source-comments/0490-audit-date-time-filters-compare-instants-rather-than-text.md).
-- **ADR-0491:** Errors and resend timing match production, codes cannot be reused, and phone auth is testable without SMS. See [archived source comments](archive/source-comments/0491-phone-authentication-normalizes-and-consumes-otps-with-replay-safe-semantics.md).
-- **ADR-0492:** Probe consumers see the expected unwrapped shape, post-register navigation is authenticated, and transient expiry needs no manual retry. See [archived source comments](archive/source-comments/0492-auth-system-probes-registration-and-refresh-preserve-their-distinct-wire-contracts.md).
+- **ADR-0487:** Mock links cannot bypass console validation; whitelist changes must be mirrored deliberately.
+- **ADR-0488:** Scheduling matches backend SQL and invalid values are not mistaken for absent fields.
+- **ADR-0489:** The UI must not treat later-page totals as global, foreign orgs fail closed, and no audit-write route exists.
+- **ADR-0490:** Equivalent instants filter consistently.
+- **ADR-0491:** Errors and resend timing match production, codes cannot be reused, and phone auth is testable without SMS.
+- **ADR-0492:** Probe consumers see the expected unwrapped shape, post-register navigation is authenticated, and transient expiry needs no manual retry.
 
-## Sources
-
-- [ADR-0487 — Announcement action URLs duplicate the console safe-path whitelist](archive/pre-consolidation/0487-announcement-action-urls-duplicate-the-console-safe-path-whitelist.md)
-- [ADR-0488 — Announcement live windows and PATCH field presence are wire contracts](archive/pre-consolidation/0488-announcement-live-windows-and-patch-field-presence-are-wire-contracts.md)
-- [ADR-0489 — Audit reads are member-visible, read-only, filtered, and keyset-paginated](archive/pre-consolidation/0489-audit-reads-are-member-visible-read-only-filtered-and-keyset-paginated.md)
-- [ADR-0490 — Audit date-time filters compare instants rather than text](archive/pre-consolidation/0490-audit-date-time-filters-compare-instants-rather-than-text.md)
-- [ADR-0491 — Phone authentication normalizes and consumes OTPs with replay-safe semantics](archive/pre-consolidation/0491-phone-authentication-normalizes-and-consumes-otps-with-replay-safe-semantics.md)
-- [ADR-0492 — Auth system probes, registration, and refresh preserve their distinct wire contracts](archive/pre-consolidation/0492-auth-system-probes-registration-and-refresh-preserve-their-distinct-wire-contracts.md)

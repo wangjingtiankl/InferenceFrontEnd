@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0031 through ADR-0036. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0031 through ADR-0036. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0031 through ADR-0036. The originals were ex
 
 ## Consequences
 
-- **ADR-0031:** Asset changes must preserve coverage, swap and fallback behavior; comment metadata is descriptive, not authoritative. See [archived source comments](archive/source-comments/0031-self-hosted-font-delivery.md).
-- **ADR-0032:** Startup order is decoupled, while DNS/network failures remain visible per request. See [archived source comments](archive/source-comments/0032-runtime-upstream-dns-resolution.md).
-- **ADR-0033:** Wrong-topology HSTS can force clients onto an unsupported scheme; TLS changes require revisiting it. See [archived source comments](archive/source-comments/0033-hsts-only-at-the-tls-termination-point.md).
-- **ADR-0034:** Debugging can use image artifacts without expanding the public surface; map routing changes must preserve 404. See [archived source comments](archive/source-comments/0034-source-maps-remain-private-build-artifacts.md).
-- **ADR-0035:** Cached HTML can poison fetches or pin stale shells; child headers can silently drop inherited policy. See [archived source comments](archive/source-comments/0035-spa-html-cache-and-header-inheritance-contract.md).
-- **ADR-0036:** New public assets must stay outside the fallback; ordering changes can hide files or serve wrong content types. See [archived source comments](archive/source-comments/0036-spa-fallback-preserves-real-root-assets.md).
+- **ADR-0031:** Asset changes must preserve coverage, swap and fallback behavior; comment metadata is descriptive, not authoritative.
+- **ADR-0032:** Startup order is decoupled, while DNS/network failures remain visible per request.
+- **ADR-0033:** Wrong-topology HSTS can force clients onto an unsupported scheme; TLS changes require revisiting it.
+- **ADR-0034:** Debugging can use image artifacts without expanding the public surface; map routing changes must preserve 404.
+- **ADR-0035:** Cached HTML can poison fetches or pin stale shells; child headers can silently drop inherited policy.
+- **ADR-0036:** New public assets must stay outside the fallback; ordering changes can hide files or serve wrong content types.
 
-## Sources
-
-- [ADR-0031 — Self-hosted font delivery](archive/pre-consolidation/0031-self-hosted-font-delivery.md)
-- [ADR-0032 — Runtime upstream DNS resolution](archive/pre-consolidation/0032-runtime-upstream-dns-resolution.md)
-- [ADR-0033 — HSTS only at the TLS termination point](archive/pre-consolidation/0033-hsts-only-at-the-tls-termination-point.md)
-- [ADR-0034 — Source maps remain private build artifacts](archive/pre-consolidation/0034-source-maps-remain-private-build-artifacts.md)
-- [ADR-0035 — SPA HTML cache and header inheritance contract](archive/pre-consolidation/0035-spa-html-cache-and-header-inheritance-contract.md)
-- [ADR-0036 — SPA fallback preserves real root assets](archive/pre-consolidation/0036-spa-fallback-preserves-real-root-assets.md)

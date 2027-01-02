@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0427 through ADR-0432. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0427 through ADR-0432. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0427 through ADR-0432. The originals were ex
 
 ## Consequences
 
-- **ADR-0427:** Users receive feedback while local adapter processing runs and can distinguish processing from network failure. See [archived source comments](archive/source-comments/0427-adapter-upload-progress-remains-visible-during-synchronous-setup.md).
-- **ADR-0428:** Parameter and architecture facts remain trustworthy, and adapter bytes never replace base-model evidence. See [archived source comments](archive/source-comments/0428-adapter-versions-inherit-base-detection-facts-with-provenance.md).
-- **ADR-0429:** Browsers download the intended artifact name and the flow works with backend object storage. See [archived source comments](archive/source-comments/0429-retrieval-filenames-and-downloads-follow-presigned-blob-semantics.md).
-- **ADR-0430:** Repeated opens do not accumulate requests, closing cancels unnecessary work, and partial download-all failures are explicit. See [archived source comments](archive/source-comments/0430-retrieval-dialog-fetch-and-download-lifetimes-are-bounded.md).
-- **ADR-0431:** Users can identify lineage and availability without relying on color or a wide desktop viewport. See [archived source comments](archive/source-comments/0431-version-cards-preserve-domain-labels-across-responsive-layouts.md).
-- **ADR-0432:** Available models can be acted on immediately and adapter artifacts are not accidentally hidden. See [archived source comments](archive/source-comments/0432-hub-availability-means-deployable-and-retrievable-weights.md).
+- **ADR-0427:** Users receive feedback while local adapter processing runs and can distinguish processing from network failure.
+- **ADR-0428:** Parameter and architecture facts remain trustworthy, and adapter bytes never replace base-model evidence.
+- **ADR-0429:** Browsers download the intended artifact name and the flow works with backend object storage.
+- **ADR-0430:** Repeated opens do not accumulate requests, closing cancels unnecessary work, and partial download-all failures are explicit.
+- **ADR-0431:** Users can identify lineage and availability without relying on color or a wide desktop viewport.
+- **ADR-0432:** Available models can be acted on immediately and adapter artifacts are not accidentally hidden.
 
-## Sources
-
-- [ADR-0427 — Adapter upload progress remains visible during synchronous setup](archive/pre-consolidation/0427-adapter-upload-progress-remains-visible-during-synchronous-setup.md)
-- [ADR-0428 — Adapter versions inherit base detection facts with provenance](archive/pre-consolidation/0428-adapter-versions-inherit-base-detection-facts-with-provenance.md)
-- [ADR-0429 — Retrieval filenames and downloads follow presigned Blob semantics](archive/pre-consolidation/0429-retrieval-filenames-and-downloads-follow-presigned-blob-semantics.md)
-- [ADR-0430 — Retrieval dialog fetch and download lifetimes are bounded](archive/pre-consolidation/0430-retrieval-dialog-fetch-and-download-lifetimes-are-bounded.md)
-- [ADR-0431 — Version cards preserve domain labels across responsive layouts](archive/pre-consolidation/0431-version-cards-preserve-domain-labels-across-responsive-layouts.md)
-- [ADR-0432 — Hub availability means deployable and retrievable weights](archive/pre-consolidation/0432-hub-availability-means-deployable-and-retrievable-weights.md)

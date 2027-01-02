@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0337 through ADR-0342. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0337 through ADR-0342. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0337 through ADR-0342. The originals were ex
 
 ## Consequences
 
-- **ADR-0337:** The offer cannot imply cash or refundability, and clipboard feedback remains truthful in non-secure contexts. See [archived source comments](archive/source-comments/0337-referral-rewards-follow-deposit-gated-grant-rules.md).
-- **ADR-0338:** Machine capability information stays off the tenant billing surface while operational metadata remains available in the raw payload viewer. See [archived source comments](archive/source-comments/0338-billing-usage-aggregates-expose-settled-money-only.md).
-- **ADR-0339:** A blended figure cannot hide grant expiry, and users with grant credit are not incorrectly urged to top up. See [archived source comments](archive/source-comments/0339-prepaid-wallet-balance-is-a-hard-cap-with-separate-expiring-grants.md).
-- **ADR-0340:** Runway reflects pooled spend and never turns zero observed burn into a misleading infinite number. See [archived source comments](archive/source-comments/0340-wallet-runway-uses-pooled-trailing-day-debit-burn.md).
-- **ADR-0341:** Deep links remain actionable without confusing return-flow sentinels or charging without customer intent. See [archived source comments](archive/source-comments/0341-top-up-deep-links-prefill-only-and-disclose-clamping.md).
-- **ADR-0342:** A compromised or malformed checkout response cannot redirect the paying user to an unsafe destination. See [archived source comments](archive/source-comments/0342-checkout-navigation-accepts-only-safe-targets.md).
+- **ADR-0337:** The offer cannot imply cash or refundability, and clipboard feedback remains truthful in non-secure contexts.
+- **ADR-0338:** Machine capability information stays off the tenant billing surface while operational metadata remains available in the raw payload viewer.
+- **ADR-0339:** A blended figure cannot hide grant expiry, and users with grant credit are not incorrectly urged to top up.
+- **ADR-0340:** Runway reflects pooled spend and never turns zero observed burn into a misleading infinite number.
+- **ADR-0341:** Deep links remain actionable without confusing return-flow sentinels or charging without customer intent.
+- **ADR-0342:** A compromised or malformed checkout response cannot redirect the paying user to an unsafe destination.
 
-## Sources
-
-- [ADR-0337 — Referral rewards follow deposit-gated grant rules](archive/pre-consolidation/0337-referral-rewards-follow-deposit-gated-grant-rules.md)
-- [ADR-0338 — Billing usage aggregates expose settled money only](archive/pre-consolidation/0338-billing-usage-aggregates-expose-settled-money-only.md)
-- [ADR-0339 — Prepaid wallet balance is a hard cap with separate expiring grants](archive/pre-consolidation/0339-prepaid-wallet-balance-is-a-hard-cap-with-separate-expiring-grants.md)
-- [ADR-0340 — Wallet runway uses pooled trailing-day debit burn](archive/pre-consolidation/0340-wallet-runway-uses-pooled-trailing-day-debit-burn.md)
-- [ADR-0341 — Top-up deep links prefill only and disclose clamping](archive/pre-consolidation/0341-top-up-deep-links-prefill-only-and-disclose-clamping.md)
-- [ADR-0342 — Checkout navigation accepts only safe targets](archive/pre-consolidation/0342-checkout-navigation-accepts-only-safe-targets.md)

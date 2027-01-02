@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0505 through ADR-0510. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0505 through ADR-0510. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0505 through ADR-0510. The originals were ex
 
 ## Consequences
 
-- **ADR-0505:** The console cannot misstate paid funds or invent expiry policy. See [archived source comments](archive/source-comments/0505-grant-credit-remains-separate-from-paid-balance-and-has-no-expiry-field.md).
-- **ADR-0506:** Attribution matches other workload handlers. See [archived source comments](archive/source-comments/0506-dataset-project-attribution-uses-the-shared-active-project-gate.md).
-- **ADR-0507:** The UI renders score/charge facts without machine economics or treating rows as report stores. See [archived source comments](archive/source-comments/0507-evaluation-tenant-views-expose-scores-and-charges-while-hiding-machine-and-cost-basis.md).
-- **ADR-0508:** Forms/exports do not invent comparisons and failures map to backend categories. See [archived source comments](archive/source-comments/0508-evaluation-mode-scorer-errors-export-and-project-attribution-are-explicit-contracts.md).
-- **ADR-0509:** Billing/observability share one shape without leaking machine quantities. See [archived source comments](archive/source-comments/0509-metered-usage-wire-values-are-settled-money-plus-customer-owned-counts.md).
-- **ADR-0510:** Consumers read both keys and progress without machine details. See [archived source comments](archive/source-comments/0510-observability-preserves-the-full-usage-envelope-and-names-no-training-machine.md).
+- **ADR-0505:** The console cannot misstate paid funds or invent expiry policy.
+- **ADR-0506:** Attribution matches other workload handlers.
+- **ADR-0507:** The UI renders score/charge facts without machine economics or treating rows as report stores.
+- **ADR-0508:** Forms/exports do not invent comparisons and failures map to backend categories.
+- **ADR-0509:** Billing/observability share one shape without leaking machine quantities.
+- **ADR-0510:** Consumers read both keys and progress without machine details.
 
-## Sources
-
-- [ADR-0505 — Grant credit remains separate from paid balance and has no expiry field](archive/pre-consolidation/0505-grant-credit-remains-separate-from-paid-balance-and-has-no-expiry-field.md)
-- [ADR-0506 — Dataset project attribution uses the shared active-project gate](archive/pre-consolidation/0506-dataset-project-attribution-uses-the-shared-active-project-gate.md)
-- [ADR-0507 — Evaluation tenant views expose scores and charges while hiding machine and cost basis](archive/pre-consolidation/0507-evaluation-tenant-views-expose-scores-and-charges-while-hiding-machine-and-cost-basis.md)
-- [ADR-0508 — Evaluation mode, scorer errors, export, and project attribution are explicit contracts](archive/pre-consolidation/0508-evaluation-mode-scorer-errors-export-and-project-attribution-are-explicit-contracts.md)
-- [ADR-0509 — Metered usage wire values are settled money plus customer-owned counts](archive/pre-consolidation/0509-metered-usage-wire-values-are-settled-money-plus-customer-owned-counts.md)
-- [ADR-0510 — Observability preserves the full usage envelope and names no training machine](archive/pre-consolidation/0510-observability-preserves-the-full-usage-envelope-and-names-no-training-machine.md)

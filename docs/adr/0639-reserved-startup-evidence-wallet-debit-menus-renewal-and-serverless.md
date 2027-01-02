@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0535 through ADR-0540. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0535 through ADR-0540. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0535 through ADR-0540. The originals were ex
 
 ## Consequences
 
-- **ADR-0535:** UI renders honest unknown evidence and one-click alternatives that do not immediately fail. See [archived source comments](archive/source-comments/0535-reserved-startup-estimates-refusal-vocabulary-and-counterfactuals-are-wire-contracts.md).
-- **ADR-0536:** Purchases cannot be free/partial and retries are idempotent. See [archived source comments](archive/source-comments/0536-reserved-wallet-debit-is-strict-idempotent-attributable-and-refuses-missing-balances.md).
-- **ADR-0537:** Console offers acceptable combinations while matrix shape stays production-like. See [archived source comments](archive/source-comments/0537-reserved-options-are-a-coupled-menu-matrix-not-independent-selector-lists.md).
-- **ADR-0538:** Console renders verdict without inventing alternatives or quoting an empty menu. See [archived source comments](archive/source-comments/0538-unmeasured-reserved-menus-return-a-platform-refusal-packet-and-arm-correct-easiest-decla.md).
-- **ADR-0539:** Retries/concurrency cannot double-charge or double-extend and preview equals debit. See [archived source comments](archive/source-comments/0539-reserved-renewal-uses-expectedreserveduntil-as-cas-and-idempotency-base.md).
-- **ADR-0540:** Pending UI works without raw errors, tenants cannot create, and no package promise is fabricated. See [archived source comments](archive/source-comments/0540-serverless-estimate-and-create-preserve-mapped-200-verdicts-and-operator-gating.md).
+- **ADR-0535:** UI renders honest unknown evidence and one-click alternatives that do not immediately fail.
+- **ADR-0536:** Purchases cannot be free/partial and retries are idempotent.
+- **ADR-0537:** Console offers acceptable combinations while matrix shape stays production-like.
+- **ADR-0538:** Console renders verdict without inventing alternatives or quoting an empty menu.
+- **ADR-0539:** Retries/concurrency cannot double-charge or double-extend and preview equals debit.
+- **ADR-0540:** Pending UI works without raw errors, tenants cannot create, and no package promise is fabricated.
 
-## Sources
-
-- [ADR-0535 — Reserved startup estimates, refusal vocabulary, and counterfactuals are wire contracts](archive/pre-consolidation/0535-reserved-startup-estimates-refusal-vocabulary-and-counterfactuals-are-wire-contracts.md)
-- [ADR-0536 — Reserved wallet debit is strict, idempotent, attributable, and refuses missing balances](archive/pre-consolidation/0536-reserved-wallet-debit-is-strict-idempotent-attributable-and-refuses-missing-balances.md)
-- [ADR-0537 — Reserved options are a coupled menu matrix, not independent selector lists](archive/pre-consolidation/0537-reserved-options-are-a-coupled-menu-matrix-not-independent-selector-lists.md)
-- [ADR-0538 — Unmeasured reserved menus return a platform refusal packet and arm-correct easiest declaration](archive/pre-consolidation/0538-unmeasured-reserved-menus-return-a-platform-refusal-packet-and-arm-correct-easiest-decla.md)
-- [ADR-0539 — Reserved renewal uses expectedReservedUntil as CAS and idempotency base](archive/pre-consolidation/0539-reserved-renewal-uses-expectedreserveduntil-as-cas-and-idempotency-base.md)
-- [ADR-0540 — Serverless estimate and create preserve mapped 200 verdicts and operator gating](archive/pre-consolidation/0540-serverless-estimate-and-create-preserve-mapped-200-verdicts-and-operator-gating.md)

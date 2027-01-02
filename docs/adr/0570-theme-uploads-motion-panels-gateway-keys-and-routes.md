@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0121 through ADR-0126. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0121 through ADR-0126. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0121 through ADR-0126. The originals were ex
 
 ## Consequences
 
-- **ADR-0121:** The initial theme does not flash back to a default, system preference remains live, and unavailable storage degrades to the system theme. See [archived source comments](archive/source-comments/0121-theme-initialization-and-cross-tab-synchronization.md).
-- **ADR-0122:** Uploads remain abortable and memory-bounded, expired signatures are refreshed lazily, 4xx refusals are not retried blindly, racing uploaders do not double-register or double-meter, and cancelled multipart work is torn down. See [archived source comments](archive/source-comments/0122-upload-orchestration-and-write-once-deduplication.md).
-- **ADR-0123:** Counters remain continuous across updates, stable views cost no animation work, and accessibility preferences produce the target immediately. See [archived source comments](archive/source-comments/0123-reduced-motion-count-up-animation.md).
-- **ADR-0124:** The panel opens in the same commit without an extra effect pass, user dismissal sticks while the condition remains true, and all shared call sites behave consistently. See [archived source comments](archive/source-comments/0124-condition-triggered-panel-opening.md).
-- **ADR-0125:** Keys die with the tab and do not persist in localStorage, org slots remain isolated, and javascript:, data:, vbscript:, and malformed targets render inert. See [archived source comments](archive/source-comments/0125-gateway-key-storage-and-safe-navigation-urls.md).
-- **ADR-0126:** The initial download is the shell plus the current route; missing or renamed manifest pages fail typecheck; lazy-load failures remain route-local and the layout does not flash. See [archived source comments](archive/source-comments/0126-app-route-loading-and-coverage.md).
+- **ADR-0121:** The initial theme does not flash back to a default, system preference remains live, and unavailable storage degrades to the system theme.
+- **ADR-0122:** Uploads remain abortable and memory-bounded, expired signatures are refreshed lazily, 4xx refusals are not retried blindly, racing uploaders do not double-register or double-meter, and cancelled multipart work is torn down.
+- **ADR-0123:** Counters remain continuous across updates, stable views cost no animation work, and accessibility preferences produce the target immediately.
+- **ADR-0124:** The panel opens in the same commit without an extra effect pass, user dismissal sticks while the condition remains true, and all shared call sites behave consistently.
+- **ADR-0125:** Keys die with the tab and do not persist in localStorage, org slots remain isolated, and javascript:, data:, vbscript:, and malformed targets render inert.
+- **ADR-0126:** The initial download is the shell plus the current route; missing or renamed manifest pages fail typecheck; lazy-load failures remain route-local and the layout does not flash.
 
-## Sources
-
-- [ADR-0121 — Theme initialization and cross-tab synchronization](archive/pre-consolidation/0121-theme-initialization-and-cross-tab-synchronization.md)
-- [ADR-0122 — Upload orchestration and write-once deduplication](archive/pre-consolidation/0122-upload-orchestration-and-write-once-deduplication.md)
-- [ADR-0123 — Reduced-motion count-up animation](archive/pre-consolidation/0123-reduced-motion-count-up-animation.md)
-- [ADR-0124 — Condition-triggered panel opening](archive/pre-consolidation/0124-condition-triggered-panel-opening.md)
-- [ADR-0125 — Gateway key storage and safe navigation URLs](archive/pre-consolidation/0125-gateway-key-storage-and-safe-navigation-urls.md)
-- [ADR-0126 — App route loading and coverage](archive/pre-consolidation/0126-app-route-loading-and-coverage.md)

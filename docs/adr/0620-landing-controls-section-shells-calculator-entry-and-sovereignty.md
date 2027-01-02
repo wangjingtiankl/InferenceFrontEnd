@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0421 through ADR-0426. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0421 through ADR-0426. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0421 through ADR-0426. The originals were ex
 
 ## Consequences
 
-- **ADR-0421:** Keyboard focus, active color, and spacing remain consistent across tier controls. See [archived source comments](archive/source-comments/0421-landing-tier-controls-share-one-class-and-selection-contract.md).
-- **ADR-0422:** Navigation hierarchy remains consistent as sections evolve. See [archived source comments](archive/source-comments/0422-landing-navigation-links-share-one-styling-contract.md).
-- **ADR-0423:** Labels cannot drift from the section index and decoration does not reduce text contrast. See [archived source comments](archive/source-comments/0423-landing-section-shells-own-labels-and-blueprint-decoration.md).
-- **ADR-0424:** Browser back behaves correctly, long landing pages reopen at the intended position, and acquisition analytics are not split across unrelated effects. See [archived source comments](archive/source-comments/0424-calculator-entry-preserves-history-scroll-and-funnel-attribution-as-one-action.md).
-- **ADR-0425:** The section remains credible and does not promise legal or technical guarantees the service cannot verify. See [archived source comments](archive/source-comments/0425-landing-sovereignty-order-supports-bounded-privacy-claims.md).
-- **ADR-0426:** Readers can tell which protections are provided and which remain customer obligations. See [archived source comments](archive/source-comments/0426-sovereignty-paired-panels-clarify-the-privacy-boundary.md).
+- **ADR-0421:** Keyboard focus, active color, and spacing remain consistent across tier controls.
+- **ADR-0422:** Navigation hierarchy remains consistent as sections evolve.
+- **ADR-0423:** Labels cannot drift from the section index and decoration does not reduce text contrast.
+- **ADR-0424:** Browser back behaves correctly, long landing pages reopen at the intended position, and acquisition analytics are not split across unrelated effects.
+- **ADR-0425:** The section remains credible and does not promise legal or technical guarantees the service cannot verify.
+- **ADR-0426:** Readers can tell which protections are provided and which remain customer obligations.
 
-## Sources
-
-- [ADR-0421 — Landing tier controls share one class and selection contract](archive/pre-consolidation/0421-landing-tier-controls-share-one-class-and-selection-contract.md)
-- [ADR-0422 — Landing navigation links share one styling contract](archive/pre-consolidation/0422-landing-navigation-links-share-one-styling-contract.md)
-- [ADR-0423 — Landing section shells own labels and blueprint decoration](archive/pre-consolidation/0423-landing-section-shells-own-labels-and-blueprint-decoration.md)
-- [ADR-0424 — Calculator entry preserves history, scroll, and funnel attribution as one action](archive/pre-consolidation/0424-calculator-entry-preserves-history-scroll-and-funnel-attribution-as-one-action.md)
-- [ADR-0425 — Landing sovereignty order supports bounded privacy claims](archive/pre-consolidation/0425-landing-sovereignty-order-supports-bounded-privacy-claims.md)
-- [ADR-0426 — Sovereignty paired panels clarify the privacy boundary](archive/pre-consolidation/0426-sovereignty-paired-panels-clarify-the-privacy-boundary.md)

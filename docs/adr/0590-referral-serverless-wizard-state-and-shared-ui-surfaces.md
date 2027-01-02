@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0241 through ADR-0246. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0241 through ADR-0246. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0241 through ADR-0246. The originals were ex
 
 ## Consequences
 
-- **ADR-0241:** Signup succeeds independently, later visits can retry failures, and StrictMode cannot cancel the only in-memory attempt. See [archived source comments](archive/source-comments/0241-referral-binding-is-once-per-org-nonblocking-and-strictmode-safe.md).
-- **ADR-0242:** No GPU field reaches the tenant UI, unsellable versions create no row, and unauthorized users never see a doomed submit. See [archived source comments](archive/source-comments/0242-serverless-estimate-and-create-enforce-the-white-label-operator-contract.md).
-- **ADR-0243:** Completed work is not misrepresented as inaccessible during transient loading. See [archived source comments](archive/source-comments/0243-wizard-done-state-takes-precedence-over-locked-during-deep-links.md).
-- **ADR-0244:** The effect stays ambient across locales and viewports without obscuring the claim or CTA. See [archived source comments](archive/source-comments/0244-ambient-streams-use-measured-language-safe-lanes.md).
-- **ADR-0245:** Every non-control pixel navigates, child controls remain clickable, and the DOM avoids interactive nesting. See [archived source comments](archive/source-comments/0245-linked-rows-use-a-stretched-link-with-sibling-controls.md).
-- **ADR-0246:** Existing cards do not drift and callers make the darker choice deliberately. See [archived source comments](archive/source-comments/0246-terminal-cards-expose-an-explicit-dark-surface-variant.md).
+- **ADR-0241:** Signup succeeds independently, later visits can retry failures, and StrictMode cannot cancel the only in-memory attempt.
+- **ADR-0242:** No GPU field reaches the tenant UI, unsellable versions create no row, and unauthorized users never see a doomed submit.
+- **ADR-0243:** Completed work is not misrepresented as inaccessible during transient loading.
+- **ADR-0244:** The effect stays ambient across locales and viewports without obscuring the claim or CTA.
+- **ADR-0245:** Every non-control pixel navigates, child controls remain clickable, and the DOM avoids interactive nesting.
+- **ADR-0246:** Existing cards do not drift and callers make the darker choice deliberately.
 
-## Sources
-
-- [ADR-0241 — Referral binding is once-per-org, nonblocking, and StrictMode-safe](archive/pre-consolidation/0241-referral-binding-is-once-per-org-nonblocking-and-strictmode-safe.md)
-- [ADR-0242 — Serverless estimate and create enforce the white-label operator contract](archive/pre-consolidation/0242-serverless-estimate-and-create-enforce-the-white-label-operator-contract.md)
-- [ADR-0243 — Wizard done state takes precedence over locked during deep links](archive/pre-consolidation/0243-wizard-done-state-takes-precedence-over-locked-during-deep-links.md)
-- [ADR-0244 — Ambient streams use measured language-safe lanes](archive/pre-consolidation/0244-ambient-streams-use-measured-language-safe-lanes.md)
-- [ADR-0245 — Linked rows use a stretched link with sibling controls](archive/pre-consolidation/0245-linked-rows-use-a-stretched-link-with-sibling-controls.md)
-- [ADR-0246 — Terminal cards expose an explicit dark-surface variant](archive/pre-consolidation/0246-terminal-cards-expose-an-explicit-dark-surface-variant.md)

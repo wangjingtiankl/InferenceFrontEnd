@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0175 through ADR-0180. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0175 through ADR-0180. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0175 through ADR-0180. The originals were ex
 
 ## Consequences
 
-- **ADR-0175:** A backend wrapper rename cannot reach the screen as an undefined read, while intentional compatibility shapes remain expressible. See [archived source comments](archive/source-comments/0175-wire-wrappers-are-checked-against-openapi-key-sets.md).
-- **ADR-0176:** Whole-union checks cannot silently validate only the common sellable key. See [archived source comments](archive/source-comments/0176-reserved-quote-verdicts-are-checked-arm-by-arm.md).
-- **ADR-0177:** Compatibility does not weaken checks on the fields the console actually reads. See [archived source comments](archive/source-comments/0177-compatibility-wrappers-use-the-matching-assertion-mode.md).
-- **ADR-0178:** Additive or retired fields do not break the build, while each domain-specific wire invariant remains pinned. See [archived source comments](archive/source-comments/0178-domain-specific-wire-subsets-preserve-intentional-omissions.md).
-- **ADR-0179:** The UI and client-event reports share the same deployed build identity. See [archived source comments](archive/source-comments/0179-build-identity-is-injected-and-reported.md).
-- **ADR-0180:** The UI can explain a recorded referral outcome without misclassifying it as a server failure. See [archived source comments](archive/source-comments/0180-referral-bind-refusals-are-decision-bodies.md).
+- **ADR-0175:** A backend wrapper rename cannot reach the screen as an undefined read, while intentional compatibility shapes remain expressible.
+- **ADR-0176:** Whole-union checks cannot silently validate only the common sellable key.
+- **ADR-0177:** Compatibility does not weaken checks on the fields the console actually reads.
+- **ADR-0178:** Additive or retired fields do not break the build, while each domain-specific wire invariant remains pinned.
+- **ADR-0179:** The UI and client-event reports share the same deployed build identity.
+- **ADR-0180:** The UI can explain a recorded referral outcome without misclassifying it as a server failure.
 
-## Sources
-
-- [ADR-0175 — Wire wrappers are checked against OpenAPI key sets](archive/pre-consolidation/0175-wire-wrappers-are-checked-against-openapi-key-sets.md)
-- [ADR-0176 — Reserved quote verdicts are checked arm by arm](archive/pre-consolidation/0176-reserved-quote-verdicts-are-checked-arm-by-arm.md)
-- [ADR-0177 — Compatibility wrappers use the matching assertion mode](archive/pre-consolidation/0177-compatibility-wrappers-use-the-matching-assertion-mode.md)
-- [ADR-0178 — Domain-specific wire subsets preserve intentional omissions](archive/pre-consolidation/0178-domain-specific-wire-subsets-preserve-intentional-omissions.md)
-- [ADR-0179 — Build identity is injected and reported](archive/pre-consolidation/0179-build-identity-is-injected-and-reported.md)
-- [ADR-0180 — Referral bind refusals are decision bodies](archive/pre-consolidation/0180-referral-bind-refusals-are-decision-bodies.md)

@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0475 through ADR-0480. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0475 through ADR-0480. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0475 through ADR-0480. The originals were ex
 
 ## Consequences
 
-- **ADR-0475:** The demo remains observable without waiting production durations, while timeline and deletion behavior match the backend contract; mock durations are not backend SLAs. See [archived source comments](archive/source-comments/0475-deployment-lifecycle-outbox-events-and-demo-timing.md).
-- **ADR-0476:** The console can render honest measured or sparse estimates without showing a card or a stale seeded ETA. See [archived source comments](archive/source-comments/0476-cold-start-estimate-branches-and-warming-visibility.md).
-- **ADR-0477:** Mock behavior matches the backend registry rather than reviving removed routes or inventing a second contract. See [archived source comments](archive/source-comments/0477-registry-deletion-deduplication-hub-import-and-adapter-inheritance.md).
-- **ADR-0478:** Preview equals bill, retries cannot double-charge, infeasible declarations are not offered, and legacy rows render no invented promise. See [archived source comments](archive/source-comments/0478-reserved-quote-promise-purchase-replay-and-renewal.md).
-- **ADR-0479:** The console can distinguish arms without caller-supplied machine choice and never invents a sale for an unmeasured checkpoint. See [archived source comments](archive/source-comments/0479-reserved-speech-declaration-arm.md).
-- **ADR-0480:** The console cannot depend on hidden runner fields or misclassify recoverability from message text. See [archived source comments](archive/source-comments/0480-training-allow-list-projection-and-resume-verdicts.md).
+- **ADR-0475:** The demo remains observable without waiting production durations, while timeline and deletion behavior match the backend contract; mock durations are not backend SLAs.
+- **ADR-0476:** The console can render honest measured or sparse estimates without showing a card or a stale seeded ETA.
+- **ADR-0477:** Mock behavior matches the backend registry rather than reviving removed routes or inventing a second contract.
+- **ADR-0478:** Preview equals bill, retries cannot double-charge, infeasible declarations are not offered, and legacy rows render no invented promise.
+- **ADR-0479:** The console can distinguish arms without caller-supplied machine choice and never invents a sale for an unmeasured checkpoint.
+- **ADR-0480:** The console cannot depend on hidden runner fields or misclassify recoverability from message text.
 
-## Sources
-
-- [ADR-0475 — Deployment lifecycle outbox events and demo timing](archive/pre-consolidation/0475-deployment-lifecycle-outbox-events-and-demo-timing.md)
-- [ADR-0476 — Cold-start estimate branches and warming visibility](archive/pre-consolidation/0476-cold-start-estimate-branches-and-warming-visibility.md)
-- [ADR-0477 — Registry deletion deduplication hub import and adapter inheritance](archive/pre-consolidation/0477-registry-deletion-deduplication-hub-import-and-adapter-inheritance.md)
-- [ADR-0478 — Reserved quote promise purchase replay and renewal](archive/pre-consolidation/0478-reserved-quote-promise-purchase-replay-and-renewal.md)
-- [ADR-0479 — Reserved speech declaration arm](archive/pre-consolidation/0479-reserved-speech-declaration-arm.md)
-- [ADR-0480 — Training allow-list projection and resume verdicts](archive/pre-consolidation/0480-training-allow-list-projection-and-resume-verdicts.md)

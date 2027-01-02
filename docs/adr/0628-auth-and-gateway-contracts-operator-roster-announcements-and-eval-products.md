@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0469 through ADR-0474. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0469 through ADR-0474. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0469 through ADR-0474. The originals were ex
 
 ## Consequences
 
-- **ADR-0469:** Console auth and gateway clients see production-compatible shapes and cannot succeed in the mock with credentials or scopes production rejects. See [archived source comments](archive/source-comments/0469-authentication-api-key-and-gateway-wire-contracts.md).
-- **ADR-0470:** Operator checks fail closed and roster-denial paths remain testable. See [archived source comments](archive/source-comments/0470-operator-roster-and-non-operator-test-sessions.md).
-- **ADR-0471:** Visitors cannot see scheduled or administrative data, while operators can exercise the complete lifecycle. See [archived source comments](archive/source-comments/0471-announcement-visibility-projection-and-operator-boundary.md).
-- **ADR-0472:** Dev/preview stays backend-less without masking mock drift, and tests can validate middleware-only behavior deliberately. See [archived source comments](archive/source-comments/0472-mock-middleware-routing-session-gate-and-direct-test-dispatch.md).
-- **ADR-0473:** Tenant wires cannot be reverse-engineered into card configuration or rate bands, and the mock does not teach the console to depend on hidden fields. See [archived source comments](archive/source-comments/0473-tenant-facing-machine-data-confidentiality.md).
-- **ADR-0474:** Reports stay internally consistent, single and paired submissions cannot be confused, and partial failures remain financially visible. See [archived source comments](archive/source-comments/0474-evaluation-products-reports-and-accrued-charges.md).
+- **ADR-0469:** Console auth and gateway clients see production-compatible shapes and cannot succeed in the mock with credentials or scopes production rejects.
+- **ADR-0470:** Operator checks fail closed and roster-denial paths remain testable.
+- **ADR-0471:** Visitors cannot see scheduled or administrative data, while operators can exercise the complete lifecycle.
+- **ADR-0472:** Dev/preview stays backend-less without masking mock drift, and tests can validate middleware-only behavior deliberately.
+- **ADR-0473:** Tenant wires cannot be reverse-engineered into card configuration or rate bands, and the mock does not teach the console to depend on hidden fields.
+- **ADR-0474:** Reports stay internally consistent, single and paired submissions cannot be confused, and partial failures remain financially visible.
 
-## Sources
-
-- [ADR-0469 — Authentication API key and gateway wire contracts](archive/pre-consolidation/0469-authentication-api-key-and-gateway-wire-contracts.md)
-- [ADR-0470 — Operator roster and non-operator test sessions](archive/pre-consolidation/0470-operator-roster-and-non-operator-test-sessions.md)
-- [ADR-0471 — Announcement visibility projection and operator boundary](archive/pre-consolidation/0471-announcement-visibility-projection-and-operator-boundary.md)
-- [ADR-0472 — Mock middleware routing session gate and direct test dispatch](archive/pre-consolidation/0472-mock-middleware-routing-session-gate-and-direct-test-dispatch.md)
-- [ADR-0473 — Tenant-facing machine-data confidentiality](archive/pre-consolidation/0473-tenant-facing-machine-data-confidentiality.md)
-- [ADR-0474 — Evaluation products reports and accrued charges](archive/pre-consolidation/0474-evaluation-products-reports-and-accrued-charges.md)

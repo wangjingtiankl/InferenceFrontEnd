@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0193 through ADR-0198. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0193 through ADR-0198. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0193 through ADR-0198. The originals were ex
 
 ## Consequences
 
-- **ADR-0193:** No import-card sibling can be dropped by a singleton heuristic. See [archived source comments](archive/source-comments/0193-hub-import-returns-the-whole-post-envelope-payload.md).
-- **ADR-0194:** Invoice requests cannot collide with framework provider-invoice URLs or invent issued invoice facts. See [archived source comments](archive/source-comments/0194-product-invoices-own-their-route-and-trade-identity.md).
-- **ADR-0195:** Member requests match the framework router instead of sending an ignored or duplicate org selector. See [archived source comments](archive/source-comments/0195-member-routes-carry-org-id-in-the-path.md).
-- **ADR-0196:** The UI cannot promise an undo, adapters cannot be treated as directly detectable manifests, and tenants cannot call operator-only creation paths. See [archived source comments](archive/source-comments/0196-model-deletion-and-adapter-creation-are-explicit.md).
-- **ADR-0197:** One user cannot act on another user notification, badge counts remain stable, and free-form backend JSON cannot redirect the console to another origin. See [archived source comments](archive/source-comments/0197-notification-inbox-is-session-scoped-and-cta-safe.md).
-- **ADR-0198:** Client work can be reconciled and delivered without creating shadow users or leaking internal tenancy details. See [archived source comments](archive/source-comments/0198-projects-are-attribution-labels-not-platform-users.md).
+- **ADR-0193:** No import-card sibling can be dropped by a singleton heuristic.
+- **ADR-0194:** Invoice requests cannot collide with framework provider-invoice URLs or invent issued invoice facts.
+- **ADR-0195:** Member requests match the framework router instead of sending an ignored or duplicate org selector.
+- **ADR-0196:** The UI cannot promise an undo, adapters cannot be treated as directly detectable manifests, and tenants cannot call operator-only creation paths.
+- **ADR-0197:** One user cannot act on another user notification, badge counts remain stable, and free-form backend JSON cannot redirect the console to another origin.
+- **ADR-0198:** Client work can be reconciled and delivered without creating shadow users or leaking internal tenancy details.
 
-## Sources
-
-- [ADR-0193 — Hub import returns the whole post-envelope payload](archive/pre-consolidation/0193-hub-import-returns-the-whole-post-envelope-payload.md)
-- [ADR-0194 — Product invoices own their route and trade identity](archive/pre-consolidation/0194-product-invoices-own-their-route-and-trade-identity.md)
-- [ADR-0195 — Member routes carry org id in the path](archive/pre-consolidation/0195-member-routes-carry-org-id-in-the-path.md)
-- [ADR-0196 — Model deletion and adapter creation are explicit](archive/pre-consolidation/0196-model-deletion-and-adapter-creation-are-explicit.md)
-- [ADR-0197 — Notification inbox is session-scoped and CTA-safe](archive/pre-consolidation/0197-notification-inbox-is-session-scoped-and-cta-safe.md)
-- [ADR-0198 — Projects are attribution labels, not platform users](archive/pre-consolidation/0198-projects-are-attribution-labels-not-platform-users.md)

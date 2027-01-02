@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0265 through ADR-0270. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0265 through ADR-0270. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0265 through ADR-0270. The originals were ex
 
 ## Consequences
 
-- **ADR-0265:** Static and animated frames land at identical positions and phases. See [archived source comments](archive/source-comments/0265-time-and-arc-length-inversion-share-one-sampled-curve.md).
-- **ADR-0266:** Theme changes remain live and script updates are not hidden by the stylesheet. See [archived source comments](archive/source-comments/0266-closed-loop-renderer-keeps-colors-themeable-and-respects-css-geometry-precedence.md).
-- **ADR-0267:** Wipes do not split characters, stale measurements do not survive translation, and non-measuring environments retain a fallback. See [archived source comments](archive/source-comments/0267-text-wipes-use-measured-boundaries-and-stable-anchors.md).
-- **ADR-0268:** Light stays attached to package motion and remains consistent after geometry changes. See [archived source comments](archive/source-comments/0268-flow-light-cadence-is-derived-from-path-length.md).
-- **ADR-0269:** Tickets do not overlap through their width or appear upside down. See [archived source comments](archive/source-comments/0269-ticket-fan-spacing-and-orientation-follow-measured-geometry.md).
-- **ADR-0270:** The animation communicates transformation and reuse rather than duplication. See [archived source comments](archive/source-comments/0270-package-compression-and-number-movement-preserve-the-narrative.md).
+- **ADR-0265:** Static and animated frames land at identical positions and phases.
+- **ADR-0266:** Theme changes remain live and script updates are not hidden by the stylesheet.
+- **ADR-0267:** Wipes do not split characters, stale measurements do not survive translation, and non-measuring environments retain a fallback.
+- **ADR-0268:** Light stays attached to package motion and remains consistent after geometry changes.
+- **ADR-0269:** Tickets do not overlap through their width or appear upside down.
+- **ADR-0270:** The animation communicates transformation and reuse rather than duplication.
 
-## Sources
-
-- [ADR-0265 — Time and arc-length inversion share one sampled curve](archive/pre-consolidation/0265-time-and-arc-length-inversion-share-one-sampled-curve.md)
-- [ADR-0266 — Closed-loop renderer keeps colors themeable and respects CSS geometry precedence](archive/pre-consolidation/0266-closed-loop-renderer-keeps-colors-themeable-and-respects-css-geometry-precedence.md)
-- [ADR-0267 — Text wipes use measured boundaries and stable anchors](archive/pre-consolidation/0267-text-wipes-use-measured-boundaries-and-stable-anchors.md)
-- [ADR-0268 — Flow-light cadence is derived from path length](archive/pre-consolidation/0268-flow-light-cadence-is-derived-from-path-length.md)
-- [ADR-0269 — Ticket fan spacing and orientation follow measured geometry](archive/pre-consolidation/0269-ticket-fan-spacing-and-orientation-follow-measured-geometry.md)
-- [ADR-0270 — Package compression and number movement preserve the narrative](archive/pre-consolidation/0270-package-compression-and-number-movement-preserve-the-narrative.md)

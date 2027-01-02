@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0367 through ADR-0372. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0367 through ADR-0372. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0367 through ADR-0372. The originals were ex
 
 ## Consequences
 
-- **ADR-0367:** The Playground loses its prefilled credential immediately; another valid key must be supplied. Skipping local cleanup would leave a revoked secret usable until the server rejects it. See [archived source comments](archive/source-comments/0367-revoking-a-gateway-key-clears-the-playground-copy.md).
-- **ADR-0368:** Denied clipboard access remains visibly uncopied, preventing users from believing a secret was placed on the clipboard. See [archived source comments](archive/source-comments/0368-clipboard-feedback-follows-the-actual-copy-result.md).
-- **ADR-0369:** Production prefixes may change without frontend edits, malformed short values remain rejected, and copied/masked UI never guesses key structure. See [archived source comments](archive/source-comments/0369-gateway-key-shape-and-masking-do-not-assume-a-fixed-platform-prefix.md).
-- **ADR-0370:** Users see wallet balance and paid consumption separately, grants cannot inflate or distort paid-spend percentages, and negative wallet states do not produce negative usage. See [archived source comments](archive/source-comments/0370-dashboard-balance-and-paid-consumption-use-different-denominators.md).
-- **ADR-0371:** Users can diagnose and retry backend failures instead of mistaking a failed fetch for genuine inactivity. See [archived source comments](archive/source-comments/0371-dashboard-fetch-failures-remain-visible-when-lists-are-empty.md).
-- **ADR-0372:** The UI cannot leak or imply undisclosed GPU/card inventory while preserving the older customer-facing terminology. See [archived source comments](archive/source-comments/0372-reserved-deployment-summaries-promise-purchase-not-machine-inventory.md).
+- **ADR-0367:** The Playground loses its prefilled credential immediately; another valid key must be supplied. Skipping local cleanup would leave a revoked secret usable until the server rejects it.
+- **ADR-0368:** Denied clipboard access remains visibly uncopied, preventing users from believing a secret was placed on the clipboard.
+- **ADR-0369:** Production prefixes may change without frontend edits, malformed short values remain rejected, and copied/masked UI never guesses key structure.
+- **ADR-0370:** Users see wallet balance and paid consumption separately, grants cannot inflate or distort paid-spend percentages, and negative wallet states do not produce negative usage.
+- **ADR-0371:** Users can diagnose and retry backend failures instead of mistaking a failed fetch for genuine inactivity.
+- **ADR-0372:** The UI cannot leak or imply undisclosed GPU/card inventory while preserving the older customer-facing terminology.
 
-## Sources
-
-- [ADR-0367 — Revoking a gateway key clears the Playground copy](archive/pre-consolidation/0367-revoking-a-gateway-key-clears-the-playground-copy.md)
-- [ADR-0368 — Clipboard feedback follows the actual copy result](archive/pre-consolidation/0368-clipboard-feedback-follows-the-actual-copy-result.md)
-- [ADR-0369 — Gateway key shape and masking do not assume a fixed platform prefix](archive/pre-consolidation/0369-gateway-key-shape-and-masking-do-not-assume-a-fixed-platform-prefix.md)
-- [ADR-0370 — Dashboard balance and paid consumption use different denominators](archive/pre-consolidation/0370-dashboard-balance-and-paid-consumption-use-different-denominators.md)
-- [ADR-0371 — Dashboard fetch failures remain visible when lists are empty](archive/pre-consolidation/0371-dashboard-fetch-failures-remain-visible-when-lists-are-empty.md)
-- [ADR-0372 — Reserved deployment summaries promise purchase, not machine inventory](archive/pre-consolidation/0372-reserved-deployment-summaries-promise-purchase-not-machine-inventory.md)

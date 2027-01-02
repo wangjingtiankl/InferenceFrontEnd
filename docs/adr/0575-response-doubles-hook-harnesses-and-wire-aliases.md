@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0151 through ADR-0156. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0151 through ADR-0156. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0151 through ADR-0156. The originals were ex
 
 ## Consequences
 
-- **ADR-0151:** Tests cannot make the user-visible message differ from production by returning inconsistent text and object representations. See [archived source comments](archive/source-comments/0151-response-text-and-json-must-describe-one-body.md).
-- **ADR-0152:** A missing stub cannot turn a request that should fail into a green but meaningless assertion. See [archived source comments](archive/source-comments/0152-unmatched-fetch-stubs-fail-closed.md).
-- **ADR-0153:** Upload behavior can be tested without pretending jsdom has a real network upload transport. See [archived source comments](archive/source-comments/0153-presigned-uploads-use-an-xhr-double.md).
-- **ADR-0154:** Page-hook tests have one small render lifecycle without adding a Testing Library dependency. See [archived source comments](archive/source-comments/0154-minimal-react-hook-harness-replaces-testing-library.md).
-- **ADR-0155:** Async hook tests neither warn about unwrapped updates nor stop before query-driven rendering commits. See [archived source comments](archive/source-comments/0155-microtasks-and-macrotasks-are-flushed-separately.md).
-- **ADR-0156:** Generated contract changes propagate broadly without maintaining duplicate state vocabularies. See [archived source comments](archive/source-comments/0156-console-wire-aliases-follow-the-generated-contract.md).
+- **ADR-0151:** Tests cannot make the user-visible message differ from production by returning inconsistent text and object representations.
+- **ADR-0152:** A missing stub cannot turn a request that should fail into a green but meaningless assertion.
+- **ADR-0153:** Upload behavior can be tested without pretending jsdom has a real network upload transport.
+- **ADR-0154:** Page-hook tests have one small render lifecycle without adding a Testing Library dependency.
+- **ADR-0155:** Async hook tests neither warn about unwrapped updates nor stop before query-driven rendering commits.
+- **ADR-0156:** Generated contract changes propagate broadly without maintaining duplicate state vocabularies.
 
-## Sources
-
-- [ADR-0151 — Response text and json must describe one body](archive/pre-consolidation/0151-response-text-and-json-must-describe-one-body.md)
-- [ADR-0152 — Unmatched fetch stubs fail closed](archive/pre-consolidation/0152-unmatched-fetch-stubs-fail-closed.md)
-- [ADR-0153 — Presigned uploads use an XHR double](archive/pre-consolidation/0153-presigned-uploads-use-an-xhr-double.md)
-- [ADR-0154 — Minimal React hook harness replaces Testing Library](archive/pre-consolidation/0154-minimal-react-hook-harness-replaces-testing-library.md)
-- [ADR-0155 — Microtasks and macrotasks are flushed separately](archive/pre-consolidation/0155-microtasks-and-macrotasks-are-flushed-separately.md)
-- [ADR-0156 — Console wire aliases follow the generated contract](archive/pre-consolidation/0156-console-wire-aliases-follow-the-generated-contract.md)

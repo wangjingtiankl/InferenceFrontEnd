@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0517 through ADR-0522. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0517 through ADR-0522. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0517 through ADR-0522. The originals were ex
 
 ## Consequences
 
-- **ADR-0517:** Raw inspection works without weakening the tenant schema or leaking runner internals. See [archived source comments](archive/source-comments/0517-training-detail-keeps-viewer-only-progress-siblings-outside-the-exact-job-projection.md).
-- **ADR-0518:** Pre-save failures are not retryable and bookkeeping stays deterministic. See [archived source comments](archive/source-comments/0518-training-resume-requires-a-saved-checkpoint-before-restarting.md).
-- **ADR-0519:** Uploads work locally and echo headers while narrower storage validation stays explicit. See [archived source comments](archive/source-comments/0519-artifact-single-shot-and-multipart-uploads-preserve-backend-wire-behavior.md).
-- **ADR-0520:** Retrieval is consistent even for manifest refs without separate PUT. See [archived source comments](archive/source-comments/0520-artifact-manifest-retrieval-is-content-addressed-and-backfills-blob-urls.md).
-- **ADR-0521:** Mock stays decoupled and tenants cannot select/infer machines. See [archived source comments](archive/source-comments/0521-deployment-domains-state-values-and-tenant-promises-stay-runtime-decoupled.md).
-- **ADR-0522:** Operator data remains without a tenant GPU picker or pricing leak. See [archived source comments](archive/source-comments/0522-gpu-catalog-is-an-operator-compatibility-surface-not-a-tenant-selector.md).
+- **ADR-0517:** Raw inspection works without weakening the tenant schema or leaking runner internals.
+- **ADR-0518:** Pre-save failures are not retryable and bookkeeping stays deterministic.
+- **ADR-0519:** Uploads work locally and echo headers while narrower storage validation stays explicit.
+- **ADR-0520:** Retrieval is consistent even for manifest refs without separate PUT.
+- **ADR-0521:** Mock stays decoupled and tenants cannot select/infer machines.
+- **ADR-0522:** Operator data remains without a tenant GPU picker or pricing leak.
 
-## Sources
-
-- [ADR-0517 — Training detail keeps viewer-only progress siblings outside the exact job projection](archive/pre-consolidation/0517-training-detail-keeps-viewer-only-progress-siblings-outside-the-exact-job-projection.md)
-- [ADR-0518 — Training resume requires a saved checkpoint before restarting](archive/pre-consolidation/0518-training-resume-requires-a-saved-checkpoint-before-restarting.md)
-- [ADR-0519 — Artifact single-shot and multipart uploads preserve backend wire behavior](archive/pre-consolidation/0519-artifact-single-shot-and-multipart-uploads-preserve-backend-wire-behavior.md)
-- [ADR-0520 — Artifact manifest retrieval is content-addressed and backfills blob URLs](archive/pre-consolidation/0520-artifact-manifest-retrieval-is-content-addressed-and-backfills-blob-urls.md)
-- [ADR-0521 — Deployment domains, state values, and tenant promises stay runtime-decoupled](archive/pre-consolidation/0521-deployment-domains-state-values-and-tenant-promises-stay-runtime-decoupled.md)
-- [ADR-0522 — GPU catalog is an operator compatibility surface, not a tenant selector](archive/pre-consolidation/0522-gpu-catalog-is-an-operator-compatibility-surface-not-a-tenant-selector.md)

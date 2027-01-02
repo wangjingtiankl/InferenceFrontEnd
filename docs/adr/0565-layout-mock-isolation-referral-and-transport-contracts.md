@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0091 through ADR-0096. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0091 through ADR-0096. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0091 through ADR-0096. The originals were ex
 
 ## Consequences
 
-- **ADR-0091:** Tables retain reliable entrance motion; transforms would reintroduce Safari defects. See [archived source comments](archive/source-comments/0091-table-rows-avoid-cross-browser-transforms.md).
-- **ADR-0092:** Typography changes preserve hierarchy and cross-surface consistency; historical numbers are not current tokens. See [archived source comments](archive/source-comments/0092-semantic-type-scale-and-shared-eyebrow.md).
-- **ADR-0093:** Mock use is frictionless without shipping a demo credential to production. See [archived source comments](archive/source-comments/0093-mock-demo-key-injection-is-mock-only.md).
-- **ADR-0094:** Tests see production-like chrome; real dev mock mode remains visibly labeled. See [archived source comments](archive/source-comments/0094-mock-mode-ui-strip-is-excluded-from-tests.md).
-- **ADR-0095:** No signup credit is invented client-side, malformed or free-form tracking input is discarded, unavailable storage cannot block a valid bind, and repeat calls cannot create repeat rewards. See [archived source comments](archive/source-comments/0095-referral-attribution-and-deposit-gated-binding.md).
-- **ADR-0096:** Call sites cannot double-prefix /api, leak cookies to arbitrary origins, silently lose payload siblings, or invent wire shapes. Cold-start and rate-limit policy remains above the transport, and the resource boundary is mechanically enforced. See [archived source comments](archive/source-comments/0096-control-plane-and-gateway-transport-contracts.md).
+- **ADR-0091:** Tables retain reliable entrance motion; transforms would reintroduce Safari defects.
+- **ADR-0092:** Typography changes preserve hierarchy and cross-surface consistency; historical numbers are not current tokens.
+- **ADR-0093:** Mock use is frictionless without shipping a demo credential to production.
+- **ADR-0094:** Tests see production-like chrome; real dev mock mode remains visibly labeled.
+- **ADR-0095:** No signup credit is invented client-side, malformed or free-form tracking input is discarded, unavailable storage cannot block a valid bind, and repeat calls cannot create repeat rewards.
+- **ADR-0096:** Call sites cannot double-prefix /api, leak cookies to arbitrary origins, silently lose payload siblings, or invent wire shapes. Cold-start and rate-limit policy remains above the transport, and the resource boundary is mechanically enforced.
 
-## Sources
-
-- [ADR-0091 — Table rows avoid cross-browser transforms](archive/pre-consolidation/0091-table-rows-avoid-cross-browser-transforms.md)
-- [ADR-0092 — Semantic type scale and shared eyebrow](archive/pre-consolidation/0092-semantic-type-scale-and-shared-eyebrow.md)
-- [ADR-0093 — Mock demo-key injection is mock-only](archive/pre-consolidation/0093-mock-demo-key-injection-is-mock-only.md)
-- [ADR-0094 — Mock-mode UI strip is excluded from tests](archive/pre-consolidation/0094-mock-mode-ui-strip-is-excluded-from-tests.md)
-- [ADR-0095 — Referral attribution and deposit-gated binding](archive/pre-consolidation/0095-referral-attribution-and-deposit-gated-binding.md)
-- [ADR-0096 — Control-plane and gateway transport contracts](archive/pre-consolidation/0096-control-plane-and-gateway-transport-contracts.md)

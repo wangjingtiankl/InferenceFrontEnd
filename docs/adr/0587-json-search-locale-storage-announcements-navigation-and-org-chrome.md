@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0223 through ADR-0228. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0223 through ADR-0228. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0223 through ADR-0228. The originals were ex
 
 ## Consequences
 
-- **ADR-0223:** Search highlighting cannot turn JSON or user input into executable markup. See [archived source comments](archive/source-comments/0223-json-search-highlighting-escapes-data-query-and-replacement-independently.md).
-- **ADR-0224:** The toggle never disagrees with content, and public hreflang/OG language remains truthful. See [archived source comments](archive/source-comments/0224-language-switch-separates-console-preference-from-public-url-navigation.md).
-- **ADR-0225:** Storage denial does not break navigation or announcement rendering. See [archived source comments](archive/source-comments/0225-nonessential-ui-preferences-degrade-safely-when-storage-is-unavailable.md).
-- **ADR-0226:** New pinned announcements can appear, dismissed ones do not nag, and ordinary announcements stay in their own surfaces. See [archived source comments](archive/source-comments/0226-pinned-announcements-are-the-only-layout-level-interruption.md).
-- **ADR-0227:** Every route remains reachable, the current location stays legible, and localization does not break layering. See [archived source comments](archive/source-comments/0227-mobile-navigation-is-manifest-derived-with-explicit-layering.md).
-- **ADR-0228:** Mock traffic never silently reaches a real backend, and protected pages cannot query an unvalidated org. See [archived source comments](archive/source-comments/0228-console-chrome-makes-mock-mode-and-org-reconciliation-visible.md).
+- **ADR-0223:** Search highlighting cannot turn JSON or user input into executable markup.
+- **ADR-0224:** The toggle never disagrees with content, and public hreflang/OG language remains truthful.
+- **ADR-0225:** Storage denial does not break navigation or announcement rendering.
+- **ADR-0226:** New pinned announcements can appear, dismissed ones do not nag, and ordinary announcements stay in their own surfaces.
+- **ADR-0227:** Every route remains reachable, the current location stays legible, and localization does not break layering.
+- **ADR-0228:** Mock traffic never silently reaches a real backend, and protected pages cannot query an unvalidated org.
 
-## Sources
-
-- [ADR-0223 — JSON search highlighting escapes data, query, and replacement independently](archive/pre-consolidation/0223-json-search-highlighting-escapes-data-query-and-replacement-independently.md)
-- [ADR-0224 — Language switch separates console preference from public URL navigation](archive/pre-consolidation/0224-language-switch-separates-console-preference-from-public-url-navigation.md)
-- [ADR-0225 — Nonessential UI preferences degrade safely when storage is unavailable](archive/pre-consolidation/0225-nonessential-ui-preferences-degrade-safely-when-storage-is-unavailable.md)
-- [ADR-0226 — Pinned announcements are the only Layout-level interruption](archive/pre-consolidation/0226-pinned-announcements-are-the-only-layout-level-interruption.md)
-- [ADR-0227 — Mobile navigation is manifest-derived with explicit layering](archive/pre-consolidation/0227-mobile-navigation-is-manifest-derived-with-explicit-layering.md)
-- [ADR-0228 — Console chrome makes mock mode and org reconciliation visible](archive/pre-consolidation/0228-console-chrome-makes-mock-mode-and-org-reconciliation-visible.md)

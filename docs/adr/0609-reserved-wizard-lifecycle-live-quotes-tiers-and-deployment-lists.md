@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0355 through ADR-0360. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0355 through ADR-0360. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0355 through ADR-0360. The originals were ex
 
 ## Consequences
 
-- **ADR-0355:** The step machine stays separate from pricing state and a stale handle cannot survive a model/version switch. See [archived source comments](archive/source-comments/0355-the-wizard-owns-steps-while-the-reserved-hook-owns-quote-lifecycle.md).
-- **ADR-0356:** The button never requests a price or bypasses quote validity, and buyers cannot purchase a refusal. See [archived source comments](archive/source-comments/0356-only-a-sellable-live-quote-unlocks-purchase.md).
-- **ADR-0357:** An out-of-scope model names the licence/delivery route instead of telling the buyer merely to choose a smaller model. See [archived source comments](archive/source-comments/0357-deployment-errors-preserve-product-boundary-guidance.md).
-- **ADR-0358:** The two modes cannot drift into different step content or validation models. See [archived source comments](archive/source-comments/0358-expert-and-guided-modes-share-one-reserved-step-model.md).
-- **ADR-0359:** Filter counts remain coherent and assistive technology receives one authoritative status announcement. See [archived source comments](archive/source-comments/0359-deployment-filters-partition-states-and-keep-one-live-indicator.md).
-- **ADR-0360:** Legacy and current billing modes remain displayable without exposing obsolete machine facts. See [archived source comments](archive/source-comments/0360-deployment-rows-preserve-package-window-and-metered-compatibility.md).
+- **ADR-0355:** The step machine stays separate from pricing state and a stale handle cannot survive a model/version switch.
+- **ADR-0356:** The button never requests a price or bypasses quote validity, and buyers cannot purchase a refusal.
+- **ADR-0357:** An out-of-scope model names the licence/delivery route instead of telling the buyer merely to choose a smaller model.
+- **ADR-0358:** The two modes cannot drift into different step content or validation models.
+- **ADR-0359:** Filter counts remain coherent and assistive technology receives one authoritative status announcement.
+- **ADR-0360:** Legacy and current billing modes remain displayable without exposing obsolete machine facts.
 
-## Sources
-
-- [ADR-0355 — The wizard owns steps while the reserved hook owns quote lifecycle](archive/pre-consolidation/0355-the-wizard-owns-steps-while-the-reserved-hook-owns-quote-lifecycle.md)
-- [ADR-0356 — Only a sellable live quote unlocks purchase](archive/pre-consolidation/0356-only-a-sellable-live-quote-unlocks-purchase.md)
-- [ADR-0357 — Deployment errors preserve product-boundary guidance](archive/pre-consolidation/0357-deployment-errors-preserve-product-boundary-guidance.md)
-- [ADR-0358 — Expert and guided modes share one reserved step model](archive/pre-consolidation/0358-expert-and-guided-modes-share-one-reserved-step-model.md)
-- [ADR-0359 — Deployment filters partition states and keep one live indicator](archive/pre-consolidation/0359-deployment-filters-partition-states-and-keep-one-live-indicator.md)
-- [ADR-0360 — Deployment rows preserve package-window and metered compatibility](archive/pre-consolidation/0360-deployment-rows-preserve-package-window-and-metered-compatibility.md)

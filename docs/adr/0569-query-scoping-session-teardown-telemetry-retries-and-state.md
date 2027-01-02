@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0115 through ADR-0120. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0115 through ADR-0120. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0115 through ADR-0120. The originals were ex
 
 ## Consequences
 
-- **ADR-0115:** Queries cannot cross tenant cache boundaries, mutations target the active org explicitly, and the helper remains acyclic and consistent with resource key factories. See [archived source comments](archive/source-comments/0115-org-scoped-query-and-mutation-mechanism.md).
-- **ADR-0116:** Logout, definitive session loss, and account switches cannot leave prior-tenant query data in memory. See [archived source comments](archive/source-comments/0116-query-cache-singleton-for-session-teardown.md).
-- **ADR-0117:** Telemetry cannot leak session or tenant data, error storms cannot suppress ordinary page views, public traffic remains anonymous, unload delivery is best-effort, and reports can be tied to a deploy without destabilizing the UI. See [archived source comments](archive/source-comments/0117-telemetry-privacy-and-delivery-budgets.md).
-- **ADR-0118:** Cold starts cannot loop indefinitely, SaasKit and gateway errors behave identically, aborts clean up timers and listeners, and callers receive typed errors without duplicate policy logic. See [archived source comments](archive/source-comments/0118-gateway-caller-retry-policy.md).
-- **ADR-0119:** Pages cannot drift into local state lists, training cancellation and polling stop at the correct boundaries, sleeping deployments remain callable, and stale cold-start estimates do not render after readiness. See [archived source comments](archive/source-comments/0119-resource-lifecycle-state-registry.md).
-- **ADR-0120:** Storage remains a versioned contract, stale tenant residue cannot cross sessions, unavailable storage does not break in-memory cleanup, and the earliest locale or theme reader sees migrated values. See [archived source comments](archive/source-comments/0120-persisted-key-registry-and-session-teardown.md).
+- **ADR-0115:** Queries cannot cross tenant cache boundaries, mutations target the active org explicitly, and the helper remains acyclic and consistent with resource key factories.
+- **ADR-0116:** Logout, definitive session loss, and account switches cannot leave prior-tenant query data in memory.
+- **ADR-0117:** Telemetry cannot leak session or tenant data, error storms cannot suppress ordinary page views, public traffic remains anonymous, unload delivery is best-effort, and reports can be tied to a deploy without destabilizing the UI.
+- **ADR-0118:** Cold starts cannot loop indefinitely, SaasKit and gateway errors behave identically, aborts clean up timers and listeners, and callers receive typed errors without duplicate policy logic.
+- **ADR-0119:** Pages cannot drift into local state lists, training cancellation and polling stop at the correct boundaries, sleeping deployments remain callable, and stale cold-start estimates do not render after readiness.
+- **ADR-0120:** Storage remains a versioned contract, stale tenant residue cannot cross sessions, unavailable storage does not break in-memory cleanup, and the earliest locale or theme reader sees migrated values.
 
-## Sources
-
-- [ADR-0115 — Org-scoped query and mutation mechanism](archive/pre-consolidation/0115-org-scoped-query-and-mutation-mechanism.md)
-- [ADR-0116 — Query cache singleton for session teardown](archive/pre-consolidation/0116-query-cache-singleton-for-session-teardown.md)
-- [ADR-0117 — Telemetry privacy and delivery budgets](archive/pre-consolidation/0117-telemetry-privacy-and-delivery-budgets.md)
-- [ADR-0118 — Gateway caller retry policy](archive/pre-consolidation/0118-gateway-caller-retry-policy.md)
-- [ADR-0119 — Resource lifecycle state registry](archive/pre-consolidation/0119-resource-lifecycle-state-registry.md)
-- [ADR-0120 — Persisted key registry and session teardown](archive/pre-consolidation/0120-persisted-key-registry-and-session-teardown.md)

@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0097 through ADR-0102. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0097 through ADR-0102. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0097 through ADR-0102. The originals were ex
 
 ## Consequences
 
-- **ADR-0097:** Absolute, protocol-relative, backslash, whitespace, and control-character targets are rejected; anonymous readers are not sent into authenticated dead ends. See [archived source comments](archive/source-comments/0097-console-navigation-target-allowlist.md).
-- **ADR-0098:** Registration can close without locking out existing users, UI flags never masquerade as API security, and upload/polling behavior has one owner. See [archived source comments](archive/source-comments/0098-independent-closure-flags-and-shared-runtime-constants.md).
-- **ADR-0099:** The UI does not claim phantom rows or evaluation work, and unsupported formats fail honestly rather than inheriting a hardcoded count. See [archived source comments](archive/source-comments/0099-honest-dataset-row-counts.md).
-- **ADR-0100:** All deployment surfaces agree on product and renewal semantics, legacy rows are not mislabeled as prepaid, and the console never invents a ready time or machine identity. See [archived source comments](archive/source-comments/0100-deployment-purchase-promise-and-cold-start-views.md).
-- **ADR-0101:** The console only offers configurations the quote can price, empty menus produce no declaration, and token and speech selections cannot be accidentally mixed. See [archived source comments](archive/source-comments/0101-reserved-menu-matrix-and-speech-arm.md).
-- **ADR-0102:** org.NOT_A_MEMBER and USER_NOT_FOUND resolve by the correct subject and status, resume errors do not become false OOM claims, codeless quota/upstream failures remain usable, and malformed inputs degrade safely. See [archived source comments](archive/source-comments/0102-error-meaning-and-remediation-taxonomy.md).
+- **ADR-0097:** Absolute, protocol-relative, backslash, whitespace, and control-character targets are rejected; anonymous readers are not sent into authenticated dead ends.
+- **ADR-0098:** Registration can close without locking out existing users, UI flags never masquerade as API security, and upload/polling behavior has one owner.
+- **ADR-0099:** The UI does not claim phantom rows or evaluation work, and unsupported formats fail honestly rather than inheriting a hardcoded count.
+- **ADR-0100:** All deployment surfaces agree on product and renewal semantics, legacy rows are not mislabeled as prepaid, and the console never invents a ready time or machine identity.
+- **ADR-0101:** The console only offers configurations the quote can price, empty menus produce no declaration, and token and speech selections cannot be accidentally mixed.
+- **ADR-0102:** org.NOT_A_MEMBER and USER_NOT_FOUND resolve by the correct subject and status, resume errors do not become false OOM claims, codeless quota/upstream failures remain usable, and malformed inputs degrade safely.
 
-## Sources
-
-- [ADR-0097 — Console navigation target allowlist](archive/pre-consolidation/0097-console-navigation-target-allowlist.md)
-- [ADR-0098 — Independent closure flags and shared runtime constants](archive/pre-consolidation/0098-independent-closure-flags-and-shared-runtime-constants.md)
-- [ADR-0099 — Honest dataset row counts](archive/pre-consolidation/0099-honest-dataset-row-counts.md)
-- [ADR-0100 — Deployment purchase promise and cold-start views](archive/pre-consolidation/0100-deployment-purchase-promise-and-cold-start-views.md)
-- [ADR-0101 — Reserved menu matrix and speech arm](archive/pre-consolidation/0101-reserved-menu-matrix-and-speech-arm.md)
-- [ADR-0102 — Error meaning and remediation taxonomy](archive/pre-consolidation/0102-error-meaning-and-remediation-taxonomy.md)

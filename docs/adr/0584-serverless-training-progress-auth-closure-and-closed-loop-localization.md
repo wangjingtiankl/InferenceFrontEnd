@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0205 through ADR-0210. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0205 through ADR-0210. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0205 through ADR-0210. The originals were ex
 
 ## Consequences
 
-- **ADR-0205:** Compatibility with older estimate responses does not reopen retired machine-facing sizing routes. See [archived source comments](archive/source-comments/0205-serverless-sizing-keeps-compatibility-without-machine-exposure.md).
-- **ADR-0206:** Production wire assertions cannot be weakened by mock-only fields and per-state probes cannot collide with filtered job lists. See [archived source comments](archive/source-comments/0206-training-detail-has-one-source-for-progress.md).
-- **ADR-0207:** No closed screen can submit to /auth/*, and the longer localized title remains readable. See [archived source comments](archive/source-comments/0207-authentication-closure-replaces-auth-forms-without-opening-registration.md).
-- **ADR-0208:** The form remains the visual focus and brand renames have one source of truth. See [archived source comments](archive/source-comments/0208-auth-split-layout-keeps-brand-hierarchy-and-avoids-duplicate-brand-copy.md).
-- **ADR-0209:** The illustration stays consistent with deployment vocabulary without becoming a status authority or running timers for reduced-motion users. See [archived source comments](archive/source-comments/0209-auth-lifecycle-demo-is-a-deliberate-subset-with-a-reduced-motion-endpoint.md).
-- **ADR-0210:** One SVG supports both locales and themes without hard-coded copy or theme-invariant colors. See [archived source comments](archive/source-comments/0210-landing-closed-loop-figure-localizes-copy-and-delegates-color-to-css.md).
+- **ADR-0205:** Compatibility with older estimate responses does not reopen retired machine-facing sizing routes.
+- **ADR-0206:** Production wire assertions cannot be weakened by mock-only fields and per-state probes cannot collide with filtered job lists.
+- **ADR-0207:** No closed screen can submit to /auth/*, and the longer localized title remains readable.
+- **ADR-0208:** The form remains the visual focus and brand renames have one source of truth.
+- **ADR-0209:** The illustration stays consistent with deployment vocabulary without becoming a status authority or running timers for reduced-motion users.
+- **ADR-0210:** One SVG supports both locales and themes without hard-coded copy or theme-invariant colors.
 
-## Sources
-
-- [ADR-0205 — Serverless sizing keeps compatibility without machine exposure](archive/pre-consolidation/0205-serverless-sizing-keeps-compatibility-without-machine-exposure.md)
-- [ADR-0206 — Training detail has one source for progress](archive/pre-consolidation/0206-training-detail-has-one-source-for-progress.md)
-- [ADR-0207 — Authentication closure replaces auth forms without opening registration](archive/pre-consolidation/0207-authentication-closure-replaces-auth-forms-without-opening-registration.md)
-- [ADR-0208 — Auth split layout keeps brand hierarchy and avoids duplicate brand copy](archive/pre-consolidation/0208-auth-split-layout-keeps-brand-hierarchy-and-avoids-duplicate-brand-copy.md)
-- [ADR-0209 — Auth lifecycle demo is a deliberate subset with a reduced-motion endpoint](archive/pre-consolidation/0209-auth-lifecycle-demo-is-a-deliberate-subset-with-a-reduced-motion-endpoint.md)
-- [ADR-0210 — Landing closed-loop figure localizes copy and delegates color to CSS](archive/pre-consolidation/0210-landing-closed-loop-figure-localizes-copy-and-delegates-color-to-css.md)

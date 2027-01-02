@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0013 through ADR-0018. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0013 through ADR-0018. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0013 through ADR-0018. The originals were ex
 
 ## Consequences
 
-- **ADR-0013:** Docker installs do not fail for an unavailable hook mechanism; normal clones still configure .githooks. See [archived source comments](archive/source-comments/0013-prepare-hook-installation-is-a-docker-no-op.md).
-- **ADR-0014:** Runtime origin changes need environment changes, not rebuilds; missing defaults can emit an invalid literal source. See [archived source comments](archive/source-comments/0014-nginx-runtime-template-substitution.md).
-- **ADR-0015:** The route is not a production console auth surface and may be disabled on the real backend; keep it mock-scoped. See [archived source comments](archive/source-comments/0015-mock-only-email-login-keeps-the-demo-recordable.md).
-- **ADR-0016:** Viewport, timing, frame-rate, or trim changes require coordinated recorder, schema, and composition updates. See [archived source comments](archive/source-comments/0016-demo-recording-viewport-and-wall-clock-timebase.md).
-- **ADR-0017:** Reruns are idempotent without claiming arbitrary listeners; ownership detection must remain conservative. See [archived source comments](archive/source-comments/0017-repo-owned-stale-dev-server-cleanup.md).
-- **ADR-0018:** Theme changes must recheck recorded terminal contrast rather than relying on browser defaults. See [archived source comments](archive/source-comments/0018-dark-recording-theme-for-terminal-readability.md).
+- **ADR-0013:** Docker installs do not fail for an unavailable hook mechanism; normal clones still configure .githooks.
+- **ADR-0014:** Runtime origin changes need environment changes, not rebuilds; missing defaults can emit an invalid literal source.
+- **ADR-0015:** The route is not a production console auth surface and may be disabled on the real backend; keep it mock-scoped.
+- **ADR-0016:** Viewport, timing, frame-rate, or trim changes require coordinated recorder, schema, and composition updates.
+- **ADR-0017:** Reruns are idempotent without claiming arbitrary listeners; ownership detection must remain conservative.
+- **ADR-0018:** Theme changes must recheck recorded terminal contrast rather than relying on browser defaults.
 
-## Sources
-
-- [ADR-0013 — Prepare hook installation is a Docker no-op](archive/pre-consolidation/0013-prepare-hook-installation-is-a-docker-no-op.md)
-- [ADR-0014 — nginx runtime template substitution](archive/pre-consolidation/0014-nginx-runtime-template-substitution.md)
-- [ADR-0015 — Mock-only email login keeps the demo recordable](archive/pre-consolidation/0015-mock-only-email-login-keeps-the-demo-recordable.md)
-- [ADR-0016 — Demo recording viewport and wall-clock timebase](archive/pre-consolidation/0016-demo-recording-viewport-and-wall-clock-timebase.md)
-- [ADR-0017 — Repo-owned stale dev-server cleanup](archive/pre-consolidation/0017-repo-owned-stale-dev-server-cleanup.md)
-- [ADR-0018 — Dark recording theme for terminal readability](archive/pre-consolidation/0018-dark-recording-theme-for-terminal-readability.md)

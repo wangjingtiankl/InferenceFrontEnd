@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0439 through ADR-0444. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0439 through ADR-0444. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0439 through ADR-0444. The originals were ex
 
 ## Consequences
 
-- **ADR-0439:** The terminal remains readable during startup and after large responses while diagnostics stay available. See [archived source comments](archive/source-comments/0439-playground-output-preserves-empty-and-long-raw-states.md).
-- **ADR-0440:** The user sees one consistent wait estimate and timer cleanup remains owned by the runner. See [archived source comments](archive/source-comments/0440-cold-start-feedback-has-one-countdown-owner.md).
-- **ADR-0441:** Display components cannot disagree about an error, and quota ceilings are not mislabeled as ordinary rate limiting. See [archived source comments](archive/source-comments/0441-playground-errors-use-one-raw-code-taxonomy.md).
-- **ADR-0442:** Tests and the mock environment can supply deterministic credentials without production paths depending on demo values. See [archived source comments](archive/source-comments/0442-playground-mock-key-construction-stays-injectable.md).
-- **ADR-0443:** Cross-tenant key feedback and inference responses are suppressed, and listeners/controllers are released. See [archived source comments](archive/source-comments/0443-tenant-switches-cancel-saved-key-timers-and-active-inference.md).
-- **ADR-0444:** Streaming remains accessible without animated scrolling or fighting reduced-motion preferences. See [archived source comments](archive/source-comments/0444-playground-auto-follow-jumps-instantly-under-reduced-motion.md).
+- **ADR-0439:** The terminal remains readable during startup and after large responses while diagnostics stay available.
+- **ADR-0440:** The user sees one consistent wait estimate and timer cleanup remains owned by the runner.
+- **ADR-0441:** Display components cannot disagree about an error, and quota ceilings are not mislabeled as ordinary rate limiting.
+- **ADR-0442:** Tests and the mock environment can supply deterministic credentials without production paths depending on demo values.
+- **ADR-0443:** Cross-tenant key feedback and inference responses are suppressed, and listeners/controllers are released.
+- **ADR-0444:** Streaming remains accessible without animated scrolling or fighting reduced-motion preferences.
 
-## Sources
-
-- [ADR-0439 — Playground output preserves empty and long raw states](archive/pre-consolidation/0439-playground-output-preserves-empty-and-long-raw-states.md)
-- [ADR-0440 — Cold-start feedback has one countdown owner](archive/pre-consolidation/0440-cold-start-feedback-has-one-countdown-owner.md)
-- [ADR-0441 — Playground errors use one raw-code taxonomy](archive/pre-consolidation/0441-playground-errors-use-one-raw-code-taxonomy.md)
-- [ADR-0442 — Playground mock key construction stays injectable](archive/pre-consolidation/0442-playground-mock-key-construction-stays-injectable.md)
-- [ADR-0443 — Tenant switches cancel saved-key timers and active inference](archive/pre-consolidation/0443-tenant-switches-cancel-saved-key-timers-and-active-inference.md)
-- [ADR-0444 — Playground auto-follow jumps instantly under reduced motion](archive/pre-consolidation/0444-playground-auto-follow-jumps-instantly-under-reduced-motion.md)

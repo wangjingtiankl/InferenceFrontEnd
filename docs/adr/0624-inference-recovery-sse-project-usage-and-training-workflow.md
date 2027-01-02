@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0445 through ADR-0450. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0445 through ADR-0450. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0445 through ADR-0450. The originals were ex
 
 ## Consequences
 
-- **ADR-0445:** Retry behavior is bounded and consistent, cancellation works, and UI code does not duplicate transport policy. See [archived source comments](archive/source-comments/0445-inference-request-policy-owns-cold-start-and-one-retry-semantics.md).
-- **ADR-0446:** Local demos recover after key rotation without weakening real 401 handling. See [archived source comments](archive/source-comments/0446-mock-inference-401-recovery-replaces-stale-demo-keys-only.md).
-- **ADR-0447:** Named event routing survives parsing and heartbeat/metadata frames do not corrupt generated text. See [archived source comments](archive/source-comments/0447-inference-sse-preserves-named-frames-and-skips-non-delta-json.md).
-- **ADR-0448:** Project summaries distinguish reserved capacity from consumed capacity. See [archived source comments](archive/source-comments/0448-project-usage-reconciles-allocation-and-actual-consumption.md).
-- **ADR-0449:** Guidance remains correct across locales and server wording changes. See [archived source comments](archive/source-comments/0449-training-error-hints-use-the-shared-backend-taxonomy.md).
-- **ADR-0450:** Users cannot skip required inputs and fixing a step does not clear unrelated server errors. See [archived source comments](archive/source-comments/0450-training-wizard-blocks-advancement-until-required-choices-are-valid.md).
+- **ADR-0445:** Retry behavior is bounded and consistent, cancellation works, and UI code does not duplicate transport policy.
+- **ADR-0446:** Local demos recover after key rotation without weakening real 401 handling.
+- **ADR-0447:** Named event routing survives parsing and heartbeat/metadata frames do not corrupt generated text.
+- **ADR-0448:** Project summaries distinguish reserved capacity from consumed capacity.
+- **ADR-0449:** Guidance remains correct across locales and server wording changes.
+- **ADR-0450:** Users cannot skip required inputs and fixing a step does not clear unrelated server errors.
 
-## Sources
-
-- [ADR-0445 — Inference request policy owns cold-start and one-retry semantics](archive/pre-consolidation/0445-inference-request-policy-owns-cold-start-and-one-retry-semantics.md)
-- [ADR-0446 — Mock inference 401 recovery replaces stale demo keys only](archive/pre-consolidation/0446-mock-inference-401-recovery-replaces-stale-demo-keys-only.md)
-- [ADR-0447 — Inference SSE preserves named frames and skips non-delta JSON](archive/pre-consolidation/0447-inference-sse-preserves-named-frames-and-skips-non-delta-json.md)
-- [ADR-0448 — Project usage reconciles allocation and actual consumption](archive/pre-consolidation/0448-project-usage-reconciles-allocation-and-actual-consumption.md)
-- [ADR-0449 — Training error hints use the shared backend taxonomy](archive/pre-consolidation/0449-training-error-hints-use-the-shared-backend-taxonomy.md)
-- [ADR-0450 — Training wizard blocks advancement until required choices are valid](archive/pre-consolidation/0450-training-wizard-blocks-advancement-until-required-choices-are-valid.md)

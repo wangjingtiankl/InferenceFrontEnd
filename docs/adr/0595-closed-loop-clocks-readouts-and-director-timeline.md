@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0271 through ADR-0276. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0271 through ADR-0276. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0271 through ADR-0276. The originals were ex
 
 ## Consequences
 
-- **ADR-0271:** Numbers land and are claimed continuously across wraparound. See [archived source comments](archive/source-comments/0271-ticket-landing-and-training-claims-use-the-wraparound-safe-row-clock.md).
-- **ADR-0272:** Active card highlights remain visible under the stylesheet cascade. See [archived source comments](archive/source-comments/0272-dynamic-card-stroke-and-filter-use-custom-properties.md).
-- **ADR-0273:** The mechanism is understandable and scores do not jump between cycles. See [archived source comments](archive/source-comments/0273-claim-visibility-and-evaluation-reset-are-deliberately-timed.md).
-- **ADR-0274:** Readouts never remain half-wiped when their value changes. See [archived source comments](archive/source-comments/0274-readout-wipes-finish-before-the-next-counter-change.md).
-- **ADR-0275:** Numbers remain readable without colliding with adjacent mechanisms. See [archived source comments](archive/source-comments/0275-numeric-readout-layout-reserves-physical-card-boundaries.md).
-- **ADR-0276:** Timing changes have one owner and the seam is not a set of special cases. See [archived source comments](archive/source-comments/0276-closed-loop-timeline-is-a-single-director-table-with-two-explicit-clocks.md).
+- **ADR-0271:** Numbers land and are claimed continuously across wraparound.
+- **ADR-0272:** Active card highlights remain visible under the stylesheet cascade.
+- **ADR-0273:** The mechanism is understandable and scores do not jump between cycles.
+- **ADR-0274:** Readouts never remain half-wiped when their value changes.
+- **ADR-0275:** Numbers remain readable without colliding with adjacent mechanisms.
+- **ADR-0276:** Timing changes have one owner and the seam is not a set of special cases.
 
-## Sources
-
-- [ADR-0271 — Ticket landing and training claims use the wraparound-safe row clock](archive/pre-consolidation/0271-ticket-landing-and-training-claims-use-the-wraparound-safe-row-clock.md)
-- [ADR-0272 — Dynamic card stroke and filter use custom properties](archive/pre-consolidation/0272-dynamic-card-stroke-and-filter-use-custom-properties.md)
-- [ADR-0273 — Claim visibility and evaluation reset are deliberately timed](archive/pre-consolidation/0273-claim-visibility-and-evaluation-reset-are-deliberately-timed.md)
-- [ADR-0274 — Readout wipes finish before the next counter change](archive/pre-consolidation/0274-readout-wipes-finish-before-the-next-counter-change.md)
-- [ADR-0275 — Numeric readout layout reserves physical card boundaries](archive/pre-consolidation/0275-numeric-readout-layout-reserves-physical-card-boundaries.md)
-- [ADR-0276 — Closed-loop timeline is a single director table with two explicit clocks](archive/pre-consolidation/0276-closed-loop-timeline-is-a-single-director-table-with-two-explicit-clocks.md)

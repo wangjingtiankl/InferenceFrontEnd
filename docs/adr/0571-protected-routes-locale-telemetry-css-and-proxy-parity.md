@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0127 through ADR-0132. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0127 through ADR-0132. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0127 through ADR-0132. The originals were ex
 
 ## Consequences
 
-- **ADR-0127:** Session expiry does not discard the user destination or dump an authenticated deep link onto the marketing home. See [archived source comments](archive/source-comments/0127-protected-route-return-destination.md).
-- **ADR-0128:** hreflang and Open Graph language stay correct while merely visiting an English deep link leaves the user preference unchanged. See [archived source comments](archive/source-comments/0128-public-language-follows-url-without-changing-preference.md).
-- **ADR-0129:** Public traffic remains on the anonymous funnel path and page-view reporting cannot become a user or tenant tracking surface. See [archived source comments](archive/source-comments/0129-anonymous-protected-route-page-views.md).
-- **ADR-0130:** English document heads stay correct, operator navigation stays hidden without weakening authorization, and authenticated 404s retain console context. See [archived source comments](archive/source-comments/0130-public-admin-and-not-found-route-boundaries.md).
-- **ADR-0131:** Late style overrides are not hoisted ahead of the rules they are meant to override. See [archived source comments](archive/source-comments/0131-css-import-order-is-the-cascade.md).
-- **ADR-0132:** Client crashes outside React boundaries are observable without adding rendering work or duplicate event storms. See [archived source comments](archive/source-comments/0132-global-client-error-reporting.md).
+- **ADR-0127:** Session expiry does not discard the user destination or dump an authenticated deep link onto the marketing home.
+- **ADR-0128:** hreflang and Open Graph language stay correct while merely visiting an English deep link leaves the user preference unchanged.
+- **ADR-0129:** Public traffic remains on the anonymous funnel path and page-view reporting cannot become a user or tenant tracking surface.
+- **ADR-0130:** English document heads stay correct, operator navigation stays hidden without weakening authorization, and authenticated 404s retain console context.
+- **ADR-0131:** Late style overrides are not hoisted ahead of the rules they are meant to override.
+- **ADR-0132:** Client crashes outside React boundaries are observable without adding rendering work or duplicate event storms.
 
-## Sources
-
-- [ADR-0127 — Protected-route return destination](archive/pre-consolidation/0127-protected-route-return-destination.md)
-- [ADR-0128 — Public language follows URL without changing preference](archive/pre-consolidation/0128-public-language-follows-url-without-changing-preference.md)
-- [ADR-0129 — Anonymous protected-route page views](archive/pre-consolidation/0129-anonymous-protected-route-page-views.md)
-- [ADR-0130 — Public, admin, and not-found route boundaries](archive/pre-consolidation/0130-public-admin-and-not-found-route-boundaries.md)
-- [ADR-0131 — CSS import order is the cascade](archive/pre-consolidation/0131-css-import-order-is-the-cascade.md)
-- [ADR-0132 — Global client error reporting](archive/pre-consolidation/0132-global-client-error-reporting.md)

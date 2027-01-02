@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0463 through ADR-0468. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0463 through ADR-0468. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0463 through ADR-0468. The originals were ex
 
 ## Consequences
 
-- **ADR-0463:** Linked training flows can resume without resetting subsequent form state. See [archived source comments](archive/source-comments/0463-training-dataset-deep-links-only-move-the-form-forward.md).
-- **ADR-0464:** Flat objects, nested resource keys, and page objects all survive the peel without field loss or accidental flattening. See [archived source comments](archive/source-comments/0464-standard-envelope-peeling-and-endpoint-payload-wrappers.md).
-- **ADR-0465:** Clients can distinguish malformed requests from permission failures while foreign and unknown orgs remain indistinguishable. See [archived source comments](archive/source-comments/0465-organization-identifier-shape-and-guard-ordering.md).
-- **ADR-0466:** No grant appears early, repeated binding is a no-op, and self-referral can be tested without mutating the demo org. See [archived source comments](archive/source-comments/0466-referral-binding-and-delayed-reward-facts.md).
-- **ADR-0467:** The console can render badge counts and linked or copy-only notices without inventing fields. See [archived source comments](archive/source-comments/0467-notification-badge-counts-and-action-links.md).
-- **ADR-0468:** Keyset walks remain stable and audit rows retain the backend shape. The test prose mentions +08:00 while its fixture uses +00:00; the instant-comparison rule is still valid. See [archived source comments](archive/source-comments/0468-audit-ledger-pagination-row-families-and-identifiers.md).
+- **ADR-0463:** Linked training flows can resume without resetting subsequent form state.
+- **ADR-0464:** Flat objects, nested resource keys, and page objects all survive the peel without field loss or accidental flattening.
+- **ADR-0465:** Clients can distinguish malformed requests from permission failures while foreign and unknown orgs remain indistinguishable.
+- **ADR-0466:** No grant appears early, repeated binding is a no-op, and self-referral can be tested without mutating the demo org.
+- **ADR-0467:** The console can render badge counts and linked or copy-only notices without inventing fields.
+- **ADR-0468:** Keyset walks remain stable and audit rows retain the backend shape. The test prose mentions +08:00 while its fixture uses +00:00; the instant-comparison rule is still valid.
 
-## Sources
-
-- [ADR-0463 — Training dataset deep links only move the form forward](archive/pre-consolidation/0463-training-dataset-deep-links-only-move-the-form-forward.md)
-- [ADR-0464 — Standard envelope peeling and endpoint payload wrappers](archive/pre-consolidation/0464-standard-envelope-peeling-and-endpoint-payload-wrappers.md)
-- [ADR-0465 — Organization identifier shape and guard ordering](archive/pre-consolidation/0465-organization-identifier-shape-and-guard-ordering.md)
-- [ADR-0466 — Referral binding and delayed reward facts](archive/pre-consolidation/0466-referral-binding-and-delayed-reward-facts.md)
-- [ADR-0467 — Notification badge counts and action links](archive/pre-consolidation/0467-notification-badge-counts-and-action-links.md)
-- [ADR-0468 — Audit ledger pagination row families and identifiers](archive/pre-consolidation/0468-audit-ledger-pagination-row-families-and-identifiers.md)

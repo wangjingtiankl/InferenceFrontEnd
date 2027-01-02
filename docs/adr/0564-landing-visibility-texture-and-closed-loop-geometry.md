@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0085 through ADR-0090. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0085 through ADR-0090. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0085 through ADR-0090. The originals were ex
 
 ## Consequences
 
-- **ADR-0085:** Observer or JS failures cannot remove substantive content. See [archived source comments](archive/source-comments/0085-print-and-screenshot-visibility-without-intersectionobserver.md).
-- **ADR-0086:** New transparent sections reuse the treatment; extra textures or z-order changes break continuity and legibility. See [archived source comments](archive/source-comments/0086-single-blueprint-paper-texture-and-masking.md).
-- **ADR-0087:** The effect stays cheap at pointer frequency; moving it into state regresses performance. See [archived source comments](archive/source-comments/0087-crosshair-writes-css-variables-directly.md).
-- **ADR-0088:** Grid, copy or language changes require rechecking wrapping in both languages. See [archived source comments](archive/source-comments/0088-hero-title-sizing-follows-column-width-and-language.md).
-- **ADR-0089:** Generic names collide, fixed script colors break themes, and duration drift makes the gate jump; the old prototype is provenance, not a dependency. See [archived source comments](archive/source-comments/0089-closed-loop-portability-theme-and-timeline-contract.md).
-- **ADR-0090:** Tailwind hidden stays authoritative on mobile, script colors are not overridden, and font changes do not overflow tickets. See [archived source comments](archive/source-comments/0090-closed-loop-responsive-and-svg-geometry-rules.md).
+- **ADR-0085:** Observer or JS failures cannot remove substantive content.
+- **ADR-0086:** New transparent sections reuse the treatment; extra textures or z-order changes break continuity and legibility.
+- **ADR-0087:** The effect stays cheap at pointer frequency; moving it into state regresses performance.
+- **ADR-0088:** Grid, copy or language changes require rechecking wrapping in both languages.
+- **ADR-0089:** Generic names collide, fixed script colors break themes, and duration drift makes the gate jump; the old prototype is provenance, not a dependency.
+- **ADR-0090:** Tailwind hidden stays authoritative on mobile, script colors are not overridden, and font changes do not overflow tickets.
 
-## Sources
-
-- [ADR-0085 — Print and screenshot visibility without IntersectionObserver](archive/pre-consolidation/0085-print-and-screenshot-visibility-without-intersectionobserver.md)
-- [ADR-0086 — Single blueprint paper texture and masking](archive/pre-consolidation/0086-single-blueprint-paper-texture-and-masking.md)
-- [ADR-0087 — Crosshair writes CSS variables directly](archive/pre-consolidation/0087-crosshair-writes-css-variables-directly.md)
-- [ADR-0088 — Hero title sizing follows column width and language](archive/pre-consolidation/0088-hero-title-sizing-follows-column-width-and-language.md)
-- [ADR-0089 — Closed-loop portability theme and timeline contract](archive/pre-consolidation/0089-closed-loop-portability-theme-and-timeline-contract.md)
-- [ADR-0090 — Closed-loop responsive and SVG geometry rules](archive/pre-consolidation/0090-closed-loop-responsive-and-svg-geometry-rules.md)

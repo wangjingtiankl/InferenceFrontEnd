@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0379 through ADR-0384. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0379 through ADR-0384. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0379 through ADR-0384. The originals were ex
 
 ## Consequences
 
-- **ADR-0379:** Evaluation jobs run the scorer the user selected and server-side judgments match the form. See [archived source comments](archive/source-comments/0379-evaluation-judge-configuration-preserves-the-selected-scorer.md).
-- **ADR-0380:** Jobs remain correctly unscoped by default and no invalid empty identifier reaches the backend. See [archived source comments](archive/source-comments/0380-optional-project-attribution-is-omitted-when-blank.md).
-- **ADR-0381:** The story remains understandable without animation, assistive and keyboard users are not surprised, and hidden directories do not consume timers. See [archived source comments](archive/source-comments/0381-landing-use-case-rotation-is-deterministic-and-accessible.md).
-- **ADR-0382:** The landing page stays specific without making unsupported quantitative claims. See [archived source comments](archive/source-comments/0382-landing-use-case-examples-avoid-invented-metrics.md).
-- **ADR-0383:** Columns remain aligned across breakpoints and the comparison reads in the intended order. See [archived source comments](archive/source-comments/0383-landing-comparison-band-owns-responsive-reading-order.md).
-- **ADR-0384:** Content remains visible and stable when animation is unsupported or reduced motion is requested. See [archived source comments](archive/source-comments/0384-landing-reveal-animation-is-opt-in-and-reduced-motion-aware.md).
+- **ADR-0379:** Evaluation jobs run the scorer the user selected and server-side judgments match the form.
+- **ADR-0380:** Jobs remain correctly unscoped by default and no invalid empty identifier reaches the backend.
+- **ADR-0381:** The story remains understandable without animation, assistive and keyboard users are not surprised, and hidden directories do not consume timers.
+- **ADR-0382:** The landing page stays specific without making unsupported quantitative claims.
+- **ADR-0383:** Columns remain aligned across breakpoints and the comparison reads in the intended order.
+- **ADR-0384:** Content remains visible and stable when animation is unsupported or reduced motion is requested.
 
-## Sources
-
-- [ADR-0379 — Evaluation judge configuration preserves the selected scorer](archive/pre-consolidation/0379-evaluation-judge-configuration-preserves-the-selected-scorer.md)
-- [ADR-0380 — Optional project attribution is omitted when blank](archive/pre-consolidation/0380-optional-project-attribution-is-omitted-when-blank.md)
-- [ADR-0381 — Landing use-case rotation is deterministic and accessible](archive/pre-consolidation/0381-landing-use-case-rotation-is-deterministic-and-accessible.md)
-- [ADR-0382 — Landing use-case examples avoid invented metrics](archive/pre-consolidation/0382-landing-use-case-examples-avoid-invented-metrics.md)
-- [ADR-0383 — Landing comparison band owns responsive reading order](archive/pre-consolidation/0383-landing-comparison-band-owns-responsive-reading-order.md)
-- [ADR-0384 — Landing reveal animation is opt-in and reduced-motion aware](archive/pre-consolidation/0384-landing-reveal-animation-is-opt-in-and-reduced-motion-aware.md)

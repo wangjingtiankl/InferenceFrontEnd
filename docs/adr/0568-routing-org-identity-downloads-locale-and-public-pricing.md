@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0109 through ADR-0114. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0109 through ADR-0114. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0109 through ADR-0114. The originals were ex
 
 ## Consequences
 
-- **ADR-0109:** Adding a route updates every navigation surface, display order follows the job workflow, and no visible route disappears from mobile chrome. See [archived source comments](archive/source-comments/0109-route-manifest-ownership-and-mobile-reachability.md).
-- **ADR-0110:** Malformed ids fail before network use, foreign-org and stale-session cases remain distinguishable, and mock behavior matches production admission rules. See [archived source comments](archive/source-comments/0110-uuid-organization-identity-boundary.md).
-- **ADR-0111:** Downloads keep human filenames, credentials never ride to the bucket, aborts remain aborts, CORS failures are explicit rather than hidden by direct-link fallback, and cleanup does not cancel Chromium downloads. See [archived source comments](archive/source-comments/0111-presigned-download-egress-contract.md).
-- **ADR-0112:** Auth gates, public links, hreflang behavior, and language switching agree on which routes are public and when /en is required. See [archived source comments](archive/source-comments/0112-public-route-locale-contract.md).
-- **ADR-0113:** Public surfaces cannot diverge or guess prices, readers can identify the cached price edition, and internal GPU bands or shadow SKU data cannot leak into the public bundle. See [archived source comments](archive/source-comments/0113-generated-public-rate-card-and-machine-fact-boundary.md).
-- **ADR-0114:** The calculator performs no capacity inference or machine lookup, missing and invalid inputs show no total rather than zero or NaN, and every displayed multiple can be recomputed from disclosed assumptions. See [archived source comments](archive/source-comments/0114-public-self-host-calculator-assumptions.md).
+- **ADR-0109:** Adding a route updates every navigation surface, display order follows the job workflow, and no visible route disappears from mobile chrome.
+- **ADR-0110:** Malformed ids fail before network use, foreign-org and stale-session cases remain distinguishable, and mock behavior matches production admission rules.
+- **ADR-0111:** Downloads keep human filenames, credentials never ride to the bucket, aborts remain aborts, CORS failures are explicit rather than hidden by direct-link fallback, and cleanup does not cancel Chromium downloads.
+- **ADR-0112:** Auth gates, public links, hreflang behavior, and language switching agree on which routes are public and when /en is required.
+- **ADR-0113:** Public surfaces cannot diverge or guess prices, readers can identify the cached price edition, and internal GPU bands or shadow SKU data cannot leak into the public bundle.
+- **ADR-0114:** The calculator performs no capacity inference or machine lookup, missing and invalid inputs show no total rather than zero or NaN, and every displayed multiple can be recomputed from disclosed assumptions.
 
-## Sources
-
-- [ADR-0109 — Route manifest ownership and mobile reachability](archive/pre-consolidation/0109-route-manifest-ownership-and-mobile-reachability.md)
-- [ADR-0110 — UUID organization identity boundary](archive/pre-consolidation/0110-uuid-organization-identity-boundary.md)
-- [ADR-0111 — Presigned download egress contract](archive/pre-consolidation/0111-presigned-download-egress-contract.md)
-- [ADR-0112 — Public route locale contract](archive/pre-consolidation/0112-public-route-locale-contract.md)
-- [ADR-0113 — Generated public rate card and machine-fact boundary](archive/pre-consolidation/0113-generated-public-rate-card-and-machine-fact-boundary.md)
-- [ADR-0114 — Public self-host calculator assumptions](archive/pre-consolidation/0114-public-self-host-calculator-assumptions.md)

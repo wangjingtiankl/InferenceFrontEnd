@@ -2,13 +2,6 @@
 doc-type: guide
 status: living
 owner: src/pages/landing/
-last-verified: 2026-12-17
-verified-against: b5f0f16f29ff124376fba2543148261d3a21fa2f
-verified-worktree: true
-watch-paths:
-  - openapi.yaml
-  - src/lib/publicRateCard.generated.ts
-trigger: changing public landing or /calculator pricing, claims, sovereignty promises, or contact surfaces
 ---
 
 # Public surface red lines

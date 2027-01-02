@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0139 through ADR-0144. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0139 through ADR-0144. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0139 through ADR-0144. The originals were ex
 
 ## Consequences
 
-- **ADR-0139:** A typo present in both locale books is caught even though parity alone would report equal key sets. See [archived source comments](archive/source-comments/0139-static-translation-keys-must-resolve.md).
-- **ADR-0140:** English legal routes cannot regress to Chinese clauses or drift structurally while translated headings remain free to differ. See [archived source comments](archive/source-comments/0140-legal-copy-is-language-specific-and-structurally-stable.md).
-- **ADR-0141:** Search results and share cards cannot keep an obsolete headline after the visible landing page changes. See [archived source comments](archive/source-comments/0141-document-head-copy-exactly-mirrors-visible-copy.md).
-- **ADR-0142:** Anonymous visitors cannot read the platform capability ladder, while the operator page cannot render raw pricing namespace keys. See [archived source comments](archive/source-comments/0142-operator-capability-copy-stays-out-of-public-bundles.md).
-- **ADR-0143:** Dynamic runtime keys remain usable without disabling editor completion or replacing the upstream module types. See [archived source comments](archive/source-comments/0143-dynamic-i18n-keys-retain-autocomplete-safely.md).
-- **ADR-0144:** Navigation does not unmount the Layout subtree or replace the console with a full-screen spinner. See [archived source comments](archive/source-comments/0144-refresh-is-silent-for-an-existing-session.md).
+- **ADR-0139:** A typo present in both locale books is caught even though parity alone would report equal key sets.
+- **ADR-0140:** English legal routes cannot regress to Chinese clauses or drift structurally while translated headings remain free to differ.
+- **ADR-0141:** Search results and share cards cannot keep an obsolete headline after the visible landing page changes.
+- **ADR-0142:** Anonymous visitors cannot read the platform capability ladder, while the operator page cannot render raw pricing namespace keys.
+- **ADR-0143:** Dynamic runtime keys remain usable without disabling editor completion or replacing the upstream module types.
+- **ADR-0144:** Navigation does not unmount the Layout subtree or replace the console with a full-screen spinner.
 
-## Sources
-
-- [ADR-0139 — Static translation keys must resolve](archive/pre-consolidation/0139-static-translation-keys-must-resolve.md)
-- [ADR-0140 — Legal copy is language-specific and structurally stable](archive/pre-consolidation/0140-legal-copy-is-language-specific-and-structurally-stable.md)
-- [ADR-0141 — Document-head copy exactly mirrors visible copy](archive/pre-consolidation/0141-document-head-copy-exactly-mirrors-visible-copy.md)
-- [ADR-0142 — Operator capability copy stays out of public bundles](archive/pre-consolidation/0142-operator-capability-copy-stays-out-of-public-bundles.md)
-- [ADR-0143 — Dynamic i18n keys retain autocomplete safely](archive/pre-consolidation/0143-dynamic-i18n-keys-retain-autocomplete-safely.md)
-- [ADR-0144 — Refresh is silent for an existing session](archive/pre-consolidation/0144-refresh-is-silent-for-an-existing-session.md)

@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0529 through ADR-0534. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0529 through ADR-0534. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0529 through ADR-0534. The originals were ex
 
 ## Consequences
 
-- **ADR-0529:** Unsupported bodies are refused and adapter facts reflect the base, not a new measurement. See [archived source comments](archive/source-comments/0529-version-registration-is-lora-adapter-only-and-inherits-base-detection-facts.md).
-- **ADR-0530:** Wizard renders unsellability and never sends machine or redundant key fields. See [archived source comments](archive/source-comments/0530-reserved-quotes-accept-requirements-return-verdicts-and-bind-the-declaration-to-the-vers.md).
-- **ADR-0531:** Preview and billing share the rounded promise and UI invents no ready timestamp. See [archived source comments](archive/source-comments/0531-sellable-reserved-quotes-publish-rounded-rungs-full-echoes-tiers-and-startup-evidence.md).
-- **ADR-0532:** Retries are safe, handle existence is hidden, and changed declarations need a new quote. See [archived source comments](archive/source-comments/0532-reserved-purchase-handles-are-opaque-tenant-safe-replay-safe-and-drift-safe.md).
-- **ADR-0533:** No free/half-created purchase, one UI request, tenant sees only promise. See [archived source comments](archive/source-comments/0533-reserved-purchase-debits-strictly-before-creation-and-starts-provisioning-immediately.md).
-- **ADR-0534:** Surfaces stay financially consistent without machine pricing. See [archived source comments](archive/source-comments/0534-reserved-pricing-has-one-owner-and-production-shaped-ladders-and-duration-economics.md).
+- **ADR-0529:** Unsupported bodies are refused and adapter facts reflect the base, not a new measurement.
+- **ADR-0530:** Wizard renders unsellability and never sends machine or redundant key fields.
+- **ADR-0531:** Preview and billing share the rounded promise and UI invents no ready timestamp.
+- **ADR-0532:** Retries are safe, handle existence is hidden, and changed declarations need a new quote.
+- **ADR-0533:** No free/half-created purchase, one UI request, tenant sees only promise.
+- **ADR-0534:** Surfaces stay financially consistent without machine pricing.
 
-## Sources
-
-- [ADR-0529 — Version registration is LoRA-adapter-only and inherits base detection facts](archive/pre-consolidation/0529-version-registration-is-lora-adapter-only-and-inherits-base-detection-facts.md)
-- [ADR-0530 — Reserved quotes accept requirements, return verdicts, and bind the declaration to the version arm](archive/pre-consolidation/0530-reserved-quotes-accept-requirements-return-verdicts-and-bind-the-declaration-to-the-vers.md)
-- [ADR-0531 — Sellable reserved quotes publish rounded rungs, full echoes, tiers, and startup evidence](archive/pre-consolidation/0531-sellable-reserved-quotes-publish-rounded-rungs-full-echoes-tiers-and-startup-evidence.md)
-- [ADR-0532 — Reserved purchase handles are opaque, tenant-safe, replay-safe, and drift-safe](archive/pre-consolidation/0532-reserved-purchase-handles-are-opaque-tenant-safe-replay-safe-and-drift-safe.md)
-- [ADR-0533 — Reserved purchase debits strictly before creation and starts provisioning immediately](archive/pre-consolidation/0533-reserved-purchase-debits-strictly-before-creation-and-starts-provisioning-immediately.md)
-- [ADR-0534 — Reserved pricing has one owner and production-shaped ladders and duration economics](archive/pre-consolidation/0534-reserved-pricing-has-one-owner-and-production-shaped-ladders-and-duration-economics.md)

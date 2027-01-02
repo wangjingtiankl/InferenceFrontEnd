@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0211 through ADR-0216. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0211 through ADR-0216. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0211 through ADR-0216. The originals were ex
 
 ## Consequences
 
-- **ADR-0211:** Labels do not overflow after translation, and the hero keeps its primary claim and CTA in the first viewport. See [archived source comments](archive/source-comments/0211-closed-loop-text-measurement-and-mobile-fallback-preserve-comprehension.md).
-- **ADR-0212:** The visual narrative remains legible and preserves the intended data-reuse semantics. See [archived source comments](archive/source-comments/0212-closed-loop-payloads-tell-a-single-moving-not-copying-story.md).
-- **ADR-0213:** First-frame markup remains valid while playback follows actual path geometry. See [archived source comments](archive/source-comments/0213-shockwave-ring-coordinates-are-runtime-derived.md).
-- **ADR-0214:** Language switches recompute labels without a second trigger or stale memo. See [archived source comments](archive/source-comments/0214-command-palette-memoization-follows-react-i18next-function-identity.md).
-- **ADR-0215:** The palette cannot resurrect machine details that the product surface deliberately hides. See [archived source comments](archive/source-comments/0215-command-palette-searches-the-white-labelled-deployment-promise.md).
-- **ADR-0216:** No frame highlights a missing option, and focus returns to the control the user actually used. See [archived source comments](archive/source-comments/0216-command-palette-clamps-selection-during-render-and-restores-the-visible-trigger.md).
+- **ADR-0211:** Labels do not overflow after translation, and the hero keeps its primary claim and CTA in the first viewport.
+- **ADR-0212:** The visual narrative remains legible and preserves the intended data-reuse semantics.
+- **ADR-0213:** First-frame markup remains valid while playback follows actual path geometry.
+- **ADR-0214:** Language switches recompute labels without a second trigger or stale memo.
+- **ADR-0215:** The palette cannot resurrect machine details that the product surface deliberately hides.
+- **ADR-0216:** No frame highlights a missing option, and focus returns to the control the user actually used.
 
-## Sources
-
-- [ADR-0211 — Closed-loop text measurement and mobile fallback preserve comprehension](archive/pre-consolidation/0211-closed-loop-text-measurement-and-mobile-fallback-preserve-comprehension.md)
-- [ADR-0212 — Closed-loop payloads tell a single moving-not-copying story](archive/pre-consolidation/0212-closed-loop-payloads-tell-a-single-moving-not-copying-story.md)
-- [ADR-0213 — Shockwave ring coordinates are runtime-derived](archive/pre-consolidation/0213-shockwave-ring-coordinates-are-runtime-derived.md)
-- [ADR-0214 — Command palette memoization follows react-i18next function identity](archive/pre-consolidation/0214-command-palette-memoization-follows-react-i18next-function-identity.md)
-- [ADR-0215 — Command palette searches the white-labelled deployment promise](archive/pre-consolidation/0215-command-palette-searches-the-white-labelled-deployment-promise.md)
-- [ADR-0216 — Command palette clamps selection during render and restores the visible trigger](archive/pre-consolidation/0216-command-palette-clamps-selection-during-render-and-restores-the-visible-trigger.md)

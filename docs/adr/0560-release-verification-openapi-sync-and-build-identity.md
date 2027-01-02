@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0061 through ADR-0066. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0061 through ADR-0066. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0061 through ADR-0066. The originals were ex
 
 ## Consequences
 
-- **ADR-0061:** Uncommitted or divergent work cannot be silently shipped. See [archived source comments](archive/source-comments/0061-release-only-a-clean-head-build.md).
-- **ADR-0062:** Releases cannot rely only on earlier checks; failures stop before artifacts are produced. See [archived source comments](archive/source-comments/0062-verification-runs-again-at-release-time.md).
-- **ADR-0063:** Preview cannot diverge from execution; safety fixes apply to both modes in one place. See [archived source comments](archive/source-comments/0063-dry-run-and-apply-share-one-cutover-implementation.md).
-- **ADR-0064:** Tag/restart mistakes or unhealthy upstreams fail the release instead of going unnoticed. See [archived source comments](archive/source-comments/0064-live-release-verification.md).
-- **ADR-0065:** Backend changes flow through one regeneration path; manual edits drift and check mode needs the backend or BACKEND_ROOT. See [archived source comments](archive/source-comments/0065-openapi-synchronization-and-public-filtering.md).
-- **ADR-0066:** Runtime and telemetry identify one commit; inconsistent SOURCE_COMMIT breaks traceability, and dry runs must not validate stale dist as the new build. See [archived source comments](archive/source-comments/0066-observable-build-identity-across-release-surfaces.md).
+- **ADR-0061:** Uncommitted or divergent work cannot be silently shipped.
+- **ADR-0062:** Releases cannot rely only on earlier checks; failures stop before artifacts are produced.
+- **ADR-0063:** Preview cannot diverge from execution; safety fixes apply to both modes in one place.
+- **ADR-0064:** Tag/restart mistakes or unhealthy upstreams fail the release instead of going unnoticed.
+- **ADR-0065:** Backend changes flow through one regeneration path; manual edits drift and check mode needs the backend or BACKEND_ROOT.
+- **ADR-0066:** Runtime and telemetry identify one commit; inconsistent SOURCE_COMMIT breaks traceability, and dry runs must not validate stale dist as the new build.
 
-## Sources
-
-- [ADR-0061 — Release only a clean HEAD build](archive/pre-consolidation/0061-release-only-a-clean-head-build.md)
-- [ADR-0062 — Verification runs again at release time](archive/pre-consolidation/0062-verification-runs-again-at-release-time.md)
-- [ADR-0063 — Dry run and apply share one cutover implementation](archive/pre-consolidation/0063-dry-run-and-apply-share-one-cutover-implementation.md)
-- [ADR-0064 — Live release verification](archive/pre-consolidation/0064-live-release-verification.md)
-- [ADR-0065 — OpenAPI synchronization and public filtering](archive/pre-consolidation/0065-openapi-synchronization-and-public-filtering.md)
-- [ADR-0066 — Observable build identity across release surfaces](archive/pre-consolidation/0066-observable-build-identity-across-release-surfaces.md)

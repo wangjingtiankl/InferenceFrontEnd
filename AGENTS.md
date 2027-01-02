@@ -2,14 +2,6 @@
 doc-type: guide
 status: living
 owner: scripts/check-agent-context.mjs
-last-verified: 2026-12-04
-verified-against: 4826d178902f72e7adf5748340186991140c628a
-verified-worktree: true
-watch-paths:
-  - package.json
-  - src/lib/nav.ts
-  - docs/agents/**
-  - scripts/check-agent-context.mjs
 agent-audience: context
 paths-scope: backend
 ---
@@ -32,7 +24,7 @@ pnpm build              # token gate + tsc + Vite + version
 pnpm verify             # full pre-push gate; needs ../InferenceAndTrain
 ```
 
-Node 22 / pnpm 11 are pinned by `.agent/mise.toml`. CI runs the agent-context budget guard; the full gate remains pre-push because OpenAPI/rate-card checks need the sibling backend.
+Node 22 / pnpm 11 are pinned by `.agent/mise.toml`. CI runs docs and agent-context guards; the full gate remains pre-push because OpenAPI/rate-card checks need the sibling backend.
 
 ## Architecture map
 
@@ -45,10 +37,16 @@ Node 22 / pnpm 11 are pinned by `.agent/mise.toml`. CI runs the agent-context bu
 
 ## Scoped priors
 
-Read only the matching guide: transport/org/errors → `docs/agents/transport-and-org.md`; product surfaces → `docs/agents/product-surfaces.md`; tokens/routing/UX/i18n/testing/tooling → `docs/agents/conventions-and-testing.md`; deploy/nginx → `docs/deploy.md`; decisions → `docs/adr/`.
+Read only the matching guide: transport/org/errors/product promises → `frontend-contract.md`; public landing & `/calculator` red lines → `docs/public-rules.md`; UX/React/testing/tooling → `docs/agents/conventions-and-testing.md`; deploy/nginx/Caddy → `docs/deploy.md`; mock/demo → `mock/README.md`, `demo/README.md`; decisions → `docs/adr/`.
 
 ## Irreducible traps
 
 - Tenant UI and request bodies never expose GPU type/count, cards, band rungs, rates, or measured cost; price classes are opaque.
 - `OrgRouteGate` owns page `?orgId=`; resource modules own wire digging. Do not add heuristic envelope unwrapping.
 - Comments are ratcheted by `pnpm check:comments`; put decisions in ADRs, not new prose comments.
+
+## Docs policy
+
+- Code and tests are truth; docs hold only what code alone cannot show (cross-repo/runtime premises, negative constraints, compliance red lines).
+- Prefer executable checks over prose rules; keep one source of truth per constraint.
+- `check:docs` enforces structural integrity (links, paths, budgets, ADR index), not SHA freshness stamps; history lives in git.

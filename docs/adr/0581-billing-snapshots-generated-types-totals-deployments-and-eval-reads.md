@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0187 through ADR-0192. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0187 through ADR-0192. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0187 through ADR-0192. The originals were ex
 
 ## Consequences
 
-- **ADR-0187:** Tenant billing cannot expose machine economics or mix pages from different snapshots, and the wallet has one funding path. See [archived source comments](archive/source-comments/0187-billing-exposes-money-and-consistent-snapshots.md).
-- **ADR-0188:** A valid pre-credit state does not become a 404, grants are not added into paid balance, and the UI cannot invent debt, expiry, or payment amounts. See [archived source comments](archive/source-comments/0188-contract-settlement-keeps-balance-and-grant-facts-separate.md).
-- **ADR-0189:** Backend schema changes flow into the console without maintaining a second unchecked contract. See [archived source comments](archive/source-comments/0189-generated-types-remain-the-default-source.md).
-- **ADR-0190:** Pages can display the real result count without interpreting the page size as the total. See [archived source comments](archive/source-comments/0190-list-totals-are-filtered-org-counts-not-page-caps.md).
-- **ADR-0191:** Cache entries cannot collide, tenants cannot see unavailable operator actions, and reserved purchase remains a single bring-up request. See [archived source comments](archive/source-comments/0191-deployment-lifecycle-keeps-reserved-and-metered-boundaries-explicit.md).
-- **ADR-0192:** The detail page cannot lose report siblings or mistake no leg charges for missing run-level pricing. See [archived source comments](archive/source-comments/0192-eval-reads-preserve-multi-part-and-charge-semantics.md).
+- **ADR-0187:** Tenant billing cannot expose machine economics or mix pages from different snapshots, and the wallet has one funding path.
+- **ADR-0188:** A valid pre-credit state does not become a 404, grants are not added into paid balance, and the UI cannot invent debt, expiry, or payment amounts.
+- **ADR-0189:** Backend schema changes flow into the console without maintaining a second unchecked contract.
+- **ADR-0190:** Pages can display the real result count without interpreting the page size as the total.
+- **ADR-0191:** Cache entries cannot collide, tenants cannot see unavailable operator actions, and reserved purchase remains a single bring-up request.
+- **ADR-0192:** The detail page cannot lose report siblings or mistake no leg charges for missing run-level pricing.
 
-## Sources
-
-- [ADR-0187 — Billing exposes money and consistent snapshots](archive/pre-consolidation/0187-billing-exposes-money-and-consistent-snapshots.md)
-- [ADR-0188 — Contract settlement keeps balance and grant facts separate](archive/pre-consolidation/0188-contract-settlement-keeps-balance-and-grant-facts-separate.md)
-- [ADR-0189 — Generated types remain the default source](archive/pre-consolidation/0189-generated-types-remain-the-default-source.md)
-- [ADR-0190 — List totals are filtered org counts, not page caps](archive/pre-consolidation/0190-list-totals-are-filtered-org-counts-not-page-caps.md)
-- [ADR-0191 — Deployment lifecycle keeps reserved and metered boundaries explicit](archive/pre-consolidation/0191-deployment-lifecycle-keeps-reserved-and-metered-boundaries-explicit.md)
-- [ADR-0192 — Eval reads preserve multi-part and charge semantics](archive/pre-consolidation/0192-eval-reads-preserve-multi-part-and-charge-semantics.md)

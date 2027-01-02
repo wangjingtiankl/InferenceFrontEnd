@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0415 through ADR-0420. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0415 through ADR-0420. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0415 through ADR-0420. The originals were ex
 
 ## Consequences
 
-- **ADR-0415:** The cards explain how billing works without publishing fabricated per-use prices. See [archived source comments](archive/source-comments/0415-per-use-pricing-cards-expose-billing-shape-without-unimplemented-amounts.md).
-- **ADR-0416:** The dense public rate card remains readable on desktop and mobile. See [archived source comments](archive/source-comments/0416-public-pricing-visual-layout-keeps-model-groups-and-notes-scannable.md).
-- **ADR-0417:** Conversion actions respect authentication state and acquisition attribution without overstating offer guarantees. See [archived source comments](archive/source-comments/0417-public-pricing-terms-cta-and-referral-behavior-remain-honest.md).
-- **ADR-0418:** Cards remain readable and operable without pointer hover. See [archived source comments](archive/source-comments/0418-landing-shared-cards-use-hover-as-progressive-enhancement.md).
-- **ADR-0419:** Referral state remains stable and navigation does not overwrite an existing user attribution. See [archived source comments](archive/source-comments/0419-signed-out-signup-attribution-is-recorded-once.md).
-- **ADR-0420:** All landing CTAs route consistently and do not offer an unavailable signup flow. See [archived source comments](archive/source-comments/0420-landing-primary-cta-branches-on-authentication-and-registration-state.md).
+- **ADR-0415:** The cards explain how billing works without publishing fabricated per-use prices.
+- **ADR-0416:** The dense public rate card remains readable on desktop and mobile.
+- **ADR-0417:** Conversion actions respect authentication state and acquisition attribution without overstating offer guarantees.
+- **ADR-0418:** Cards remain readable and operable without pointer hover.
+- **ADR-0419:** Referral state remains stable and navigation does not overwrite an existing user attribution.
+- **ADR-0420:** All landing CTAs route consistently and do not offer an unavailable signup flow.
 
-## Sources
-
-- [ADR-0415 — Per-use pricing cards expose billing shape without unimplemented amounts](archive/pre-consolidation/0415-per-use-pricing-cards-expose-billing-shape-without-unimplemented-amounts.md)
-- [ADR-0416 — Public pricing visual layout keeps model groups and notes scannable](archive/pre-consolidation/0416-public-pricing-visual-layout-keeps-model-groups-and-notes-scannable.md)
-- [ADR-0417 — Public pricing terms, CTA, and referral behavior remain honest](archive/pre-consolidation/0417-public-pricing-terms-cta-and-referral-behavior-remain-honest.md)
-- [ADR-0418 — Landing shared cards use hover as progressive enhancement](archive/pre-consolidation/0418-landing-shared-cards-use-hover-as-progressive-enhancement.md)
-- [ADR-0419 — Signed-out signup attribution is recorded once](archive/pre-consolidation/0419-signed-out-signup-attribution-is-recorded-once.md)
-- [ADR-0420 — Landing primary CTA branches on authentication and registration state](archive/pre-consolidation/0420-landing-primary-cta-branches-on-authentication-and-registration-state.md)

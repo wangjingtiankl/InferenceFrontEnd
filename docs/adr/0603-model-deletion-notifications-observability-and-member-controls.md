@@ -14,7 +14,7 @@ consolidates:
 
 ## Context
 
-This domain record consolidates ADR-0319 through ADR-0324. The originals were extracted from source comments on 2026-11-28; their full bodies remain in the pre-consolidation archive, and source-comment appendices remain in the separate source-comment archive.
+This domain record consolidates ADR-0319 through ADR-0324. The originals were extracted from source comments on 2026-11-28. Full pre-consolidation bodies and extracted source-comment appendices were removed from the working tree and remain in git history.
 
 ## Decision
 
@@ -27,18 +27,10 @@ This domain record consolidates ADR-0319 through ADR-0324. The originals were ex
 
 ## Consequences
 
-- **ADR-0319:** The console must not imply byte destruction, cascade deletion, or undo; a second delete must not be offered; validation polling must continue while data is undefined; and adapter lineage must come from wire lineage plus inherited detection rather than a client-invented fact. See [archived source comments](archive/source-comments/0319-model-deletion-is-final-while-adapter-lineage-follows-the-base.md).
-- **ADR-0320:** No upload affordance may return, an empty state must not hide the primary action, and mobile density must not make identifiers consume half the viewport or lose access to the canonical id. See [archived source comments](archive/source-comments/0320-the-model-list-keeps-import-as-its-only-creation-path.md).
-- **ADR-0321:** A navigation mistake must not throw an authenticated user out of the product context, and both recovery paths must remain available when history is unusable. See [archived source comments](archive/source-comments/0321-console-404-stays-inside-the-product-context.md).
-- **ADR-0322:** Late pages must never mix organizations or filters, bulk and per-item writes must remain distinct, archived items lose write affordances, action links must not pay or mutate implicitly, and tests need a macrotask settle inside act for TanStack observer notifications. See [archived source comments](archive/source-comments/0322-notification-inbox-pages-belong-to-one-org-and-filter-walk.md).
-- **ADR-0323:** Preset highlighting must not drift across midnight, memo identities must remain stable, machine units must not leak through either summary or raw views, and health must not be probed twice. See [archived source comments](archive/source-comments/0323-observability-keeps-customer-copy-free-of-retired-machine-accounting.md).
-- **ADR-0324:** The UI gate is a necessary security and UX constraint rather than a temporary excuse, must fail closed while role data is unavailable, and should retain its semantics after backend enforcement lands. Backend errors continue to flow through the member error taxonomy. See [archived source comments](archive/source-comments/0324-organization-member-controls-fail-closed-behind-a-ui-role-gate.md).
+- **ADR-0319:** The console must not imply byte destruction, cascade deletion, or undo; a second delete must not be offered; validation polling must continue while data is undefined; and adapter lineage must come from wire lineage plus inherited detection rather than a client-invented fact.
+- **ADR-0320:** No upload affordance may return, an empty state must not hide the primary action, and mobile density must not make identifiers consume half the viewport or lose access to the canonical id.
+- **ADR-0321:** A navigation mistake must not throw an authenticated user out of the product context, and both recovery paths must remain available when history is unusable.
+- **ADR-0322:** Late pages must never mix organizations or filters, bulk and per-item writes must remain distinct, archived items lose write affordances, action links must not pay or mutate implicitly, and tests need a macrotask settle inside act for TanStack observer notifications.
+- **ADR-0323:** Preset highlighting must not drift across midnight, memo identities must remain stable, machine units must not leak through either summary or raw views, and health must not be probed twice.
+- **ADR-0324:** The UI gate is a necessary security and UX constraint rather than a temporary excuse, must fail closed while role data is unavailable, and should retain its semantics after backend enforcement lands. Backend errors continue to flow through the member error taxonomy.
 
-## Sources
-
-- [ADR-0319 — Model deletion is final while adapter lineage follows the base](archive/pre-consolidation/0319-model-deletion-is-final-while-adapter-lineage-follows-the-base.md)
-- [ADR-0320 — The model list keeps import as its only creation path](archive/pre-consolidation/0320-the-model-list-keeps-import-as-its-only-creation-path.md)
-- [ADR-0321 — Console 404 stays inside the product context](archive/pre-consolidation/0321-console-404-stays-inside-the-product-context.md)
-- [ADR-0322 — Notification inbox pages belong to one org and filter walk](archive/pre-consolidation/0322-notification-inbox-pages-belong-to-one-org-and-filter-walk.md)
-- [ADR-0323 — Observability keeps customer copy free of retired machine accounting](archive/pre-consolidation/0323-observability-keeps-customer-copy-free-of-retired-machine-accounting.md)
-- [ADR-0324 — Organization member controls fail closed behind a UI role gate](archive/pre-consolidation/0324-organization-member-controls-fail-closed-behind-a-ui-role-gate.md)
