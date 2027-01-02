@@ -207,7 +207,7 @@ export function TestRecords() {
     <p><strong>{t('landing.trial.recordRule')}</strong></p>
     <RecordBlock id="recordA" />
     <RecordBlock id="recordB" />
-    <p>{t('landing.trial.missingNote')}</p>
-    <button type="button" onClick={() => downloadText('2026-12-28', [note, columns.join('\t'), ...measurements.map(row => row.join('\t')), limits, String(t('landing.trial.recordIntro')), recordLine('recordA'), recordLine('recordB'), String(t('landing.trial.missingNote'))].join('\n\n'))}><Download size={16} />{t('landing.trial.labExport')}</button>
+    <p>{t('landing.trial.recordNext')} <PublicLink to="/plan">{t('landing.site.optional')} →</PublicLink></p>
+    <button type="button" onClick={() => downloadText('2026-12-28', [note, columns.join('\t'), ...measurements.map(row => row.join('\t')), limits, String(t('landing.trial.recordIntro')), recordLine('recordA'), recordLine('recordB'), String(t('landing.trial.recordNext'))].join('\n\n'))}><Download size={16} />{t('landing.trial.labExport')}</button>
   </section>
 }

@@ -122,6 +122,6 @@ describe('首页同题验收', () => {
     await select(0, 'fixed')
     expect(text('.trial-brief')).toContain('先配置明确的规则')
     await click('#plan .ridge-pill')
-    expect(contact).toHaveBeenCalledWith({ task: expect.stringContaining('恰好等于阈值') })
+    expect(contact).toHaveBeenCalledWith({ task: expect.stringContaining('恰好等于阈值'), intent: 'trial' })
   })
 })

@@ -170,7 +170,7 @@ function SitePage({ path }: { path: string }) {
               <ThemeToggle compact className="border-transparent bg-transparent" />
               {user ? <><Link to="/deployments?new=1" className={navLinkDesktop}>{t('landing.nav.deploy')}</Link><Link to="/dashboard" className={navPill}>{t('landing.nav.console')}</Link></> : <>
                 {!AUTH_CLOSED && <PublicLink to="/login" className={navLinkDesktop}>{t('auth.login')}</PublicLink>}
-                {AUTH_CLOSED || REGISTRATION_CLOSED ? <button type="button" className={navPill} onClick={() => openContact({ track: 'cloudDedicated' })}>{t('landing.hero.applyCta')}</button> :
+                {AUTH_CLOSED || REGISTRATION_CLOSED ? <button type="button" className={navPill} onClick={() => openContact()}>{t('landing.hero.applyCta')}</button> :
                   <PublicLink to="/register" onClick={onSignupCta} className={navPill}>{t('landing.nav.register')}</PublicLink>}
               </>}
             </div>
@@ -218,6 +218,6 @@ function SitePage({ path }: { path: string }) {
     </div>
     <DemoVideoModal open={demo} onClose={() => setDemo(false)} lang={lang} />
     <ContactModal open={contact !== undefined} onClose={() => setContact(undefined)} inquiry={contact}
-      planPath={path !== '/plan' && contact?.track === 'cloudDedicated' ? `/plan?case=${trial.industry}` : undefined} />
+      planPath={path !== '/plan' && (contact?.intent === 'trial' || contact?.track === 'cloudDedicated') ? `/plan?case=${trial.industry}` : undefined} />
   </MotionConfig>
 }

@@ -16,10 +16,7 @@ import { EASE_EDITORIAL, SPRING_FLUID, SPRING_SNAPPY, SpotlightFrame } from './f
 import { TierSavingsStrip } from './PricingCharts'
 import { TrialBudget } from './trialBudget'
 import { sectionIndex, type ContactInquiry } from './content'
-import {
-  CALC_ENTRY_STATE, type CalculatorEntryState, eyebrowLabel,
-  landingFrame, landingSectionAlt, onCalcEntryClick, primaryBtn, tierTrack, usePrimaryCta,
-} from './shared'
+import { CALC_ENTRY_STATE, type CalculatorEntryState, eyebrowLabel, landingFrame, landingSectionAlt, onCalcEntryClick, primaryBtn, tierTrack, usePrimaryCta } from './shared'
 
 function cellPrice(prices: PublicTierPrice[], tier: PublicTier): number | null {
   const cents = prices.find((p) => p.tier === tier)?.cents
@@ -420,7 +417,6 @@ export function PricingSection({ onOpenContact }: { onOpenContact: (inquiry?: Co
           subtitle={String(t('landing.pricing.subtitle'))}
           titleId="pricing-title"
         />
-
         <TrialBudget onOpenContact={onOpenContact} className="mt-10" />
 
         <SpotlightFrame id="cloud-pricing" className="landing-panel mt-10 scroll-mt-24 border border-enterprise-border bg-enterprise-surface">
