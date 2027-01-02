@@ -76,7 +76,7 @@ export function HeroCompare({ onWatchDemo, solutions, mobile, onOpenContact, sel
           </div>)}
         </div>
         <h3>{t('landing.trial.hold')}</h3><p>{reason}</p>
-        <div className="trial-tools"><PublicLink to={`/solutions?case=${industry}#evaluation`}>{t('landing.ridge.demo')} →</PublicLink></div>
+        <div className="trial-tools"><PublicLink to={`/solutions?case=${industry}#evaluation`}>{t('landing.ridge.demo')} →</PublicLink><PublicLink to="/research">{t('landing.trial.recordLink')} →</PublicLink></div>
         <small>{t('landing.trial.synthetic')}</small>
       </> : active ? <TrialSheet {...trial} /> : <>
       <div className="trial-table">
@@ -171,18 +171,43 @@ const measurements = [
   ['27B FP8', '5 / 5', '0 / 5', '0 / 5'],
   ['35B FP8', '5 / 5', '0 / 5', '0 / 5'],
 ]
+const recordFields = [
+  ['task', 'fieldTask'], ['sample', 'fieldSample'], ['cost', 'fieldCost'],
+  ['result', 'fieldResult'], ['failure', 'fieldFailure'], ['decision', 'fieldDecision'], ['source', 'fieldSource'],
+] as const
+
+function RecordBlock({ id }: { id: 'recordA' | 'recordB' }) {
+  const { t } = useTranslation()
+  return <div className="mt-8 border-t border-enterprise-border pt-5">
+    <h3 className="font-sans text-base font-semibold text-enterprise-text">{t(`landing.trial.${id}Title`)}</h3>
+    <dl className="mt-3 grid gap-x-6 gap-y-2.5 sm:grid-cols-[7rem_minmax(0,1fr)]">
+      {recordFields.map(([field, labelKey]) => <div key={field} className="contents">
+        <dt className="font-sans text-sm font-medium text-enterprise-subtle">{t(`landing.trial.${labelKey}`)}</dt>
+        <dd className="font-sans text-sm leading-6 text-enterprise-muted">{t(`landing.trial.${id}.${field}`)}</dd>
+      </div>)}
+    </dl>
+  </div>
+}
+
 export function TestRecords() {
   const { t } = useTranslation()
   const columns = ['FP8 + LoRA', t('landing.trial.scored'), t('landing.trial.base'), t('landing.trial.candidate')]
   const note = t('landing.trial.labNote')
   const limits = t('landing.trial.limits')
+  const recordLine = (id: 'recordA' | 'recordB') => [String(t(`landing.trial.${id}Title`)), ...recordFields.map(([field, labelKey]) => `${String(t(`landing.trial.${labelKey}`))}：${String(t(`landing.trial.${id}.${field}`))}`)].join('\n')
   return <section className="ridge-wrap ridge-section trial-lab" id="lab">
     <small className="ridge-label">{t('landing.ridge.lab')}　/　{t('landing.trial.exact')}</small>
     <h2>{t('landing.trial.labTitle')}</h2><p>{note}</p>
+    <p>{t('landing.trial.recordIntro')}</p>
     <table><thead><tr>{columns.map(label => <th key={label}>{label}</th>)}</tr></thead>
       <tbody>{measurements.map(row => <tr key={row[0]}>{row.map((value, i) => <td key={i}>{value}</td>)}</tr>)}</tbody>
     </table>
     <p>{limits}</p>
-    <button type="button" onClick={() => downloadText('2026-12-28', [note, columns.join('\t'), ...measurements.map(row => row.join('\t')), limits].join('\n'))}><Download size={16} />{t('landing.trial.labExport')}</button>
+    <h3>{t('landing.trial.recordTitle')}</h3>
+    <p><strong>{t('landing.trial.recordRule')}</strong></p>
+    <RecordBlock id="recordA" />
+    <RecordBlock id="recordB" />
+    <p>{t('landing.trial.missingNote')}</p>
+    <button type="button" onClick={() => downloadText('2026-12-28', [note, columns.join('\t'), ...measurements.map(row => row.join('\t')), limits, String(t('landing.trial.recordIntro')), recordLine('recordA'), recordLine('recordB'), String(t('landing.trial.missingNote'))].join('\n\n'))}><Download size={16} />{t('landing.trial.labExport')}</button>
   </section>
 }

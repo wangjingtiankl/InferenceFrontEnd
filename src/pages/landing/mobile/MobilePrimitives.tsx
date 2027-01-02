@@ -213,6 +213,18 @@ export function MobileHeader({
               </div>
 
               <div className="mt-auto shrink-0 space-y-3 border-t border-enterprise-border px-4 py-4 sm:px-6">
+                {inviteOnly && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onCloseNav()
+                      onOpenContact({ track: 'cloudDedicated' })
+                    }}
+                    className="inline-flex h-11 w-full items-center justify-center rounded-none bg-enterprise-inverse px-6 text-sm font-semibold text-enterprise-on-inverse transition-all duration-fast hover:opacity-90 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                  >
+                    {t('landing.hero.applyCta')}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => void copy()}
