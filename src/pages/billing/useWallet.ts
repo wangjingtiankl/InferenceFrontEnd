@@ -81,6 +81,22 @@ export function useWallet() {
     } else setPollDeadline(null)
   }, [topupFlow, toast, setSearchParams, t, clearTopupParam])
 
+  const [pollExpiredTick, setPollExpiredTick] = useState(false)
+  useEffect(() => {
+    if (pollDeadline == null) {
+      // oxlint-disable-next-line react/set-state-in-effect -- the tick only follows the deadline state
+      setPollExpiredTick(false)
+      return
+    }
+    const ms = pollDeadline - Date.now()
+    if (ms <= 0) {
+      setPollExpiredTick(true)
+      return
+    }
+    const id = setTimeout(() => setPollExpiredTick(true), ms)
+    return () => clearTimeout(id)
+  }, [pollDeadline])
+
   const seenBalance = balance.data?.balance?.balanceCents
   useEffect(() => {
     if (topupFlow !== 'success' || seenBalance == null) return
@@ -138,7 +154,7 @@ export function useWallet() {
   })()
 
   // oxlint-disable-next-line react/purity -- the poll window expires on wall-clock time, which is the point
-  const pollExpired = pollDeadline != null && Date.now() >= pollDeadline
+  const pollExpired = pollDeadline != null && (pollExpiredTick || Date.now() >= pollDeadline)
 
   const balanceId = balance.data?.balance?.id
   const entries = useOrgQuery(

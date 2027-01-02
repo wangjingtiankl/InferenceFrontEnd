@@ -10,7 +10,8 @@ import { NumberedRow } from '@/components/blueprint/NumberedRow'
 import { formatApiError } from '@/lib/api'
 import { isDeploymentPollable } from '@/lib/states'
 import { formatDeclaredSpec } from '@/lib/declaredSpec'
-import { toDeploymentView } from '@/lib/deploymentView'
+import { deploymentTermExpired, resolveColdStartProgress, toDeploymentView } from '@/lib/deploymentView'
+import { ColdStartProgress } from '@/components/ColdStartProgress'
 import { formatCount } from '@/lib/format'
 import { formatDateLocale } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
@@ -120,7 +121,8 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
             const view = toDeploymentView(d)
             const dState = d.state
             const polling = isDeploymentPollable(d.state)
-            const servable = dState === 'ready' || dState === 'idle'
+            const termExpired = deploymentTermExpired(d)
+            const servable = (dState === 'ready' || dState === 'idle') && !termExpired
             const nameStr = d.name || d.id || '—'
             const idStr = d.id
             const num = String(idx + 1).padStart(2, '0')
@@ -134,6 +136,7 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
             const description = [promise, polling ? t('deployments.list.polling') : undefined]
               .filter(Boolean)
               .join(' · ')
+            const coldStartProgress = resolveColdStartProgress(d)
             return (
               <NumberedRow
                 key={idStr || nameStr}
@@ -143,7 +146,8 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
                 href={`/deployments/${idStr}`}
               >
                 <span className="flex flex-wrap items-center gap-1.5">
-                  <Badge variant={stateBadge(dState)} className="font-mono text-xs tabular-nums" title={h.hint ? `${h.label} · ${h.hint}` : dState}>{h.label}</Badge>
+                  <Badge variant={termExpired ? 'secondary' : stateBadge(dState)} className="shrink-0 whitespace-nowrap font-mono text-xs tabular-nums" title={h.hint ? `${h.label} · ${h.hint}` : dState}>{h.label}</Badge>
+                  {termExpired ? <Badge variant="secondary" className="shrink-0 whitespace-nowrap font-mono text-xs">{t('deploymentDetail.expiry.expiredTitle')}</Badge> : null}
                   {legacy ? <Badge variant="secondary">{t('deployments.legacyPackage')}</Badge> : null}
                   <CopyableId id={idStr} len={8} />
                   {servable ? (
@@ -172,10 +176,15 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
                       {t('deployments.list.reservedWindow', { date: formatDateLocale(view.reservedUntil, locale) })}
                     </span>
                   ) : null}
+                  {coldStartProgress ? <ColdStartProgress progress={coldStartProgress} variant="inline" /> : null}
                   {d.endpointUrl ? (
                     <span className="inline-flex items-center gap-1">
                       <span className="font-sans">{t('deploymentDetail.details.endpointUrl')}</span>
-                      <CopyableId value={d.endpointUrl} len={40} monoClassName="max-w-[36ch] truncate" />
+                      {termExpired ? (
+                        <span className="max-w-[36ch] truncate text-enterprise-muted">{d.endpointUrl}</span>
+                      ) : (
+                        <CopyableId value={d.endpointUrl} len={40} monoClassName="max-w-[36ch] truncate" />
+                      )}
                     </span>
                   ) : (
                     <span className="font-sans">{t('deployments.list.noEndpoint')}</span>

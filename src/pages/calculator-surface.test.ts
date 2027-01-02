@@ -37,8 +37,8 @@ describe('算账公开面的取数纪律', () => {
   })
 
   it('计算器页与钩子共用同一个取整口径', () => {
-    expect(source('Calculator.tsx')).toContain('formatCnyWhole')
-    expect(source('./landing/compare.tsx')).toContain('formatCnyWhole')
+    expect(source('Calculator.tsx')).toContain('formatPrice')
+    expect(source('./landing/compare.tsx')).toContain('formatPrice')
   })
 
   it('每个落地页入口都带返回标记与点击交接，计算器页据此走真回退并计数', () => {
@@ -55,8 +55,5 @@ describe('算账公开面的取数纪律', () => {
     }
     expect(source('Calculator.tsx')).toContain('navigate(-1)')
     expect(source('Calculator.tsx')).toContain("reportFunnelStep('calculator_view')")
-    const landing = source('Landing.tsx')
-    expect(landing).toContain('consumeLandingScroll()')
-    expect(landing).toContain("navigationType !== 'POP'")
   })
 })

@@ -61,6 +61,18 @@ describe('拿 count 调 t() 的键', () => {
     }
   })
 
+  it('恢复确认说明：zh 与 en 都必须把 current/max 印出来', () => {
+    for (const locale of ['zh', 'en'] as const) {
+      const doc = JSON.parse(readFileSync(join(SRC, 'locales', `${locale}.json`), 'utf8')) as {
+        trainingDetail?: Record<string, string>
+      }
+      const copy = doc.trainingDetail?.resumeConfirmDesc
+      expect(copy, `${locale} 的 trainingDetail.resumeConfirmDesc 不见了`).toBeTypeOf('string')
+      expect(copy, `${locale} 的 resumeConfirmDesc 丢了 {{current}}`).toContain('{{current}}')
+      expect(copy, `${locale} 的 resumeConfirmDesc 丢了 {{max}}`).toContain('{{max}}')
+    }
+  })
+
   it('/calculator 的卡数下拉已退役：那把量词与它的复数变体都不许回来', () => {
     for (const locale of ['zh', 'en'] as const) {
       const doc = JSON.parse(readFileSync(join(SRC, 'locales', `${locale}.json`), 'utf8')) as {

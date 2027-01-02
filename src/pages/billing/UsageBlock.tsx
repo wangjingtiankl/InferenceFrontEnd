@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatApiError } from '@/lib/api'
 import { formatPrice } from '@/lib/format'
-import { formatDateLocale } from '@/lib/unwrap'
 import { JsonViewer } from '@/components/JsonViewer'
 import { ListSkeleton, ListError, ListEmpty } from '@/components/ui/list-row'
 import type { BillingUsageResponse } from '@/lib/resources/billing'
@@ -36,13 +35,11 @@ export function UsageBlock({
             </div>
           </div>
           <div className="bg-enterprise-surface p-3">
-            <div className="text-sm tracking-wide text-enterprise-muted">{t('observability.labels.aggregation')}</div>
-            <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-enterprise-text">
-              {usage.aggregation} · {usage.source}
-            </div>
-            <div className="mt-1 font-mono text-sm tabular-nums text-enterprise-muted">
-              {formatDateLocale(usage.periodStart, locale)} – {formatDateLocale(usage.periodEnd, locale)}
-            </div>
+            <details className="text-sm text-enterprise-muted">
+              <summary className="cursor-pointer">{t('observability.labels.aggregation')}</summary>
+              <div className="mt-1 font-mono text-xs tabular-nums">{usage.aggregation} · {usage.source}</div>
+              <div className="mt-1 break-words font-mono text-xs tabular-nums">{usage.periodStart} – {usage.periodEnd}</div>
+            </details>
           </div>
         </div>
         <Link

@@ -45,7 +45,7 @@ export function GlanceGrid({
   if (!visible) return null
 
   return (
-    <BlueprintGrid cols={2} className="gap-px bg-enterprise-border border-0 border-b border-enterprise-border">
+    <BlueprintGrid cols={2} className="desk-glance">
       <BlueprintGridCell className="bg-enterprise-surface p-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-section text-enterprise-text">
@@ -81,7 +81,7 @@ export function GlanceGrid({
                     <span className="min-w-0 flex-1 truncate font-mono text-sm text-enterprise-text group-hover:text-enterprise-indigo">
                       {d.name}
                     </span>
-                    <span className="shrink-0 text-xs text-enterprise-muted">{h.label}</span>
+                    <span className="shrink-0 whitespace-nowrap text-xs text-enterprise-muted">{h.label}</span>
                     {view.kind === 'reserved' && view.promise ? (
                       <span className="hidden shrink-0 font-mono text-xs text-enterprise-subtle sm:inline">{formatDeclaredSpec(view.promise)}</span>
                     ) : view.kind === 'reserved' && view.legacy ? (

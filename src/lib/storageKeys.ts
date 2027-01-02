@@ -19,9 +19,11 @@ export const SK = {
   storeVersion: `${NS}store-version`,
 } as const
 
-export const TENANT_KEY_PREFIXES = [`${NS}api-key:`, `${NS}mpu:`] as const
+export const TENANT_KEY_PREFIXES = [`${NS}api-key:`, `${NS}mpu:`, `${NS}deploy-draft:`, `${NS}review:`] as const
+export const reviewKey = (orgId: string, runId: string) => `${NS}review:${orgId}:${runId}`
 
 export const apiKeyKey = (orgId: string) => `${NS}api-key:${orgId}` as const
+export const deployDraftKey = (orgId: string) => `${NS}deploy-draft:${orgId}` as const
 export const mpuKey = (sha256: string) => `${NS}mpu:${sha256}` as const
 export const refBoundKey = (orgId: string) => `${NS}ref-bound:${orgId}` as const
 

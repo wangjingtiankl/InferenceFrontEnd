@@ -8,7 +8,7 @@ import { resolveInitialLocale } from '@/i18n/config'
 import { Layout } from '@/components/Layout'
 import { RouteErrorBoundary } from '@/components/ErrorBoundary'
 import { ROUTE_MANIFEST } from '@/lib/nav'
-import { isPublicPath, urlLocale } from '@/lib/publicLocale'
+import { enRedirectTarget, isPublicPath, SITE_PATHS, toEnPath, urlLocale } from '@/lib/publicLocale'
 import { reportPageView } from '@/lib/report'
 import type { NavPath } from '@/lib/nav'
 import { Landing } from '@/pages/Landing'
@@ -44,6 +44,9 @@ const OrgMembers = lazy(() => import('@/pages/OrgMembers').then((m) => ({ defaul
 const AdminAnnouncements = lazy(
   () => import('@/pages/AdminAnnouncements').then((m) => ({ default: m.AdminAnnouncements })),
 )
+const AdminDedicatedProfiles = lazy(
+  () => import('@/pages/AdminDedicatedProfiles').then((m) => ({ default: m.AdminDedicatedProfiles })),
+)
 const Projects = lazy(() => import('@/pages/Projects').then((m) => ({ default: m.Projects })))
 const ProjectDetail = lazy(() => import('@/pages/ProjectDetail').then((m) => ({ default: m.ProjectDetail })))
 const NotFound = lazy(() => import('@/pages/NotFound').then((m) => ({ default: m.NotFound })))
@@ -78,6 +81,12 @@ function Protected({ children }: { children: React.ReactNode }) {
     )
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
   return <>{children}</>
+}
+
+function EnPrefixRedirect() {
+  const location = useLocation()
+  const target = enRedirectTarget(location.pathname, location.search, location.hash)
+  return <Navigate to={target ?? '/__en_redirect_invalid__'} replace />
 }
 
 function AuthGate({ children }: { children: React.ReactNode }) {
@@ -141,14 +150,15 @@ export function App() {
       <LocaleGate />
       <AuthGate>
         <Routes>
-          <Route path="/" element={<RouteErrorBoundary><Landing /></RouteErrorBoundary>} />
+          {['/', ...SITE_PATHS].flatMap(path => [path, toEnPath(path)]).map(path => (
+            <Route key={path} path={path} element={<RouteErrorBoundary><Landing /></RouteErrorBoundary>} />
+          ))}
           <Route path="/login" element={withSuspense(<Login />)} />
           <Route path="/register" element={withSuspense(<Register />)} />
           <Route path="/privacy" element={withSuspense(<PrivacyPage />)} />
           <Route path="/terms" element={withSuspense(<TermsPage />)} />
           <Route path="/docs" element={withSuspense(<Docs />)} />
           <Route path="/calculator" element={withSuspense(<Calculator />)} />
-          <Route path="/en" element={<RouteErrorBoundary><Landing /></RouteErrorBoundary>} />
           <Route path="/en/login" element={withSuspense(<Login />)} />
           <Route path="/en/register" element={withSuspense(<Register />)} />
           <Route path="/en/privacy" element={withSuspense(<PrivacyPage />)} />
@@ -172,6 +182,8 @@ export function App() {
             <Route path="models/:modelId" element={withSuspense(<ModelDetail />)} />
             <Route path="projects/:projectId" element={withSuspense(<ProjectDetail />)} />
             <Route path="admin/announcements" element={withSuspense(<AdminAnnouncements />)} />
+            <Route path="admin/dedicated-profiles" element={withSuspense(<AdminDedicatedProfiles />)} />
+            <Route path="en/*" element={<EnPrefixRedirect />} />
             <Route path="*" element={withSuspense(<NotFound />)} />
           </Route>
         </Routes>

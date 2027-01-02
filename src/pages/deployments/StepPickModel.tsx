@@ -8,12 +8,14 @@ import { fetchReservedOptions, quoteReservedEndpoint, reservedEndpointKeys } fro
 import { lowestUsageFrom } from '@/lib/reservedMenu'
 import { Button } from '@/components/ui/button'
 import { Input, Select } from '@/components/ui/input'
-import { Badge, stateBadge } from '@/components/ui/badge'
+import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { CopyableId } from '@/components/CopyableId'
 import { ListError } from '@/components/ui/list-row'
 import { Skeleton } from '@/components/ui/skeleton'
 import { explainError } from '@/lib/error-taxonomy'
 import { useTranslation } from 'react-i18next'
+import { DedicatedBadgePill } from '@/components/DedicatedBadgeCard'
+import type { DedicatedProfilePublicSummary } from '@/types/api'
 import type { DeployWizard } from './useDeployWizard'
 
 export function StepPickModel({ w }: { w: DeployWizard }) {
@@ -38,11 +40,11 @@ export function StepPickModel({ w }: { w: DeployWizard }) {
       const versionId = model.defaultVersionId ?? ''
       return {
         queryKey: reservedEndpointKeys.modelPriceHint(activeOrgId, id, versionId),
-        queryFn: async (): Promise<number | 'unavailable' | null> => {
+        queryFn: async (): Promise<{ priceCents: number | 'unavailable'; dedicated?: DedicatedProfilePublicSummary } | null> => {
           if (!activeOrgId || !versionId) return null
           const menu = await fetchReservedOptions(activeOrgId, { modelId: id, versionId })
           const usage = lowestUsageFrom(menu)
-          if (!usage) return 'unavailable'
+          if (!usage) return { priceCents: 'unavailable', dedicated: menu.dedicated }
           const declaration = 'speedTps' in usage
             ? {
                 modelId: id,
@@ -58,8 +60,10 @@ export function StepPickModel({ w }: { w: DeployWizard }) {
                 peakConcurrency: usage.peakConcurrency,
               }
           const quote = await quoteReservedEndpoint(activeOrgId, declaration)
-          if (!quote.sellable) return 'unavailable'
-          return quote.tiers.find((tier) => tier.duration === 'day' && tier.availability !== 'unavailable')?.priceCents ?? 'unavailable'
+          if (!quote.sellable) return { priceCents: 'unavailable', dedicated: menu.dedicated }
+          const dayPrice =
+            quote.tiers.find((tier) => tier.duration === 'day' && tier.availability !== 'unavailable')?.priceCents ?? 'unavailable'
+          return { priceCents: dayPrice, dedicated: quote.dedicated ?? menu.dedicated }
         },
         enabled: !!activeOrgId && !!versionId,
         retry: false,
@@ -88,6 +92,8 @@ export function StepPickModel({ w }: { w: DeployWizard }) {
             const isSelected = modelId === id
             const priceQuery = priceHints[idx]
             const pricePending = !!model.defaultVersionId && !!priceQuery?.isPending
+            const priceCheckFailed = !!model.defaultVersionId && !!priceQuery?.isError
+            const stateLabel = humanStateLabel(model.lifecycleState, { t }).label
             const inputId = `deploy-model-${idx}`
             return (
               <div key={id} className="relative">
@@ -98,32 +104,40 @@ export function StepPickModel({ w }: { w: DeployWizard }) {
                   value={id}
                   checked={isSelected}
                   onChange={() => handleModelSelect(id)}
-                  aria-label={`${model.name} ${shortId(id)} ${model.lifecycleState}`}
+                  aria-label={`${model.name} ${shortId(id)} ${stateLabel}`}
                   className="peer sr-only"
                 />
                 <label
                   htmlFor={inputId}
-                  className={`flex cursor-pointer flex-col rounded-none border p-3 pr-12 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-enterprise-indigo peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none ${isSelected ? 'border-enterprise-indigo bg-enterprise-surface ring-2 ring-enterprise-indigo ring-offset-2 ring-offset-enterprise-bg' : 'border-enterprise-border bg-enterprise-surface hover:border-enterprise-dim hover:bg-enterprise-raised'}`}
+                  className={`flex flex-col rounded-none border p-3 pr-12 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-enterprise-indigo peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none cursor-pointer ${isSelected ? 'border-enterprise-indigo bg-enterprise-surface ring-2 ring-enterprise-indigo ring-offset-2 ring-offset-enterprise-bg' : 'border-enterprise-border bg-enterprise-surface hover:border-enterprise-dim hover:bg-enterprise-raised'}`}
                 >
                   <div className="flex items-start justify-between gap-2 pr-6">
                     <span className="truncate font-mono text-sm font-medium leading-none text-enterprise-text">{model.name}</span>
-                    <Badge variant={stateBadge(model.lifecycleState)} className="shrink-0 font-mono text-xs">{model.lifecycleState}</Badge>
+                    <Badge variant={stateBadge(model.lifecycleState)} className="shrink-0 whitespace-nowrap font-mono text-xs">{stateLabel}</Badge>
                   </div>
                   <div className="mt-1 font-mono text-xs text-enterprise-muted">{shortId(id)}</div>
+                  <DedicatedBadgePill dedicated={priceQuery?.data?.dedicated} className="mt-2 self-start" />
                   <span className="mt-2 block text-xs leading-5 text-enterprise-muted">
                     {pricePending
                       ? t('deployments.pickModel.priceLoading')
-                      : priceQuery?.data === 'unavailable'
-                        ? t('deployments.pickModel.priceUnavailable')
-                        : typeof priceQuery?.data === 'number'
-                          ? t('deployments.pickModel.priceFromDay', { price: formatPrice(priceQuery.data / 100, { locale }) })
-                          : t('deployments.pickModel.priceAfterVersion')}
+                      : priceCheckFailed
+                        ? t('deployments.pickModel.priceCheckFailed')
+                        : priceQuery?.data?.priceCents === 'unavailable'
+                          ? t('deployments.pickModel.priceUnavailable')
+                          : typeof priceQuery?.data?.priceCents === 'number'
+                            ? t('deployments.pickModel.priceFromDay', { price: formatPrice(priceQuery.data.priceCents / 100, { locale }) })
+                            : t('deployments.pickModel.priceAfterVersion')}
                   </span>
                   {selectedModel && isSelected ? <span className="mt-2 inline-flex self-start rounded-full bg-enterprise-indigo px-2 py-0.5 font-mono text-xs font-semibold text-white">{t('deployments.pickModel.selected')}</span> : null}
                   <span className="mt-3 inline-flex w-full items-center justify-center rounded-full border border-enterprise-border bg-enterprise-bg px-4 py-1.5 text-xs font-medium text-enterprise-text group-hover:border-enterprise-dim group-hover:bg-enterprise-raised" aria-hidden="true">
                     {t('deployments.selectModel')}
                   </span>
                 </label>
+                {priceCheckFailed ? (
+                  <Button type="button" size="sm" variant="ghost" onClick={() => void priceQuery?.refetch()} className="mt-1 h-6 px-2 text-xs">
+                    {t('deployments.pickModel.priceRetry')}
+                  </Button>
+                ) : null}
                 <CopyableId id={id} len={0} className="absolute right-2 top-2" />
               </div>
             )
@@ -131,7 +145,8 @@ export function StepPickModel({ w }: { w: DeployWizard }) {
         </fieldset>
       )}
       {modelsQ.isError ? <ListError message={explainError(modelsQ.error, { scope: 'models', fallback: t('deployments.error.loadModelsFailed'), t }).message} onRetry={() => modelsQ.refetch()} /> : null}
-      <details open={w.expertMode} className="rounded-none border border-enterprise-border bg-enterprise-bg px-3 py-2">
+      {w.expertMode ? (
+      <details open className="rounded-none border border-enterprise-border bg-enterprise-bg px-3 py-2">
         <summary className="cursor-pointer list-none text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.pickModel.expert')}</summary>
         <div className="mt-3 flex gap-2">
           <Input value={modelId} onChange={(e) => { setModelId(e.target.value); setVersionId(''); }} onKeyDown={(e) => { if (e.key === 'Enter' && modelId.trim()) setStep(2); }} placeholder={t('deployments.placeholders.selectOrPaste')} className="flex-1 font-mono text-xs" aria-label={t('deployments.aria.expertModelId')} />
@@ -144,6 +159,7 @@ export function StepPickModel({ w }: { w: DeployWizard }) {
           </Select>
         </div>
       </details>
+      ) : null}
       {modelId && canShowStep2 ? (
         <div className="flex justify-end">
           <Button size="sm" variant="ghost" onClick={() => setStep(2)} className="text-xs">{t('deployments.pickModel.next')}</Button>

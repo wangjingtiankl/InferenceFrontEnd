@@ -28,6 +28,15 @@ vi.mock('@/lib/resources/training', async (importOriginal) => {
   }
 })
 
+vi.mock('@/lib/resources/models', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/resources/models')>()
+  return {
+    ...actual,
+    fetchModels: vi.fn(async () => ({ models: [], total: 0 })),
+    fetchModelVersions: vi.fn(async () => []),
+  }
+})
+
 if (typeof window !== 'undefined' && !window.matchMedia) {
   window.matchMedia = ((query: string) => ({
     matches: false,
@@ -91,6 +100,22 @@ function resumeButton(scope: ParentNode): HTMLButtonElement | undefined {
   return Array.from(scope.querySelectorAll('button')).find((b) => b.textContent === '«trainingDetail.resume»')
 }
 
+function lastResumeConfirmButton(): HTMLButtonElement | undefined {
+  const all = Array.from(document.body.querySelectorAll('button')).filter((b) => b.textContent === '«trainingDetail.resume»')
+  return all[all.length - 1]
+}
+
+async function confirmResume(container: HTMLElement): Promise<void> {
+  await act(async () => {
+    resumeButton(container)?.click()
+  })
+  await flush()
+  await act(async () => {
+    lastResumeConfirmButton()?.click()
+  })
+  await flush()
+}
+
 describe('TrainingDetail — the resume budget comes off the wire', () => {
   beforeEach(() => {
     seedOrg()
@@ -101,6 +126,16 @@ describe('TrainingDetail — the resume budget comes off the wire', () => {
   afterEach(() => {
     resetOrg()
     document.body.innerHTML = ''
+  })
+
+  it('keeps the project and output version when continuing a completed job', async () => {
+    failedJob({ count: 0, limit: 3, resumedFrom: null }, { state: 'completed', outputVersionId: 'v+2', projectId: 'p&1', error: null })
+    const { root, container } = await renderDetail()
+    expect(container.querySelector('a[href^="/eval?"]')?.getAttribute('href')).toContain('candidateVersionId=v%2B2&baseVersionId=ver-1&projectId=p%261&scorer=exact_match')
+    expect(container.querySelector('a[href^="/deployments?"]')?.getAttribute('href')).toContain('versionId=v%2B2&projectId=p%261')
+    expect(container.querySelector('[aria-current="step"]')?.textContent).toContain('trainingDetail.flow.completed')
+    expect(container.textContent).not.toContain('trainingDetail.flow.failed')
+    await act(async () => root.unmount())
   })
 
   it('shows resume.count/resume.limit and leaves the attempt open while the budget lasts', async () => {
@@ -116,15 +151,46 @@ describe('TrainingDetail — the resume budget comes off the wire', () => {
     })
   })
 
-  it('a spent budget disables the button and stops promising a retry', async () => {
+  it('a spent budget hides resume, explains the limit, and leads with retrain', async () => {
     failedJob({ count: 3, limit: 3, resumedFrom: null })
     const { root, container } = await renderDetail()
 
     expect(container.textContent).toContain('3/3')
-    const btn = resumeButton(container)
-    expect(btn?.disabled).toBe(true)
-    expect(btn?.getAttribute('title')).toBe('«trainingDetail.resumeLimit»')
-    expect(btn?.getAttribute('title')).not.toContain('retryFromCheckpoint')
+    expect(resumeButton(container)).toBeUndefined()
+    expect(container.textContent).toContain('«trainingDetail.recovery.resumeLimitLine»')
+    expect(container.querySelector('a[href^="/training?new=1"]')).not.toBeNull()
+    await act(async () => {
+      root.unmount()
+    })
+  })
+
+  it('cancelling the resume confirmation sends no request', async () => {
+    failedJob({ count: 0, limit: 3, resumedFrom: null })
+    const { root, container } = await renderDetail()
+
+    await act(async () => {
+      resumeButton(container)?.click()
+    })
+    await flush()
+    expect(document.body.textContent).toContain('«trainingDetail.resumeConfirmTitle»')
+    const cancelBtn = Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent === '«common.cancel»')
+    await act(async () => {
+      cancelBtn?.click()
+    })
+    await flush()
+    expect(state.resume).not.toHaveBeenCalled()
+    await act(async () => {
+      root.unmount()
+    })
+  })
+
+  it('confirming the resume confirmation sends exactly one request', async () => {
+    failedJob({ count: 1, limit: 3, resumedFrom: null })
+    const { root, container } = await renderDetail()
+
+    await confirmResume(container)
+    expect(state.resume).toHaveBeenCalledTimes(1)
+    expect(state.resume).toHaveBeenCalledWith('org-1', 'job-7')
     await act(async () => {
       root.unmount()
     })
@@ -148,6 +214,16 @@ describe('TrainingDetail — the resume budget comes off the wire', () => {
 
     expect(container.textContent).toContain('«trainingDetail.unknownFailure»')
     expect(container.textContent).not.toContain('private runner diagnostic')
+    await act(async () => root.unmount())
+  })
+
+  it('never prints a raw OOM diagnostic that can carry hardware capacity facts', async () => {
+    failedJob({ count: 0, limit: 3, resumedFrom: null }, { error: 'torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.00 GiB' })
+    const { root, container } = await renderDetail()
+
+    expect(container.textContent).toContain('«trainingDetail.unknownFailure»')
+    expect(container.textContent).not.toContain('OutOfMemoryError')
+    expect(container.textContent).not.toContain('2.00 GiB')
     await act(async () => root.unmount())
   })
 
@@ -184,10 +260,7 @@ describe('TrainingDetail — the resume budget comes off the wire', () => {
       state.resume.mockRejectedValueOnce(
         new ApiError({ code, message: 'refused', status: code.endsWith('CHECKPOINT_NOT_FOUND') ? 404 : 409 }),
       )
-      await act(async () => {
-        resumeButton(container)?.click()
-      })
-      await flush()
+      await confirmResume(container)
       expect(container.textContent).toContain(copy)
       if (!code.endsWith('NON_RECOVERABLE_FAILURE')) {
         expect(container.textContent).not.toContain('«trainingDetail.oomNonRecoverable»')

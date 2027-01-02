@@ -79,7 +79,7 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       outDir: 'dist',
-      sourcemap: true,
+      sourcemap: false,
       chunkSizeWarningLimit: 500,
       rollupOptions: {
 

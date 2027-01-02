@@ -10,6 +10,7 @@ import type {
   ReservedTierRow,
 } from '../../rows'
 import { bodyObject, notFoundInOrg, requireActiveProject, requireFields, resolveOrg, toWireDeployment } from '../util'
+import { matchDedicatedProfile, toDedicatedPublicSummary } from './dedicatedProfiles'
 import {
   RESERVED_TIER_WINDOWS,
   debitReservedEndpoint,
@@ -126,6 +127,7 @@ export const registryReservedRoutes: Route[] = [
       }
       ctx.db.reservedQuotes.push(quote)
       const startup = reservedStartup(version)
+      const profile = matchDedicatedProfile(ctx.db, model, version)
       ok(ctx, 200, {
         sellable: true,
         handle: quote.handle,
@@ -135,6 +137,7 @@ export const registryReservedRoutes: Route[] = [
         warnings: [],
         startupClass: startup.startupClass,
         startupEstimate: startup.startupEstimate,
+        ...(profile ? { dedicated: toDedicatedPublicSummary(profile) } : {}),
       })
     },
   },

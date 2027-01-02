@@ -28,5 +28,6 @@ Only external/out-of-repo facts and non-obvious operational traps live here. Con
 - Session cookie is `Secure`; any non-localhost HTTP origin silently breaks login. Terminate TLS outside and never expose backend `:3000`.
 - Keep `public/theme-init.js` external; moving it inline requires a CSP hash.
 - A local `pnpm build` can bake `VITE_MOCK=true` from `.env` (Docker excludes `.env`). Always verify emitted bundles contain no `sk-demo-` key and check `/version.json` for the live commit.
+- The build emits no source maps (`sourcemap: false` in `vite.config.ts`); `scripts/release-console.mjs` fails the release if `dist/` contains any `.map` file, and nginx returns 404 for `*.map` as defence in depth.
 - Inside the frontend container, healthchecks must use `127.0.0.1` (not `localhost`) against `/ready`.
 - For k8s, replace Docker's `127.0.0.11` resolver with cluster DNS or a plain Service `proxy_pass`.

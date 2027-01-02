@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { CheckCircle2 } from 'lucide-react'
 import { motion } from 'motion/react'
-import { formatCnyWhole } from '@/lib/format'
+import { formatPrice } from '@/lib/format'
 import { useHeadReveal } from './chrome'
 import { EASE_EDITORIAL, RollingNumber, SPRING_FLUID } from './fx/primitives'
 
@@ -152,7 +152,7 @@ export function TcoBreakdownChart({
   const savings = selfTotalCny - togenceCny
   const savePct = savings > 0 ? Math.round((savings / Math.max(1, selfTotalCny)) * 100) : 0
   const savingsGapPct = savings > 0 ? Math.max(0, selfBarPct - togencePct) : 0
-  const yuan = (cny: number) => formatCnyWhole(Math.round(cny), { locale })
+  const yuan = (cny: number) => formatPrice(cny, { locale })
 
   return (
     <div

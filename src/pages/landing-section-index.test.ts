@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { LANDING_SECTIONS, sectionIndex } from './landing/content'
+import { PAGE_SECTIONS, sectionIndex } from './landing/content'
 
 const SECTION_FILES: ReadonlyArray<{ file: string; id: string }> = [
   { file: 'landing/sovereignty.tsx', id: 'sovereignty' },
@@ -15,12 +15,12 @@ const SECTION_FILES: ReadonlyArray<{ file: string; id: string }> = [
 const read = (rel: string) => readFileSync(join(import.meta.dirname, rel), 'utf8')
 
 describe('落地页图号单源', () => {
-  it('图号 = 数组下标 +1，连续且不重复', () => {
-    expect(LANDING_SECTIONS.length).toBe(6)
-    LANDING_SECTIONS.forEach((id, i) => {
-      expect(sectionIndex(id)).toBe(String(i + 1).padStart(2, '0'))
-    })
-    expect(new Set(LANDING_SECTIONS).size).toBe(LANDING_SECTIONS.length)
+  it('每个独立页面的分节从 01 连续编号，且每节只有一个归属页面', () => {
+    const ids = Object.values(PAGE_SECTIONS).flat()
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const group of Object.values(PAGE_SECTIONS)) {
+      group.forEach((id, i) => expect(sectionIndex(id)).toBe(String(i + 1).padStart(2, '0')))
+    }
   })
 
   it('五个 section 各自从 sectionIndex 取号 —— 不再手写 index="0N"', () => {
@@ -33,9 +33,4 @@ describe('落地页图号单源', () => {
     }
   })
 
-  it('railSections 由 LANDING_SECTIONS 派生 —— Landing.tsx 不再列九行图号', () => {
-    const src = read('Landing.tsx')
-    expect(src).toContain('LANDING_SECTIONS.map')
-    expect(src).not.toMatch(/index: '0[1-9]'/)
-  })
 })

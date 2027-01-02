@@ -6,10 +6,12 @@ import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import i18n from '@/i18n'
 import { flush, flushTask } from '@/test/testkit'
-import { formatCnyWhole } from '@/lib/format'
+import { formatPrice } from '@/lib/format'
 import { publicSizeIntervals } from '@/lib/publicRateCard'
 import { Landing } from './Landing'
+import { Docs } from './Docs'
 import { useAuth } from '@/stores/auth'
+import { SK } from '@/lib/storageKeys'
 import type { PublicAnnouncement } from '@/lib/resources/announcements'
 import type { ContactInquiry } from './landing/content'
 
@@ -79,7 +81,7 @@ async function mountMobile(path = '/', locale: 'zh' | 'en' = 'zh') {
   const tree: ReactElement = (
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[path]}>
-        <Landing />
+        {path === '/docs' ? <Docs /> : <Landing />}
       </MemoryRouter>
     </QueryClientProvider>
   )
@@ -104,6 +106,7 @@ describe('Landing 手机端纯展示与营销视图', () => {
     state.ioInstances = []
     sessionStorage.clear()
     stubMobileMatchMedia()
+    HTMLElement.prototype.scrollIntoView = vi.fn()
     vi.stubGlobal('IntersectionObserver', class {
       private record: { callback: IntersectionObserverCallback; targets: Element[] }
       constructor(cb: IntersectionObserverCallback) {
@@ -127,21 +130,30 @@ describe('Landing 手机端纯展示与营销视图', () => {
   afterEach(() => {
     while (mounted.length) mounted.pop()!()
     document.body.style.overflow = ''
+    Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
     sessionStorage.clear()
     vi.unstubAllGlobals()
   })
 
-  it('窄屏渲染发布会大片视图：复用真实地平线弧光 Canvas、活体协议终端与六大分节', async () => {
-    const container = await mountMobile('/', 'zh')
-    expect(container.querySelector('canvas[data-horizon-variant="hero"]')).not.toBeNull()
-    expect(container.querySelector('canvas[data-horizon-variant="closing"]')).not.toBeNull()
-    expect(container.querySelector('img[src="/media/console-eval-report.zh.png"]')).toBeNull()
-    expect(container.querySelectorAll('h1')).toHaveLength(1)
-    for (const id of ['hero', 'mechanism', 'sovereignty', 'compare', 'pricing', 'delivery', 'faq', 'closing']) {
-      expect(container.querySelector(`#${id}`), `missing #${id}`).not.toBeNull()
-    }
-    const bridgeImg = container.querySelector('img[src="/media/logos/modelscope-color.svg"]')
-    expect(bridgeImg).not.toBeNull()
+  it('旧企业交付链接打开企业页，同时可读归属与验收', async () => {
+    const container = await mountMobile('/#delivery')
+    expect(container.querySelector('#delivery')).not.toBeNull()
+    expect(container.querySelector('#sovereignty')).not.toBeNull()
+    expect(container.querySelector('#hero')).toBeNull()
+  })
+
+  it('窄屏直接看到业务输入、评测与交付，技术示例进入文档阅读', async () => {
+    const home = await mountMobile('/', 'zh')
+    expect(home.querySelector('#examples a[href="#evaluation"]')).not.toBeNull()
+    expect(home.querySelector('#examples')?.textContent).toContain('付款期限起算日')
+    expect(home.querySelector('#examples')?.textContent).toContain('3 月 4 日')
+    expect(home.querySelector('#trial')).toBeNull()
+    expect(home.querySelector('#evaluation')?.textContent).toContain('出现误判')
+    expect(home.querySelector('#guide a[href="/docs?case=contracts#api"]')).not.toBeNull()
+    expect(home.querySelectorAll('h1')).toHaveLength(1)
+    expect(home.querySelector('#closing')).not.toBeNull()
+    const container = await mountMobile('/docs')
+    expect(container.querySelector('img[src="/media/logos/modelscope-color.svg"]')).not.toBeNull()
     expect(container.textContent).toContain('POST /api/v1/chat/completions')
     expect(container.textContent).toContain('data: [DONE]')
 
@@ -180,7 +192,8 @@ describe('Landing 手机端纯展示与营销视图', () => {
     })
     const mobileNav = header!.querySelector('#mobile-nav')
     expect(mobileNav).not.toBeNull()
-    expect(mobileNav!.querySelector('a[href="#faq"]')).not.toBeNull()
+    expect(mobileNav!.querySelector('a[href="/en"][aria-current="page"]')?.textContent).toContain('Home')
+    expect(mobileNav!.querySelector('a[href="/en/pricing"]')).not.toBeNull()
     expect(document.body.style.overflow).toBe('hidden')
 
     const docsLinks = [...container.querySelectorAll('a')].filter((a) => a.getAttribute('href') === '/en/docs')
@@ -220,7 +233,7 @@ describe('Landing 手机端纯展示与营销视图', () => {
   })
 
   it('生产闭环支持点击切步聚焦，联动阶段仪器视口并避免小屏裁切', async () => {
-    const container = await mountMobile('/', 'zh')
+    const container = await mountMobile('/product', 'zh')
     const stepButtons = [...container.querySelectorAll<HTMLButtonElement>('#mechanism ol button[aria-controls^="mobile-mech-step-"]')]
     expect(stepButtons).toHaveLength(4)
     expect(stepButtons[0]?.getAttribute('aria-expanded')).toBe('true')
@@ -237,7 +250,7 @@ describe('Landing 手机端纯展示与营销视图', () => {
   })
 
   it('价目表默认包天、切换包月更新金额，点选具体档位后带该规模询价，未定价档位显示按需报价', async () => {
-    const container = await mountMobile('/', 'zh')
+    const container = await mountMobile('/pricing', 'zh')
     const tabs = [...container.querySelectorAll<HTMLButtonElement>('#pricing [role="tab"]')]
     expect(tabs.map((tab) => tab.querySelectorAll('span')[tab.getAttribute('aria-selected') === 'true' ? 1 : 0]?.textContent?.trim())).toEqual(['包天', '包周', '包月', '包季'])
     expect(tabs[0]?.getAttribute('aria-selected')).toBe('true')
@@ -247,13 +260,13 @@ describe('Landing 手机端纯展示与营销视图', () => {
     const first = pricedIntervals[0]!
     const second = pricedIntervals[1] ?? first
     const dayPrice = first.prices.find((p) => p.tier === 'day')!
-    expect(container.querySelector('#pricing [role="tabpanel"]')?.textContent).toContain(formatCnyWhole(dayPrice.cents / 100))
+    expect(container.querySelector('#pricing [role="tabpanel"]')?.textContent).toContain(formatPrice(dayPrice.cents / 100))
 
     await act(async () => {
       tabs[2]!.click()
     })
     const monthPrice = first.prices.find((p) => p.tier === 'month')!
-    expect(container.querySelector('#pricing [role="tabpanel"]')?.textContent).toContain(formatCnyWhole(monthPrice.cents / 100))
+    expect(container.querySelector('#pricing [role="tabpanel"]')?.textContent).toContain(formatPrice(monthPrice.cents / 100))
 
     const sizeBtn = [...container.querySelectorAll<HTMLButtonElement>('#pricing [role="tabpanel"] button')].find((b) =>
       b.textContent?.includes(`≤${second.maxSizeB}B`),
@@ -281,48 +294,43 @@ describe('Landing 手机端纯展示与营销视图', () => {
     expect(quoteLinks.every((link) => link.textContent?.trim() === '按需报价')).toBe(true)
   })
 
-  it('底部 Dock 在离开 Hero 时出现、顶栏切为章节坐标胶囊，复制链接弹轻提示，并在进入 #closing 时自动避让隐藏', async () => {
+  it('手机首页阅读评测时不遮挡正文，页尾保留申请体验和联系入口', async () => {
     const container = await mountMobile('/', 'zh')
-    expect(container.querySelector('[role="region"][aria-label="快捷操作"]')).toBeNull()
-    expect(container.querySelector('header')?.textContent).toContain('联系我们')
-
     triggerIntersection('hero', false)
+    triggerIntersection('evaluation', true)
     await flush()
-    const dock = container.querySelector('[role="region"][aria-label="快捷操作"]')
-    expect(dock).not.toBeNull()
-    const headerText = container.querySelector('header')?.textContent ?? ''
-    expect(headerText).not.toContain('联系我们')
-    expect(headerText).toMatch(/0[1-6]/)
+    expect(container.querySelector('[role="region"][aria-label="快捷操作"]')).toBeNull()
+    expect(container.querySelector('#closing')?.textContent).toContain('申请体验')
+    expect(container.querySelector('#closing')?.textContent).toContain('联系我们')
+  })
 
-    const copyBtn = dock!.querySelector<HTMLButtonElement>('button[aria-label="复制链接"]')
-    expect(copyBtn).toBeDefined()
-    await act(async () => {
-      copyBtn!.click()
-    })
-    await flush()
-    expect(dock!.querySelector('[role="status"]')?.textContent).toContain('已复制链接')
-
-    triggerIntersection('closing', true)
-    await flush()
-    await vi.waitFor(() => {
-      expect(container.querySelector('[role="region"][aria-label="快捷操作"]')).toBeNull()
-    }, { timeout: 1000 })
+  it('从计算器回退到价格页恢复离开时的位置，随后再次进入时不会重复跳转', async () => {
+    const scroll = vi.fn()
+    vi.stubGlobal('scrollTo', scroll)
+    sessionStorage.setItem(SK.landingScroll, '876')
+    await mountMobile('/pricing#compare')
+    expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ top: 876 }))
+    scroll.mockClear()
+    await mountMobile('/pricing')
+    expect(scroll).not.toHaveBeenCalledWith(expect.objectContaining({ top: 876 }))
   })
 
   it('FAQ 默认展开首条，TCO 对比展示内联成本图例', async () => {
-    const container = await mountMobile('/', 'zh')
+    const container = await mountMobile('/pricing#faq', 'zh')
     const faqButtons = [...container.querySelectorAll<HTMLButtonElement>('#faq button[aria-controls^="faq-panel-"]')]
     expect(faqButtons[0]?.getAttribute('aria-expanded')).toBe('true')
     expect(faqButtons[1]?.getAttribute('aria-expanded')).toBe('false')
+    const json = JSON.parse(container.querySelector('script[type="application/ld+json"]')!.textContent!)
+    expect(json.mainEntity[0].acceptedAnswer.text).toBe(container.querySelector('#faq-panel-0')?.textContent?.trim())
     expect(container.querySelector('#compare')?.textContent).toContain('设备月成本')
     expect(container.querySelector('#compare')?.textContent).toContain('运维与排障')
     expect(container.querySelector('#compare')?.textContent).toContain('省出预算')
   })
 
-  it('Hero 演示按钮与预约按钮分别拉起 DemoVideoModal 和 ContactModal', async () => {
+  it('流程中的视频和首屏申请体验分别拉起 DemoVideoModal 和 ContactModal', async () => {
     const container = await mountMobile('/', 'zh')
     const contactBtn = [...container.querySelectorAll<HTMLButtonElement>('#hero button')].find((b) =>
-      b.textContent?.includes('预约开通'),
+      b.textContent?.includes('申请体验'),
     )
     expect(contactBtn).toBeDefined()
     await act(async () => {
@@ -330,14 +338,33 @@ describe('Landing 手机端纯展示与营销视图', () => {
     })
     expect(container.querySelector('[data-testid="contact-modal"]')).not.toBeNull()
 
-    const demoBtn = [...container.querySelectorAll<HTMLButtonElement>('#hero button')].find((b) =>
-      b.textContent?.includes('35s 演示'),
+    const demoBtn = [...container.querySelectorAll<HTMLButtonElement>('#workflow button')].find((b) =>
+      b.textContent?.includes('观看产品视频'),
     )
     expect(demoBtn).toBeDefined()
     await act(async () => {
       demoBtn!.click()
     })
     expect(container.querySelector('[data-testid="demo-modal"]')).not.toBeNull()
+  })
+
+  it('首页可见支持的模型，菜单和页脚不增加登录注册入口', async () => {
+    const container = await mountMobile('/', 'zh')
+    expect(container.textContent).toContain('通义 Qwen')
+    const header = container.querySelector('header')!
+    const menuBtn = header.querySelector<HTMLButtonElement>('button[aria-controls="mobile-nav"]')!
+    await act(async () => {
+      menuBtn.click()
+    })
+    const mobileNav = header.querySelector('#mobile-nav')!
+    expect(mobileNav.querySelector('a[href="/"][aria-current="page"]')?.textContent).toContain('首页')
+    expect(mobileNav.querySelector('a[href="/product"]')).not.toBeNull()
+    expect(mobileNav.querySelector('a[href="/pricing"]')).not.toBeNull()
+
+    const hrefs = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? '')
+    expect(hrefs.some((h) => /^\/(?:en\/)?dashboard$/.test(h))).toBe(false)
+    expect(hrefs.some((h) => /^\/(?:en\/)?register$/.test(h))).toBe(false)
+    expect(hrefs.some((h) => /^\/(?:en\/)?login$/.test(h))).toBe(false)
   })
 
   it('手机端公告栏仅渲染公开动作链接，控制台深链被过滤', async () => {

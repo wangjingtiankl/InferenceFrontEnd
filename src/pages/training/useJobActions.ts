@@ -38,6 +38,7 @@ export function useJobActions() {
   const [submitFailure, setSubmitFailure] = useState<JobFailure | null>(null)
   const [jobFailure, setJobFailure] = useState<JobFailure | null>(null)
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null)
+  const [confirmResumeId, setConfirmResumeId] = useState<string | null>(null)
 
   const submit = useOrgMutation<JobSubmitPayload, TrainingJob>(
     (orgId, { baseModelId, baseVersionId, datasetId, method, projectId }) =>
@@ -113,5 +114,7 @@ export function useJobActions() {
     submitIsUpstreamUnreachable: submitHints.isUpstreamUnreachable,
     confirmCancelId,
     setConfirmCancelId,
+    confirmResumeId,
+    setConfirmResumeId,
   }
 }

@@ -77,11 +77,37 @@ export type ModelVersionRow = {
   sourceJobId?: string | null
   source?: 'upload' | 'hub'
   hubRef?: string | null
+  msRepo?: string | null
+  msRevision?: string | null
   createdAt: string
   updatedAt: string
 }
 
 export type GpuTypeRow = { id: string; vramMb: number; pricePerSecondCny: number }
+
+export type DedicatedProfileRow = {
+  id: string
+  modelKey: string
+  revision: string | null
+  gpuType: string | null
+  engine: 'vllm' | 'llama_cpp' | 'diffusers' | 'speech'
+  quantization?: string
+  kvDtype?: 'auto' | 'fp8'
+  maxModelLen?: number
+  maxNumSeqs?: number
+  maxNumBatchedTokens?: number
+  cpuOffloadGb?: number
+  cpuOffloadParams?: string[]
+  compileCacheDir?: string
+  extra: Record<string, unknown>
+  requireShelf: boolean
+  verifiedSingleStreamTps?: number
+  verifiedTtftMs?: number
+  verifiedContextTokens?: number
+  verifiedConcurrency?: number
+  dedicatedTier?: string
+  notes?: string
+}
 
 type DeploymentEventRow = {
   kind: string
@@ -185,6 +211,19 @@ export type DatasetRow = {
   updatedAt: string
 }
 
+export type TrainingQuoteRow = {
+  priceCents: number
+  chargedOn: 'job_completion' | 'reserved_window'
+  paramRange: string
+  parameterCountB: number
+  datasetTokens: number
+  tokensMethod: 'sampled' | 'heuristic'
+  epochs: number
+  expectedWallSeconds: number
+  priceProvenance: 'quote'
+  expectedWallProvenance: 'measured' | 'heuristic'
+}
+
 export type TrainingJobRow = {
   id: string
   orgId: string
@@ -204,6 +243,7 @@ export type TrainingJobRow = {
   oom: boolean
   progressStep: number
   readonly lockedResumePriceCents: number
+  quote?: TrainingQuoteRow | null
   stateChangedAt: number
   createdAt: string
   updatedAt: string
@@ -261,6 +301,27 @@ type EvalPassRateStatsRow = {
   measurement: string
 }
 
+export type EvalTierRow = {
+  id: string
+  label: string
+  mode: 'paired' | 'single'
+  examplesCount: number
+  pointDelta?: number
+  discordantRate?: number
+  targetHalfWidth?: number
+  baselineRate?: number
+  alpha: number
+  power: number
+}
+
+export type EvalQuoteRow = {
+  priceCents: number
+  chargedOn: 'run_completion' | 'reserved_window'
+  tier: EvalTierRow
+  samples: number
+  expectedWallSeconds: number
+}
+
 export type EvalRunRow = {
   id: string
   orgId: string
@@ -275,6 +336,8 @@ export type EvalRunRow = {
   candidateSummary: EvalLegSummaryRow | null
   baseSummary: EvalLegSummaryRow | null
   chargedCny: number | null
+  resolutionTierId?: string | null
+  quote?: EvalQuoteRow | null
   reportUri: string | null
   projectId?: string | null
   report: EvalReportRow | null
@@ -507,6 +570,7 @@ export type Db = {
   models: ModelRow[]
   versions: ModelVersionRow[]
   gpuTypes: GpuTypeRow[]
+  dedicatedProfiles: DedicatedProfileRow[]
   deployments: DeploymentRow[]
   deploymentFailureFacts: DeploymentFailureFactRow[]
   reservedQuotes: ReservedQuoteRow[]
@@ -514,6 +578,8 @@ export type Db = {
   jobs: TrainingJobRow[]
   evalRuns: EvalRunRow[]
   blobs: Map<string, BlobRow>
+  blobContents: Map<string, string>
+  mpuPartTexts: Map<string, string>
   mpuUploads: Map<string, MpuUploadRow>
   mpuParts: Map<string, MpuPartRow>
   usage: UsageRecordRow[]

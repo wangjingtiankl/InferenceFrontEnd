@@ -1,4 +1,5 @@
 import { StepShell } from '@/components/StepShell'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select, Textarea } from '@/components/ui/input'
@@ -6,9 +7,9 @@ import { AlertCircle, Search } from 'lucide-react'
 import { ListError } from '@/components/ui/list-row'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
-import { formatApiError } from '@/lib/api'
+import { explainQuoteError } from '@/lib/error-taxonomy'
 import { shortId } from '@/lib/unwrap'
-import { formatCount } from '@/lib/format'
+import { formatCount, formatPrice } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
 import { EVAL_MAX_EXAMPLES } from './useEvalCreate'
 import { ProjectSelect } from '@/components/ProjectSelect'
@@ -61,6 +62,8 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
     judgeVersionId, setJudgeVersionId,
     rubric, setRubric,
     limit, setLimit,
+    pricingTierId, setPricingTierId,
+    tiersQ, modeTiers, selectedTier, tierTooFewText, quoteQ,
     datasetSearch, setDatasetSearch,
     projectId, setProjectId,
     err,
@@ -76,6 +79,12 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
     pickCandidateVersion, pickBaseVersion, pickDataset,
     handleCardKeyDown,
   } = ec
+  const fee = !pricingTierId ? t('eval.submit.pricingMeasured')
+    : quoteQ.isFetching ? t('eval.submit.quoteLoading')
+    : quoteQ.isError ? t('eval.submit.quoteFailed')
+    : !quoteQ.data ? t('eval.submit.quoteRequiredHint')
+    : `${formatPrice(quoteQ.data.priceCents / 100, { locale })} · ${t(quoteQ.data.chargedOn === 'reserved_window' ? 'eval.detail.quoteChargedOnReserved' : 'eval.detail.quoteChargedOnCompletion')}`
+  const confirmText = [candidateSummary, mode === 'paired' ? baseSummary : null, datasetSummary, t('studio.scope', { legs: mode === 'paired' ? 2 : 1, samples: quoteQ.data?.samples ?? (limit || EVAL_MAX_EXAMPLES) }), ec.overlapState === 'overlap' ? t('studio.overlap') : ec.overlapState === 'unknown' ? t('studio.unverified') : t('studio.independent'), fee].filter(Boolean).join(' · ')
 
   return formOpen ? (
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border border-0" id="eval-form-panel">
@@ -252,12 +261,25 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                   </div>
                   {datasetsQ.isError ? (
                     <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 text-xs text-enterprise-muted">
-                      {t('eval.loadFailed')} {formatApiError(datasetsQ.error, t('common.failed'))}
+                      {t('eval.loadFailed')} {explainQuoteError(datasetsQ.error, 'eval', t, 'eval.submit.loadFailedGeneric')}
                       <Button type="button" variant="secondary" size="sm" onClick={() => datasetsQ.refetch()} className="ml-2 h-6 min-h-6 px-2.5 text-xs">{t('common.retry')}</Button>
                     </div>
                   ) : filteredDatasets.length === 0 ? (
                     <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4 text-center">
                       <p className="text-xs text-enterprise-muted">{jsonlDatasets.length === 0 ? t('eval.noJsonlDataset') : t('eval.noMatchSearch', { q: datasetSearch })}</p>
+                      {jsonlDatasets.length === 0 ? (
+                        <>
+                          <p className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs">
+                            <a href="/samples/first-eval.jsonl" download className="text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+                              {t('eval.sample.download')}
+                            </a>
+                            <a href="/datasets" className="text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+                              {t('dashboard.firstTrain.uploadData')}
+                            </a>
+                          </p>
+                          <p className="mt-1.5 text-xs leading-5 text-enterprise-dim">{t('eval.sample.note')}</p>
+                        </>
+                      ) : null}
                     </div>
                   ) : (
                     <div className="grid max-h-[200px] gap-2 overflow-auto pr-1 md:grid-cols-2" role="group" aria-label={t('eval.aria.selectDataset')}>
@@ -276,6 +298,7 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                           >
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-xs font-medium text-enterprise-text">{name}</span>
+                              {ec.used.has(id) && <strong className="block text-xs text-enterprise-danger">{t('studio.used')}</strong>}
                               <span className="mt-0.5 block truncate font-mono text-xs text-enterprise-muted">{shortId(id)} · jsonl · {t('eval.rows', { count: formatCount(Number(r.rowCount ?? 0), locale) })}</span>
                             </span>
                             <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 text-xs ${selected ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-dim bg-enterprise-surface'}`} aria-hidden="true">
@@ -310,6 +333,7 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                       <span id="eval-limit-help" className="block text-xs leading-none text-enterprise-muted">{t('eval.submit.limitHint', { max: EVAL_MAX_EXAMPLES })}</span>
                     )}
                   </div>
+                  <p className="text-xs leading-4 text-enterprise-muted">{t('eval.submit.holdoutHint')}</p>
                 </div>
               </StepShell>
 
@@ -441,13 +465,84 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                   </div>
                 ) : null}
 
-                <div className="mt-4">
-                  <ProjectSelect id="eval-project" value={projectId} onChange={setProjectId} />
+                <div className="mt-4 space-y-2 border-t border-enterprise-border pt-4">
+                  <span className="block text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.submit.pricingTitle')}</span>
+                  {tiersQ.isError ? (
+                    <p className="text-xs leading-4 text-enterprise-danger">
+                      {t('eval.submit.quoteFailed')}：{explainQuoteError(tiersQ.error, 'eval', t, 'eval.submit.quoteFailedGeneric')}
+                      <Button type="button" variant="secondary" size="sm" onClick={() => void tiersQ.refetch()} className="ml-2 h-6 min-h-6 px-2.5 text-xs">{t('eval.submit.quoteRetry')}</Button>
+                    </p>
+                  ) : null}
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('eval.submit.pricingTitle')}>
+                    <button
+                      type="button"
+                      onClick={() => setPricingTierId('')}
+                      aria-pressed={pricingTierId === ''}
+                      className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${pricingTierId === '' ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-enterprise-strong' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
+                    >
+                      {t('eval.submit.pricingMeasured')}
+                    </button>
+                    {modeTiers.map((tier) => {
+                      const isSelected = pricingTierId === tier.id
+                      return (
+                        <button
+                          key={tier.id}
+                          type="button"
+                          onClick={() => setPricingTierId(tier.id)}
+                          aria-pressed={isSelected}
+                          title={tier.id}
+                          className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-enterprise-strong' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
+                        >
+                          {tier.label}
+                          <span className={`font-mono text-xs leading-none ${isSelected ? 'text-white/70' : 'text-enterprise-subtle'}`}>{t('eval.submit.tierExamples', { count: formatCount(tier.examplesCount, locale) })}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  {pricingTierId === '' ? (
+                    <p className="text-xs leading-4 text-enterprise-muted">{t('eval.submit.pricingMeasuredHint')}</p>
+                  ) : selectedTier ? (
+                    <p className="text-xs leading-4 text-enterprise-muted">
+                      {selectedTier.mode === 'paired' && selectedTier.pointDelta !== undefined
+                        ? t('eval.submit.tierClaimPaired', { delta: selectedTier.pointDelta })
+                        : selectedTier.mode === 'single' && selectedTier.targetHalfWidth !== undefined
+                          ? t('eval.submit.tierClaimSingle', { halfWidth: selectedTier.targetHalfWidth })
+                          : t('eval.submit.pricingTierHint')}
+                    </p>
+                  ) : null}
+                  {pricingTierId !== '' ? (
+                    <div className="border border-enterprise-border bg-enterprise-bg p-3 text-xs leading-4 text-enterprise-muted" aria-live="polite" aria-busy={quoteQ.isLoading}>
+                      {tierTooFewText ? (
+                        <p className="text-enterprise-danger">{tierTooFewText}</p>
+                      ) : quoteQ.isLoading ? (
+                        <span>{t('eval.submit.quoteLoading')}</span>
+                      ) : quoteQ.isError ? (
+                        <span className="inline-flex flex-wrap items-center gap-2 text-enterprise-danger">
+                          <span>{t('eval.submit.quoteFailed')}：{explainQuoteError(quoteQ.error, 'eval', t, 'eval.submit.quoteFailedGeneric')}</span>
+                          <Button type="button" variant="secondary" size="sm" onClick={() => void quoteQ.refetch()} className="h-7 min-h-7 px-2.5 text-xs">{t('eval.submit.quoteRetry')}</Button>
+                        </span>
+                      ) : quoteQ.data ? (
+                        <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                          <span className="font-mono text-sm font-semibold tabular-nums text-enterprise-text">{formatPrice(quoteQ.data.priceCents / 100, { locale })}</span>
+                          <span>{t(mode === 'paired' ? 'eval.submit.quoteSamplesPaired' : 'eval.submit.quoteSamplesSingle', { count: formatCount(quoteQ.data.samples, locale) })}</span>
+                          <span>{t(quoteQ.data.chargedOn === 'reserved_window' ? 'eval.detail.quoteChargedOnReserved' : 'eval.detail.quoteChargedOnCompletion')}</span>
+                        </span>
+                      ) : (
+                        <span>{t('eval.submit.quoteRequiredHint')}</span>
+                      )}
+                    </div>
+                  ) : null}
                 </div>
 
-                <div className="mt-4 space-y-1.5 border-t border-enterprise-border pt-4">
+                <div className="mt-4">
+                  <ProjectSelect id="eval-project" value={projectId} onChange={setProjectId} />
+                  <p className={ec.overlap ? 'mt-3 text-sm font-semibold text-enterprise-danger' : 'mt-3 text-xs text-enterprise-muted'} role="status">{ec.overlapState === 'overlap' ? t('studio.overlap') : ec.overlapState === 'independent' ? t('studio.independent') : t('studio.unverified')}</p>
+                </div>
+
+                <div className="sticky bottom-0 z-10 mt-4 space-y-1.5 border-t border-enterprise-border bg-enterprise-surface py-3">
+                  <p className="text-xs leading-5 text-enterprise-muted">{fee}</p>
                   <Button
-                    onClick={() => submit.mutate()}
+                    onClick={ec.prepare}
                     loading={submit.isPending}
                     disabled={!canSubmit}
                     className="w-full rounded-full focus-visible:ring-enterprise-indigo focus-visible:ring-offset-enterprise-bg"
@@ -461,10 +556,12 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                 </div>
 
                 {err && (
-                  <ListError message={err} onRetry={canSubmit ? () => submit.mutate() : undefined} className="mt-4" />
+                  <ListError message={err} onRetry={canSubmit ? ec.prepare : undefined} className="mt-4" />
                 )}
               </StepShell>
             </div>
+            <ConfirmDialog open={ec.confirming} onOpenChange={ec.dismiss} onConfirm={ec.confirm} variant="default"
+              title={t('studio.confirm')} description={confirmText} confirmText={ec.overlap ? t('studio.fitOnly') : t('studio.confirm')} />
           </BlueprintGridCell>
         </BlueprintGrid>
         ) : null

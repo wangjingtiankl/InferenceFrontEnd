@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -19,6 +19,15 @@ export type StepShellProps = {
 export function StepShell({ n, title, desc, current, done, unlocked, summary, lockedHint, onOpen, idPrefix, children }: StepShellProps) {
   const locked = !unlocked && !done && !current
   const interactive = !current && (done || unlocked)
+  const section = useRef<HTMLElement>(null)
+  const previous = useRef(current)
+  useEffect(() => {
+    if (current && !previous.current && section.current?.parentElement?.querySelectorAll('[aria-current="step"]').length === 1) {
+      section.current.focus({ preventScroll: true })
+      section.current.scrollIntoView?.({ block: 'nearest' })
+    }
+    previous.current = current
+  }, [current])
 
   const row = (
     <>
@@ -59,14 +68,14 @@ export function StepShell({ n, title, desc, current, done, unlocked, summary, lo
 
   return (
     <section
+      ref={section}
       id={idPrefix ? `${idPrefix}-${n}` : undefined}
       tabIndex={-1}
       aria-current={current ? 'step' : undefined}
       aria-disabled={locked || undefined}
       className={cn(
-        'rounded-none border bg-enterprise-surface',
+        'workflow-step scroll-mt-28 border bg-enterprise-surface focus-visible:ring-2 focus-visible:ring-enterprise-indigo',
         current ? 'border-enterprise-indigo/30' : 'border-enterprise-border',
-        locked && 'opacity-60',
       )}
     >
       {interactive ? (

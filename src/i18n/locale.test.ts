@@ -84,22 +84,18 @@ describe('i18n locales', () => {
     }
   })
 
-  it('the HTML entries declare canonical URLs and FAQ schema matching visible copy', () => {
-    const entries: Array<[string, string, typeof zh]> = [
-      ['../../index.html', 'https://togence.com/', zh],
-      ['../../en/index.html', 'https://togence.com/en/', en],
-    ]
-    for (const [file, canonical, dict] of entries) {
+  it('the HTML entries declare canonical URLs without advertising a FAQ on the homepage', () => {
+    const entries = [
+      ['../../index.html', 'https://togence.com/'],
+      ['../../en/index.html', 'https://togence.com/en/'],
+    ] as const
+    for (const [file, canonical] of entries) {
       const html = readFileSync(join(import.meta.dirname, file), 'utf8')
       expect(html).toContain(`<link rel="canonical" href="${canonical}" />`)
       const jsonLd = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1]
       expect(jsonLd, `${file}: missing JSON-LD`).toBeTruthy()
-      const graph = JSON.parse(jsonLd ?? '{}') as { '@graph': Array<{ '@type': string; mainEntity?: Array<{ name: string; acceptedAnswer: { text: string } }> }> }
-      const faq = graph['@graph'].find((node) => node['@type'] === 'FAQPage')
-      expect(faq?.mainEntity?.map((question) => ({
-        q: question.name,
-        a: question.acceptedAnswer.text,
-      }))).toEqual(dict.landing.faq.items)
+      const graph = JSON.parse(jsonLd ?? '{}') as { '@graph': Array<{ '@type': string }> }
+      expect(graph['@graph'].map(node => node['@type'])).toEqual(['Organization', 'SoftwareApplication'])
     }
   })
 })

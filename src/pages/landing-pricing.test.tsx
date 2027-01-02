@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import i18n from '@/i18n'
 import { flush, flushTask, makeQueryClient, withQueryClient } from '@/test/testkit'
-import { formatCnyWhole } from '@/lib/format'
+import { formatPrice } from '@/lib/format'
 import {
   PUBLIC_TABLE_ASSUMPTION,
   publicSizeIntervals,
@@ -134,7 +134,21 @@ describe('落地页价目表的形状', () => {
     await flush()
 
     const monthPrice = first.prices.find((p) => p.tier === 'month')!
-    expect(rowsOf(container)[0]!.lastElementChild?.textContent?.trim()).toBe(formatCnyWhole(monthPrice.cents / 100))
+    expect(rowsOf(container)[0]!.lastElementChild?.textContent?.trim()).toBe(formatPrice(monthPrice.cents / 100))
+  })
+
+  it('折合日均是面向客户的实际金额：按到分显示，不取整', async () => {
+    const container = await mountPricing()
+    const tabs = tabsOf(container)
+    act(() => {
+      tabs[2]!.click()
+    })
+    await flush()
+
+    const first = publicSizeIntervals()[0]!
+    const monthPrice = first.prices.find((p) => p.tier === 'month')!
+    const dailyText = formatPrice(monthPrice.cents / 100 / 30)
+    expect(container.textContent).toContain(dailyText)
   })
 
   it('默认档是包天 —— 公开价是起价，默认态不给更长承诺的暗示', async () => {
@@ -145,7 +159,7 @@ describe('落地页价目表的形状', () => {
 
     const first = publicSizeIntervals()[0]!
     const dayPrice = first.prices.find((p) => p.tier === 'day')!
-    expect(rowsOf(container)[0]!.lastElementChild?.textContent?.trim()).toBe(formatCnyWhole(dayPrice.cents / 100))
+    expect(rowsOf(container)[0]!.lastElementChild?.textContent?.trim()).toBe(formatPrice(dayPrice.cents / 100))
   })
 
   it('假设负载写在表头（价目行之前），并说清第一行对应起价负载', async () => {
@@ -192,7 +206,7 @@ describe('落地页价目表的形状', () => {
     setSelect('quick-term', 'month')
     const cents = publicPriceCents(start.workload, 'month')
     expect(cents).toBeDefined()
-    expect(container.textContent).toContain(formatCnyWhole(cents! / 100))
+    expect(container.textContent).toContain(formatPrice(cents! / 100))
 
     setSelect('quick-model-size', '40')
     setSelect('quick-context', '1048576')
@@ -213,7 +227,18 @@ describe('落地页价目表的形状', () => {
     expect(container.textContent).toContain('按作业结算')
     expect(container.textContent).toContain('同题评测')
     expect(container.textContent).toContain('按次结算')
-    expect(container.querySelector('a[href="#delivery"]')).not.toBeNull()
+    expect(container.textContent).toContain('可选托管')
+    expect(container.textContent).toContain('训练完成后结算')
+    expect(container.textContent).toContain('报告完成时结算')
+    expect(container.textContent).toContain('提交时重新计价，金额可能高于预估')
+    expect(container.textContent).toContain('已绑定预付包期的训练任务不另行收费')
+    expect(container.textContent).not.toContain('预付期内不另行收费')
+    expect(container.textContent).toContain('评测：默认按量计费')
+    expect(container.textContent).toContain('锁价档封顶提交报价')
+    expect(container.textContent).not.toContain('已完成的版本照常计费')
+    expect(container.textContent).not.toContain('确认预估价')
+    expect(container.textContent).not.toContain('按实际用量实扣')
+    expect(container.querySelector('a[href="/enterprise#delivery"]')).not.toBeNull()
   })
 
   it('独立企业项目制交付分节展示双主推方案并支持按轨预约', async () => {

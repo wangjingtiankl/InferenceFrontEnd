@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
@@ -35,6 +35,7 @@ export function Projects() {
   const { activeOrgId } = useOrg()
   const orgGuard = useOrgGuard({ titleKey: 'projects.selectOrg', descKey: 'projects.selectOrgHint' })
   const qc = useQueryClient()
+  const navigate = useNavigate()
   const { toast } = useToast()
 
   const [formOpen, setFormOpen] = useState(false)
@@ -74,7 +75,8 @@ export function Projects() {
         ...(clientLabel.trim() ? { clientLabel: clientLabel.trim() } : {}),
       }),
     {
-      onSuccess: () => {
+      onSuccess: (created) => {
+        navigate(`/projects/${encodeURIComponent(created.id)}`)
         setName('')
         setClientLabel('')
         setFormOpen(false)
@@ -176,7 +178,7 @@ export function Projects() {
   const archivedCount = rows.length - activeCount
 
   return (
-    <BlueprintShell>
+    <BlueprintShell className="project-list">
       <div className="space-y-0">
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
           <PageHeader
@@ -185,7 +187,7 @@ export function Projects() {
             actions={
               <>
                 <Badge variant="outline" className="shrink-0 font-mono text-xs tabular-nums">
-                  {t('projects.count', { count: rows.length })}
+                  {list.isLoading ? t('common.loading') : list.isError ? '—' : t('projects.count', { count: rows.length })}
                 </Badge>
                 <Button
                   type="button"
@@ -270,7 +272,7 @@ export function Projects() {
           <div className="p-4">
             <ListError message={formatApiError(list.error, t('projects.errors.failedToLoad'))} onRetry={() => void list.refetch()} />
           </div>
-        ) : rows.length === 0 ? (
+        ) : rows.length === 0 ? formOpen ? null : (
           <div className="p-4">
             <ListEmpty
               illustration="generic"
@@ -301,7 +303,6 @@ export function Projects() {
               ariaLabel={t('projects.listTitle')}
               columns={columns}
               data={filteredRows}
-              density="compact"
               getRowId={(row) => row.id}
               emptyText={t('projects.empty')}
             />

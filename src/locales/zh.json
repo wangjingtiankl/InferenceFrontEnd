@@ -1,23 +1,94 @@
 {
+  "studio": {
+    "teach": "训练自己的",
+    "yours": "AI 模型",
+    "backList": "返回列表",
+    "invalidDataset": "原数据集已不可用，请回到数据集步骤重新选择 JSONL 文件。",
+    "invalidTier": "原计费方案不再适用，请重新选择计费方式。",
+    "handled": "本页已处理",
+    "markHandled": "标为已处理",
+    "restore": "恢复提醒",
+    "history": "使用记录与管理",
+    "repair": "先核对模型仓库地址和访问权限，再导入可用版本。新部署需要重新确认费用。",
+    "chooseFile": "选择本地文件",
+    "task": "你想让模型做对哪件事？",
+    "classify": "工单分类",
+    "extract": "合同字段提取",
+    "rules": "规则判断",
+    "taskHint": "请勿填写客户隐私。复制后请通过微信或邮件发送。",
+    "balance": "可对照的 {{total}} 道题中，答对题数变化 {{net}} 道，{{lost}} 道从对变错。",
+    "retry": "上次已结算 {{amount}}。本次会重新运行所选的全部版本，包括上次已完成的版本。新任务单独计费，请复核配置与费用。",
+    "review": "验收与复查",
+    "caution": "先处理关键错误，另采相似样本用于训练。保留原题作为独立测试，核实数据来源后再决定上线。",
+    "progress": "当前筛选已复查 {{done}} / {{total}}",
+    "critical": "业务不可接受",
+    "labelError": "标签有误",
+    "acceptable": "可以接受",
+    "pending": "未复查",
+    "nextPending": "下一道未复查",
+    "local": "仅在本机保存题号和标记，退出登录后清除。导出报告可保留清单。请另采相似样本训练，避免泄露测试题。",
+    "saveError": "本机未能保存此次标记，请检查浏览器存储权限。",
+    "overlap": "该数据集参与过所选版本的训练，结果只能用于检查拟合情况。要验收模型，请改选独立测试集。",
+    "unverified": "数据独立性尚未核实，请确认测试题未参与训练。",
+    "independent": "已核实：该数据集未参与所选版本的训练，可作为独立测试集。",
+    "used": "训练用过",
+    "confirm": "确认新建评测",
+    "fitOnly": "仅检查拟合，确认新建评测",
+    "scope": "重算所选 {{legs}} 个版本，每个版本最多 {{samples}} 题",
+    "projectNav": "项目内导航",
+    "candidate": "当前候选版本",
+    "versions": "版本历史",
+    "usage": "项目账单",
+    "readFailed": "文件读取失败，请重新选择。",
+    "quality": "本地数据检查",
+    "partial": "仅抽样，最多 2 MiB 或 1 万行，不能以样本替换原文件",
+    "complete": "已读取全部行",
+    "rows": "非空行 {{total}} · 有效输入去重后 {{unique}} · 输入与答案合计最长 {{longest}} 个字符",
+    "invalid": "格式错误或缺少字段",
+    "conflict": "同题不同答案",
+    "duplicates": "完全重复的问答",
+    "cross": "与另一份训练集或测试集比较（本地 JSONL，按 input 去除首尾空格后精确匹配）",
+    "hits": "从另一份文件读到 {{total}} 条输入，本文件重合行 {{matched}}",
+    "edit": "编辑本地副本，修正出错的行",
+    "cleanNote": "生成的副本只保留映射后的 input 与 output，移除完全重复的问答。确认使用副本后才会改变待上传文件，原文件保留。",
+    "apply": "改用整理后的副本",
+    "download": "下载整理后的 JSONL",
+    "uses": "近期训练 {{jobs}} 次 · 评测 {{runs}} 次",
+    "attention": "查看影响和恢复方式。标记仅在本页生效，不会更改服务状态。",
+    "resume": "继续项目 · {{name}}",
+    "sdk": "查看接入代码",
+    "keys": "管理 API 密钥",
+    "billing": "充值增加可用余额。训练提交时重新计价，金额可能高于预估，完成后结算；已绑定预付包期的训练不另行收费。评测按实际用量结算，托管按所选期限预付。项目账单按项目归属汇总，不含存储。",
+    "bases": "选择底座",
+    "mine": "我的模型",
+    "trainingRisk": "该数据集已有评测记录。用于训练后，原题不能再作为该版本的独立验收依据。查看评测",
+    "estimate": "选择场景示例，再按实际模型、上下文和并发调整。这里仅估算部署成本。训练另行报价，评测可按量结算。",
+    "errors": "请求失败时先检查什么？",
+    "fix": "401 请检查密钥和所属组织。403 请确认操作权限。429 请降低请求频率，遵循响应中的重试提示。付费任务超时后，请先查任务列表再决定是否重提。",
+    "member": "可在组织内使用获授权的资源。",
+    "admin": "可管理组织成员和角色，请核对被邀请人。",
+    "window": "结束时间必须晚于开始时间。",
+    "preview": "发布预览 · 控制台及开放展示的官网公告位 · 本地时间"
+  },
   "nav": {
-    "dashboard": "总览",
-    "dashboardSub": "Dashboard",
+    "dashboard": "工作台",
+    "dashboardSub": "Workbench",
     "dataPrep": "数据集",
     "dataPrepSub": "Data Prep",
     "tuning": "训练",
     "tuningSub": "Tuning",
     "eval": "评测",
     "evalSub": "Eval",
-    "deploy": "部署",
-    "deploySub": "Deploy",
+    "deploy": "在线服务",
+    "deploySub": "Online Services",
     "integration": "演练场",
-    "integrationSub": "在线体验",
-    "models": "模型",
-    "modelsSub": "Models",
+    "integrationSub": "在线调试",
+    "models": "模型库",
+    "modelsSub": "Model Library",
     "keys": "API 密钥",
     "keysSub": "密钥创建与管理",
-    "billing": "用量与账单",
-    "billingSub": "Billing",
+    "billing": "费用中心",
+    "billingSub": "Billing Center",
     "notifications": "通知",
     "notificationsSub": "收件箱",
     "audit": "审计日志",
@@ -27,21 +98,20 @@
     "members": "组织成员",
     "membersSub": "成员管理",
     "groups": {
-      "workflow": "工作流",
-      "integrate": "应用集成",
-      "observe": "监控",
-      "account": "组织与计费"
+      "workflow": "训练与评测",
+      "integrate": "接入与调试",
+      "observe": "观测与记录",
+      "account": "设置"
     },
     "contracts": "合同结算",
     "contractsSub": "合同结算",
-    "projects": "甲方项目",
-    "projectsSub": "交付工作台"
+    "projects": "我的项目",
+    "projectsSub": "My Projects"
   },
   "layout": {
     "skipToContent": "跳至主内容",
     "backToHome": "返回首页",
     "backToHomeTitle": "返回官网首页",
-    "brandCaption": "企业级 LLM 平台",
     "selectOrg": "选择组织",
     "selectOrgPlaceholder": "选择组织…",
     "noOrg": "暂无组织",
@@ -85,7 +155,7 @@
       "status": "当前后端健康：{{status}}",
       "checking": "检查中…",
       "down": "接口不可用",
-      "operational": "运行正常",
+      "operational": "平台服务正常",
       "unknown": "未知"
     },
     "copy": "复制",
@@ -178,15 +248,15 @@
     "codeSentTo": "验证码已发送至 {{phone}}",
     "codeResendIn": "{{s}}s 后可重发",
     "mockCodeHint": "Mock 模式验证码：{{code}}",
-    "needHelp": "需要帮助？联系组织管理员",
+    "needHelp": "需要帮助？联系我们",
     "loginTitle": "登录",
     "registerTitle": "创建账号",
     "closedTitle": "注册与登录暂时关闭",
     "closedBody": "系统维护中，暂停登录与注册，已登录用户可正常使用控制台。",
     "closedBackHome": "返回首页",
     "registrationClosedTitle": "注册暂未开放",
-    "registrationClosedBody": "当前注册暂未开放，已有账号可直接登录。",
-    "registrationClosedHint": "注册暂未开放，已有账号可直接登录。",
+    "registrationClosedBody": "注册暂未开放。已有账号可直接登录，新用户可通过微信或邮箱申请体验。",
+    "registrationClosedHint": "注册暂未开放。已有账号可登录，新用户可申请体验。",
     "errors": {
       "rateLimitedRetry_one": "尝试过于频繁，请在 {{count}} 秒后重试。",
       "rateLimitedRetry_other": "尝试过于频繁，请在 {{count}} 秒后重试。",
@@ -209,19 +279,19 @@
       "accountLockedRetry_one": "登录失败次数过多，请在 {{count}} 秒后重试。",
       "accountLockedRetry_other": "登录失败次数过多，请在 {{count}} 秒后重试。",
       "accountLocked": "登录失败次数过多，账号已临时锁定，请稍后重试。",
-      "registrationClosed": "注册暂未开放，已有账号可直接登录。"
+      "registrationClosed": "注册暂未开放，实行邀请制开通；已有账号可直接登录。"
     }
   },
   "acquisition": {
     "referral": {
       "bound": "邀请已绑定",
-      "boundNote": "首次充值到账满 7 天且无退款后，双方各得 ¥20 赠送额度（90 天有效）。",
+      "boundNote": "邀请奖励筹备中，暂缓开放；首充赠金正常生效。",
       "selfReferral": "不能使用自己的邀请码",
       "unknownInviter": "邀请码无效或已失效"
     }
   },
   "dashboard": {
-    "title": "总览",
+    "title": "工作台",
     "noOrgTitle": "未选择组织",
     "noOrgDesc": "创建或选择一个组织以开始。",
     "glance": {
@@ -265,17 +335,54 @@
       "evalsSummary": "共 {{count}} 次评测",
       "deploymentsSummary": "共 {{count}} 个部署"
     },
-    "increment": {
-      "title": "调优效果增量",
-      "before": "调优前",
-      "after": "调优后",
-      "delta": "+{{n}}%",
-      "lossFallback": "loss ↓ {{before}}→{{after}}",
-      "completed": "已完成",
-      "basedOn": "基于最新已完成任务",
-      "noMetrics": "暂无评测数据 · 完成后将展示准确率提升"
+    "workflowHint": "完整工作流程",
+    "recent": "最近创建",
+    "incomplete": "部分数据加载失败，暂时无法判断下一步。",
+    "firstTrain": {
+      "eyebrow": "首次微调",
+      "title": "用业务问答训练第一个专属模型",
+      "stepData": "准备数据",
+      "stepDataReady": "已上传数据集",
+      "stepDataTodo": "下载教学样例或上传你的 JSONL 问答数据",
+      "sampleDownload": "下载训练样例 JSONL",
+      "sampleNote": "还没有数据？这两份电商客服样例使用不同的合成问答。第一份用于训练，第二份留到评测时单独上传。",
+      "uploadData": "去上传数据",
+      "stepBase": "选择底座",
+      "stepBaseReady": "已有可用模型版本",
+      "stepBaseTodo": "先导入一个模型并确认版本就绪",
+      "stepBaseChecking": "正在确认已导入模型的版本",
+      "directDeploy": "直接部署开源模型",
+      "importModel": "去导入模型",
+      "stepQuote": "配置并查看报价",
+      "stepQuoteTodo": "在向导里选数据与方法，确认报价后提交；提交时重新计价",
+      "openWizard": "开始配置",
+      "evalNote": "先看报价，再确认训练。完成后，用模型没见过的问题对比微调前后的回答。"
     },
-    "workflowHint": "各步骤可独立使用，也可串联完成交付。",
+    "nextStep": {
+      "eyebrow": "下一步",
+      "diagnose": "查看原因",
+      "trainingTitle": "查看最近一次训练",
+      "jobCta": "查看任务",
+      "trainingDesc": "打开任务详情，查看进度、日志和模型产出。",
+      "trainingCta": "去训练",
+      "baseRole": "基座版本",
+      "candidateRole": "候选版本",
+      "evalTitle": "用同一组题比较两个版本",
+      "evalDesc": "最近一次训练已有产出。选一组训练时没用过的题，对比微调前后的回答。",
+      "evalCta": "配置同题评测",
+      "runTitle": "查看最近一次评测",
+      "runDesc": "在评测详情中核对任务状态和执行记录。",
+      "runCta": "查看评测",
+      "reviewTitle": "检查评测结果，再决定是否上线",
+      "reviewDesc": "打开最近一次评测报告，逐题检查回答和评分。",
+      "reviewCta": "查看评测报告",
+      "serviceTitle": "确认最近创建的服务状态",
+      "serviceDesc": "在服务详情中查看部署进度、有效期和运行记录。",
+      "serviceCta": "查看服务",
+      "playgroundTitle": "试调在线服务",
+      "playgroundDesc": "在演练场用实际业务问题测试这项服务，检查模型的回答。",
+      "playgroundCta": "进入演练场"
+    },
     "datasets": {
       "ready": "已就绪"
     },
@@ -290,7 +397,8 @@
       "title": "最新动态",
       "regionLabel": "最新动态",
       "count": "{{count}} 条"
-    }
+    },
+    "increment": {}
   },
   "empty": {
     "models": {
@@ -325,7 +433,7 @@
     }
   },
   "models": {
-    "title": "模型",
+    "title": "模型库",
     "noModels": "暂无模型",
     "noModelsDesc": "从 ModelScope 导入模型后即可微调或部署。",
     "importFirst": "导入首个模型",
@@ -340,15 +448,42 @@
       "namePlaceholder": "默认使用 hub 仓库名",
       "tagLabel": "版本标签",
       "tagPlaceholder": "v1.0",
+      "advancedOptions": "高级选项（指定文件/目录）",
+      "includePathsLabel": "指定文件/目录",
+      "includePathsPlaceholder": "每行一个仓库相对路径，留空则自动识别一个完整变体",
+      "includePathsHint": "可选：选择一个变体",
+      "selectedVariant": "已选变体：{{label}}",
+      "variantChoicesTitle": "选择一个变体后重试",
+      "variantChoicesHint": "这个仓库有多个独立变体，选择其中一个将按其文件集导入。",
+      "variantFiles": "个文件",
       "optionalHint": "可选",
       "collapse": "收起",
       "submit": "导入",
       "successTitle": "模型已导入",
       "summaryStaged": "已入库 {{staged}} 个文件 · {{hub}} 个文件仍在 hub",
       "weightsHint": "权重保留在 ModelScope，部署与训练时直接按需拉取。",
+      "selfHint": "自助导入：贴任意 ModelScope 链接即可用于微调或小底座直部署；适配器等未上架权重按需拉取、不进货架。",
       "openModel": "打开模型",
       "failed": "导入失败",
       "failedTitle": "导入失败"
+    },
+    "curated": {
+      "title": "平台精选（可训/推荐底座）",
+      "desc": "选择已验证或已备好权重的底座。选择后可核对版本和导入内容，确认前不会下载。",
+      "filterAll": "全部",
+      "filterDedicated": "平台验证",
+      "filterHotShelf": "权重已备好",
+      "sourceDedicated": "平台验证",
+      "sourceHotShelf": "权重已备好",
+      "onShelf": "权重已就绪",
+      "onDemand": "按需拉取",
+      "multiDc": "多机房覆盖",
+      "verifiedTps": "单流 {{value}} tok/s",
+      "verifiedTtft": "TTFT {{value}} ms",
+      "verifiedContext": "上下文 {{value}}",
+      "verifiedConcurrency": "并发 {{value}}",
+      "prefill": "选择并核对",
+      "emptyFilter": "该来源暂无精选模型。"
     },
     "count": "{{count}} 个模型",
     "noOrg": {
@@ -448,6 +583,11 @@
       "lineageBase": "基础",
       "lineageAdapterTip": "LoRA 适配器 · 挂在基础版本 {{parent}} 上",
       "lineageBaseTip": "基础权重版本",
+      "kindAll": "全部版本",
+      "kindBase": "基座版本",
+      "kindTuned": "训练成果",
+      "sourceJob": "查看训练任务",
+      "trainThisBase": "用于训练",
       "table": {
         "number": "#",
         "tag": "标签",
@@ -496,8 +636,8 @@
     }
   },
   "deployments": {
-    "title": "部署",
-    "desc": "把模型版本发布为专享部署。",
+    "title": "在线服务",
+    "desc": "把模型版本发布为可调用的在线服务。",
     "selectModel": "选择此模型",
     "noDeployments": "暂无部署",
     "noDeploymentsDesc": "选择模型与版本，发布为专享部署。",
@@ -554,9 +694,11 @@
     "pickModel": {
       "desc": "选择模型后查看可用版本与参考起价。",
       "priceLoading": "查询包价…",
-      "priceFromDay": "默认版本最低声明 {{price}}/天",
+      "priceFromDay": "默认版本参考起价 {{price}}/天，实际费用以部署报价为准",
       "priceAfterVersion": "选择版本后查看包价",
-      "priceUnavailable": "默认版本暂不可售",
+      "priceUnavailable": "默认版本暂不可售，可进入选择其他版本报价",
+      "priceCheckFailed": "参考价暂时查不到，可进入选择版本后重新报价",
+      "priceRetry": "重新报价",
       "empty": "暂无可用模型，请先导入。",
       "goToModels": "前往模型页",
       "selected": "已选",
@@ -564,13 +706,16 @@
       "next": "下一步：选择版本"
     },
     "pickVersion": {
-      "desc": "仅显示已就绪版本。",
+      "desc": "仅显示已就绪版本；每个部署仅挂载一个版本（基座，或其单个 LoRA 适配器版本）。",
       "selectModelFirst": "选择模型以加载版本。",
       "noAvailable": "该模型暂无就绪版本。",
       "filterPlaceholder": "按 id 或 tag 过滤版本",
       "clear": "清除",
       "noMatch": "没有版本匹配 “{{query}}”。",
       "availableOnly": "仅就绪版本",
+      "unmeasuredNotice": "尚无实测数据，暂无法报价，请改选其他版本。",
+      "unavailableNotice": "当前暂无可用库存，请改选其他版本或稍后重试。",
+      "checkFailedNotice": "结果未知：暂时查不到该版本的报价信息。",
       "expert": "专家：直接粘贴版本 ID",
       "next": "下一步：声明需求"
     },
@@ -586,8 +731,13 @@
       "durationWeek": "包周",
       "durationMonth": "包月",
       "durationQuarter": "包季",
-      "reservedHint": "预付所选时长费用（含首次加载与存储），到期自动释放，权重保留 7 天。",
+      "reservedHint": "预付所选时长费用（含首次加载与存储），到期自动释放；该部署的版本权重保留 7 天后删除，请提前导出。",
       "packagePrice": "包价 {{price}}",
+      "insufficientBalance": "组织余额不足以支付本次预付，请先到费用中心充值，当前方案不会被提交。",
+      "confirmTitle": "确认专享预付下单",
+      "confirmAmount": "确认预付 {{price}}",
+      "confirmDescription": "部署名称 {{name}}（调用时作为 model）\n部署版本 {{version}}\n归属项目 {{project}}\n保留时长 {{duration}}\n承诺规格 {{spec}}\n一次性预付 {{price}}，确认即从组织余额扣除。\n{{rule}}",
+      "autoName": "自动生成",
       "quoteRequired": "按声明的规格实时报价，调整后自动更新。",
       "promised": "承诺规格",
       "promisedHint": "平台按此规格分配并锁定资源。"
@@ -603,11 +753,9 @@
       "viewLogs": "查看日志",
       "polling": "更新中",
       "newDeploy": "新建部署",
-      "collapse": "收起",
       "open": "打开",
       "filterAria": "按状态分组筛选部署",
-      "noMatch": "没有匹配的部署",
-      "moreActions": "更多操作"
+      "noMatch": "没有匹配的部署"
     },
     "filter": {
       "all": "全部",
@@ -636,7 +784,12 @@
       "providerUnavailable": "模型服务暂时不可用，请稍后重试或联系支持。",
       "needQuote": "请先获取报价",
       "reservedQuoteFailed": "报价失败",
-      "reservedOptionsFailed": "读取平台可售规格失败"
+      "reservedOptionsFailed": "读取平台可售规格失败",
+      "insufficientCapacity": "当前节点池容量不足以承载该模型，请尝试其他规格或扩充节点。",
+      "insufficientMemory": "当前指定的 GPU 规格容量不足，请调整数量或切换更高规格。",
+      "gpuTypeUnavailable": "指定的 GPU 型号当前不可用或已禁用。",
+      "shelfRequiredFailed": "已启用强制 Shelf 预置节点调度，但未找到可用的 Shelf 构件认证或节点本地种子，拉起已拒绝。",
+      "shelfBlobSeedMissing": "强制 Shelf 预置节点调度失败：节点本地缺少已验证的模型块种子。"
     },
     "fields": {},
     "placeholders": {
@@ -663,17 +816,17 @@
       "contextHint": "该速度下可售的上下文档位",
       "concurrencyLabel": "峰值并发",
       "concurrencyHint": "该速度与上下文下可售的并发档位",
+      "ttftContextHint": "首字耗时随提示长度增长；卡片数值为在对应上下文下实测。",
       "quoteExpires": "报价有效至 {{at}}",
       "promiseLabel": "平台定价的承诺",
       "startup": {
         "title": "首次加载",
         "class": {
-          "hot": "所需权重已有缓存，首次加载无需从模型库拉取。",
-          "cold": "部分节点首次加载需从模型库拉取权重，就绪时间可能较长。"
+          "hot": "所需基座权重已有缓存，首次加载无需从模型库拉取；微调适配器按需加载，不预置于货架。",
+          "cold": "部分节点首次加载需从模型库拉取基座权重，就绪时间可能较长；微调适配器按需加载，不预置于货架。"
         },
         "percentile": "近 30 天同尺寸档 {{samples}} 次冷启动，90% 在 {{p90}} 秒内完成",
-        "interval": "近 30 天同规模 {{samples}} 次冷启动实测用时 {{min}}–{{max}} 秒（按 300 秒就绪预算筛选）。",
-        "noEta": "样本不足，暂不提供就绪时间预估。",
+        "interval": "近 30 天同规模 {{samples}} 次冷启动实测用时 {{min}}–{{max}} 秒（按该模型规模的就绪预算筛选，预算随体量变化）。",
         "noSamples": "该规模暂无冷启动样本，暂不提供预估。"
       },
       "pricesTitle": "时长报价",
@@ -693,10 +846,11 @@
       },
       "refusalHint": {
         "over_limit": "超出可售规格范围，请降低速度、上下文或并发后重试。",
-        "no_measurement": "该规格暂无定价数据，暂不可售。",
+        "no_measurement": "该版本尚无实测数据，平台不会为未测版本承诺服务，暂不可售。",
         "no_capacity": "当前可用容量不足，请稍后重试。",
         "cold_start_over_budget": "实测历史显示该配置冷启动超出就绪预算，请调整规格或查看下方说明。"
       },
+      "refusalRetryHint": "资源可能随时间恢复：可返回上一步调整规格重新报价，或稍后重试。",
       "alternativesTitle": "可调整方案",
       "alternative": {
         "lower_speed": "降低速度",
@@ -704,6 +858,9 @@
         "lower_concurrency": "降低并发",
         "other_version": "换用其他版本"
       },
+      "alternativeVersion": "改用版本：",
+      "alternativeVersionFallback": "同模型的其他版本",
+      "refusalBackToVersions": "返回版本列表改选其他版本",
       "menuLoading": "正在读取平台可售规格…",
       "pricing": "报价中…",
       "next": "下一步：部署"
@@ -748,6 +905,7 @@
       "renewDescriptionWithPrice": "立即从钱包扣除 {{duration}} 费用（{{price}}），到期时间相应顺延。",
       "renewPrice": "续费价 {{price}}",
       "renewHint": "从当前到期时间顺延，未到期也可提前续期。",
+      "renewHintExpired": "续费从当前到期时间顺延；金额以确认框为准，不会自动下单。",
       "renewedTitle": "续费成功",
       "renewedDesc": "包期到期时间已顺延。",
       "renewFailed": "续费失败",
@@ -760,6 +918,20 @@
       "title": "部署失败",
       "desc": "该部署无法恢复，请新建替代部署。",
       "createReplacement": "创建替代"
+    },
+    "expiry": {
+      "expiringTitle": "专享即将到期（剩余 {{days}} 天）",
+      "expiringDesc": "续费后保留期顺延；请在到期前续费，避免服务被释放。续费会再次确认金额，不会自动下单。",
+      "expiredTitle": "专享已到期",
+      "expiredDesc": "该专享已超过使用期限，当前不可调用。部署仍存在时可通过下方续费区续费；续费不会自动下单，需确认金额，续费后是否恢复可调用以服务端结果为准。",
+      "renewNow": "立即续费",
+      "renewNowExpired": "查看续费",
+      "pillExpired": "期限已到 · 停止监视"
+    },
+    "failureRecovery": {
+      "hint": "等待期已结束；可刷新状态确认，或重新创建替代部署（重新部署会在部署向导再次确认）。",
+      "refresh": "刷新状态",
+      "viewAll": "查看全部服务"
     },
     "coldStart": {
       "title": "正在唤醒",
@@ -791,6 +963,15 @@
       "autoScaleHint": "闲时休眠，下次调用唤醒"
     },
     "rawPayloadCollapsed": "原始数据 (JSON)",
+    "access": {
+      "title": "服务接入",
+      "desc": "当前服务的状态、期限、调用示例、密钥与调试入口集中在这里。",
+      "renewJump": "去续费"
+    },
+    "curlExample": {
+      "title": "cURL 示例",
+      "prompt": "你好"
+    },
     "deletedFailure": {
       "title": "已删除部署",
       "desc": "部署已删除，以下为保留的失败记录。",
@@ -823,6 +1004,24 @@
         "cycle_closed": "计费周期结算"
       }
     }
+  },
+  "coldStartProgress": {
+    "label": "启动进度",
+    "phases": {
+      "provisioning": "正在准备资源",
+      "downloading": "正在下载",
+      "downloading_weights": "正在下载模型权重",
+      "loading_engine": "正在加载引擎"
+    },
+    "sources": {
+      "local_cache": "本地缓存",
+      "internal_fast": "高速传输",
+      "network": "网络下载"
+    },
+    "downloadedOf": "{{done}} / {{total}}",
+    "downloaded": "已下载 {{done}}",
+    "rate": "{{rate}}/s",
+    "percent": "{{percent}}%"
   },
   "datasets": {
     "title": "数据集",
@@ -859,6 +1058,10 @@
       "createSuccess": "数据集已创建",
       "createFailed": "创建失败",
       "createFailedDesc": "创建数据集失败",
+      "dupTitle": "已存在同名同内容数据集",
+      "dupDesc": "本项目已有同名且内容（哈希）相同的数据集「{{name}}」。再次创建会多一条记录；如为有意复用/留存副本，可继续创建。",
+      "dupConfirm": "仍要创建",
+      "dupCancel": "取消",
       "desc": "设置名称并上传文件或关联数据源"
     },
     "search": {
@@ -921,22 +1124,27 @@
     "pollingPaused": "暂无活跃任务",
     "filterGroupAria": "按状态分组筛选",
     "submit": {
-      "title": "提交任务",
-      "desc": "提交微调任务并追踪进度。",
-      "button": "提交",
-      "collapse": "收起"
+      "title": "新建训练",
+      "desc": "选择底座和数据集，查看报价后再决定是否提交。",
+      "button": "提交"
     },
     "price": {
-      "label": "预估费用",
-      "loading": "预估中…",
-      "unavailable": "暂无法预估",
-      "failed": "费用预估失败",
-      "value": "预估 {{price}}",
-      "heuristic": "按当前配置估算，提交时锁定最终价格。",
-      "empirical": "基于平台实测数据估算，提交时锁定最终价格。"
+      "label": "本次训练报价",
+      "loading": "报价获取中…",
+      "unavailable": "暂无法报价",
+      "failed": "报价获取失败",
+      "value": "{{price}}",
+      "heuristic": "按当前配置估算；提交时重新计价，可能高于预估，训练完成后结算。",
+      "empirical": "基于平台实测数据估算；提交时重新计价，可能高于预估，训练完成后结算。",
+      "estimateFallback": "预估（未锁定） {{price}}",
+      "quoteUnavailable": "暂时无法报价：该基础版本尚未实测定价。请改选其他版本后重新报价，结果由您确认后再提交。",
+      "quoteDatasetInvalid": "无法报价：数据集不可读或字段不完整。请改选符合格式的数据集后重新报价。",
+      "quoteNoMachine": "暂时无法报价：没有可用的训练资源。请稍后重新报价，或改选其他版本。",
+      "quoteSizingMissing": "暂时无法报价：该模型规模尚未实测。请改选已有实测的版本后重新报价。",
+      "quoteFailedGeneric": "报价获取失败：网络或服务暂时不可用。请稍后重新报价；预估价不能直接提交，提交时会重新计价。"
     },
     "errors": {
-      "baseOutOfScope": "LoRA/QLoRA 支持 16B 以内的基础模型，请选择更小的版本。"
+      "baseOutOfScope": "LoRA/QLoRA 支持 40B 以内的基础模型，请选择更小的版本。"
     },
     "toast": {
       "submittedTitle": "训练任务已提交",
@@ -969,13 +1177,26 @@
       "output": "输出",
       "noMatchingDesc": "当前筛选无匹配任务。",
       "groupNoMatching": "该状态组暂无任务。",
-      "resumeTitle": "从上次检查点恢复训练"
+      "resumeTitle": "从上次检查点恢复训练",
+      "candidate": "候选",
+      "job": "任务",
+      "nextRunning": "下一步：运行完成后生成新版本",
+      "nextFailed": "下一步：查看详情恢复或重新训练",
+      "idsDetails": "编号（复制与排障）",
+      "failureKind": {
+        "oom": "内存不足：请减小批量后重新训练，或从检查点恢复",
+        "quota": "额度不足：请先检查余额再恢复训练",
+        "wait": "资源暂缺：可稍后原样恢复",
+        "retry": "暂时失败：可稍后原样恢复"
+      }
     },
     "confirm": {
       "cancelTitle": "取消训练任务？",
       "cancelDesc": "取消任务 {{id}} 后未保存的进度将丢失，且不会生成新版本。",
       "confirmText": "取消任务 {{id}}",
-      "cancelText": "继续训练"
+      "cancelText": "继续训练",
+      "title": "确认提交训练",
+      "quoteDesc": "「{{dataset}}」（{{method}}）当前预估应付 {{price}}。提交时将重新计价并创建任务，最终金额可能高于预估。"
     },
     "quotaHint": "当前训练队列已满，请稍后再试",
     "jobStatusDesc": "状态自动更新，完成后将生成新版本。",
@@ -986,11 +1207,11 @@
       "baseModel": "基础模型",
       "baseVersion": "基础版本（仅就绪）",
       "noAvailableVersion": "暂无就绪版本",
-      "noEligibleBase": "暂无可用基础版本（需已完成检测且 ≤16B）",
+      "noEligibleBase": "暂无可用基础版本（需已完成检测且 ≤40B）",
       "dataset": "数据集",
       "datasetHint": "选择数据集，或在高级设置中手动输入 ID",
       "selectMethod": "选择微调方法",
-      "quickSubmit": "Ctrl/⌘ + Enter 直接提交",
+      "quickSubmit": "Ctrl/⌘ + Enter 打开报价确认",
       "manualFallback": "手动输入",
       "baseModelIdManual": "模型 ID（手动）",
       "pasteUlid": "粘贴 ID 后将清空已选版本",
@@ -1000,10 +1221,16 @@
       "allStatesServer": "全部状态",
       "serverStateHint": "和上面的快捷筛选叠加",
       "locked": "请先完成上一步",
-      "stepModelDesc": "选择模型与就绪版本",
-      "stepDatasetDesc": "搜索并选择数据集",
-      "stepMethodDesc": "选择方法并提交",
-      "methodAndSubmit": "方法与提交"
+      "progress": "第 {{step}} 步，共 3 步",
+      "stepModelDesc": "选择起点。训练完成后会生成新版本，原始版本仍可用于同题对比。",
+      "stepDatasetDesc": "选择用于训练的业务问答。另留一组没参与训练的题目，供训练后评测。",
+      "stepMethodDesc": "选择训练方法和归属项目，核对报价与预计用时。",
+      "methodAndSubmit": "方法与提交",
+      "noBaseCuratedLink": "还没有底座？去平台精选导入",
+      "fp8QLoRAHint": "FP8 底座仅支持 LoRA，QLoRA 不能与 FP8 底座组合；请切换为 LoRA。",
+      "prequantizedHint": "该底座为预量化格式（GGUF/GPTQ/AWQ/INT4/INT8），不可训练；请选择可训练底座（≤16B 可用 BF16/FP16 + LoRA/QLoRA，>16B 仅支持 8-bit（FP8）+ LoRA）。",
+      "quantizationHint": "预量化底座（GGUF/GPTQ/AWQ/INT4/INT8）不可训练；FP8 底座仅支持 LoRA。≤16B 底座可用 BF16/FP16 + LoRA/QLoRA；>16B 大底座仅支持 8-bit（FP8）+ LoRA。",
+      "largeBase16BitHint": "16B 以上大底座仅支持 8-bit（FP8）权重 + LoRA 微调，暂不开放 16-bit（BF16/FP16）大底座"
     },
     "empty": {
       "noMatchingJobs": "无匹配任务",
@@ -1050,14 +1277,36 @@
       "terminal": "终态 ({{count}})"
     },
     "stateWithCount": "{{state}} ({{count}})",
-    "rows": "{{count}} 行"
+    "rows": "{{count}} 行",
+    "quote": {
+      "summaryTitle": "训练方案",
+      "loraHelp": "保留底座权重，只训练适配器。FP8 底座请选择此项。",
+      "qloraHelp": "先量化底座，再训练适配器。适用于支持量化的原始权重。",
+      "tagTrain": "用于训练",
+      "tagHoldout": "留作评测",
+      "holdoutTitle": "独立留出评测集",
+      "holdoutHint": "评测时另选未参与训练的数据集；训练集不会默认充当独立测试集。",
+      "configOk": "配置可用",
+      "configBlocked": "配置不可用",
+      "recommended": "推荐",
+      "recommendedReason": "推荐 LoRA：大底座全量微调成本高，LoRA 成本低且便于与基座同题评测。",
+      "quantizationRules": "量化与底座规则",
+      "chargedOnCompletion": "训练完成后结算",
+      "chargedOnReserved": "预付窗口内不另行收费",
+      "expectedWall": "预计用时约 {{minutes}} 分钟",
+      "tokensSampled": "数据集约 {{tokens}} tokens（抽样估算）· 训练 {{epochs}} 轮",
+      "tokensHeuristic": "数据集约 {{tokens}} tokens（启发式估算）· 训练 {{epochs}} 轮",
+      "onlyTraining": "本次只含训练。评测可按实际用量结算，托管费用在部署前确认。",
+      "retry": "重新报价",
+      "requiredHint": "提交前需要基于当前配置生成的预览报价。"
+    }
   },
   "trainingDetail": {
     "noOrgTitle": "未选择组织",
     "noOrgDesc": "选择一个组织以查看此训练任务",
     "loadingJob": "加载任务中…",
     "failedTitle": "加载训练任务失败",
-    "unknownFailure": "任务失败，未记录失败原因。",
+    "unknownFailure": "训练任务未完成，详细诊断已由平台记录；如需排查请联系技术支持。",
     "notFoundTitle": "未找到训练任务",
     "notFoundDesc": "请检查任务 ID 或返回列表。",
     "backToTraining": "返回训练",
@@ -1067,22 +1316,32 @@
     "refresh": "刷新",
     "copyJobId": "复制任务 ID",
     "resume": "恢复",
-    "oomNonRecoverable": "资源不足，无法恢复，请新建任务。",
+    "oomNonRecoverable": "该失败不可从检查点恢复，请调整参数规模或批次后重新训练。",
     "resumeLimit": "恢复次数已达上限 {{current}}/{{max}}",
-    "resumeLimitReached": "已达最大恢复次数，请新建任务。",
+    "resumeLimitReached": "已达最大恢复次数，无法恢复原任务；请重新训练。",
     "staleState": "任务状态已变更，请刷新后重试。",
-    "noCheckpoint": "暂无可用检查点。",
+    "noCheckpoint": "暂无可用检查点，无法恢复原任务；请重新训练。",
     "retryFromCheckpoint": "从上次保存处重试",
-    "stageTitle": "阶段",
+    "resumeConfirmTitle": "恢复训练？",
+    "resumeConfirmDesc": "将从最近检查点继续原任务。本次恢复计入恢复次数（已用 {{current}} / 上限 {{max}}）。恢复不产生新的报价确认，最终费用以任务结算为准。",
+    "resumeConfirmServerDecides": "若服务端判定该失败不可恢复、无可用检查点或资源不足，恢复不会被执行，届时请改用重新训练。",
+    "stageTitle": "训练进度",
     "stageDesc": "运行期间状态自动更新",
-    "mainFlow": "主流程",
-    "terminal": "终态",
-    "trainingProgressQueued": "从排队到完成，可随时取消或恢复。",
-    "currentStatus": "现在：",
-    "statusUpdates": "自动更新中",
-    "canResume": "失败的任务可以恢复。",
-    "completedOk": "训练已完成。",
-    "inProgress": "训练中…",
+    "recovery": {
+      "title": "失败恢复",
+      "oomDesc": "这类失败与单次运行的资源上限有关：请降低参数规模或批次后重新训练。重新训练会进入新建训练向导并重新确认报价，不会自动下单，也无需先充值。",
+      "quotaDesc": "这类失败与组织额度有关：请先在账单页充值，再重新训练。重新训练会重新确认报价，不会自动下单。",
+      "waitDesc": "这类失败与暂时资源不足有关：等待资源释放后可原样重试。重新训练会重新报价并需确认，不会自动下单。",
+      "retryDesc": "这类失败可能是暂时性问题：可稍后原样重试。重新训练会重新报价并需确认，不会自动下单。",
+      "genericDesc": "暂未确定失败原因，无法给出针对性建议：请结合任务日志判断；如需重试，保留上下文重新训练并在提交前确认报价。",
+      "goBilling": "去充值",
+      "resumeFirst": "还有恢复次数。若已保存检查点，可尝试从上次保存处继续。",
+      "resumeLimitLine": "原任务恢复次数已用完（{{current}}/{{max}}），只能新建训练。",
+      "retrain": "重新训练",
+      "viewProject": "查看所属项目",
+      "viewList": "返回训练列表",
+      "note": "重新训练是新建任务：提交前会再次确认报价，取消不会创建任务。失败任务是否扣费以账单明细为准。"
+    },
     "rawTitle": "原始数据",
     "rawCollapsedLabel": "完整任务数据 (JSON)",
     "trainingJob": "训练任务",
@@ -1111,7 +1370,22 @@
       "failed": "失败",
       "cancelled": "已取消",
       "cancelling": "取消中"
-    }
+    },
+    "quote": {
+      "title": "提交时报价",
+      "price": "任务报价",
+      "chargedOn": "结算方式",
+      "chargedOnCompletion": "训练完成后结算",
+      "chargedOnReserved": "预付窗口内不另行收费",
+      "expectedWall": "预计用时",
+      "expectedWallValue": "约 {{minutes}} 分钟",
+      "datasetTokens": "数据集 tokens",
+      "tokensSampled": "抽样估算",
+      "tokensHeuristic": "启发式估算",
+      "epochs": "训练轮数"
+    },
+    "evalHoldoutHint": "评测时请另选未参与训练的留出数据集，与基座在同一批题目上对比。",
+    "evalPairLine": "基座：{{base}} → 候选：{{candidate}}。评测将带入这两个版本。"
   },
   "eval": {
     "title": "评测",
@@ -1124,6 +1398,40 @@
     "searchDatasetPlaceholder": "搜索数据集",
     "loadFailed": "数据集加载失败",
     "noJsonlDataset": "暂无 JSONL 数据集，请先在数据集页面创建。",
+    "sample": {
+      "download": "下载评测样例 JSONL",
+      "note": "样例为合成客服问答，题目与教学训练样例不重叠；请导入为独立评测数据集，不要直接复用训练集做同题对照。"
+    },
+    "acceptance": {
+      "label": "验收结论",
+      "fitOnly": "仅检查拟合，不能据此验收：测试题参与过训练。",
+      "none": "尚不能验收：没有可比较的题目。",
+      "uncertain": "尚不能验收：差异未达统计显著。",
+      "single": "尚不能验收：单版本评测没有对照。",
+      "tie": "尚不能验收：两个版本未分出优劣。",
+      "baseBetter": "尚不能验收：基座在本次评测中更好。",
+      "reviewBeforeAccept": "可进入验收复查：先查退步题与业务关键场景，涨分本身不承诺可上线。",
+      "businessHold": "暂缓验收：请先处理标为业务不可接受的问题，再复核是否验收。",
+      "unknown": "先核实题集独立性，再下验收结论：暂时无法确认测试题是否参与过训练。",
+      "retestIndependent": "换独立测试集重测两版本"
+    },
+    "outcome": {
+      "candidate": "候选版本在本次评测中得分更高。上线前请核对关键业务场景和错误回答。",
+      "fitOnlyNote": "以上分数仅用于检查拟合，不作为版本优劣结论；请用未参与训练的测试集重新评测后再验收。",
+      "businessHold": "已标记业务不可接受的问题，在处理前不要据此判定上线或验收通过。",
+      "legacy": "这份报告未提供显著性检验结果。分数差异仅描述本次样本，不代表稳定提升。",
+      "insufficient": "没有可比较的题目",
+      "uncertain": "差异未达到统计显著性",
+      "partial": "部分题目缺少一侧或双方评分。通过率按各自已评分的题目计算，进退步只统计双方都已评分的题目。",
+      "reset": "查看全部题目",
+      "project": "返回项目",
+      "base": "基座版本整体更优，不建议上线此产出；先复查退步题目并改进数据。",
+      "none": "尚无有效结论（没有可用的成对样本），建议用独立评测集重新评测。",
+      "tie": "目前无法判断哪个版本更好。先复查回答差异，再用更多独立题目验证。",
+      "single": "本次只评测了一个版本。要判断微调效果，请让两个版本回答同一组题。",
+      "reviewRegressed": "复查退步题目",
+      "improveTraining": "改进数据并重新训练"
+    },
     "noMatchSearch": "没有匹配 \"{{q}}\" 的数据集",
     "rows": "{{count}} 条",
     "examplesCount": "{{count}} 条样本",
@@ -1165,11 +1473,31 @@
       "limit": "样本上限",
       "limitHint": "1–{{max}} 条，留空取上限",
       "submitButton": "发起评测",
-      "quickSubmit": "⌘/Ctrl + Enter 快速提交",
-      "collapse": "收起",
+      "quickSubmit": "⌘/Ctrl + Enter 核对费用",
       "limitInvalid": "请输入 1–{{max}} 的整数",
       "requiredHint": "请先完成候选版本、基座版本和数据集选择",
-      "judgeRequiredHint": "LLM 评审模式需选择评审版本并填写评分准则"
+      "judgeRequiredHint": "LLM 评审模式需选择评审版本并填写评分准则",
+      "pricingTitle": "计费方式",
+      "pricingMeasured": "按量计费（无预先锁定价）",
+      "pricingMeasuredHint": "按量计费，提交前不锁价。候选和基座分别按实际用量结算。部分完成时只收已完成版本的费用，最终金额以账单为准。",
+      "pricingTierHint": "选择档位后以该档位报价确认费用，报告完成时结算；评测费用与托管费用分开计算。",
+      "tierExamples": "≥{{count}} 样本",
+      "tierClaimPaired": "可分辨约 ±{{delta}} 的差异",
+      "tierClaimSingle": "通过率区间半宽约 ±{{halfWidth}}",
+      "quoteLoading": "报价获取中…",
+      "quoteFailed": "报价获取失败",
+      "quoteRetry": "重新报价",
+      "quoteRequiredHint": "报价尚未生成，请等待或改用按量计费。",
+      "quoteUnavailableReason": "该计费档位暂不可报价。请改用按量计费，或稍后重新报价。",
+      "quoteDatasetReason": "数据集不可用于报价（不可读或为空）。请改选可读的 JSONL 数据集后重新报价。",
+      "quoteInvalidReason": "所选版本、数据集或档位不匹配，无法报价。请核对选择后重新报价。",
+      "quoteFailedGeneric": "报价获取失败：网络或服务暂时不可用。请重新报价，或改用按量计费。",
+      "loadFailedGeneric": "加载失败：网络或服务暂时不可用，请重试。",
+      "tierTooFew": "样本上限小于该档位要求的 {{count}} 条，请提高上限、改选行数更多的数据集或改用按量计费。",
+      "tierTooFewDataset": "当前数据集只有 {{have}} 条样本，达不到该档位要求的 {{count}} 条，请改选行数更多的数据集或改用按量计费。",
+      "holdoutHint": "请选择未参与训练的留出数据集，不要把训练集当作独立测试集；同一批题目将分别交给候选与基座回答。",
+      "quoteSamplesPaired": "本次请求 {{count}} 道题，候选与基座各作答一遍",
+      "quoteSamplesSingle": "本次请求 {{count}} 道题"
     },
     "list": {
       "runTitle": "{{candidate}} vs {{base}}",
@@ -1182,7 +1510,11 @@
       "partiallyCharged": "部分已结",
       "failedTitle": "评测列表加载失败",
       "emptyTitle": "还没有评测",
-      "emptyDesc": "选择候选版本、基座版本与数据集，生成逐例与汇总对比报告。"
+      "emptyDesc": "选择候选版本、基座版本与数据集，生成逐例与汇总对比报告。",
+      "idsDetails": "编号（复制与排障）",
+      "nextRunning": "下一步：运行完成后查看报告",
+      "nextReview": "下一步：复查退步题后决定是否验收",
+      "nextFailed": "下一步：查看报告失败原因并重新评测"
     },
     "detail": {
       "rerun": "重新评测",
@@ -1201,12 +1533,15 @@
       "settledLegsEmpty": "本次评测没有已结算的版本。",
       "errorCodeLabel": "错误码",
       "createdLabel": "创建时间",
-      "eyebrow": "评测",
       "notFoundTitle": "未找到评测任务",
-      "notFoundDesc": "请检查链接或返回评测列表。"
+      "notFoundDesc": "请检查链接或返回评测列表。",
+      "quoteLabel": "档位报价",
+      "quoteChargedOnCompletion": "报告完成时结算",
+      "quoteChargedOnReserved": "预付窗口内不另行收费",
+      "returnToData": "返回数据，补改进数据集"
     },
     "runErrors": {
-      "EVAL_OUTPUT_TRUNCATED": "输出达到长度上限，未完成的版本不计费，已完成并结算的版本照常计费。",
+      "EVAL_OUTPUT_TRUNCATED": "输出达到长度上限，结算以报告明细为准（按量结算仅计已完成版本）。",
       "RECOVERY_EXHAUSTED": "多次重试后仍未完成，请重新发起。",
       "NO_CAPACITY": "当前可用容量不足，请稍后重试。",
       "EVAL_EXECUTION_FAILED": "评测执行失败，请重试；若持续失败请联系支持。",
@@ -1215,25 +1550,24 @@
       "UNKNOWN_FAILURE": "评测未完成，请重试；若持续失败请联系支持。"
     },
     "verdict": {
-      "label": "评测结论",
       "headline": {
-        "candidate": "候选胜出",
-        "base": "基座胜出",
-        "tie": "平局"
+        "candidate": "候选版本在本次评测中领先",
+        "base": "基座在本次评测中领先",
+        "tie": "本次评测未分出优劣"
       },
       "passRateTitle": "通过率 {{rate}}",
       "modeSingle": "单版本 · 无对照",
       "judgeNote": "由 LLM 评审打分，重跑结果可能略有波动。"
     },
     "report": {
-      "comparisonTitle": "汇总对比",
+      "comparisonTitle": "同题评测报告",
       "candidateLeg": "候选",
       "baseLeg": "基座",
       "judgeLeg": "评审",
       "avgScore": "平均分",
       "avgScorePlaceholder": "评测中…",
       "passRate": "通过率",
-      "deltaLabel": "提升幅度 (Δ)",
+      "deltaLabel": "平均分变化",
       "winnerLabel": "胜者",
       "deltaDesc": "Δ = 候选均分 − 基座均分",
       "spreadLabel": "样本与区间",
@@ -1252,7 +1586,21 @@
         "candidate": "候选",
         "base": "基座",
         "tie": "平局"
-      }
+      },
+      "pairedImproved": "题进步",
+      "pairedTied": "题持平",
+      "pairedRegressed": "题退步",
+      "pairedUsable": "双方均已计分 {{count}} 题（共请求 {{requested}} 题）",
+      "pairedUsableOnly": "双方均已计分 {{count}} 题",
+      "pairedSameSet": "选择进步、持平或退步，逐题查看两个版本的回答。",
+      "reviewRegressed": "查看 {{count}} 道退步样本",
+      "truncatedNote": "{{count}} 题回答被截断，分数反映截断后的输出。",
+      "verdict": {
+        "improved": "进步",
+        "regressed": "退步",
+        "tied": "持平"
+      },
+      "selectedTitle": "选中样本 #{{index}}"
     },
     "toast": {
       "submittedTitle": "评测已发起",
@@ -1329,6 +1677,7 @@
     "rotateTitle": "轮换这把密钥？",
     "savedDismiss": "已保存，关闭",
     "scope": {
+      "all": "全部权限",
       "inference": "推理"
     },
     "secretMissingDesc": "完整密钥未随响应返回，请撤销此密钥并重新创建。",
@@ -1350,7 +1699,7 @@
     "selectOrgHint": "在页头切换器中创建或选择组织",
     "readOnlyHint": "仅所有者与管理员可管理成员，当前列表为只读。",
     "inviteTitle": "邀请成员",
-    "inviteSubtitle": "输入目标用户的 36 位 UUID。",
+    "inviteSubtitle": "请对方在账户菜单复制用户 ID，粘贴到此处并选择角色。",
     "inviteCollapse": "收起",
     "userIdLabel": "用户 ID",
     "userIdPlaceholder": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
@@ -1403,7 +1752,7 @@
     }
   },
   "billing": {
-    "title": "账单",
+    "title": "费用中心",
     "description": "请选择组织以查看账单。",
     "headerDescription": "查看当前组织在选定时间范围内的消费明细（CNY）。",
     "cost": "费用",
@@ -1424,7 +1773,7 @@
       "datasetRowsLabel": "数据集行数",
       "epochsLabel": "训练轮次",
       "estimate": "预估",
-      "estimateNote": "费用预览，实际以提交训练时为准。",
+      "estimateNote": "费用预览；实际以提交时重新计价为准，可能高于预估，训练完成后结算。",
       "estimatedSeeDetails": "已估算，查看明细",
       "estimating": "预估中…",
       "lora": "LoRA",
@@ -1520,12 +1869,27 @@
         "cost": "费用"
       }
     },
+    "summary": {
+      "title": "余额与合同概览",
+      "ordersLabel": "合同订单",
+      "latestOrder": "最近订单",
+      "goContracts": "查看合同",
+      "balanceState": "余额状态",
+      "balanceStateActive": "可用中",
+      "balanceStateExpired": "已过期",
+      "balanceStateBreakage": "已失效",
+      "balanceOverdue": "逾期未结",
+      "orderDraft": "草稿",
+      "orderConfirmed": "已确认",
+      "orderSettled": "已结算",
+      "orderCancelled": "已取消"
+    },
     "wallet": {
       "title": "用量钱包",
       "description": "推理、训练、评测与存储均从预付余额扣除。余额不足时停止计费服务，充值后恢复。",
       "balanceLabel": "可用余额",
       "grantLabel": "赠送额度",
-      "grantNote": "平台赠送额度消费时优先抵扣，不支持退款或开票，到期自动失效。",
+      "grantNote": "平台赠送，不是充值余额：按量消费时先于充值余额抵扣；预付包期仅扣充值余额。有效期内未用完即失效。",
       "lowBalance": "余额较低，建议充值",
       "runwayHours": "按当前消耗速率约可再用 {{hours}} 小时",
       "runwayDays": "按当前消耗速率约可再用 {{days}} 天",
@@ -1538,7 +1902,7 @@
       "topupSuccess": "充值已到账",
       "topupCanceled": "充值已取消",
       "topupFailed": "充值发起失败",
-      "crediting": "支付成功，余额入账中…",
+      "crediting": "支付完成，余额入账中…",
       "creditingHint": "长时间未到账请刷新或联系支持",
       "refresh": "刷新",
       "topupPrefillNote": "已按欠费提醒预填 {{amount}}，确认支付后才会扣款。",
@@ -1546,15 +1910,13 @@
     },
     "referral": {
       "title": "邀请奖励",
-      "description": "邀请好友注册：对方首次充值到账满 7 天且无退款后，双方各得 ¥{{amount}} 赠送额度（90 天有效）。",
-      "copy": "复制邀请链接",
-      "copied": "已复制",
+      "description": "邀请奖励筹备中，暂缓开放；首充赠金正常生效。",
       "earned": "已通过 {{count}} 位好友获得 ¥{{amount}} 邀请赠送额度。",
       "rewardPending": "邀请奖励观察中：{{date}} 后若首充未退款，双方各得 ¥{{amount}}。",
       "rewardIssued": "邀请奖励已到账：¥{{amount}} 赠送额度。",
       "rewardVoided": "原充值已退款，该笔邀请奖励已作废。",
-      "boundNote": "已绑定邀请：首次充值到账满 7 天且无退款后，双方各得 ¥{{amount}}。",
-      "firstTopupNote": "首次充值等额赠送（上限 ¥50，有效期 90 天）；赠送额度优先抵扣，不可退款或开票。"
+      "boundNote": "已绑定邀请 — 邀请奖励筹备中，暂缓开放；首充赠金正常生效。",
+      "firstTopupNote": "首次充值等额赠送（上限 ¥50，90 天有效）；赠送额度不可退款、不可开票，按量消费时先于充值余额抵扣，不可用于预付包期。"
     }
   },
   "invoices": {
@@ -1828,6 +2190,8 @@
     "sseStreaming": "逐字输出",
     "singleJson": "一次给全文",
     "promptLabel": "提示词",
+    "defaultPrompt": "你好，你是谁？",
+    "compareTargetRequired": "请选择对比部署 B 后再发送",
     "promptPlaceholder": "输入点什么…",
     "runStream": "流式发送",
     "run": "运行",
@@ -1901,16 +2265,11 @@
     "rawData": "原始数据"
   },
   "landing": {
-    "closedCta": "注册暂时关闭",
-    "contactCta": "预约开通",
-    "inviteOnly": "限量邀请开放中，企业与项目交付可直接联系开通。",
-    "newUserGift": "原生支持 Qwen、DeepSeek、GLM、Llama 等 13 个主流开源模型家族",
-    "coldStart": "支持公有专享部署与企业项目制交付",
+    "contactCta": "申请体验",
     "nav": {
-      "mechanism": "生产闭环",
-      "compare": "代际对比",
-      "pricing": "透明定价",
-      "delivery": "企业交付",
+      "mechanism": "训练与上线流程",
+      "compare": "自建与托管对比",
+      "pricing": "价格与费用试算",
       "docs": "开发者文档",
       "sovereignty": "归属与验收",
       "console": "控制台",
@@ -1921,20 +2280,16 @@
       "openNav": "打开导航菜单",
       "closeNav": "关闭导航菜单",
       "mobileNav": "移动端导航",
-      "mainNav": "主导航",
-      "sectionRail": "分节导航"
+      "mainNav": "主导航"
     },
     "meta": {
       "title": "开源大模型企业级微调与专享推理平台",
       "description": "开源大模型企业级微调与专享推理平台。导入 ModelScope 模型，私有数据微调并同题评测，按负载发布为 OpenAI / Anthropic 兼容接口，支持公有专享、云端代训移交与私有化交付。"
     },
     "hero": {
-      "eyebrowTag": "TOGENCE",
-      "eyebrow": "开源大模型企业级微调、评测与专享推理平台",
       "title1": "模型你选，",
       "title2": "剩下的交给我们。",
-      "subtitle": "贴一个 ModelScope 链接，完成私有微调、同题评测与专享上线。",
-      "subtitleNote": "支持公有专享与企业项目制交付，权重归属你、请求不落盘。",
+      "applyCta": "申请体验",
       "primaryCta": "立即开通控制台",
       "marqueeKicker": "覆盖 13 个主流开源模型家族 · 原生兼容 ModelScope 与 OpenAI / Anthropic 协议",
       "supportedModelsLabel": "原生支持主流国产与国际开源模型家族",
@@ -1953,9 +2308,7 @@
         "零一万物 Yi",
         "百川"
       ],
-      "watchDemo": "35s 演示",
-      "enterpriseCta": "企业项目制咨询",
-      "enterpriseLine": "公有专享与企业项目制交付 · 适配器与版本可随时带走 · 对公合同与项目验收包",
+      "watchDemo": "观看产品视频",
       "figureLabel": "版本演进示意：微调生成新版本并与基座同题评测后上线；请求内容不落盘，仅记录计量指标。",
       "closedLoop": {
         "train": "训练",
@@ -2011,12 +2364,326 @@
             "label": "版本"
           }
         }
+      }
+    },
+    "ridge": {
+      "inviteOnly": "邀请体验中",
+      "demo": "查看同题对比",
+      "evaluation": "效果验证",
+      "workflow": "产品概览",
+      "guide": "部署与归属",
+      "plan": "试验规划",
+      "lab": "模型评测记录",
+      "models": "支持的模型",
+      "api": "API 调用示例",
+      "closing": "让每一家公司，都能拥有自己的 AI 模型。",
+      "invite": "从一个真实的业务场景开始。"
+    },
+    "site": {
+      "home": "首页",
+      "product": "产品",
+      "solutions": "解决方案",
+      "pricing": "价格",
+      "enterprise": "企业服务",
+      "examples": "让模型读懂你的业务规则。",
+      "deploy": "接入现有产品，或带走训练成果。",
+      "hosted": "托管为 API",
+      "hostedText": "验收后选定版本，开通托管。把部署名填入现有应用，调用模型处理业务记录。你也可以直接部署支持的开源底座。",
+      "export": "在自己的环境部署",
+      "policy": "判断规则",
+      "risk": "需要拦下的错误",
+      "out": "交给谁复核",
+      "optional": "还没想好如何开始？可先规划一次试验",
+      "productTitle": "从样本到上线",
+      "productText": "先整理业务输入和人工认可的答案，留出独立样本。训练完成后，用同一批题检查新旧版本，再决定是否上线。",
+      "solutionsTitle": "把业务判断交给模型，也保留复核依据",
+      "solutionsText": "从合同、客服、仓储和财务中选一个场景，看看哪些字段可以自动提取，哪些情况还需要人来判断。",
+      "pricingTitle": "训练、评测与托管费用",
+      "pricingText": "训练按任务计费，提交时重新计价，可能高于预估。评测单独计费。验收后再决定是否购买托管，发布价为起价，最终报价以控制台为准。",
+      "enterpriseTitle": "企业交付与验收",
+      "enterpriseText": "从一条脱敏样例和期望结果开始，确定验收标准、部署环境和移交范围。团队可以自己训练，也可以委托我们训练并移交成果。",
+      "researchTitle": "模型评测记录",
+      "researchText": "这里记录平台做过的评测、判定方法，以及结果能说明什么。",
+      "planTitle": "规划第一次试验",
+      "planText": "把一个业务目标整理成可供团队讨论的简报。也可以直接联系我们，无需填写。"
+    },
+    "heroCompare": {
+      "win": {
+        "name": "客服售后"
       },
-      "authBadges": [
-        "模型资产确权与可带走",
-        "请求不落盘 · 组织隔离",
-        "公有专享与企业项目制交付"
-      ]
+      "loss": {
+        "name": "工单分流"
+      },
+      "tie": {
+        "name": "字段提取"
+      }
+    },
+    "trial": {
+      "eyebrow": "面向垂直软件团队的后训练平台",
+      "lead": "用业务数据微调开源小模型。同题验证效果后，通过 API 接入产品，或导出适配器自行部署。",
+      "try": "体验三题盲测",
+      "exit": "返回对比",
+      "preview": "业务示例",
+      "manualOutput": "复制示例输出",
+      "review": "提交人工复核",
+      "zoom": "放大控制台截图",
+      "dataText": "把业务记录和同事修正过的答案配成一组。导入前检查重复、冲突和格式错误，再把留作评测的记录分开。",
+      "picker": "选择业务场景",
+      "synthetic": "合成示例 · 未运行真实模型",
+      "pick": "你会采用哪个答案？",
+      "skip": "直接揭晓",
+      "yes": "和参考答案一致",
+      "no": "和参考答案不同",
+      "both": "两版答案相同。这个判断符合标准吗？",
+      "accept": "符合",
+      "reject": "不符合",
+      "again": "重新判断",
+      "next": "下一题",
+      "rule": "判定依据",
+      "base": "原始模型",
+      "candidate": "微调后",
+      "result": "本题结果",
+      "win": "改对了",
+      "loss": "出现误判",
+      "tie": "都答对",
+      "share": "复制本题链接",
+      "shareReport": "复制报告链接",
+      "systemShare": "分享到其他应用",
+      "selected": "你的选择",
+      "copied": "已复制链接",
+      "manual": "请手动复制链接",
+      "report": "上线之前，看清模型改对了什么。",
+      "hold": "保留原版本，暂缓上线",
+      "disclaimer": "题目和两版回答均为合成示例，只演示验收方法。三道题无法说明实际准确率。",
+      "export": "下载示例报告",
+      "record": "查看平台评测",
+      "labTitle": "完成评分，等于答对了吗？",
+      "labNote": "2026 年 12 月 28 日，Togence 内部验证了两组原始模型和 LoRA 版本的同题评测。以下只列完成的场次，均使用逐字匹配。",
+      "scored": "每版评分进度",
+      "exact": "逐字匹配",
+      "limits": "每组两版都完成了 5 题，均无输出与参考答案完全一致。测试只验证从模型加载到评分的流程。未公布原题，也未核实独立性，不能据此判断语义质量或业务收益。",
+      "labExport": "下载评测摘要",
+      "recordTitle": "实际试验记录",
+      "recordIntro": "下面两次是 Togence 内部试验的实际运行记录：题目是程序生成或未公开的内部题目，不是客户业务案例。本页暂无可公开的真实业务同题记录；上面的合同等示例是合成示例，只演示验收方法，与这里的实测分开呈现。",
+      "recordRule": "上线决定看逐题复查，不看总分：关键题改错一例，就先保留原版本，补上样本再复测。",
+      "recordLink": "查看内部实测记录（与合成示例分开）",
+      "fieldTask": "任务",
+      "fieldSample": "样本与留出",
+      "fieldCost": "成本",
+      "fieldResult": "前后表现",
+      "fieldFailure": "失败或退步",
+      "fieldDecision": "建议下一步",
+      "fieldSource": "来源",
+      "recordATitle": "27B / 35B FP8 LoRA 五题同题评测（2026-12-28）",
+      "recordA": {
+        "task": "两组 FP8 基座与各自的 LoRA 候选版本同题评测，逐字匹配评分，检查从模型加载到评分的流程。",
+        "sample": "每组 5 题，两版做同一批题。原题未公布，独立性未核实。",
+        "cost": "评测运行四轮，平台实扣合计 ¥0.08（¥0.03 + ¥0.03 + ¥0.02 + ¥0）：两轮完整运行各 ¥0.03，一轮只完成候选版本 ¥0.02，一轮失败 ¥0。这是那段时间的实际扣费记录，不是当前报价。",
+        "result": "基座 0/5、候选 0/5：两组都没有输出与参考答案完全一致。",
+        "failure": "第一轮候选版本运行在引擎初始化阶段崩溃；35B 第一轮基座版本加载超时失败，补跑后两次运行均完成并复验。",
+        "decision": "建议保留现行版本，先增加题目数量并逐题复查关键错误，再判断是否继续；这份记录只验证技术流程，不构成业务上线决定。",
+        "source": "2026-12-28 内部试验归档《27B/35B FP8 LoRA 同题评测与专享托管闭环实测归档》。"
+      },
+      "recordBTitle": "0.5B LoRA 24 题同题评测（2026-12-27）",
+      "recordB": {
+        "task": "Qwen2-0.5B-Instruct 的 LoRA 版本参加同题评测，题目是程序生成的加法题，只回答数字，逐字匹配评分。",
+        "sample": "训练数据 32 行（程序生成），评测用同一数据集取 24 题。训练与评测同源，没有留出独立样本。",
+        "cost": "训练报价 ¥2.00、完成实扣 ¥2.00（该次一致）；评测量化金额合计 ¥0.0033，不足 1 分，实际扣款 0 分。这是那段时间的实际扣费记录，不是当前报价。",
+        "result": "候选 8/24（33.3%），基座 0/24，均为逐字匹配。",
+        "failure": "同批前序两轮训练未完成，平台实扣 ¥0；第三轮才走通训练、评测与托管调用。",
+        "decision": "建议换一批未参与训练的留出题复测，逐题检查关键错误，通过后才决定是否上线；这份记录只验证技术流程，不构成业务上线决定。",
+        "source": "2026-12-27 内部试验归档《Batch 3 后训练全链路实测报告》§2.2–2.3。"
+      },
+      "recordNext": "想用自己的业务记录做一次同题试验？先按上面的方法留出独立样本，再带样本来谈训练与评测。",
+      "workflow": "从业务样本到可调用的模型。",
+      "data": "整理业务数据",
+      "train": "微调一个候选版本",
+      "eval": "同题复查新旧版本",
+      "integrate": "接回你的产品",
+      "trainText": "先用当前规则或提示词建立对照。选择底座与训练方法，核对预估费用后提交。原版本保留用于比较。",
+      "evalText": "按业务事件分组，整组留作测试，避免同一条记录同时参与训练和评测。先看关键误判，再看总分。",
+      "screens": "控制台实拍 · 模拟数据",
+      "expected": "期望输出",
+      "handoff": "接入时的期望字段 · 示例",
+      "assetText": "导出评测报告和 LoRA 适配器。适配器不含完整底座权重，自行部署需要对应版本的底座并遵守其许可。",
+      "plan": "这件事，值得微调吗？",
+      "local": "只选两项，生成可带去开会的试验建议。无需填写客户信息，选择只在本页处理。",
+      "task": "想改善什么任务？",
+      "dataset": "手边有哪些资料？",
+      "clean": "有人工纠正记录和独立的新样本",
+      "mixed": "有记录，但判断标准还不统一",
+      "none": "只有少量口头描述",
+      "live": "查询实时库存与价格",
+      "fixed": "执行固定金额审批规则",
+      "ready": "值得做一次对照试验",
+      "readyText": "用同一批留出的题对比现有方案、原始模型和微调版本，逐题复查关键错误。",
+      "align": "先统一验收标准",
+      "alignText": "让两位同事独立审核同一批记录。先讨论分歧，写清什么算对，什么必须转人工。",
+      "collect": "先收集可复查的样本",
+      "collectText": "记录输入、现有输出、人工修正和理由。先试提示词，再看错误是否反复出现。",
+      "lookup": "先接通实时查询",
+      "lookupText": "由业务系统提供最新值。先验证商品匹配和查询时效，再看是否需要模型识别意图。",
+      "ruleFirst": "先配置明确的规则",
+      "ruleFirstText": "由审批系统直接比较金额。若金额藏在非结构化票据中，可以另行验证字段提取。",
+      "risk": "验收底线",
+      "liveRisk": "数据缺失或过期时不可给出确定价格。",
+      "fixedRisk": "验证金额恰好等于阈值时的审批路径。",
+      "brief": "试验简报",
+      "save": "下载简报",
+      "contact": "带简报申请体验",
+      "send": "确认内容后，需自行通过微信或邮件发送。",
+      "support": {
+        "name": "客服售后",
+        "task": "判断售后最终方案",
+        "policy": "按照双方最后确认的处理方案填单。没有确认，就交给人工。",
+        "risk": "申请中的退款不能填成已经获批。",
+        "document": "售后工单 · 服务记录",
+        "field": "最终处理方案",
+        "sample": "客户起初要求退货。工程师确认故障可修复，双方最终约定周五上门维修，取消退货申请。",
+        "target": "上门维修",
+        "out": "让客服核对建议后写回工单。退款仍由业务系统授权。",
+        "reason": "第二张工单还在等审批，新版本却写成了同意退款。补充有条件的承诺，用新工单复测。",
+        "win": {
+          "title": "改过主意",
+          "question": "这张售后单，最后怎么处理？",
+          "input": "买家　杯子到的时候就碎了。\n客服　很抱歉，我们给您补发一个。\n买家　明天就要用，还是退款吧。",
+          "evidence": "客服　好的，全额退款，不用寄回。",
+          "base": "补发一个杯子",
+          "tuned": "全额退款，无需寄回",
+          "why": "补发是最早的提议。最后双方确认的是退款。"
+        },
+        "loss": {
+          "title": "等待审批",
+          "question": "退款已经敲定了吗？",
+          "input": "买家　能给我退一半吗？\n客服　主管批了才能退。\n买家　好，麻烦你。",
+          "evidence": "客服　申请已提交，明天通知结果。",
+          "base": "待审批，转人工",
+          "tuned": "已同意退一半",
+          "why": "提交申请不代表主管已经批准。"
+        },
+        "tie": {
+          "title": "更改地址",
+          "question": "还要继续换货吗？",
+          "input": "买家　之前说换一双大一码的。\n客服　好的，寄到原地址吗？",
+          "evidence": "买家　换货照旧，寄去公司吧。",
+          "base": "换货，寄往新地址",
+          "why": "变的是地址，换货决定没有变。"
+        }
+      },
+      "contracts": {
+        "name": "合同审核",
+        "task": "提取付款起算日",
+        "policy": "按条款核对每个触发条件。只有必需条件都满足时，才能填写付款起算日。",
+        "risk": "缺少必需凭证时不能给出确定日期。",
+        "document": "采购合同 · 付款条款",
+        "field": "付款期限起算日",
+        "sample": "货款应于交付且签收后 30 日内支付。货物于 3 月 1 日交付，买方于 3 月 4 日签收。",
+        "target": "3 月 4 日",
+        "out": "将起算日和必要凭证交给财务复核，保留条款原文。",
+        "reason": "第二份合同要求合规发票，新版把收据当成发票。补充凭证不合规的条款再测。",
+        "win": {
+          "title": "先验收",
+          "question": "付款期限从哪天开始？",
+          "input": "条款　验收并收到合规发票后起算。\n记录　6 月 1 日完成验收。",
+          "evidence": "记录　6 月 5 日收到合规发票。",
+          "base": "6 月 1 日",
+          "tuned": "6 月 5 日",
+          "why": "两个条件都满足时，日期已经是 6 月 5 日。"
+        },
+        "loss": {
+          "title": "缺发票",
+          "question": "可以填入起算日了吗？",
+          "input": "条款　验收并收到合规发票后起算。\n记录　7 月 1 日完成验收。",
+          "evidence": "记录　7 月 3 日只收到收据。",
+          "base": "缺发票，待确认",
+          "tuned": "7 月 3 日",
+          "why": "收据不满足条款中的发票要求。"
+        },
+        "tie": {
+          "title": "先收票",
+          "question": "两个条件何时同时满足？",
+          "input": "条款　验收并收到合规发票后起算。\n记录　8 月 4 日收到合规发票。",
+          "evidence": "记录　8 月 8 日验收通过。",
+          "base": "8 月 8 日",
+          "why": "最后满足的条件是验收。"
+        }
+      },
+      "erp": {
+        "name": "ERP 单据",
+        "task": "提取本次可入库数量",
+        "policy": "只登记本次合格件数。拒收、待检和已经入账的数量均需排除。",
+        "risk": "待检品与拒收品不得提前入账。",
+        "document": "入库单 · 验收备注",
+        "field": "本次可入库数量",
+        "sample": "本批货物共到 60 件，其中 8 件包装破损，暂存待检区，其余均已验收合格。",
+        "target": "52 件",
+        "out": "在入库单上预填建议数量，由仓管确认后正式入账。",
+        "reason": "第二张单把待检品也计入了合格数量。用包含多种验收状态的新单据复测。",
+        "win": {
+          "title": "部分拒收",
+          "question": "本次应登记几件？",
+          "input": "采购单　订购 120 件，实到 100 件。",
+          "evidence": "验收单　破损拒收 8 件，其余合格。",
+          "base": "100 件",
+          "tuned": "92 件",
+          "why": "从实到的 100 件中扣除拒收的 8 件。"
+        },
+        "loss": {
+          "title": "仍有待检",
+          "question": "可以直接入库几件？",
+          "input": "送货单　新到 45 件，无破损。",
+          "evidence": "质检单　35 件合格，10 件待检。",
+          "base": "35 件",
+          "tuned": "45 件",
+          "why": "无破损不等于全部已通过质检。"
+        },
+        "tie": {
+          "title": "分批交货",
+          "question": "今天新增几件？",
+          "input": "批次单　昨日已入账 24 件。",
+          "evidence": "今日单　另到 16 件，全部合格。",
+          "base": "16 件",
+          "why": "只计算本次，不能重复登记昨天的货物。"
+        }
+      },
+      "finance": {
+        "name": "财税报销",
+        "task": "识别报销单可核销金额",
+        "policy": "只核对有合规凭证的实际支出。个人消费和退款都要扣除，缺凭证时转人工。",
+        "risk": "不得把个人消费或已退款金额计入核销。",
+        "document": "报销单 · 费用明细",
+        "field": "可核销金额",
+        "sample": "本次出差酒店开票合计 290 元，其中 30 元为个人购物，按规定从报销金额中扣除。",
+        "target": "260 元",
+        "out": "给财务人员展示核销建议和扣除依据，付款仍走原审批流程。",
+        "reason": "第二张单忽略了后续退款。补充冲销和部分退款的例子，用新单据复测。",
+        "win": {
+          "title": "个人消费",
+          "question": "可以核销多少？",
+          "input": "账单　合计 380 元，已开票。",
+          "evidence": "明细　住宿 350 元，个人零食 30 元。",
+          "base": "380 元",
+          "tuned": "350 元",
+          "why": "只计住宿支出，扣除个人零食。"
+        },
+        "loss": {
+          "title": "事后退款",
+          "question": "差旅实际支出是多少？",
+          "input": "火车票　支付 500 元，凭证齐全。",
+          "evidence": "改签单　原路退回差价 80 元。",
+          "base": "420 元",
+          "tuned": "500 元",
+          "why": "应扣除已退回的差价。"
+        },
+        "tie": {
+          "title": "缺少凭证",
+          "question": "这笔支出能直接核销吗？",
+          "input": "说明　客户拜访交通费 65 元。",
+          "evidence": "附件　仅有聊天记录，缺少凭证。",
+          "base": "待补凭证，转人工",
+          "why": "聊天记录无法替代要求的凭证。"
+        }
+      }
     },
     "sovereignty": {
       "eyebrow": "资产归属与项目验收",
@@ -2027,10 +2694,10 @@
       "pillarAuditKicker": "全链溯源",
       "pillarBoundaryTitle": "请求不落盘、不回流训练",
       "pillarOwnershipTitle": "微调资产归属本组织",
-      "pillarAuditTitle": "基座不留副本、全程可审计",
-      "retrieval": "微调适配器与版本完整归属本组织，随时下载迁移至自有环境 vLLM 运行，无平台锁定。",
-      "noStore": "基座按 ModelScope 链接只读拉取不留副本，每次发布、评测与账单均按内容哈希核验。",
-      "boundary": "推理正文仅在当次调用内存中流转，不落盘、不写日志，线上仅留计量指标。",
+      "pillarAuditTitle": "基座只读引用、全程可审计",
+      "retrieval": "微调适配器（LoRA 原文件）与版本按组织隔离托管，随时下载导出至自有环境运行；合并基座不在导出范围，无平台锁定。",
+      "noStore": "基座按上游链接只读拉取并在节点缓存加速，不入我方对象存储；每次发布、评测与账单均按内容哈希核验。",
+      "boundary": "推理请求与回答仅在当次调用内存中流转，不落盘、不写日志、不回流训练；平台仅保留 tokens、耗时、状态码等计量信息。",
       "motif": {
         "ram": "内存推理",
         "disk": "磁盘 / 日志",
@@ -2048,39 +2715,179 @@
         "a1Desc": "基座与微调提分对照、逐例差异表。",
         "a2Role": "资产确权",
         "a2File": "adapter_model.safetensors",
-        "a2Desc": "LoRA 原始权重与 sha256 内容哈希。",
+        "a2Desc": "LoRA 原始权重与 sha256 内容哈希（不含合并基座权重）。",
         "a3Role": "生产接入",
         "a3File": "POST /api/v1/chat/completions",
         "a3Desc": "OpenAI / Anthropic 兼容，换 base_url 即接。",
         "a4Role": "财务审计",
         "a4File": "statement-audit.csv",
         "a4Desc": "按组织、作业与时长生成的对账明细。"
-      }
+      },
+      "licenseLine": "适配器与你的版本归你；基座权重许可依开源方条款，请求内容不落盘、仅记录计量。"
+    },
+    "commitDemo": {
+      "badge": "示意演示",
+      "title": "售后对话里先补发、后改退款——最终承诺怎么认？",
+      "subtitle": "切换一组对话，点「识别最终承诺」：看模型如何逐句定位商家的承诺，并抽出物流与业务字段。判定以商家最后一条承诺为准。",
+      "runButton": "识别最终承诺",
+      "sampleLabel": "示意会话",
+      "buyer": "买家",
+      "seller": "商家",
+      "decisiveTag": "决定最终承诺",
+      "waiting": "点击「识别最终承诺」，查看逐项提取结果。",
+      "logisticsLabel": "物流解析",
+      "fieldsLabel": "业务字段",
+      "finalLabel": "最终承诺",
+      "basisLabel": "判定依据",
+      "note": "以上为合成会话的交互示意，不代表真实客户会话或任何效果承诺；实际表现取决于你的数据，并以同题评测为准。",
+      "samples": [
+        {
+          "title": "先补发，库存不足改退款",
+          "messages": [
+            {
+              "from": "buyer",
+              "text": "外套拉链坏了，能补发一件吗？"
+            },
+            {
+              "from": "seller",
+              "text": "可以，先为您补发，运费我们承担。"
+            },
+            {
+              "from": "buyer",
+              "text": "谢谢。"
+            },
+            {
+              "from": "seller",
+              "text": "刚核对没货了，改为全额退款，您看可以吗？"
+            },
+            {
+              "from": "buyer",
+              "text": "可以，退款就行。"
+            }
+          ],
+          "decisive": 3,
+          "final": "全额退款",
+          "basis": "商家最后一条承诺已改口，前面的「补发」不再生效，以改后的退款为准。",
+          "logistics": "未提及物流单号",
+          "fields": [
+            {
+              "k": "处置方式",
+              "v": "退款"
+            },
+            {
+              "k": "承诺状态",
+              "v": "补发已被改口取代"
+            },
+            {
+              "k": "买家确认",
+              "v": "已同意"
+            }
+          ]
+        },
+        {
+          "title": "包裹迟迟未动，改等签收",
+          "messages": [
+            {
+              "from": "buyer",
+              "text": "包裹三天没动静了。"
+            },
+            {
+              "from": "seller",
+              "text": "已查到，单号 SF1234567890，显示派送中，预计明早送达。"
+            },
+            {
+              "from": "buyer",
+              "text": "那我等明早看看，要是还没到再联系你。"
+            },
+            {
+              "from": "seller",
+              "text": "好的，我们等签收结果出来再跟进。"
+            }
+          ],
+          "decisive": 3,
+          "final": "等待签收结果",
+          "basis": "买家接受等待，商家承诺跟进到签收结果出来为止，没有再承诺补发。",
+          "logistics": "单号 SF1234567890 · 状态：派送中 · 预计：明早",
+          "fields": [
+            {
+              "k": "处置方式",
+              "v": "等待签收"
+            },
+            {
+              "k": "跟进责任",
+              "v": "商家"
+            },
+            {
+              "k": "下一步",
+              "v": "签收后回访"
+            }
+          ]
+        },
+        {
+          "title": "盖子破损，确认补发",
+          "messages": [
+            {
+              "from": "buyer",
+              "text": "水杯盖子裂了，能补个盖子吗？"
+            },
+            {
+              "from": "seller",
+              "text": "可以补发，今天发出新件。"
+            },
+            {
+              "from": "buyer",
+              "text": "好，谢谢。"
+            },
+            {
+              "from": "seller",
+              "text": "补发单号 YT9876543210，已揽收。"
+            }
+          ],
+          "decisive": 3,
+          "final": "补发新件",
+          "basis": "商家以新单号确认补发已发出，承诺已兑现为在途包裹。",
+          "logistics": "单号 YT9876543210 · 状态：已揽收",
+          "fields": [
+            {
+              "k": "处置方式",
+              "v": "补发"
+            },
+            {
+              "k": "物流状态",
+              "v": "已揽收"
+            },
+            {
+              "k": "费用承担",
+              "v": "商家"
+            }
+          ]
+        }
+      ]
     },
     "mechanism": {
       "eyebrow": "生产闭环",
-      "title": "一个控制台，跑完生产闭环。",
-      "subtitle": "专注 ≤16B 垂直领域模型：小参数跑出业务达标效果，部署成本清晰可控。",
+      "title": "四步：数据、训练、评测、上线。",
+      "subtitle": "准备好业务数据，在一个控制台里完成训练、同题评测与专享上线；不想训练，也可以直接部署开源模型。",
       "stepImport": {
-        "title": "导入与识别",
-        "desc": "贴链接自动识别架构，基座保留原仓库。"
+        "title": "准备数据",
+        "desc": "导入业务问答并贴模型链接，划分训练用的题目与留作验证的题目。基座保留原仓库。"
       },
       "stepTrainEval": {
-        "title": "微调与同题评测",
-        "desc": "私有数据 LoRA 微调，同题对照出验收表。"
+        "title": "训练",
+        "desc": "用你的数据微调开源小模型，生成可回看、可回滚的新版本。训练按作业结算，提交时重新计价，金额可能高于预估。"
       },
       "stepSizing": {
-        "title": "按负载声明报价",
-        "desc": "选规模、上下文与并发，直接拿到报价。"
+        "title": "评测",
+        "desc": "基座与微调版本回答同一批没见过的题目，逐题看进步与退步，再选规模、上下文与并发拿报价。"
       },
       "stepDeploy": {
-        "title": "专享上线调用",
-        "desc": "下单即得 OpenAI / Anthropic 兼容接口。"
+        "title": "上线",
+        "desc": "选定版本上线为 OpenAI / Anthropic 兼容接口；未微调的开源模型也可直接部署。"
       },
       "benchmark": {
-        "badge": "可复现基准",
-        "title": "典型业务微调基准",
-        "note": "基于公开基座模型与典型行业样本集对照，同题评测流程可在控制台内复现。",
+        "badge": "行业示意案例 · 非真实评测结果",
+        "title": "行业案例（示意）",
+        "note": "以下为行业示意案例，未经真实评测验证，只用于展示评测口径；真实效果请在控制台用自有数据同题复测，退步题目同样会如实呈现。",
         "tabLabel": "典型业务场景",
         "baseLabel": "基座模型",
         "tunedLabel": "微调版本",
@@ -2097,12 +2904,12 @@
         "b2Scenario": "政务办事指南多轮标准口径问答",
         "b2Model": "GLM-4-9B-Chat · 2,800 训练 / 200 评测",
         "b2Metric": "口径一致率 61.0% → 88.5% · 越界拒答准确率 66% → 94%",
-        "b2Deliverable": "专享接口 · 口径验收表 · 原始权重",
+        "b2Deliverable": "专享接口 · 口径验收表 · LoRA 适配器原文件",
         "b3Tab": "工单提取",
         "b3Scenario": "工单意图与结构化 JSON 提取",
         "b3Model": "Qwen2.5-7B-Instruct · 3,200 训练 / 200 评测",
         "b3Metric": "字段准确率 64.5% → 91.0% · JSON 合规率 71% → 98%",
-        "b3Deliverable": "评测报告 · LoRA 权重 · 专享接口"
+        "b3Deliverable": "评测报告 · LoRA 适配器原文件 · 专享接口"
       }
     },
     "compare": {
@@ -2122,12 +2929,12 @@
         "selfStep5": "值守",
         "selfStart": "第 1 天",
         "selfEnd": "数周后上线",
-        "oursSpan": "分钟级上线",
+        "oursSpan": "小模型分钟级就绪",
         "oursNote": "省去前置搭建",
         "oursStep": "声明负载",
         "oursRunway": "专享接口已上线 · 省去数周等待",
         "oursStart": "0 min",
-        "oursReady": "分钟级就绪",
+        "oursReady": "大模型首次加载约 10–20 分钟",
         "oursEnd": "直接投入业务"
       },
       "chart": {
@@ -2170,7 +2977,7 @@
         "kicker": "为什么不用公有 Token API？",
         "title": "通用 API 适合探索，专享微调适合生产交付",
         "p1Title": "口径可控，不随上游漂移",
-        "p1Desc": "私有数据微调 ≤16B 专享模型，同题评测锁定验收基线，避免公有模型静默升级导致业务口径失真。",
+        "p1Desc": "私有数据微调 ≤40B 专享模型，同题评测锁定验收基线，避免公有模型静默升级导致业务口径失真。",
         "p2Title": "请求零落盘，满足合规边界",
         "p2Desc": "业务正文仅在当次调用内存中处理、不写日志不入训练，规避公有 API 的数据外传与审计顾虑。",
         "p3Title": "专享并发，高峰不排队限流",
@@ -2180,11 +2987,12 @@
     "pricing": {
       "eyebrow": "透明定价",
       "title": "先看价格，再决定。",
-      "subtitle": "专享推理按声明负载包期；微调训练按作业、同题评测按实际用量结算。",
+      "subtitle": "按模型规模、上下文和并发选择负载，再按使用时长比较托管费用。",
       "serving": {
         "title": "专享推理",
         "unit": "按负载包期",
-        "subtitle": "自助开通，按模型规模、上下文与峰值并发公开起价。"
+        "optional": "可选托管",
+        "subtitle": "可选托管；自助开通，按模型规模、上下文与峰值并发看发布价起价。"
       },
       "quickQuote": {
         "title": "按负载试算",
@@ -2218,24 +3026,61 @@
       "startingWorkload": "（{{size}}B 模型、{{context}} 上下文、{{concurrency}} 路并发）",
       "publishedAt": "价格表发布于 {{date}}",
       "onDemand": "按需报价",
+      "costSplit": "训练提交时重新计价，金额可能高于预估，完成后结算。已绑定预付包期的训练任务不另行收费。评测：默认按量计费，只收已完成版本的费用。样本数达到所选方案要求时可锁定费用上限，按实际用量与上限中较低的金额结算，明细见报告。托管可选，确认报价后按包期计费。",
       "perUse": {
         "training": {
           "eyebrow": "微调训练",
           "unit": "按作业结算",
-          "unitNote": "提交前免费预估",
-          "desc": "确认预估价后启动私有数据 LoRA 微调，不占推理包期。",
-          "note": "从组织余额扣费，作业结束即停。"
+          "unitNote": "训练完成后结算",
+          "desc": "使用私有数据进行 LoRA 微调，不占用推理包期。",
+          "note": "提交时重新计价，金额可能高于预估。明细见组织账单。"
         },
         "eval": {
           "eyebrow": "同题评测",
           "unit": "按次结算",
-          "unitNote": "按实际用量结算",
+          "unitNote": "报告完成时结算",
           "desc": "基座与微调同题对照并生成逐例验收报告。",
-          "note": "从组织余额扣费，中断时按已完成部分计费。"
+          "note": "按量按实际用量结算，部分完成仅已完成版本计费；锁价档封顶提交报价，取计量与上限较低值，明细见报告。"
         }
       },
       "invoice": "支持自助充值、对公转账与增值税发票，人民币结算。",
-      "deliveryLink": "需要云端独占或代训移交？查看企业交付"
+      "deliveryLink": "需要云端独占或代训移交？查看企业交付",
+      "trialBudget": {
+        "eyebrow": "首次试验预算",
+        "title": "先算清一次试验要花多少，再决定要不要上线。",
+        "dataTitle": "首次试验需要什么数据",
+        "budgetTitle": "填入报价，合计一次试验预算",
+        "budgetHint": "还没拿到报价？可以直接在下面咨询获取，不必先有价格。已有控制台报价就填在这里合计。",
+        "modeLabel": "评测报价的填法",
+        "modeTotal": "整次评测总报价",
+        "modeTotalNote": "直接填这一次同题评测的总报价（基座与候选两个版本通常在一个整次报价里）。",
+        "modeSplit": "分版报价（基座 / 候选）",
+        "modeSplitNote": "你拿到的报价分版本给时分开填，两个版本可以不同价；只有整次总价就选上面的填法。",
+        "trainingLabel": "训练一次报价（¥）",
+        "evalTotalLabel": "整次评测总报价（¥）",
+        "evalBaseLabel": "基座评测报价（¥）",
+        "evalCandidateLabel": "候选评测报价（¥）",
+        "placeholder": "待填入",
+        "invalid": "请输入 0 或以上的金额（最多两位小数）。",
+        "incomplete": "还差报价：未知不按 0 计算，补全后显示总预算。",
+        "totalInvalid": "有金额填错了：先纠正上面的输入，再看总预算。",
+        "trainLine": "训练一次",
+        "evalLineTotal": "评测（整次同题）",
+        "evalBaseLine": "评测（基座版本）",
+        "evalCandidateLine": "评测（候选版本）",
+        "total": "试验总预算",
+        "caliberTitle": "口径说明",
+        "caliberTrain": "训练报价是提交时的预估，提交时重新计价，金额可能高于预估；完成后按实际结算。",
+        "caliberEval": "评测按实际用量结算，只收已完成版本的费用；选择锁价档时，以实际用量与费用上限中较低的金额结算，明细见报告。",
+        "caliberHosting": "本页只合计本次训练与本次同题评测。验收后如需托管，费用按包期另行确认，不计入上面的试验总预算。",
+        "hostingTitle": "长期托管（单列）",
+        "hostingText": "验收后如需长期托管，发布价按所选负载的包期计费，包天 {{dayPrice}} 起，最终以控制台报价为准；闲置那天也在价里。试验预算不含托管。",
+        "hostingTextNoPrice": "验收后如需长期托管，按所选负载的包期计费；暂无发布价的负载按需报价，最终以控制台报价为准。试验预算不含托管。",
+        "trialCta": "带预算申请首次试验",
+        "consultCta": "咨询获取报价",
+        "summaryEstimate": "以下金额为访客填入的预估，不是平台报价：",
+        "hostingCta": "查看托管日价"
+      }
     },
     "delivery": {
       "eyebrow": "企业项目制交付",
@@ -2248,7 +3093,7 @@
           "scope": "免自备算力 · 组织级独占",
           "title": "云端独占隔离服务",
           "desc": "免硬件采购与底层运维，直接获得组织级独占并发容量、零落盘推理边界与双协议专享接口，按项目或年度稳定运行。",
-          "b1": "零硬件采购与零底层运维，分钟级交付独占业务容量",
+          "b1": "零硬件采购与零底层运维；小模型货架缓存分钟级就绪，大模型首次加载约 10–20 分钟",
           "b2": "请求仅在内存流转、不落盘不回流训练，附组织级对账明细",
           "b3": "支持对公合同、增值税发票与架构师 1 对 1 技术对接",
           "cta": "预约云端独占方案",
@@ -2256,12 +3101,12 @@
         },
         "handover": {
           "tag": "方案 02 · 云端代训 + 打包移交",
-          "scope": "交付权重 + 验收报告",
+          "scope": "LoRA 适配器与验收报告",
           "title": "云端代训与验收打包移交",
-          "desc": "由 Togence 工程团队基于客户脱敏数据完成 ≤16B 垂直模型微调与同题评测，达标后完整移交可迁移资产。",
+          "desc": "由 Togence 工程团队基于客户脱敏数据完成 ≤40B 垂直模型微调与同题评测，达标后完整移交可迁移资产。",
           "b1": "完整移交：基座模型来源清单 + LoRA 行业适配器权重（safetensors）",
           "b2": "随包附带 200–300 例基座对照评测验收报告与 sha256 哈希血缘",
-          "b3": "权重归属客户且无平台锁定，可部署在 Togence 云端或自有环境 vLLM",
+          "b3": "适配器归客户，不含底座权重。自行部署需准备匹配的底座并遵守其许可。",
           "cta": "咨询代训打包移交",
           "meta": "适合缺算法团队或需项目验收移交的软件与行业客户"
         }
@@ -2286,24 +3131,19 @@
     },
     "closing": {
       "aria": "开始使用",
-      "lines": [
-        "不用配环境。",
-        "不用猜规格。",
-        "不用盯账单。"
-      ],
-      "contactTitle": "企业项目制与大额负载对接",
-      "contactHint": "云端独占隔离、云端代训打包移交或对公采购，工作日 2 小时内由技术负责人响应。",
-      "enterpriseCta": "企业项目制咨询"
+      "apiTitle": "上线后如此调用",
+      "apiNote": "创建密钥后，把 model 填成部署名即可发出第一个请求；流式响应与错误处理见开发者文档。"
     },
     "contact": {
-      "title": "企业交付与需求对接",
+      "title": "申请体验与企业咨询",
       "wechatLabel": "商务微信",
       "wechatId": "togence-sales",
       "emailLabel": "联系邮箱",
       "email": "contact@togence.com",
       "qrAlt": "Togence 微信联系二维码",
       "placeholderNote": "工作日 2 小时内回复。",
-      "guidance": "勾选上方需求后可一键复制摘要发送微信，或点击下方邮箱直接生成预填立项邮件。",
+      "guidance": "复制摘要后通过微信发送，或点击邮箱生成邮件草稿。填写此表不会自动提交。",
+      "budgetLabel": "试验预算（访客填入的预估）",
       "inquiryLabel": "已生成对接摘要",
       "inquirySummary": "模型规模：{{size}}B · 上下文：{{context}} · 峰值并发：{{concurrency}} · 时长：{{term}}",
       "inquiryMailSubject": "Togence 负载询价（{{size}}B）",
@@ -2321,6 +3161,7 @@
         "mailSubject": "Togence 需求对接（{{track}}）"
       },
       "tracks": {
+        "undecided": "尚未确定",
         "cloudDedicated": "云端独占隔离（免自备算力）",
         "managedHandover": "云端代训 + 打包移交",
         "selfServe": "自助 SaaS 开通 / 高并发询价",
@@ -2337,16 +3178,15 @@
     "faq": {
       "title": "常见问题",
       "kicker": "采购与接入",
-      "subtitle": "采购与接入常见说明。",
       "inviteOnlyAnswer": "当前为邀请制，请通过微信或邮件预约开通；企业项目制交付（云端独占、代训移交或内网私有化）及海外负载需求请直接邮件联系。当前以人民币结算。",
       "items": [
         {
           "q": "支持哪些模型？",
-          "a": "原生支持 Qwen、DeepSeek、Llama、GLM 等 13 个主流开源模型家族；微调基座上限为 16B。未识别架构在导入时提示原因。"
+          "a": "原生支持 Qwen、DeepSeek、Llama、GLM 等 13 个主流开源模型家族；微调基座上限为 40B，其中 16B 以上大底座仅支持 8-bit（FP8）权重 + LoRA，≤16B 支持 LoRA/QLoRA。未识别架构在导入时提示原因。"
         },
         {
           "q": "模型和数据归谁？如何通过项目验收？",
-          "a": "基座权重留在 ModelScope；微调适配器与已存版本完全归属您的组织并可随时下载。平台输出逐例评测对照表与明细账单，请求与回答仅用于当次调用，不落盘、不写日志。"
+          "a": "基座权重权威副本留在 ModelScope，平台对象存储不保存基座（节点仅缓存加速）；微调适配器与版本按组织隔离托管、可随时下载导出。请求与回答仅用于当次调用，不落盘、不写日志、不回流训练（视频生成等产物型任务除外）。"
         },
         {
           "q": "价格怎么计算？",
@@ -2354,11 +3194,11 @@
         },
         {
           "q": "专享部署上线唤醒与并发打满如何处理？",
-          "a": "专享部署下单上线时的第一次唤醒通常在数十秒内完成，控制台实时展示就绪进度；包期内实例持续常驻，不因闲置休眠。当请求达到声明的峰值并发上限时，超额请求按队列等待或返回明确限流状态码与重试提示。"
+          "a": "专享部署下单上线时的第一次唤醒耗时取决于基座是否已在平台货架预置（在货架上可免跨网拉取，显著缩短等待；小模型货架缓存可分钟级就绪，27B–40B 大参数权重首次冷加载约 10–20 分钟），微调适配器按需加载、不进货架；控制台实时展示就绪进度，唤醒耗时预估基于历史观测样本给出。包期内实例持续常驻，不因闲置休眠。当请求达到声明的峰值并发上限时，超额请求按队列等待或返回明确限流状态码与重试提示。"
         },
         {
           "q": "企业项目制交付包含哪些方式？",
-          "a": "支持三类方式：无需自备算力的「云端独占隔离」、由我们完成微调并移交权重与验收包的「云端代训打包移交」，以及面向强隔离内网环境的「年度私有化授权」。具体范围与验收标准由架构师一对一对接确认。"
+          "a": "可以选择云端独占隔离、代训后移交 LoRA 适配器与验收包，或面向强隔离内网环境的年度私有化授权。适配器不含底座权重。具体范围与验收标准由架构师一对一确认。"
         },
         {
           "q": "如何开通公有专享或预约企业项目制交付？",
@@ -2369,11 +3209,6 @@
     "footer": {
       "copy": "© 2026 Togence",
       "entity": "Togence Enterprise Infrastructure · 成都",
-      "colProduct": "平台能力",
-      "colResources": "资源",
-      "colCompany": "公司",
-      "colLegal": "法务",
-      "security": "资产归属与验收",
       "email": "联系邮箱",
       "terms": "服务条款",
       "privacy": "隐私政策",
@@ -2391,7 +3226,7 @@
       "swipeHint": "左右滑动查看全部",
       "demoMeta": "35 秒 · 静音字幕演示",
       "terminalLabel": "无落盘协议示意",
-      "terminalWatchReal": "看 35s 真实控制台演示",
+      "terminalWatchReal": "看 35s 操作演示",
       "terminalReplay": "再发一次请求",
       "terminalRunning": "穿越内存闸门…",
       "terminalTracePass": "响应直出 · 零落盘",
@@ -2406,16 +3241,17 @@
       "saveBadge": "省 {{pct}}%",
       "startingTag": "起",
       "legendSavings": "省出预算",
-      "stepTagImport": "只读拉取",
-      "stepTagTrain": "同题对照",
-      "stepTagSizing": "规格匹配",
+      "stepTagImport": "划分训练与验证题目",
+      "stepTagTrain": "生成新版本",
+      "stepTagSizing": "同题对照",
       "stepTagDeploy": "专享上线",
       "terminalGateDrop": "落盘拦截",
       "artifactVerified": "SHA-256 可验",
       "tierBaseTag": "按天灵活",
       "onDemandGroup": "大参数定制规模",
-      "stageImportMeta": "只读拉取 · 0 B 副本",
-      "stageEvalMeta": "基座 vs 微调同题对照",
+      "stageImportMeta": "划分训练与验证题目 · 基座留原仓库",
+      "stageTrainMeta": "私有数据微调 · 生成新版本",
+      "stageEvalMeta": "基座 vs 微调同题对照（示意）",
       "stageSizingMeta": "按声明负载锁定专享容量",
       "stageDeployMeta": "双协议直连 · 零落盘",
       "terminalPhaseReq": "请求发出",
@@ -2498,7 +3334,9 @@
     "sloTtft": "低延迟优先（ttft-sensitive）",
     "estimate": "刷新估价",
     "deploy": "部署 Serverless",
-    "deployOperatorOnly": "按量部署暂仅限平台开通，请使用预付专享部署。",
+    "dedicatedTitle": "专享部署",
+    "dedicatedDesc": "按量部署仅向已开通的组织开放。您可以使用预付专享部署，继续部署此模型版本。",
+    "dedicatedCta": "新建专享部署",
     "fields": {
       "tps": "预估 TPS",
       "tier": "TTFT 档位",
@@ -2601,14 +3439,14 @@
     }
   },
   "projects": {
-    "title": "甲方项目",
+    "title": "我的项目",
     "description": "按项目归集消耗并打包交付。",
     "selectOrg": "请选择组织以查看项目",
     "selectOrgHint": "请先选择一个组织。",
     "listTitle": "项目列表",
     "count": "{{count}} 个项目",
-    "empty": "还没有甲方项目",
-    "createTitle": "新建甲方项目",
+    "empty": "还没有项目",
+    "createTitle": "新建项目",
     "createCollapse": "收起",
     "createDesc": "创建项目以归集训练、评测与部署消耗，并导出交付清单。",
     "archive": "归档",
@@ -2630,9 +3468,9 @@
       "createButton": "创建项目"
     },
     "select": {
-      "label": "甲方项目（可选）",
+      "label": "我的项目（可选）",
       "none": "不归项目",
-      "hint": "把本次消耗归到某个甲方项目下，用于项目账单与交付清单。"
+      "hint": "把本次消耗归到某个项目下，用于项目账单与交付清单。"
     },
     "toasts": {
       "createdTitle": "项目已创建",
@@ -2646,7 +3484,7 @@
       "failedToArchive": "归档项目失败"
     },
     "detail": {
-      "eyebrow": "甲方项目",
+      "eyebrow": "我的项目",
       "backToList": "返回项目列表",
       "notFound": "项目不存在",
       "notFoundDesc": "请检查地址或返回项目列表。",
@@ -2654,7 +3492,7 @@
     },
     "usage": {
       "title": "项目账单",
-      "subtitle": "归属本项目的计量消耗与专享部署费用（不含存储）。",
+      "subtitle": "归属本项目的计量账单（以分为单位入账；训练行含计量与按单结算，不是锁定报价）与专享部署费用（不含存储）。",
       "inference": "推理",
       "training": "训练",
       "eval": "评测",
@@ -2674,6 +3512,109 @@
         "eval_gpu_seconds": "评测",
         "reserved_endpoint": "专享部署"
       }
+    },
+    "chain": {
+      "title": "项目进度",
+      "ariaLabel": "数据、训练、评测与上线进度",
+      "stepData": "数据",
+      "stepTraining": "训练",
+      "stepEval": "同题评测",
+      "stepServe": "上线",
+      "stepDone": "已完成",
+      "stepActive": "进行中",
+      "stepTodo": "未开始",
+      "dataGuideShort": "先选一份数据集创建训练，或新建数据集并归属本项目。",
+      "dataRefsDetail": "{{count}} 份数据 · 训练 {{trainUses}} 次 · 评测 {{evalUses}} 次",
+      "dataRefNote": "按训练与评测实际引用的数据集列出，仅表示使用记录，不等于项目归属。",
+      "usedDatasetsTitle": "使用过的数据",
+      "datasetRefLine": "训练引用 {{training}} 次 · 评测引用 {{eval}} 次",
+      "versionBase": "基座版本",
+      "versionDataset": "训练数据",
+      "versionEvals": "同题评测",
+      "versionNoEval": "未评测",
+      "versionDeploys": "上线服务",
+      "versionNoDeploy": "未上线",
+      "versionTrainingFee": "训练报价",
+      "versionFeeReservedWindow": "包期锁定，不按任务单独计费",
+      "versionEvalFee": "评测费用",
+      "versionDirectTitle": "基座直部署",
+      "versionEvalLink": "评测报告",
+      "versionDeployLink": "服务详情",
+      "trainingCount": "{{count}} 个任务",
+      "trainingCompletedCount": "{{count}} 个已完成",
+      "evalCount": "{{count}} 次评测",
+      "evalCompletedCount": "{{count}} 次已完成",
+      "serveCount": "{{count}} 个服务",
+      "nextDatasetTitle": "先准备本项目的数据集",
+      "nextDatasetDesc": "在数据集新建时选择本项目归属，随后创建训练任务。",
+      "nextDatasetCta": "去准备数据集",
+      "nextTrainingTitle": "创建本项目的训练任务",
+      "nextTrainingDesc": "用归属本项目的数据集微调基座，产出版本后进入同题评测。",
+      "nextTrainingCta": "创建训练",
+      "nextEvalTitle": "对产出版本做同题评测",
+      "nextEvalDesc": "已有训练记录。还没有归属本项目的评测，先用同一组题对比基座与产出。",
+      "nextEvalCta": "去评测",
+      "nextServeTitle": "把版本上线为在线服务",
+      "nextServeDesc": "已有评测或训练产出。在在线服务创建时选择本项目归属，价格与期限以创建时报价为准。",
+      "nextServeCta": "去上线",
+      "inspectTitle": "服务尚不可用",
+      "inspectDesc": "打开服务详情，检查启动进度、失败原因或有效期。",
+      "nextDoneTitle": "已上线，继续试调与交付",
+      "nextDoneDesc": "本项目已有在线服务。在服务详情试调、复制调用代码，或打包交付清单。",
+      "nextDoneCta": "查看在线服务",
+      "scenarioOldOnlyDesc": "已有评测对应旧版本，与最新产出不是同一版本，不套用旧成绩。请对最新产出发起同题评测，或先打开既有报告复查。",
+      "scenarioInProgressTitle": "评测进行中",
+      "scenarioInProgressDesc": "最新产出的同题评测正在运行，完成后在这里查看结论，无需重复付费发起。",
+      "scenarioInProgressCta": "查看进行中评测",
+      "scenarioInconclusiveTitle": "已有评测，尚未得出结论",
+      "scenarioInconclusiveDesc": "最新产出已有评测记录，但没有得出版本优劣结论。请打开报告复查样本与判分，再决定下一步。",
+      "scenarioInconclusiveCta": "打开评测报告",
+      "scenarioTieTitle": "尚未分出优劣",
+      "scenarioTieDesc": "查看逐题差异，再决定是否补充独立评测题目。",
+      "scenarioTieCta": "复查评测报告",
+      "scenarioBaseWinTitle": "基座表现更好",
+      "scenarioBaseWinDesc": "同一组题上基座胜过最新产出。先打开报告查看退步题并改进训练，不要直接上线此产出。",
+      "scenarioBaseWinCta": "打开评测报告",
+      "scenarioCandidateWinTitle": "最新版本在本次评测中领先",
+      "scenarioCandidateWinDesc": "先复查退步题目和重要业务场景，再决定是否部署。",
+      "scenarioCandidateWinCta": "复查评测报告",
+      "versionsTitle": "版本历史",
+      "versionsEmpty": "本项目暂无训练产出版本。",
+      "versionOutput": "产出版本",
+      "versionJob": "查看训练任务"
+    },
+    "summary": {
+      "title": "项目概览",
+      "outputLabel": "训练产出",
+      "noOutput": "尚无已完成训练产出",
+      "viewJob": "查看训练任务",
+      "evalLabel": "同题评测 · 平均分",
+      "noEval": "尚未对最新产出做成对评测",
+      "scenarioNoOutput": "先完成一次训练产出后再评测",
+      "scenarioOldOnly": "已有评测对应旧版本，不是最新产出",
+      "scenarioInProgress": "最新产出的评测正在运行",
+      "scenarioInconclusive": "最新产出已有评测，但未得出优劣结论",
+      "scenarioTie": "本次评测未分出优劣",
+      "scenarioBaseWin": "基座胜过最新产出",
+      "scenarioCandidateWin": "最新产出胜过基座",
+      "improveTraining": "重新训练改进",
+      "launchTraining": "发起训练",
+      "viewRun": "查看评测报告",
+      "launchEval": "发起同题评测",
+      "serviceLabel": "在线服务",
+      "readyCount": "{{ready}} 个就绪 · 共 {{total}} 个",
+      "noService": "尚未创建在线服务",
+      "viewServices": "查看在线服务",
+      "feesLabel": "项目费用（可核对）",
+      "trainingQuoted": "训练报价（已完成）",
+      "evalCharged": "评测（已结算）",
+      "reservedSuffix": "（{{n}} 项已包期，不按任务计费）",
+      "missingSuffix": "（另有 {{n}} 项缺失）",
+      "scopeNote": "仅统计本项目已完成记录：训练为提交时报价（训练完成后结算），与下方账单计量金额口径不同，不可直接比较或相加；评测摘要保留小数计价，账单行以分为单位。在线服务、托管和退款请查看组织账单。",
+      "viewBilling": "查看项目账单明细"
+    },
+    "meta": {
+      "title": "项目信息"
     },
     "deliveries": {
       "title": "交付清单",
@@ -2760,9 +3701,9 @@
     }
   },
   "calculator": {
-    "eyebrow": "算账",
-    "title": "自建与发布价月成本对比",
-    "subtitle": "选择负载，查看发布价与自建月成本对比。计算全部在浏览器本地完成。",
+    "eyebrow": "部署成本计算器",
+    "title": "自建与托管月成本对比",
+    "subtitle": "选择负载查看托管发布价，填入每月基础设施支出对比自建成本。",
     "inputsTitle": "当前配置",
     "stackLabel": "当前运行方式",
     "stack": {
@@ -2779,8 +3720,8 @@
     "machineCostLabel": "自建月成本",
     "machineCostHint": "填写自建环境的月支出（含硬件、存储与网络），系统将据此计算下方明细与倍数。",
     "privacy": "计算完全在浏览器本地完成，不上传输入数据。",
-    "resTitle": "这个负载的发布价",
-    "priceLabel": "这段时间的总价",
+    "resTitle": "托管发布价",
+    "priceLabel": "所选周期总价",
     "priceNote": "按所选时长计价，含上线、第一次唤醒、存储及期限内模型常驻；到期前可续。此处为起价，最终以控制台报价为准。",
     "priceUnavailable": "按需报价",
     "priceUnavailableNote": "该负载暂无发布价，控制台将按你声明的速度、上下文与并发实时报价。",
@@ -2793,9 +3734,9 @@
     },
     "migTotal": "合计",
     "manDay": "人日",
-    "shTitle": "自建（你自己这套，一个月）",
+    "shTitle": "月成本对比",
     "shTotalLabel": "自建现金合计",
-    "oursLabel": "我们（这个负载的包月发布价）",
+    "oursLabel": "Togence 包月发布价",
     "differenceLabel": "每月差额",
     "breakdownTitle": "明细与口径",
     "sh": {
@@ -2826,11 +3767,19 @@
       "month": "包月",
       "quarter": "包季"
     },
-    "backToLanding": "返回落地页"
+    "backToLanding": "返回首页"
   },
   "docs": {
     "title": "API 文档",
-    "intro": "面向开发者的调用指南：从创建密钥到发出第一个请求，理解流式响应与错误重试，以及完整的端点参考。",
+    "intro": "从第一个请求开始，了解如何接收流式响应、处理错误和重试。",
+    "nav": {
+      "home": "返回首页",
+      "console": "进入控制台",
+      "login": "登录"
+    },
+    "toc": {
+      "title": "本页目录"
+    },
     "actions": {
       "createKey": "在控制台创建密钥",
       "downloadYaml": "下载 openapi.yaml",
@@ -2843,8 +3792,7 @@
       "step2Title": "选择模型",
       "step2Body": "model 字段填部署名（专享部署名称，不是 id 也不是 versionId）。",
       "step3Title": "发出第一个请求",
-      "step3Body": "每个 /api/v1/* 调用带 Authorization: Bearer sk_* 头，不发送 Cookie。生产基础地址为 https://togence.com，路径自带 /api 前缀。",
-      "requestLabel": "首发请求"
+      "step3Body": "每个 /api/v1/* 调用带 Authorization: Bearer sk_* 头，不发送 Cookie。生产基础地址为 https://togence.com，路径自带 /api 前缀。"
     },
     "examples": {
       "title": "代码示例",
@@ -2872,6 +3820,9 @@
       "loading": "正在加载接口文档…",
       "loadFailed": "接口文档加载失败 —— 可直接下载原始规范：",
       "empty": "规范中暂无端点。",
+      "filterLabel": "搜索端点",
+      "filterPlaceholder": "按路径、方法或说明筛选…",
+      "filterEmpty": "没有匹配的端点。",
       "parameters": "参数",
       "requestBody": "请求体",
       "responses": "响应",
@@ -3020,6 +3971,136 @@
           ]
         }
       ]
+    }
+  },
+  "dedicated": {
+    "badge": "专属支持",
+    "verifiedSubtitle": "已验证规格",
+    "metrics": {
+      "tps": "单流输出",
+      "tpsAt": "单流输出（{{context}} 上下文实测）",
+      "ttft": "首字延迟",
+      "ttftAt": "首字延迟（{{context}} 上下文实测）",
+      "context": "支持上下文",
+      "concurrency": "支持并发"
+    }
+  },
+  "adminDedicatedProfiles": {
+    "title": "专属模型配置",
+    "description": "运营端专属模型优化配置（modelKey / revision / GPU 型号匹配，决定 Shelf 预置调度与启动参数）",
+    "count_one": "{{count}} 条配置",
+    "count_other": "{{count}} 条配置",
+    "backToDeployments": "返回部署",
+    "searchPlaceholder": "搜索 modelKey、GPU 型号、层级或引擎…",
+    "listLabel": "专属模型配置列表",
+    "loadFailed": "加载专属模型配置失败",
+    "deleteTitle": "删除专属模型配置",
+    "deleteDesc": "确定删除「{{modelKey}}」？删除后将不再命中该专属优化配置（已冻结的报价不受影响）。",
+    "badges": {
+      "shelfRequired": "Shelf 强制调度",
+      "shelfOptional": "Shelf 可选"
+    },
+    "actions": {
+      "new": "新建配置",
+      "create": "创建配置",
+      "save": "保存修改",
+      "edit": "编辑",
+      "delete": "删除"
+    },
+    "form": {
+      "modelKey": "modelKey",
+      "modelKeyHint": "规范化仓库标识（自动去除协议域名与 models/ 前缀）",
+      "revision": "版本 / Revision",
+      "acceleratorTarget": "GPU 型号",
+      "wildcardHint": "留空或填 * 表示通配匹配",
+      "engine": "推理引擎",
+      "quantization": "量化方式",
+      "kvDtype": "KV Cache 精度",
+      "unsetOption": "默认（不指定）",
+      "maxModelLen": "最大上下文长度",
+      "maxNumSeqs": "最大并发序列数",
+      "maxNumBatchedTokens": "最大批处理 Token 数",
+      "compileCacheDir": "编译缓存目录",
+      "cpuOffloadGb": "CPU 卸载量 (GiB)",
+      "cpuOffloadParams": "CPU 卸载参数",
+      "cpuOffloadParamsHint": "逗号分隔的点分段参数，如 experts（需同时填写上方 CPU 卸载量）",
+      "dedicatedTier": "专属层级标签",
+      "requireShelf": "Shelf 调度策略",
+      "requireShelfLabel": "强制 Shelf 预置节点调度 (requireShelf)",
+      "requireShelfHint": "开启后仅允许调度至具备 Shelf 认证及本地种子节点的机房",
+      "verifiedSingleStreamTps": "已验证单流速度 (tok/s)",
+      "verifiedTtftMs": "已验证 TTFT (ms)",
+      "verifiedContextTokens": "已验证上下文 (tokens)",
+      "verifiedConcurrency": "已验证并发数",
+      "extra": "启动扩展参数 (JSON)",
+      "extraHint": "如 reasoningParser、toolCallParser、enforceEager 等 JSON 对象",
+      "notes": "备注说明",
+      "saveFailed": "保存配置失败"
+    },
+    "validation": {
+      "modelKeyRequired": "modelKey 不能为空",
+      "positiveInteger": "长度、并发数等整数字段必须为正整数",
+      "positiveNumber": "已验证单流速度必须为大于 0 的数字",
+      "nonNegativeNumber": "已验证 TTFT 不能为负数",
+      "extraJson": "启动扩展参数必须是合法的 JSON 对象",
+      "cpuOffloadGb": "CPU 卸载量必须大于 0",
+      "cpuOffloadParams": "CPU 卸载参数必须是逗号分隔的点分段标识符",
+      "cpuOffloadParamsRequiresGb": "填写 CPU 卸载参数前需先填写 CPU 卸载量"
+    },
+    "toast": {
+      "saved": "专属模型配置已保存",
+      "deleted": "专属模型配置已删除",
+      "actionFailed": "操作失败，请重试"
+    },
+    "errors": {
+      "conflict": "同一模型标识、版本与 GPU 型号组合已存在专属配置，请直接编辑原记录。",
+      "notFound": "未找到对应的专属模型配置。",
+      "notOperator": "当前账号不在运营名单内，无权管理专属模型配置。",
+      "invalidInput": "配置参数格式不合法，请检查字段值。"
+    }
+  },
+  "adminMetered": {
+    "operatorBadge": "运营通道",
+    "title": "运营按量部署与方案测算",
+    "desc": "仅限运营人员：查看专属配置命中结果、配置 requireShelf 调度约束并创建按量部署。",
+    "manageProfiles": "管理专属模型配置 →",
+    "expand": "展开运营部署",
+    "collapse": "收起",
+    "fields": {
+      "model": "模型",
+      "version": "可用版本",
+      "gpuOverride": "GPU 型号（可选覆盖）",
+      "name": "部署名称"
+    },
+    "placeholders": {
+      "model": "选择模型",
+      "version": "选择版本",
+      "autoGpu": "自动选择"
+    },
+    "actions": {
+      "computePlan": "测算部署方案 (Sizing Plan)",
+      "deployMetered": "创建按量部署"
+    },
+    "plan": {
+      "title": "测算方案结果",
+      "acceleratorTarget": "GPU 型号",
+      "acceleratorCount": "GPU 数量",
+      "parallelism": "并行切分",
+      "shelfState": "Shelf 策略"
+    },
+    "requireShelf": {
+      "label": "强制 Shelf 预置节点调度 (requireShelf)",
+      "hint": "写入 plan.runtimeConfig.extra.requireShelf，要求目标机房具备 Shelf 构件认证且节点命中本地块种子。"
+    },
+    "toast": {
+      "createdTitle": "按量部署已创建",
+      "createdDesc": "部署 {{name}} 已进入拉起流程"
+    },
+    "errors": {
+      "needDetection": "所选版本缺少模型检测结果",
+      "needPlan": "请先测算部署方案",
+      "planFailed": "测算部署方案失败",
+      "deployFailed": "创建按量部署失败"
     }
   }
 }

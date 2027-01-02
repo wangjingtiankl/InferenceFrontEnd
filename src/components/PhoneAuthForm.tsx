@@ -187,7 +187,7 @@ export function PhoneAuthForm({ mode, onDone }: { mode: 'login' | 'register'; on
 
       <Button
         type="submit"
-        className="w-full rounded-full motion-reduce:transition-none"
+        className="w-full !rounded-control motion-reduce:transition-none"
         loading={loading}
         disabled={!validPhone || !validCode}
       >

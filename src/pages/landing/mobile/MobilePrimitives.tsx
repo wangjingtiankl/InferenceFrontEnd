@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, ChevronDown, Link2, Menu, MessageCircle, Play, X } from 'lucide-react'
+import { Check, Link2, Menu, MessageCircle, Play, X } from 'lucide-react'
 import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react'
 import { Logo } from '@/components/Logo'
 import { PublicLink } from '@/components/PublicLink'
@@ -8,9 +8,10 @@ import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { PUBLIC_TABLE_ASSUMPTION, type PublicTier } from '@/lib/publicRateCard'
 import { copyText } from '@/lib/unwrap'
+import { readTrial, trialLink } from '../trial'
 import { prefersReducedMotion } from '@/lib/motion'
 import { EASE_EDITORIAL, SPRING_SNAPPY } from '../fx/primitives'
-import { LANDING_SECTIONS, type ContactInquiry, type LandingSectionId } from '../content'
+import type { ContactInquiry } from '../content'
 import { navLinkMobile } from '../shared'
 
 export const mobileFrame = 'mx-auto w-full max-w-[680px] px-4 sm:px-6'
@@ -27,8 +28,11 @@ export function useCopyDesktopLink() {
   }, [])
 
   const copy = useCallback(async () => {
-    const url = typeof window === 'undefined' ? '/' : window.location.href
-    if (await copyText(url)) {
+    const { industry, question } = readTrial(window.location.search)
+    const url = new URL(trialLink(industry, question))
+    const target = document.getElementById(window.location.hash.slice(1))
+    url.hash = target?.closest('main') ? target.id : ''
+    if (await copyText(url.href)) {
       setCopied(true)
       if (timerRef.current !== null) window.clearTimeout(timerRef.current)
       timerRef.current = window.setTimeout(() => setCopied(false), 2200)
@@ -83,23 +87,21 @@ export function MobileSectionHead({
 }
 
 export function MobileHeader({
+  inviteOnly,
   navLinks,
-  activeSection,
+  currentPath,
   navOpen,
-  dockVisible,
   onToggleNav,
   onCloseNav,
-  onAnchorNavigate,
   onOpenContact,
   scrolled,
 }: {
+  inviteOnly: boolean
   navLinks: ReadonlyArray<{ href: string; label: string }>
-  activeSection: string | null
+  currentPath: string
   navOpen: boolean
-  dockVisible: boolean
   onToggleNav: () => void
   onCloseNav: () => void
-  onAnchorNavigate: (href: string) => void
   onOpenContact: (inquiry?: ContactInquiry) => void
   scrolled: boolean
 }) {
@@ -109,22 +111,6 @@ export function MobileHeader({
   const scaleX = useSpring(scrollYProgress, { stiffness: 220, damping: 32, restDelta: 0.001 })
   const reduced = prefersReducedMotion()
 
-  const sectionIdx = activeSection
-    ? LANDING_SECTIONS.indexOf(activeSection as LandingSectionId)
-    : -1
-  const matchedNav = activeSection
-    ? navLinks.find((item) => item.href === `#${activeSection}`)
-    : undefined
-  const waypointIndex = sectionIdx >= 0 ? String(sectionIdx + 1).padStart(2, '0') : '01'
-  const waypointLabel = matchedNav
-    ? matchedNav.label
-    : activeSection === 'faq'
-      ? String(t('landing.nav.faq'))
-      : (navLinks[0]?.label ?? String(t('landing.nav.mechanism')))
-  const drawerLinks = [
-    ...navLinks,
-    ...(navLinks.some((item) => item.href === '#faq') ? [] : [{ href: '#faq', label: String(t('landing.nav.faq')) }]),
-  ]
 
   useEffect(() => {
     if (!navOpen) return
@@ -141,7 +127,7 @@ export function MobileHeader({
   }, [navOpen, onCloseNav])
 
   return (
-    <header className={`landing-nav border-b ${scrolled || navOpen ? 'landing-nav--scrolled border-enterprise-border' : 'border-transparent'}`}>
+    <header className={`landing-nav ridge-mobile-nav ${scrolled || navOpen ? 'landing-nav--scrolled' : ''}`}>
       <div className="mx-auto flex h-14 w-full max-w-[840px] items-center justify-between gap-2 px-4 sm:px-6">
         <PublicLink
           to="/"
@@ -152,22 +138,7 @@ export function MobileHeader({
         </PublicLink>
 
         <div className="flex shrink-0 items-center gap-2">
-          {dockVisible ? (
-            <motion.button
-              key={`waypoint-${waypointIndex}`}
-              type="button"
-              initial={reduced ? false : { opacity: 0, y: -4 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2, ease: EASE_EDITORIAL }}
-              onClick={onToggleNav}
-              className="ldg-m-waypoint inline-flex h-10 max-w-[168px] items-center gap-2 rounded-none px-2.5 font-mono text-xs text-enterprise-text transition-colors duration-fast hover:border-enterprise-indigo/60 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-            >
-              <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 bg-enterprise-indigo landing-status-pulse" />
-              <span className="shrink-0 font-semibold tabular-nums text-enterprise-indigo">{waypointIndex}</span>
-              <span className="truncate font-sans text-xs font-medium text-enterprise-text">{waypointLabel}</span>
-              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-enterprise-subtle" aria-hidden="true" />
-            </motion.button>
-          ) : (
+          {inviteOnly ? <span className="ridge-status">{t('landing.ridge.inviteOnly')}</span> : (
             <motion.button
               key="header-contact"
               type="button"
@@ -176,13 +147,14 @@ export function MobileHeader({
               transition={{ duration: 0.2, ease: EASE_EDITORIAL }}
               onClick={() => {
                 onCloseNav()
-                onOpenContact({ track: 'cloudDedicated' })
+                onOpenContact()
               }}
               className="inline-flex h-10 items-center justify-center rounded-none bg-enterprise-inverse px-3.5 text-xs font-semibold tracking-wide text-enterprise-on-inverse transition-all duration-fast hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
             >
               {t('landing.nav.contact')}
             </motion.button>
           )}
+          <ThemeToggle compact className="border-transparent bg-transparent" />
           <button
             type="button"
             aria-label={navOpen ? t('landing.nav.closeNav') : t('landing.nav.openNav')}
@@ -223,61 +195,36 @@ export function MobileHeader({
             key="mobile-nav-drawer"
             id="mobile-nav"
             aria-label={t('landing.nav.mobileNav')}
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
-            className="absolute inset-x-0 top-full z-40 max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-b border-enterprise-border-strong bg-enterprise-bg shadow-hairline"
+            className="absolute inset-x-0 top-full z-40 h-[calc(100dvh-3.5rem)] overflow-y-auto border-b border-enterprise-border-strong bg-enterprise-bg shadow-hairline"
           >
-            <div className="mx-auto max-w-[840px]">
+            <div className="mx-auto flex min-h-full max-w-[840px] flex-col">
               <div className="flex flex-col divide-y divide-enterprise-border/60 px-2 py-1 sm:px-4">
-                {drawerLinks.map((l, idx) => {
-                  const targetId = l.href.replace(/^#/, '')
-                  const isActive = activeSection === targetId
-                  return (
-                    <motion.a
-                      key={l.href}
-                      href={l.href}
-                      aria-current={isActive ? 'location' : undefined}
-                      initial={reduced ? false : { opacity: 0, x: -8 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.2, delay: idx * 0.025, ease: EASE_EDITORIAL }}
-                      onClick={() => {
-                        onCloseNav()
-                        onAnchorNavigate(l.href)
-                      }}
-                      className={`${navLinkMobile} flex min-h-12 items-center justify-between ${
-                        isActive ? 'ldg-m-row-selected' : ''
-                      }`}
-                    >
-                      <span className="flex items-baseline gap-3">
-                        <span className={`font-mono text-xs tabular-nums ${isActive ? 'font-semibold text-enterprise-indigo' : 'text-enterprise-indigo/80'}`}>
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
-                        <span className={isActive ? 'font-semibold text-enterprise-text' : 'text-enterprise-text'}>
-                          {l.label}
-                        </span>
-                      </span>
-                      <span aria-hidden="true" className={`font-mono text-xs ${isActive ? 'text-enterprise-indigo' : 'text-enterprise-subtle'}`}>
-                        →
-                      </span>
-                    </motion.a>
-                  )
-                })}
-                <PublicLink
-                  to="/docs"
-                  onClick={onCloseNav}
-                  className={`${navLinkMobile} flex min-h-12 items-center justify-between`}
-                >
-                  <span className="flex items-baseline gap-3">
-                    <span className="font-mono text-xs text-enterprise-subtle">↗</span>
-                    <span className="text-enterprise-text">{t('landing.nav.docs')}</span>
-                  </span>
-                  <span aria-hidden="true" className="font-mono text-xs text-enterprise-subtle">→</span>
-                </PublicLink>
+                {navLinks.map(link => (
+                  <PublicLink key={link.href} to={link.href} onClick={onCloseNav}
+                    aria-current={link.href === currentPath ? 'page' : undefined}
+                    className={`${navLinkMobile} flex min-h-14 items-center justify-between text-base aria-[current]:text-enterprise-indigo`}>
+                    {link.label}<span aria-hidden="true">→</span>
+                  </PublicLink>
+                ))}
               </div>
 
-              <div className="space-y-3 border-t border-enterprise-border px-4 py-4 sm:px-6">
+              <div className="mt-auto shrink-0 space-y-3 border-t border-enterprise-border px-4 py-4 sm:px-6">
+                {inviteOnly && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onCloseNav()
+                      onOpenContact()
+                    }}
+                    className="inline-flex h-11 w-full items-center justify-center rounded-none bg-enterprise-inverse px-6 text-sm font-semibold text-enterprise-on-inverse transition-all duration-fast hover:opacity-90 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                  >
+                    {t('landing.hero.applyCta')}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => void copy()}
@@ -288,7 +235,6 @@ export function MobileHeader({
                 </button>
                 <div className="flex items-center justify-between">
                   <LanguageSwitch sharp />
-                  <ThemeToggle sharp />
                 </div>
               </div>
             </div>
@@ -301,33 +247,26 @@ export function MobileHeader({
 
 export function MobileBottomDock({
   visible,
-  activeSection,
   selectedPricing,
   onOpenContact,
   onWatchDemo,
 }: {
   visible: boolean
-  activeSection: string | null
   selectedPricing: { modelSizeB: number; tier: PublicTier }
   onOpenContact: (inquiry?: ContactInquiry) => void
   onWatchDemo: () => void
 }) {
   const { t } = useTranslation()
   const { copied, copy } = useCopyDesktopLink()
-  const inPricing = activeSection === 'pricing'
 
   const onPrimaryClick = () => {
-    if (inPricing) {
-      onOpenContact({
-        modelSizeB: selectedPricing.modelSizeB,
-        contextTokens: PUBLIC_TABLE_ASSUMPTION.contextTokens,
-        peakConcurrency: PUBLIC_TABLE_ASSUMPTION.peakConcurrency,
-        tier: selectedPricing.tier,
-        track: 'selfServe',
-      })
-      return
-    }
-    onOpenContact({ track: 'cloudDedicated' })
+    onOpenContact({
+      modelSizeB: selectedPricing.modelSizeB,
+      contextTokens: PUBLIC_TABLE_ASSUMPTION.contextTokens,
+      peakConcurrency: PUBLIC_TABLE_ASSUMPTION.peakConcurrency,
+      tier: selectedPricing.tier,
+      track: 'selfServe',
+    })
   }
 
   return (
@@ -367,11 +306,9 @@ export function MobileBottomDock({
             >
               <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="truncate">{t('landing.contactCta')}</span>
-              {inPricing ? (
-                <span className="shrink-0 font-mono text-[11px] font-medium opacity-75">
-                  {`· ≤${selectedPricing.modelSizeB}B ${String(t(`landing.pricing.tier.${selectedPricing.tier}`))}`}
-                </span>
-              ) : null}
+              <span className="shrink-0 font-mono text-[11px] font-medium opacity-75">
+                {`· ≤${selectedPricing.modelSizeB}B ${String(t(`landing.pricing.tier.${selectedPricing.tier}`))}`}
+              </span>
             </button>
             <button
               type="button"

@@ -15,7 +15,13 @@ vi.mock('react-i18next', async () => {
     ...actual,
     useTranslation: () => ({
       t: (k: string, o?: Record<string, unknown>) =>
-        o?.returnObjects ? [] : o ? `${k}(${Object.entries(o).map(([n, v]) => `${n}=${String(v)}`).join(',')})` : k,
+        o?.returnObjects
+          ? k === 'landing.hero.supportedModels'
+            ? ['Qwen', 'DeepSeek']
+            : []
+          : o
+            ? `${k}(${Object.entries(o).map(([n, v]) => `${n}=${String(v)}`).join(',')})`
+            : k,
       i18n: { language: 'en' },
     }),
   }
@@ -29,7 +35,9 @@ vi.mock('@/lib/resources/announcements', async (importOriginal) => {
 vi.mock('@/components/DemoVideoModal', () => ({ DemoVideoModal: () => null }))
 vi.mock('@/components/ContactModal', () => ({ ContactModal: () => null }))
 vi.mock('@/components/ui/theme-toggle', () => ({ ThemeToggle: () => null }))
-vi.mock('@/components/LanguageSwitch', () => ({ LanguageSwitch: () => null }))
+vi.mock('@/components/LanguageSwitch', () => ({
+  LanguageSwitch: () => <button type="button" data-testid="language-switch" aria-label="language-switch" />,
+}))
 
 if (typeof window !== 'undefined' && !window.matchMedia) {
   window.matchMedia = ((query: string) => ({
@@ -69,12 +77,14 @@ async function mountAt(path: string) {
     })
   mounted.push(unmount)
   return {
+    container,
     unmount,
     hrefs: () => [...container.querySelectorAll('a')].map((a) => a.getAttribute('href')),
   }
 }
 
 beforeEach(() => {
+  HTMLElement.prototype.scrollIntoView = vi.fn()
   sessionStorage.clear()
   act(() => {
     useAuth.setState({ user: null, refresh: async () => {} } as never)
@@ -83,35 +93,50 @@ beforeEach(() => {
 
 afterEach(() => {
   while (mounted.length) mounted.pop()!()
+  Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
   sessionStorage.clear()
 })
 
 describe('Landing 导航路由入口', () => {
-  it('/docs 在导航与页脚各有一个出口，且按当前语言落 /docs 或 /en/docs', async () => {
-    for (const [path, expected] of [['/', '/docs'], ['/en', '/en/docs']] as const) {
-      const { hrefs } = await mountAt(path)
-      const docs = hrefs().filter((h) => h === '/docs' || h === '/en/docs')
-      expect(docs, `${path} 的 /docs 出口数不为 2`).toEqual([expected, expected])
-    }
+  it.each([['/', ''], ['/en', '/en']])('%s 顶部导航和页面链接按当前语言打开独立页面', async (path, prefix) => {
+    const { container, hrefs } = await mountAt(path)
+    const nav = [...container.querySelectorAll('header nav a')].map(link => link.getAttribute('href'))
+    expect(nav).toEqual([path, ...['product', 'solutions', 'pricing', 'docs', 'enterprise'].map(id => `${prefix}/${id}`)])
+    expect(container.querySelector('header nav a[aria-current="page"]')?.getAttribute('href')).toBe(path)
+    expect(hrefs()).toContain(`${prefix}/docs?case=contracts#api`)
+    expect(hrefs()).toContain(`${prefix}/enterprise#sovereignty`)
+  })
+
+  it('首页滚动到部署与归属后直接收尾，试验规划和采购问题留在独立页面', async () => {
+    const { container } = await mountAt('/')
+    expect([...container.querySelectorAll('main > section')].map(section => section.id)).toEqual(['hero', 'examples', 'workflow', 'evaluation', 'guide', 'closing'])
+    expect(container.querySelector('main :is(#plan,#faq,#resources,#pricing,#trial)')).toBeNull()
   })
 
   it('受保护控制台路由仍无匿名可点元素', async () => {
     for (const path of ['/', '/en']) {
       const { hrefs } = await mountAt(path)
-      expect(hrefs().join(' '), `${path} 仍有指向控制台的可点元素`).not.toMatch(/^\/(?:en\/)?dashboard$/)
+      expect(hrefs().some(href => /^\/(?:en\/)?dashboard(?:[?#]|$)/.test(href ?? ''))).toBe(false)
     }
   })
 
-  it('分节锚点仍是裸 hash 链接 —— 交给浏览器原生滚动', async () => {
-    const { hrefs } = await mountAt('/en')
-    for (const id of ['#mechanism', '#compare', '#pricing', '#faq']) expect(hrefs()).toContain(id)
+  it('旧盲测链接保留行业与题号并打开对应题', async () => {
+    const { container } = await mountAt('/en?case=finance&q=2#trial')
+    expect(container.querySelector('#trial')?.textContent).toContain('landing.trial.finance.loss.question')
+    expect(container.querySelector('#hero')).toBeNull()
   })
 
-  it('页脚产品列覆盖 LANDING_SECTIONS 的分节锚点', async () => {
-    const { hrefs } = await mountAt('/en')
-    for (const id of ['#sovereignty', '#mechanism', '#compare', '#pricing', '#delivery', '#faq']) {
-      expect(hrefs()).toContain(id)
-    }
-    expect(hrefs()).not.toContain('#closing')
+  it('桌面端顶栏可切语言，支持的模型在产品概览中直接可读且没有重复', async () => {
+    const { container } = await mountAt('/')
+    const header = container.querySelector('header')!
+    expect(header.querySelector('[data-testid="language-switch"]')).not.toBeNull()
+
+    expect([...container.querySelectorAll('#workflow #models .landing-marquee-group:not([aria-hidden]) .landing-marquee-brand > span:last-child')].map(el => el.textContent)).toEqual(['Qwen', 'DeepSeek'])
+  })
+
+  it('英文页脚可打开实测记录和采购问题', async () => {
+    const { container } = await mountAt('/en')
+    expect(container.querySelector('footer a[href="/en/research"]')).not.toBeNull()
+    expect(container.querySelector('footer a[href="/en/pricing#faq"]')).not.toBeNull()
   })
 })

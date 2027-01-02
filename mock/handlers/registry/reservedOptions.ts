@@ -1,6 +1,7 @@
 
 import { fail, ok, type Route } from '../../router'
 import { notFoundInOrg, resolveOrg } from '../util'
+import { matchDedicatedProfile, toDedicatedPublicSummary } from './dedicatedProfiles'
 import {
   RESERVED_CONCURRENCY_LADDER,
   RESERVED_CONTEXT_LADDER,
@@ -54,8 +55,10 @@ export const registryReservedOptionsRoutes: Route[] = [
         })
         return
       }
+      const profile = matchDedicatedProfile(ctx.db, model, version)
       ok(ctx, 200, {
         sellable: true,
+        ...(profile ? { dedicated: toDedicatedPublicSummary(profile) } : {}),
         speeds:
           arm === 'speech'
             ? RESERVED_RTF_LADDER.map((speedRtf) => ({

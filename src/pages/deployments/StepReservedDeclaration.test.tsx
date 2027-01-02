@@ -8,7 +8,9 @@ import { renderHook, makeQueryClient, seedOrg, resetOrg, ORG, flush, flushTask }
 import { useDeployWizard } from './useDeployWizard'
 import type { DeployWizard } from './useDeployWizard'
 import { StepReservedDeclaration } from './StepReservedDeclaration'
+import { StepPickVersion } from './StepPickVersion'
 import { fetchReservedOptions, quoteReservedEndpoint } from '@/lib/resources/reservedEndpoints'
+import { fetchModels, fetchModelVersions } from '@/lib/resources/models'
 import type * as modelsModule from '@/lib/resources/models'
 import type * as deploymentsModule from '@/lib/resources/deployments'
 import type * as reservedModule from '@/lib/resources/reservedEndpoints'
@@ -124,6 +126,23 @@ async function setupWizard() {
   return hook
 }
 
+function mountPickVersion(w: DeployWizard) {
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+  act(() => {
+    root.render(<StepPickVersion w={w} />)
+  })
+  return {
+    container,
+    unmount: () =>
+      act(() => {
+        root.unmount()
+        container.remove()
+      }),
+  }
+}
+
 function mountStep(w: DeployWizard) {
   const container = document.createElement('div')
   document.body.appendChild(container)
@@ -155,6 +174,12 @@ function optionsOf(container: HTMLElement, id: string): string[] {
   return Array.from(select.options).map((option) => option.value)
 }
 
+function optionLabelsOf(container: HTMLElement, id: string): string[] {
+  const select = container.querySelector(`#${id}`) as HTMLSelectElement | null
+  if (!select) return []
+  return Array.from(select.options).map((option) => option.textContent ?? '')
+}
+
 function pick(container: HTMLElement, id: string, value: string) {
   const select = container.querySelector(`#${id}`) as HTMLSelectElement | null
   if (!select) throw new Error(`no select #${id}`)
@@ -182,6 +207,7 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     const step = mountStep(hook.result.current)
     expect(optionsOf(step.container, 'res-speed')).toEqual(['32', '64', '128'])
     expect(optionsOf(step.container, 'res-context')).toEqual(['4096'])
+    expect(optionLabelsOf(step.container, 'res-context')).toEqual(['4K'])
     expect(optionsOf(step.container, 'res-concurrency')).toEqual(['2', '4'])
     step.unmount()
   })
@@ -199,6 +225,8 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     step.rerender(hook.result.current)
 
     expect(optionsOf(step.container, 'res-concurrency')).toEqual(['8', '16'])
+    expect(optionsOf(step.container, 'res-context')).toEqual(['8192'])
+    expect(optionLabelsOf(step.container, 'res-context')).toEqual(['8K'])
     expect(hook.result.current.reservedConcurrency).toBe(8)
     step.unmount()
   })
@@ -210,6 +238,9 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     const step = mountStep(hook.result.current)
     const text = step.container.textContent ?? ''
     expect(text).toContain('64 tok/s · 8192 ctx · 8×')
+    const next = findButton(step.container, 'deployments.reserved.next')
+    expect(next).toBeTruthy()
+    expect(next?.disabled).toBe(false)
     step.unmount()
   })
 
@@ -222,7 +253,7 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     expect(text).toContain('deployments.reserved.startup.title')
     expect(text).toContain('deployments.reserved.startup.class.cold')
     expect(text).toContain('deployments.reserved.startup.interval')
-    expect(text).toContain('deployments.reserved.startup.noEta')
+    expect(text).not.toContain('deployments.reserved.startup.noEta')
     expect(text).not.toContain('deployments.reserved.startup.percentile')
     step.unmount()
   })
@@ -274,11 +305,14 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     const text = step.container.textContent ?? ''
     expect(text).toContain('deployments.reserved.refusal.over_limit')
     expect(text).toContain('deployments.reserved.refusalHint.over_limit')
-    expect(text).toContain('beyond the sellable range')
+    expect(text).not.toContain('beyond the sellable range')
+    expect(text).toContain('deployments.reserved.refusalBackToVersions')
     expect(text).toContain('deployments.reserved.alternativesTitle')
     expect(text).toContain('deployments.reserved.alternative.lower_speed')
     expect(text).not.toContain('deployments.reserved.promiseLabel')
     expect(text).toContain('32 tok/s · 4096 ctx · 4×')
+    expect(findButton(step.container, 'deployments.reserved.next')).toBeUndefined()
+    expect(findButton(step.container, 'deployments.reserved.alternative.lower_speed')).toBeTruthy()
     step.unmount()
   })
 
@@ -302,7 +336,7 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     expect(text).not.toContain('deployments.reserved.refusal.over_limit')
     expect(text).not.toContain('deployments.reserved.refusalHint.over_limit')
     expect(text).not.toContain('deployments.reserved.alternativesTitle')
-    expect(text).toContain('no deliverable capacity')
+    expect(text).not.toContain('no deliverable capacity')
     step.unmount()
   })
 
@@ -326,7 +360,7 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     expect(text).not.toContain('deployments.reserved.refusalHint.no_capacity')
     expect(text).not.toContain('deployments.reserved.refusalHint.over_limit')
     expect(text).not.toContain('deployments.reserved.alternativesTitle')
-    expect(text).toContain('over the committed cold-start budget')
+    expect(text).not.toContain('over the committed cold-start budget')
     step.unmount()
   })
 
@@ -350,9 +384,12 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     const step = mountStep(hook.result.current)
     const text = step.container.textContent ?? ''
     expect(text).toContain('deployments.reserved.refusal.no_measurement')
-    expect(text).toContain('deployments.reserved.refusalHint.no_measurement')
-    expect(text).toContain('nothing has been measured')
+    expect(text).toContain('deployments.pickVersion.unmeasuredNotice')
+    expect(text).not.toContain('nothing has been measured')
+    expect(text).not.toContain('Nothing has been measured')
     expect(text).toContain('deployments.reserved.alternative.other_version')
+    expect(text).toContain('deployments.reserved.alternativeVersion')
+    expect(text).toContain('deployments.reserved.refusalBackToVersions')
     expect(optionsOf(step.container, 'res-speed')).toEqual([])
     step.unmount()
   })
@@ -424,5 +461,121 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     step.rerender(hook.result.current)
     expect(step.container.textContent ?? '').toContain('32 tok/s · 4096 ctx · 4×')
     step.unmount()
+  })
+
+  it('renders the dedicated badge and verified metrics without leaking machine facts', async () => {
+    vi.mocked(quoteReservedEndpoint).mockResolvedValue({
+      ...QUOTE,
+      dedicated: {
+        badge: 'dedicated',
+        dedicatedTier: 'dedicated-pro',
+        verifiedSingleStreamTps: 128,
+        verifiedTtftMs: 185,
+        verifiedContextTokens: 32768,
+        verifiedConcurrency: 16,
+        notes: 'Verified low-latency SLA',
+      },
+    } as never)
+    const hook = await setupWizard()
+
+    const step = mountStep(hook.result.current)
+    const text = step.container.textContent ?? ''
+    expect(text).toContain('dedicated.badge')
+    expect(text).toContain('dedicated-pro')
+    expect(text).toContain('128 tok/s')
+    expect(text).toContain('185 ms')
+    expect(text).toContain('32,768 tokens')
+    expect(text).toContain('16×')
+    expect(text).not.toContain('Verified low-latency SLA')
+    expect(text).not.toContain('H20-96G')
+    expect(text).not.toContain('A100-80G')
+    step.unmount()
+  })
+
+  it('names the other-version alternative readably and never shows the raw refusal detail', async () => {
+    vi.mocked(fetchModels).mockResolvedValue({
+      models: [{ id: 'm1', name: 'Demo Model', defaultVersionId: 'v1' }],
+      total: 1,
+    } as never)
+    vi.mocked(fetchModelVersions).mockResolvedValue([
+      { id: 'v1', modelId: 'm1', lifecycleState: 'available', versionNumber: 1, tag: 'base' },
+      { id: 'v2', modelId: 'm1', lifecycleState: 'available', versionNumber: 2, tag: 'lora-ft' },
+    ] as never)
+    vi.mocked(fetchReservedOptions).mockResolvedValue({
+      sellable: false,
+      speeds: [],
+      reasons: [{ code: 'no_measurement', detail: 'Nothing has been measured for version v1 (available) SECRETDETAIL' }],
+      alternatives: [
+        { kind: 'other_version', params: { modelId: 'm1', versionId: 'v2', speedTps: 64, contextLength: 8192, peakConcurrency: 8 } },
+      ],
+    } as never)
+    vi.mocked(quoteReservedEndpoint).mockResolvedValue(QUOTE as never)
+    const hook = await setupWizard()
+    await flush()
+    await flushTask()
+
+    const step = mountStep(hook.result.current)
+    const text = step.container.textContent ?? ''
+    expect(text).toContain('Demo Model · #1 · base')
+    expect(text).toContain('deployments.pickVersion.unmeasuredNotice')
+    expect(text).toContain('Demo Model · #2 · lora-ft')
+    expect(text).not.toContain('SECRETDETAIL')
+    expect(text).not.toContain('Nothing has been measured')
+    step.unmount()
+    vi.mocked(fetchModels).mockResolvedValue({ models: [], total: 0 } as never)
+    vi.mocked(fetchModelVersions).mockResolvedValue([] as never)
+  })
+
+  it('shows the unmeasured notice at version selection, in place, with the readable version name', async () => {
+    vi.mocked(fetchModels).mockResolvedValue({
+      models: [{ id: 'm1', name: 'Demo Model', defaultVersionId: 'v1' }],
+      total: 1,
+    } as never)
+    vi.mocked(fetchModelVersions).mockResolvedValue([
+      { id: 'v1', modelId: 'm1', lifecycleState: 'available', versionNumber: 1, tag: 'base' },
+      { id: 'v2', modelId: 'm1', lifecycleState: 'available', versionNumber: 2, tag: 'lora-ft' },
+    ] as never)
+    vi.mocked(fetchReservedOptions).mockResolvedValue({
+      sellable: false,
+      speeds: [],
+      reasons: [{ code: 'no_measurement', detail: 'Nothing has been measured for version v1 SECRETDETAIL' }],
+      alternatives: [],
+    } as never)
+    vi.mocked(quoteReservedEndpoint).mockResolvedValue(QUOTE as never)
+    const hook = await setupWizard()
+    await flush()
+    await flushTask()
+
+    const step = mountPickVersion(hook.result.current)
+    const text = step.container.textContent ?? ''
+    expect(text).toContain('deployments.pickVersion.unmeasuredNotice')
+    expect(text).toContain('Demo Model · #1 · base')
+    expect(text).not.toContain('SECRETDETAIL')
+    step.unmount()
+    vi.mocked(fetchModels).mockResolvedValue({ models: [], total: 0 } as never)
+    vi.mocked(fetchModelVersions).mockResolvedValue([] as never)
+  })
+
+  it('marks a failed version quote check as unknown with a re-quote action at version selection', async () => {
+    vi.mocked(fetchReservedOptions).mockRejectedValue(new Error('boom SECRETDETAIL'))
+    const hook = await setupWizard()
+    await flush()
+    await flushTask()
+
+    const step = mountPickVersion(hook.result.current)
+    const text = step.container.textContent ?? ''
+    expect(text).toContain('deployments.pickVersion.checkFailedNotice')
+    expect(text).not.toContain('SECRETDETAIL')
+    const before = vi.mocked(fetchReservedOptions).mock.calls.length
+    const retry = findButton(step.container, 'deployments.pickModel.priceRetry')
+    expect(retry).toBeTruthy()
+    await act(async () => {
+      retry?.click()
+    })
+    await flush()
+    await flushTask()
+    expect(vi.mocked(fetchReservedOptions).mock.calls.length).toBeGreaterThan(before)
+    step.unmount()
+    vi.mocked(fetchReservedOptions).mockReset()
   })
 })

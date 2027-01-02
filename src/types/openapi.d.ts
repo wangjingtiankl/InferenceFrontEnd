@@ -1572,13 +1572,13 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description Client-computed SHA-256 of the blob; the storage key is blobs/{blobKey} */
+                        /** @description Client-computed SHA-256 of the blob; the completed key is blobs/{blobKey}, uploads stage under uploads/{orgId}/{blobKey}/{uploadId} */
                         blobKey: string;
                     };
                 };
             };
             responses: {
-                /** @description presigned url — exists:true means the blob is already stored (dedup; skip the PUT and call complete), uploadUrl is null then; otherwise the PUT is signed overwrite:deny (write-once) and requiredHeaders MUST be echoed verbatim on the PUT or the signature fails */
+                /** @description presigned url — exists:true means THIS org already completed this sha (dedup; skip the PUT and skip complete — already metered), uploadUrl and uploadId are null then; otherwise the PUT targets the per-org staging key uploads/{orgId}/{sha256}/{uploadId} signed overwrite:deny (write-once) and requiredHeaders MUST be echoed verbatim on the PUT or the signature fails */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -1590,6 +1590,11 @@ export interface paths {
                              * @description null when exists:true
                              */
                             uploadUrl?: string | null;
+                            /**
+                             * Format: uuid
+                             * @description staging session UUID bound to uploads/{orgId}/{sha256}/{uploadId}; pass verbatim to complete; null when exists:true
+                             */
+                            uploadId?: string | null;
                             /** @description Headers the PUT must carry verbatim (e.g. x-oss-forbid-overwrite on OSS); empty when exists:true or no condition was signed */
                             requiredHeaders?: {
                                 [key: string]: string;
@@ -1633,6 +1638,11 @@ export interface paths {
                         sha256: string;
                         size: number;
                         originalPath: string;
+                        /**
+                         * Format: uuid
+                         * @description session UUID from init-upload (exists:false); complete verifies only this session's staging object, never the global blobs/{sha256}
+                         */
+                        uploadId: string;
                     };
                 };
             };
@@ -1689,7 +1699,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description Client-computed SHA-256; key is blobs/{blobKey} */
+                        /** @description Client-computed SHA-256; the session key is the per-org staging key uploads/{orgId}/{blobKey}/{session}, the completed key is blobs/{blobKey} */
                         blobKey: string;
                         sizeBytes: number;
                         /** @description Client part-size hint; clamped to ≥5 MiB, default 64 MiB; 400 when sizeBytes/partSize exceeds the 10,000-part cap */
@@ -1698,7 +1708,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description multipart session — exists:true means the blob is already stored (dedup; skip the upload and call single-shot /artifacts/blobs/complete), uploadId is null then */
+                /** @description multipart session — exists:true means THIS org already completed this sha (dedup; skip the upload and skip complete — already metered), uploadId is null then and key is the canonical blobs/{sha256}; otherwise parts PUT to the per-org staging key returned as key (uploads/{orgId}/{sha256}/{session}) */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -1707,6 +1717,7 @@ export interface paths {
                         "application/json": {
                             /** @description null when exists:true */
                             uploadId?: string | null;
+                            /** @description per-org staging key when exists:false; canonical blobs/{sha256} when exists:true (dedup, no session minted) */
                             key: string;
                             partSize: number;
                             exists: boolean;
@@ -1923,7 +1934,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description artifact-storage.BLOB_ALREADY_EXISTS — another upload of this sha completed first (overwrite:deny); re-init for the dedup path */
+                /** @description artifact-storage.BLOB_ALREADY_EXISTS — the staging object already exists (overwrite:deny on assemble); a globally completed same sha is NOT an error — complete promotes to blobs/{sha256} only when absent */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -2157,7 +2168,7 @@ export interface paths {
                         /** @description Defaults to the repo's {name} segment */
                         name?: string;
                         tag?: string;
-                        /** @description Repository-relative files or directories to import. A directory includes all descendants; a file path selects exactly that file. Omit to import the whole repository. Selection happens before manifest validation; originalPath keeps the full repository path. */
+                        /** @description Repository-relative files or directories to import. A directory includes all descendants; a file path selects exactly that file. Omit to run the ADR-0111 auto-resolver (one complete variant: diffusers/speech/safetensors/gguf/pytorch/modelscope_pipeline, safetensors before gguf, format-pure). Selection happens before manifest validation; originalPath keeps the full repository path. */
                         includePaths?: string[];
                     };
                 };
@@ -2172,7 +2183,7 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
-                /** @description Repo unusable (too many files, no weight files, or includePaths matched no files) */
+                /** @description Repo unusable (too many files, no weight files, includePaths matched no files, two or more independent model subdirectories — details.choices lists the variants — or a raw non-diffusers checkpoint layout, which carries details.suggestions naming the official '-Diffusers' variant) */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -2212,6 +2223,10 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
+                        /** @description Optional model version id used to resolve a dedicated model profile. */
+                        versionId?: string;
+                        /** @description Operator-only (ADR-0119): when set, the body gpuCatalog is replaced server-side with the pinned provider's offerings; an unknown/empty pinned provider fails 422 gpu-sizing.INVALID_OVERRIDE */
+                        providerId?: string;
                         detection: components["schemas"]["DetectionResult"];
                         gpuCatalog: components["schemas"]["GpuCatalog"];
                         /** @description Manual plan overrides — all fields optional (runtime schema `sizingOverridesSchema`) */
@@ -2223,6 +2238,12 @@ export interface paths {
                             maxModelLen?: number;
                             maxNumBatchedTokens?: number;
                             maxNumSeqs?: number;
+                            quantization?: string;
+                            /** @enum {string} */
+                            kvDtype?: "auto" | "fp8";
+                            extra?: {
+                                [key: string]: unknown;
+                            };
                         };
                         slo?: components["schemas"]["SloInput"];
                     };
@@ -2325,6 +2346,8 @@ export interface paths {
                     "application/json": {
                         detection: components["schemas"]["DetectionResult"];
                         slo?: components["schemas"]["SloInput"];
+                        /** @description Optional model version id used to resolve a dedicated model profile. */
+                        versionId?: string;
                     };
                 };
             };
@@ -2407,7 +2430,7 @@ export interface paths {
                                 /** @description Billed card-hours/month (1 card-hour = 1 GPU-hour): the runtime `ready` → release window, idle inside that window included */
                                 billedGpuHoursPerMonth?: number;
                                 deployment?: {
-                                    /** @description Catalog GPU type the estimate sized; resolves to one published capability band (24G | 32G | 48G | 80G | 80G-H | 96G, ADR-0036; 32G added by ADR-0097) */
+                                    /** @description Catalog GPU type the estimate sized; resolves to one published capability band (24G | 32G | 48G | 80G | 80G-H | 96G-P | 96G | 84G | 24G-A | 32G-V | 12G | 12G-L | 11G, ADR-0036; 32G added by ADR-0097; 96G-P added 2026-12-16; the last six added by ADR-0122) */
                                     gpuType?: string;
                                     gpuCount?: number;
                                 };
@@ -2629,6 +2652,8 @@ export interface paths {
                         plan: components["schemas"]["DeploymentPlan"];
                         /** @default 300 */
                         idleTimeoutSeconds?: number;
+                        /** @description Operator-only (ADR-0119): pins scheduling (sizing/acquire/pool/reacquire) to this one provider; server-stamped under runtimeConfig.extra.operatorProviderPin from the roster check — client-supplied extra.providerId/operatorProviderPin are always stripped */
+                        providerId?: string;
                     };
                 };
             };
@@ -2687,6 +2712,14 @@ export interface paths {
                         versionId: string;
                         name?: string;
                         slo?: components["schemas"]["SloInput"];
+                        overrides?: {
+                            quantization?: string;
+                            /** @enum {string} */
+                            kvDtype?: "auto" | "fp8";
+                            maxModelLen?: number;
+                            maxNumSeqs?: number;
+                            maxNumBatchedTokens?: number;
+                        };
                     };
                 };
             };
@@ -3466,7 +3499,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Submit training job — ADR-0045 scope: method ∈ {lora, qlora} only; base ≤16B parameters (ADR-0071) */
+        /** Submit training job — ADR-0045 scope: method ∈ {lora, qlora} only; base ≤40B parameters (ADR-0125) */
         post: {
             parameters: {
                 query?: never;
@@ -6080,6 +6113,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/billing/webhook/alipay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Alipay async notify (server-to-server; no tenant auth, no orgId) — the provider verifies the RSA2 form signature; a verified notify for a still-pending trade triggers an immediate alipay.trade.query re-check of THAT trade only, but crediting happens only inside that query path (settled total_amount must equal the checkout-recorded amount; credit idempotent per topup:<outTradeNo>), so notify and the 60s sweep racing credit exactly once. Unverified notifies get 400 fail and never reach the query path */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/x-www-form-urlencoded": {
+                        out_trade_no: string;
+                        trade_no?: string;
+                        /** @enum {string} */
+                        trade_status: "TRADE_SUCCESS" | "TRADE_FINISHED" | "WAIT_BUYER_PAY" | "TRADE_CLOSED";
+                        /** @description CNY yuan decimal string */
+                        total_amount: string;
+                        buyer_id?: string;
+                        sign: string;
+                        /** @enum {string} */
+                        sign_type: "RSA2";
+                    };
+                };
+            };
+            responses: {
+                /** @description Signature verified — literal success body ack (settlement itself is decided by the query, not by this notify) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": "success";
+                    };
+                };
+                /** @description Signature verification failed — literal fail body; no query, no credit */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": "fail";
+                    };
+                };
+                /** @description billing.TOPUP_UNAVAILABLE — no Alipay provider wired */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/billing/order-checkout": {
         parameters: {
             query?: never;
@@ -6525,7 +6627,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Estimate what a training job would cost — the job's shape only (ADR-0052 §the training face): the machine is the platform's, and the same price function the quote locks with prices this. It runs the quote's first gate too: a declared base past ADR-0071's 16B self-service bound is refused, never priced. */
+        /** Estimate what a training job would cost — the job's shape only (ADR-0052 §the training face): the machine is the platform's, and the same price function the quote locks with prices this. It runs the quote's first gate too: a declared base past ADR-0125's 40B self-service bound is refused, never priced. */
         post: {
             parameters: {
                 query: {
@@ -6547,6 +6649,8 @@ export interface paths {
                          */
                         method: "lora" | "qlora";
                         epochs: number;
+                        /** @description Optional recorded weight precision of the declared base (pass the ModelVersion.quantization value): when supplied, the estimate runs the same quantization gate as quote/submit — a base over 16B prices only as FP8 with LoRA (ADR-0125 revision); when omitted only the 40B bound gate runs, and quote/submit remain authoritative */
+                        quantization?: string | null;
                     };
                 };
             };
@@ -6561,7 +6665,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description training-lifecycle.BASE_MODEL_OUT_OF_SCOPE — the declared modelSizeB exceeds the ADR-0071 16B LoRA/QLoRA bound (gh #277: the same gate, and the same code, as the locked quote) */
+                /** @description training-lifecycle.BASE_MODEL_OUT_OF_SCOPE — the declared modelSizeB exceeds the ADR-0125 40B LoRA/QLoRA bound (gh #277: the same gate, and the same code, as the locked quote) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -7544,6 +7648,307 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dedicated-models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tenant: curated model catalog — union of dedicated profiles and the hot-weights shelf roster, keyed by lowercase normalized modelKey, sorted by modelKey
+         * @description Read-only catalog for grouping curated models. Dedicated-only fields (engine/quantization/maxModelLen/badge/dedicatedTier/verified*) appear only on dedicated entries; internal profile fields (id, gpuType, notes, extra, cpuOffload*, compileCacheDir) and shelf internals (sha256, file paths/bytes, providerId, DC names) are never returned. revision prefers the dedicated profile, then the winning roster commit (onShelf true first, then highest shelfDcCount, then last roster entry); coverage is computed per roster commit and never mixes files across commits. When the roster load fails the catalog degrades to profiles-only; when shelf-manifest loading fails it keeps profiles and roster entries with shelf coverage unknown (onShelf false, shelfDcCount 0); neither degraded result is cached. Servers cache full reads for 60s in-process (single-flight); clients get Cache-Control: private, max-age=60 on full reads and private, max-age=0 on degraded reads.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. The org-guard admits the value by SHAPE before it checks membership: an orgId that is not a uuid — in the query, a route param or a JSON body — names no org and answers 400 core.INVALID_ARGUMENT ('orgId must be a uuid'); a well-formed uuid the caller holds no membership row for answers 403 org.NOT_A_MEMBER (unknown orgs fail CLOSED). */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            data: {
+                                models: components["schemas"]["DedicatedCatalogEntry"][];
+                            };
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dedicated-model-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Operator: list curated dedicated model profiles */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            data: {
+                                profiles: components["schemas"]["DedicatedProfile"][];
+                            };
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /** Operator: create a curated dedicated model profile */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DedicatedProfileInput"];
+                };
+            };
+            responses: {
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            data: {
+                                profile: components["schemas"]["DedicatedProfile"];
+                            };
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                /** @description gpu-sizing.DEDICATED_PROFILE_CONFLICT — another profile already owns (modelKey, revision?, gpuType?) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dedicated-model-profiles/{profileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Operator: read one dedicated model profile */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    profileId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            data: {
+                                profile: components["schemas"]["DedicatedProfile"];
+                            };
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                /** @description gpu-sizing.DEDICATED_PROFILE_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Operator: save/replace a dedicated model profile at profileId */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    profileId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DedicatedProfileInput"];
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            data: {
+                                profile: components["schemas"]["DedicatedProfile"];
+                            };
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                /** @description gpu-sizing.DEDICATED_PROFILE_CONFLICT */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** Operator: delete a dedicated model profile */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    profileId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            data: {
+                                deleted: boolean;
+                            };
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                /** @description gpu-sizing.DEDICATED_PROFILE_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Operator: partially update a dedicated model profile */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    profileId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DedicatedProfilePatch"];
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            data: {
+                                profile: components["schemas"]["DedicatedProfile"];
+                            };
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                /** @description gpu-sizing.DEDICATED_PROFILE_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description gpu-sizing.DEDICATED_PROFILE_CONFLICT */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
     "/api/admin/announcements": {
         parameters: {
             query?: never;
@@ -7782,6 +8187,8 @@ export interface components {
             /** @example models/{org}/{model}/{version}/manifest.json */
             manifestUri: string;
             detectionResult?: components["schemas"]["DetectionResult"];
+            /** @description Recorded weight precision of the checkpoint (e.g. 'fp8'; null when unquantized or unknown — a plain 16-bit BF16/FP16 checkpoint commonly records null). Public model metadata only, never a machine fact. The training face reads it: a base over 16B is offered for training only as an 8-bit (FP8) checkpoint with LoRA (ADR-0125 revision), so pickers gate on this field */
+            quantization?: string | null;
             /**
              * Format: date-time
              * @description When the cached detectionResult was established — the fact's own date (gh #249): an inherited copy (adapter or trained output from its base) carries the parent's date, a re-parse stamps its run, a re-delivery of the same facts moves nothing; NULL on legacy rows and on versions with no cached result
@@ -7838,6 +8245,30 @@ export interface components {
                  */
                 provenance: "measured" | "derived" | "heuristic" | "quote";
             } | null;
+            /** @description gh #113 — live cold-start progress projected from the control plane's own load events while the deployment is warming (creating|provisioning|loading|cold_starting); null in every other state and cleared when the deployment leaves the warming states. STRICTLY SANITIZED (ADR-0052): aggregate byte counters, an abstract phase and an abstract source class only — never a node/host/IP, instance or provider identifier, bucket, presigned/internal/egress URL, file path or blob hash. `phase` is 'provisioning' before any download evidence, 'downloading' while blob bytes move with no completed pack/weight transfer yet, 'downloading_weights' once a pack or weight transfer for this deployment has completed and bytes still move, and 'loading_engine' once the container phase is observed or downloads complete with no recent byte movement. `bytesTotal` is null unless every tracked blob reported a total; `bytesPerSec` is the throttled (>=1s samples) measured aggregate rate, null when unknown or stale — no ETA is fabricated here (the measured wait stays in `coldStartEstimate`). `sourceClass` is abstracted at completion: 'local_cache' on a cache hit, 'internal_fast' for the internal object store, 'network' for public/egress/hub sources, null until the first transfer completes. Process-local: a control-plane restart or a replica that did not run the load reports the provisioning snapshot or null until the next progress event. */
+            coldStartProgress: {
+                /**
+                 * @description Abstract cold-start phase derived from deployment state and load events; 'downloading_runtime' is deliberately absent — the progress events carry no blob class, so runtime-vs-weights is only asserted after a completed transfer
+                 * @enum {string}
+                 */
+                phase: "provisioning" | "downloading" | "downloading_weights" | "loading_engine";
+                /** @description Aggregate bytes downloaded across the deployment's tracked blobs (clamped to bytesTotal when known) */
+                bytesDone: number;
+                /** @description Aggregate blob bytes when every tracked blob reported a total; null when any total is unknown (no fabricated denominator) */
+                bytesTotal: number | null;
+                /** @description Measured aggregate download rate from >=1s-throttled samples; null when no positive delta was measured or the last sample is stale */
+                bytesPerSec: number | null;
+                /**
+                 * @description Abstracted source of the last completed blob transfer; never a host, bucket or URL
+                 * @enum {string|null}
+                 */
+                sourceClass: "local_cache" | "internal_fast" | "network" | null;
+                /**
+                 * Format: date-time
+                 * @description When the projected snapshot last advanced (last throttled sample, transfer or container event; deployment updatedAt before any event)
+                 */
+                updatedAt: string;
+            } | null;
             /**
              * @description ADR-0082 decision 7 — the delivery class of the FIRST load while the row is warming (creating|provisioning|loading|cold_starting); null in every other state. 'hot' = every weight sha the version's pinned hub commit names is an attested replica on the owning provider's copy shelf, so the transfer leg is zero; 'cold' = everything else, including every unknown (partial shelf, unreadable version, upload-source version, non-copy shelf). It is a delivery property, not a machine fact: no card, count, band, TP/PP, VRAM, rate or provider identity is disclosed. The class never changes the 300 s SLA — it promises no transfer, not a shorter init. This row answers for the OWNING provider; the reserved quote's `startupClass` answers for every provider that could have seated the arrangement, so a purchase can read `cold` at quote time and `hot` here — the seat was chosen, not the data changed.
              * @enum {string|null}
@@ -7880,17 +8311,169 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        /** @description Read-only tenant-safe dedicated badge and verified SLA metadata. Never carries pricing, provider identity, or internal launch paths. */
+        DedicatedProfilePublicSummary: {
+            /** @enum {string} */
+            badge: "dedicated";
+            dedicatedTier?: string;
+            verifiedSingleStreamTps?: number;
+            verifiedTtftMs?: number;
+            verifiedContextTokens?: number;
+            verifiedConcurrency?: number;
+            notes?: string;
+        };
+        /** @description Curated optimization profile for one checkpoint identity (normalized repository/source), optional revision and optional gpuType (null = wildcard/default). */
+        DedicatedProfileInput: {
+            /** @description Normalized repository/source identifier; URLs are stripped of scheme/host and models/ prefix. */
+            modelKey: string;
+            /** @default null */
+            revision: string | null;
+            /**
+             * @description null or '*' = wildcard fallback across GPU types.
+             * @default null
+             */
+            gpuType: string | null;
+            /** @enum {string} */
+            engine: "vllm" | "llama_cpp" | "diffusers" | "speech";
+            quantization?: string;
+            /** @enum {string} */
+            kvDtype?: "auto" | "fp8";
+            maxModelLen?: number;
+            maxNumSeqs?: number;
+            maxNumBatchedTokens?: number;
+            /** @description vLLM-only: GiB of weights offloaded to host RAM per GPU (--cpu-offload-gb). Requires verified measurement before any sellable use. */
+            cpuOffloadGb?: number;
+            /** @description vLLM-only: dot-segment parameter selection for offload (--cpu-offload-params), e.g. [experts]. Requires cpuOffloadGb. */
+            cpuOffloadParams?: string[];
+            /** @description Optional compile cache root; vllm containers receive TRITON_CACHE_DIR, TORCHINDUCTOR_CACHE_DIR and VLLM_CACHE_ROOT. */
+            compileCacheDir?: string;
+            /**
+             * @description Launch extras such as reasoningParser, toolCallParser, enforceEager, llamaCppArgs.
+             * @default {}
+             */
+            extra: {
+                [key: string]: unknown;
+            };
+            /** @default true */
+            requireShelf: boolean;
+            verifiedSingleStreamTps?: number;
+            verifiedTtftMs?: number;
+            verifiedContextTokens?: number;
+            verifiedConcurrency?: number;
+            dedicatedTier?: string;
+            notes?: string;
+        };
+        /** @description Partial update of a dedicated profile; absent fields remain unchanged. */
+        DedicatedProfilePatch: {
+            modelKey?: string;
+            revision?: string | null;
+            gpuType?: string | null;
+            /** @enum {string} */
+            engine?: "vllm" | "llama_cpp" | "diffusers" | "speech";
+            quantization?: string;
+            /** @enum {string} */
+            kvDtype?: "auto" | "fp8";
+            maxModelLen?: number;
+            maxNumSeqs?: number;
+            maxNumBatchedTokens?: number;
+            cpuOffloadGb?: number;
+            cpuOffloadParams?: string[];
+            compileCacheDir?: string;
+            extra?: {
+                [key: string]: unknown;
+            };
+            requireShelf?: boolean;
+            verifiedSingleStreamTps?: number;
+            verifiedTtftMs?: number;
+            verifiedContextTokens?: number;
+            verifiedConcurrency?: number;
+            dedicatedTier?: string;
+            notes?: string;
+        };
+        DedicatedProfile: components["schemas"]["DedicatedProfileInput"] & {
+            id: string;
+        };
+        DedicatedProfilePlanSummary: {
+            /** @enum {string} */
+            badge: "dedicated";
+            id: string;
+            modelKey: string;
+            revision: string | null;
+            gpuType: string | null;
+            /** @enum {string} */
+            engine: "vllm" | "llama_cpp" | "diffusers" | "speech";
+            quantization?: string;
+            /** @enum {string} */
+            kvDtype?: "auto" | "fp8";
+            cpuOffloadGb?: number;
+            cpuOffloadParams?: string[];
+            requireShelf: boolean;
+            compileCacheDir?: string;
+            verifiedSingleStreamTps?: number;
+            verifiedTtftMs?: number;
+            verifiedContextTokens?: number;
+            verifiedConcurrency?: number;
+            dedicatedTier?: string;
+            notes?: string;
+        };
+        DedicatedCatalogEntry: {
+            /** @description Lowercase normalized model identity (normalizeModelKey) */
+            modelKey: string;
+            /** @description Dedicated profile revision when present; otherwise the winning hot-weights roster commit (see onShelf); null when neither source pins one */
+            revision: string | null;
+            /** @description Union of catalog sources containing this model at repo level (dedicated profiles union hot-weights roster), dedicated first; shelf coverage itself is scoped to a single roster commit (see onShelf) */
+            sources: ("dedicated" | "hot-shelf")[];
+            /** @description From the merged dedicated profile (gpuType-wildcard row wins, missing public fields filled from specific rows); always false for hot-shelf-only entries */
+            requireShelf: boolean;
+            /** @description Coverage is computed per roster commit and never mixes files across commits. Dedicated entries use only the roster entry whose commit equals the profile revision (no match reports false); otherwise the reported commit is the winner — onShelf true first, then highest shelfDcCount, then the last roster entry for that repo. True when every file of the reported commit is attested in at least one common shelf DC. Dedicated-only entries and degraded shelf reads report false */
+            onShelf: boolean;
+            /** @description Count of distinct shelf DCs covering the complete reported commit (all its roster files attested in the DC); DC identities are never exposed */
+            shelfDcCount: number;
+            /**
+             * @description Dedicated entries only
+             * @enum {string}
+             */
+            engine?: "vllm" | "llama_cpp" | "diffusers" | "speech";
+            /** @description Dedicated entries only */
+            quantization?: string;
+            /** @description Dedicated entries only */
+            maxModelLen?: number;
+            /**
+             * @description Dedicated entries only
+             * @enum {string}
+             */
+            badge?: "dedicated";
+            /** @description Dedicated entries only */
+            dedicatedTier?: string;
+            /** @description Dedicated entries only */
+            verifiedSingleStreamTps?: number;
+            /** @description Dedicated entries only */
+            verifiedTtftMs?: number;
+            /** @description Dedicated entries only */
+            verifiedContextTokens?: number;
+            /** @description Dedicated entries only */
+            verifiedConcurrency?: number;
+        };
         DeploymentPlan: {
             gpuType?: string;
             gpuCount?: number;
             tensorParallelSize?: number;
             pipelineParallelSize?: number;
             vramBreakdown?: Record<string, never>;
-            runtimeConfig?: Record<string, never>;
+            runtimeConfig?: {
+                extra?: {
+                    /** @description Operator-only deployment option. Require provider shelf attestation for every model artifact and an available node blob seed before loading. NodeAgent may still fall back to network during ensure (ADR-0108). */
+                    requireShelf?: boolean;
+                } & {
+                    [key: string]: unknown;
+                };
+            };
             warnings?: string[];
             costPreview?: {
                 hourlyCostCny: number;
             };
+            dedicatedProfile?: components["schemas"]["DedicatedProfilePlanSummary"];
+            dedicated?: components["schemas"]["DedicatedProfilePublicSummary"];
         };
         /** @description Reader-facing announcement — the fields the landing bar / console dashboard / banner render. Operator internals (createdBy, updatedAt) never appear here. */
         PublicAnnouncement: {
@@ -8027,6 +8610,7 @@ export interface components {
              */
             startupClass: "hot" | "cold";
             startupEstimate: components["schemas"]["ReservedStartupEstimate"];
+            dedicated?: components["schemas"]["DedicatedProfilePublicSummary"];
         };
         /** @description A named refusal (ADR-0052 decision 10). The wire vocabulary is four codes; the finer matcher diagnosis stays in `detail`. */
         ReservedQuoteRefusal: {
@@ -8063,6 +8647,7 @@ export interface components {
              */
             startupClass: "hot" | "cold";
             startupEstimate: components["schemas"]["ReservedStartupEstimate"];
+            dedicated?: components["schemas"]["DedicatedProfilePublicSummary"];
         };
         /** @description A speech counterfactual the console can offer as ONE CLICK. `kind` has no `lower_context` on this arm — the arm has no context; the direction follows the refusal's binding axis (speed or concurrency). `params` is a complete re-sendable speech declaration, solved before it is offered. */
         ReservedSpeechQuoteAlternative: {
@@ -8098,6 +8683,7 @@ export interface components {
             reasons?: components["schemas"]["ReservedQuoteRefusal"][];
             /** @description The counterfactuals that would sell — present only when the menu is empty. */
             alternatives?: components["schemas"]["ReservedQuoteAlternative"][];
+            dedicated?: components["schemas"]["DedicatedProfilePublicSummary"];
             /** @description Reachable speed rungs, ascending. A token rung carries the contexts it reaches; a speech rung (ADR-0084) carries no `contexts` — its absence is the wire's arm discriminant. */
             speeds: (components["schemas"]["ReservedSpeedOption"] | components["schemas"]["ReservedSpeechSpeedOption"])[];
         };
@@ -8142,6 +8728,7 @@ export interface components {
             /** @enum {string} */
             status: "ready" | "queuing" | "needs_attention" | "undeployable";
             warnings: string[];
+            dedicated?: components["schemas"]["DedicatedProfilePublicSummary"];
         };
         GpuType: {
             /** @example A100-80G */
@@ -8943,6 +9530,20 @@ export interface components {
             stagedBytes?: number;
             hubBytes?: number;
             durationMs?: number;
+            selectedVariant?: components["schemas"]["HubVariantSummary"];
+            availableVariants?: components["schemas"]["HubVariantSummary"][];
+        };
+        HubVariantSummary: {
+            id: string;
+            /** @enum {string} */
+            kind: "safetensors" | "gguf" | "pytorch" | "diffusers" | "modelscope_pipeline" | "speech";
+            label: string;
+            quantization?: string;
+            mmprojPath?: string;
+            fileCount: number;
+            totalBytes: number;
+            /** @description Exact repo-relative paths of the variant's files; passing these back as includePaths reproduces the identical set (ADR-0111). */
+            includePaths: string[];
         };
         CheckoutSession: {
             sessionId: string;

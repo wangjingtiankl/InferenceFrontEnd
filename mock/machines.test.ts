@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { tick } from './machines'
+import { tick, buildEvalReport } from './machines'
 import { callAsync, makeDb, demoCookie, ORG } from './testkit'
 
 const T0 = 1_700_000_000_000
@@ -12,7 +12,7 @@ describe('deployment state machine (§6.1)', () => {
       cookie,
       body: { modelId: 'mdl_qwentest000000000000000', versionId: 'ver_qwenv10000000000000000', name: 'wizard-dep', gpuType: 'A100-80G', gpuCount: 1, orgId: ORG },
     })
-    expect(res.statusCode).toBe(200)
+    expect(res.statusCode).toBe(201)
     const id = (res.json() as { data: { deployment: { id: string; state: string } } }).data.deployment.id
     expect((res.json() as { data: { deployment: { state: string } } }).data.deployment.state).toBe('creating')
 
@@ -146,6 +146,55 @@ describe('version validation', () => {
     tick(db, db.now())
     expect(v.lifecycleState).toBe('available')
     expect(v.detectionResult).not.toBeNull()
+  })
+
+  it('eval report examples come from the uploaded dataset rows', () => {
+    const { db } = makeDb(T0)
+    db.blobContents.set('a'.repeat(64), [
+      JSON.stringify({ input: '客户问：支持哪些付款方式？', output: '支持微信、支付宝与银行卡。' }),
+      JSON.stringify({ input: '客户问：可以配送到港澳台吗？', output: '暂不支持在线下单。' }),
+    ].join('\n'))
+    db.datasets.push({
+      id: 'ds-r11',
+      orgId: ORG,
+      name: 'eval-sample',
+      format: 'jsonl',
+      schema: { fields: {} },
+      rowCount: 2,
+      manifestUri: `blobs/${'a'.repeat(64)}`,
+      projectId: null,
+      deletedAt: null,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    })
+    const report = buildEvalReport(db, {
+      id: 'evr-r11',
+      orgId: ORG,
+      candidateVersionId: 'ver-cand',
+      baseVersionId: 'ver-base',
+      mode: 'paired',
+      datasetId: 'ds-r11',
+      state: 'completed',
+      projectId: 'proj-r11',
+      scorer: { type: 'contains', caseSensitive: false, trimWhitespace: true },
+      resolutionTierId: null,
+      quote: null,
+      gpuType: 'A100-80G',
+      examplesCount: 2,
+      candidateSummary: null,
+      baseSummary: null,
+      chargedCny: null,
+      reportUri: null,
+      report: null,
+      error: null,
+      stateChangedAt: T0,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    })
+    const inputs = report.candidate.examples.map((e) => e.input)
+    expect(inputs).toEqual(['客户问：支持哪些付款方式？', '客户问：可以配送到港澳台吗？'])
+    expect(report.base?.examples.map((e) => e.input)).toEqual(inputs)
+    expect(report.comparison?.winner === 'candidate' || report.comparison?.winner === 'base' || report.comparison?.winner === 'tie').toBe(true)
   })
 
   it('deployment idle drift: ready → idle (10min) → scaling_down → scaled_to_zero', () => {

@@ -25,6 +25,15 @@ describe('error taxonomy — auth family', () => {
     expect(x.debugCode).toBe('auth.OTP_RATE_LIMITED: OTP resend too frequent')
   })
 
+  it('core.RATE_LIMITED / auth.RATE_LIMITED (429) → rate-limit copy in auth scope', () => {
+    const core = explainError(api('core.RATE_LIMITED', 429, 'Too many requests', 3), { scope: 'auth', fallback: 'fb', t })
+    expect(core.kind).toBe('rate-limit')
+    expect(core.message).toBe('«auth.errors.rateLimitedRetry»')
+    const auth = explainError(api('auth.RATE_LIMITED', 429, 'Too many requests'), { scope: 'auth', fallback: 'fb', t })
+    expect(auth.kind).toBe('rate-limit')
+    expect(auth.message).toBe('«auth.errors.rateLimited»')
+  })
+
   it('auth.ACCOUNT_LOCKED → lockout copy from details.unlockAt, then Retry-After', () => {
     const seen: Record<string, unknown>[] = []
     const spy = (key: string, opts?: Record<string, unknown>) => {
@@ -162,6 +171,16 @@ describe('error taxonomy — stored backend errors', () => {
     expect(explainStoredError('billing.INSUFFICIENT_BALANCE', t, 'fallback')).toBe('«deployments.error.balanceInsufficient»')
     expect(explainStoredError('deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE', t, 'fallback')).toBe('«deployments.error.upstreamUnreachable»')
     expect(explainStoredError('model-registry.INVALID_BASE_VERSION', t, 'fallback')).toBe('«models.errors.invalidBaseVersion»')
+  })
+
+  it('routes shared gpu-sizing/admin-guard namespaces by matching rule without losing deployment copy', () => {
+    expect(explainStoredError('gpu-sizing.DEDICATED_PROFILE_CONFLICT', t, 'fallback')).toBe('«adminDedicatedProfiles.errors.conflict»')
+    expect(explainStoredError('gpu-sizing.DEDICATED_PROFILE_NOT_FOUND', t, 'fallback')).toBe('«adminDedicatedProfiles.errors.notFound»')
+    expect(explainStoredError('gpu-sizing.INSUFFICIENT_CAPACITY', t, 'fallback')).toBe('«deployments.error.insufficientCapacity»')
+    expect(explainStoredError('gpu-sizing.INSUFFICIENT_VRAM', t, 'fallback')).toBe('«deployments.error.insufficientMemory»')
+    expect(explainStoredError('gpu-sizing.GPU_TYPE_UNAVAILABLE', t, 'fallback')).toBe('«deployments.error.gpuTypeUnavailable»')
+    expect(explainStoredError('admin-guard.NOT_OPERATOR', t, 'fallback')).toBe('«deployments.error.operatorOnly»')
+    expect(explainStoredError('deployment-lifecycle.PROVISIONING_FAILED', t, 'fallback')).toBe('«deploymentDetail.timeline.provisioningFailed»')
   })
 
   it('uses the localized fallback for missing and unknown stored codes', () => {
@@ -442,11 +461,11 @@ describe('error taxonomy — eval run errorCode copy', () => {
   })
 
   it('output-cap copy distinguishes incomplete versions from settled versions in both locales', () => {
-    expect(zh.eval.runErrors.EVAL_OUTPUT_TRUNCATED).toContain('未完成的版本不计费')
-    expect(zh.eval.runErrors.EVAL_OUTPUT_TRUNCATED).toContain('已完成并结算的版本照常计费')
+    expect(zh.eval.runErrors.EVAL_OUTPUT_TRUNCATED).toContain('结算以报告明细为准')
+    expect(zh.eval.runErrors.EVAL_OUTPUT_TRUNCATED).toContain('按量结算仅计已完成版本')
     expect(zh.eval.runErrors.EVAL_OUTPUT_TRUNCATED).not.toContain('该次评测不计费')
-    expect(en.eval.runErrors.EVAL_OUTPUT_TRUNCATED).toContain('incomplete versions are unbilled')
-    expect(en.eval.runErrors.EVAL_OUTPUT_TRUNCATED).toContain('completed, settled versions keep their charge')
+    expect(en.eval.runErrors.EVAL_OUTPUT_TRUNCATED).toContain('settlement follows the report breakdown')
+    expect(en.eval.runErrors.EVAL_OUTPUT_TRUNCATED).toContain('pay-as-you-go runs bill completed versions only')
     expect(en.eval.runErrors.EVAL_OUTPUT_TRUNCATED).not.toContain('it is unbilled')
   })
 

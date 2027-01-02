@@ -47,6 +47,8 @@ export function OrgMembers() {
 
   const [inviteUserId, setInviteUserId] = useState('')
   const [inviteRole, setInviteRole] = useState<OrgMemberRole>('member')
+  const [inviteOrg, setInviteOrg] = useState<string | null>(null)
+  const permission = inviteRole === 'member' ? t('studio.member') : inviteRole === 'admin' ? t('studio.admin') : t('members.ownerLocked')
   const [inviteErr, setInviteErr] = useState<string | null>(null)
   const [confirmRemove, setConfirmRemove] = useState<OrgMember | null>(null)
   const [confirmRole, setConfirmRole] = useState<{ member: OrgMember; role: OrgMemberRole } | null>(null)
@@ -242,7 +244,7 @@ export function OrgMembers() {
   const handleInviteSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!trimmedInvite || inviteUserIdInvalid || invite.isPending) return
-    invite.mutate({ userId: trimmedInvite, role: inviteRole })
+    setInviteOrg(activeOrgId)
   }
 
   const memberCount = summary.data?.memberCount ?? members.length
@@ -326,6 +328,7 @@ export function OrgMembers() {
                   </Button>
                 </div>
               </div>
+              <p className="text-sm font-medium">{t(`members.role.${inviteRole}`)} · {permission}</p>
               <p className="text-xs tabular-nums text-enterprise-muted">{t('members.myUserIdHint')}</p>
               {user?.id ? (
                 <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums text-enterprise-muted">
@@ -423,6 +426,14 @@ export function OrgMembers() {
         </div>
       </div>
 
+      <ConfirmDialog open={!!inviteOrg && inviteOrg === activeOrgId && canManage} onOpenChange={() => setInviteOrg(null)}
+        title={t('members.inviteTitle')} description={`${trimmedInvite} · ${t(`members.role.${inviteRole}`)} · ${permission}`}
+        variant="default" loading={invite.isPending} onConfirm={() => {
+          if (inviteOrg === activeOrgId && (inviteRole !== 'owner' || isOwner)) {
+            setInviteOrg(null)
+            invite.mutate({ userId: trimmedInvite, role: inviteRole })
+          }
+        }} />
       <ConfirmDialog
         open={!!confirmRole}
         onOpenChange={(open) => { if (!open) setConfirmRole(null) }}

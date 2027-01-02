@@ -61,6 +61,7 @@ function mount(initialEntries: ComponentProps<typeof MemoryRouter>['initialEntri
 function setSelect(id: string, value: string) {
   const el = document.getElementById(id) as HTMLSelectElement | null
   if (!el) throw new Error(`no select #${id}`)
+  if (![...el.options].some(option => option.value === value)) throw new Error(`no option ${value} in #${id}`)
   const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value')?.set
   setter?.call(el, value)
   act(() => {
@@ -144,6 +145,52 @@ describe('/calculator 落地页带入的询价参数', () => {
   })
 })
 
+describe('/calculator 顶栏、主标题与时长档位联动', () => {
+  it('主标题是全页唯一 h1，顶栏提供登录、注册和咨询入口', () => {
+    const { container } = mount()
+    const headings = [...container.querySelectorAll('h1')]
+    expect(headings).toHaveLength(1)
+    expect(headings[0]?.getAttribute('id')).toBe('calc-title')
+    expect(headings[0]?.textContent).toContain('calculator.title')
+
+    const header = container.querySelector('header')!
+    const hrefs = [...header.querySelectorAll('a')].map((a) => a.getAttribute('href'))
+    expect(hrefs).toContain('/login')
+    expect(hrefs).toContain('/register')
+
+    const contactBtn = [...header.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'landing.nav.contact')!
+    expect(contactBtn).toBeDefined()
+  })
+
+  it('右侧四档概览是可点击按钮，与左侧下拉框双向同步当前周期', () => {
+    const { container } = mount()
+    const tierButtons = () =>
+      [...container.querySelectorAll<HTMLButtonElement>('button[data-tier]')].map((button) => ({
+        tier: button.getAttribute('data-tier'),
+        pressed: button.getAttribute('aria-pressed'),
+        button,
+      }))
+    const byTier = (tier: string) => tierButtons().find((entry) => entry.tier === tier)!
+
+    expect(tierButtons().map((entry) => entry.tier)).toEqual(['day', 'week', 'month', 'quarter'])
+    expect(byTier('month').pressed).toBe('true')
+    expect(byTier('week').pressed).toBe('false')
+    expect(byTier('week').button.className).toContain('hover:')
+    expect(byTier('week').button.className).toContain('focus-visible:ring-2')
+
+    act(() => {
+      byTier('week').button.click()
+    })
+    expect((document.getElementById('calc-tier') as HTMLSelectElement).value).toBe('week')
+    expect(byTier('week').pressed).toBe('true')
+    expect(byTier('month').pressed).toBe('false')
+
+    setSelect('calc-tier', 'quarter')
+    expect(byTier('quarter').pressed).toBe('true')
+    expect(byTier('week').pressed).toBe('false')
+  })
+})
+
 describe('/calculator 装不下的负载', () => {
   it('包络内的负载给价，并给倍数句与差额', () => {
     const { text } = mount()
@@ -157,8 +204,8 @@ describe('/calculator 装不下的负载', () => {
   it('装不下的负载不给数：写「按需报价」，倍数句与差额一起撤下，自建那一侧照旧', () => {
     const { text } = mount()
     fillSelfHostCost()
-    setSelect('calc-model-size', '200')
-    setSelect('calc-context', '262144')
+    setSelect('calc-model-size', '60')
+    setSelect('calc-context', '1048576')
     setSelect('calc-concurrency', '64')
 
     expect(text()).toContain('calculator.priceUnavailable')

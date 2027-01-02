@@ -4,6 +4,8 @@ import { Input, Select } from '@/components/ui/input'
 import { ListError } from '@/components/ui/list-row'
 import { Skeleton } from '@/components/ui/skeleton'
 import { explainError } from '@/lib/error-taxonomy'
+import { resolveVersionDisplay } from '@/lib/modelDisplay'
+import { reservedRefusalVerdict } from '@/lib/resources/reservedEndpoints'
 import { useTranslation } from 'react-i18next'
 import type { DeployWizard } from './useDeployWizard'
 
@@ -23,6 +25,12 @@ export function StepPickVersion({ w }: { w: DeployWizard }) {
     canShowStep3,
     handleVersionSelect,
   } = w
+
+  const selectedLabel = versionId
+    ? resolveVersionDisplay(w.models, new Map([[modelId, w.versions]]), versionId) ?? shortId(versionId)
+    : null
+  const refusalReasons = w.reservedMenuRefusal?.reasons ?? w.reservedRefusal?.reasons ?? null
+  const verdict = refusalReasons?.[0] ? reservedRefusalVerdict(refusalReasons[0]) : null
 
   return (
     <div className="space-y-3">
@@ -70,6 +78,26 @@ export function StepPickVersion({ w }: { w: DeployWizard }) {
         </>
       )}
       {versionsQ.isError ? <ListError message={explainError(versionsQ.error, { scope: 'models', fallback: t('deployments.error.loadVersionsFailed'), t }).message} onRetry={() => versionsQ.refetch()} /> : null}
+      {versionId && canShowStep3 && selectedLabel ? (
+        w.reservedMenuError ? (
+          <p className="flex flex-wrap items-center gap-2 text-xs leading-5 text-enterprise-text" role="status">
+            <span><span className="font-medium">{selectedLabel}</span> {t('deployments.pickVersion.checkFailedNotice')}</span>
+            <Button size="sm" variant="outline" onClick={w.reservedMenuRetry} className="h-6 px-2 text-xs">{t('deployments.pickModel.priceRetry')}</Button>
+          </p>
+        ) : verdict === 'no_measurement' ? (
+          <p className="text-xs leading-5 text-enterprise-text" role="status">
+            <span className="font-medium">{selectedLabel}</span> {t('deployments.pickVersion.unmeasuredNotice')}
+          </p>
+        ) : verdict === 'no_capacity' ? (
+          <p className="text-xs leading-5 text-enterprise-text" role="status">
+            <span className="font-medium">{selectedLabel}</span> {t('deployments.pickVersion.unavailableNotice')}
+          </p>
+        ) : verdict ? (
+          <p className="text-xs leading-5 text-enterprise-text" role="status">
+            <span className="font-medium">{selectedLabel}</span> {t(`deployments.reserved.refusalHint.${verdict}`)}
+          </p>
+        ) : null
+      ) : null}
       <details open={w.expertMode} className="rounded-none border border-enterprise-border bg-enterprise-bg px-3 py-2">
         <summary className="cursor-pointer list-none text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.pickVersion.expert')}</summary>
         <div className="mt-3 flex gap-2">

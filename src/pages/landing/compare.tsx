@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ChevronDown, Gauge, Lock, ShieldCheck } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { PublicLink } from '@/components/PublicLink'
-import { formatCnyWhole } from '@/lib/format'
+import { formatPrice } from '@/lib/format'
 import { COMPARE_ASSUMPTION_DEFAULTS, estimateMigration, monthlyComparison, type CalculatorInput } from '@/lib/tcoCalculator'
 import { CompareBand, type BandRow } from './band'
 import { TcoBreakdownChart } from './CompareCharts'
@@ -79,7 +79,7 @@ export function CompareSection() {
   const [presetIndex, setPresetIndex] = useState(1)
   const [showBreakdown, setShowBreakdown] = useState(false)
   const activePreset = COMPARE_PRESETS[presetIndex] ?? COMPARE_PRESETS[1]!
-  const yuan = (cny: number) => formatCnyWhole(cny, { locale })
+  const yuan = (cny: number) => formatPrice(cny, { locale })
   const hook = monthlyComparison(activePreset.input, {
     opsFte: activePreset.opsFte,
     driverMaintenanceManDays: 0,

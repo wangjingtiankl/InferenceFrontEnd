@@ -18,7 +18,12 @@ export type NotificationArchiveWire = { archived: number }
 
 export const notificationsKeys = {
   all: (orgId: string | null) => ['notifications', orgId] as const,
-  inbox: (status: InboxStatus) => (orgId: string | null) => ['notifications', orgId, 'inbox', status] as const,
+  inbox: (status: InboxStatus, limit?: number) => (orgId: string | null) =>
+    ['notifications', orgId, 'inbox', status, limit ?? 'page'] as const,
+}
+
+export function parseInboxStatus(raw: string | null): InboxStatus {
+  return raw === 'unread' || raw === 'read' || raw === 'archived' ? raw : 'all'
 }
 
 export function fetchInbox(

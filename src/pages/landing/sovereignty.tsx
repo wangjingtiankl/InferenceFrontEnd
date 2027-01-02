@@ -162,6 +162,9 @@ export function SovereigntySection() {
               )
             })}
           </RevealGrid>
+          <p className="border-t border-enterprise-border bg-enterprise-bg px-5 py-2.5 font-sans text-xs leading-5 text-enterprise-subtle sm:px-6">
+            {t('landing.sovereignty.licenseLine')}
+          </p>
         </SpotlightFrame>
       </div>
     </section>

@@ -1,13 +1,15 @@
-import { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigationType } from 'react-router-dom'
+import '../styles/public-redesign.css'
+import '../styles/landing-ridge.css'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, Navigate, useLocation, useNavigationType } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { X } from 'lucide-react'
-import { MotionConfig, motion } from 'motion/react'
-import { SPRING_SNAPPY } from './landing/fx/primitives'
+import { MotionConfig } from 'motion/react'
 import { useAuth } from '@/stores/auth'
 import { AUTH_CLOSED, REGISTRATION_CLOSED } from '@/lib/constants'
 import { SK } from '@/lib/storageKeys'
+import { isEnPublicPath, localizedPublicPath, toZhPath } from '@/lib/publicLocale'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { PublicLink } from '@/components/PublicLink'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
@@ -17,423 +19,205 @@ import { ContactModal } from '@/components/ContactModal'
 import { captureReferralCode } from '@/lib/acquisition'
 import { initLandingRum } from '@/lib/rum'
 import { announcementsKeys, announcementTitle, announcementBody, announcementPublicActionPath, fetchPublicAnnouncements } from '@/lib/resources/announcements'
-import { LANDING_SECTIONS, sectionIndex, type ContactInquiry } from './landing/content'
-import { ScrollProgress, SectionRail, useActiveSection, useScrolled } from './landing/chrome'
-import {
-  consumeLandingScroll, useSignupCta, navLinkDesktop, navLinkDesktopActive,
-  navPill, footerLink, beianLink, railInner, sectionInner, statusDot,
-} from './landing/shared'
-import { HeroSection } from './landing/hero'
-import { MechanismSection } from './landing/mechanism'
+import { PAGE_SECTIONS, type ContactInquiry } from './landing/content'
+import { useScrolled } from './landing/chrome'
+import { consumeLandingScroll, useSignupCta, navLinkDesktop, navPill, beianLink, sectionInner, statusDot } from './landing/shared'
+import { HeroCompare, TestRecords, useTrial } from './landing/HeroCompare'
+import { TrialPlan } from './landing/TrialPlan'
+import { ClosingSection } from './landing/closing'
 import { applyLandingMeta } from './landing/meta'
-import { DeferredSection } from './landing/DeferredSection'
-import { LandingMobile } from './landing/mobile/LandingMobile'
+import { MobilePricingPage } from './landing/mobile/LandingMobile'
+import { formatJsonCompact } from '@/lib/format'
+import { MobileHeader } from './landing/mobile/MobilePrimitives'
+import { MobileMechanism } from './landing/mobile/MobileMechanism'
+import { MobileDelivery } from './landing/mobile/MobileDelivery'
+import { MobileSovereignty } from './landing/mobile/MobileSovereignty'
 import { useIsMobileViewport } from './landing/mobile/useIsMobileViewport'
 
-const SovereigntySection = lazy(() => import('./landing/sovereignty').then((m) => ({ default: m.SovereigntySection })))
-const CompareSection = lazy(() => import('./landing/compare').then((m) => ({ default: m.CompareSection })))
-const PricingSection = lazy(() => import('./landing/pricing').then((m) => ({ default: m.PricingSection })))
-const DeliverySection = lazy(() => import('./landing/delivery').then((m) => ({ default: m.DeliverySection })))
-const FaqSection = lazy(() => import('./landing/faq').then((m) => ({ default: m.FaqSection })))
-const ClosingSection = lazy(() => import('./landing/closing').then((m) => ({ default: m.ClosingSection })))
+const MechanismSection = lazy(() => import('./landing/mechanism').then(m => ({ default: m.MechanismSection })))
+const SovereigntySection = lazy(() => import('./landing/sovereignty').then(m => ({ default: m.SovereigntySection })))
+const CompareSection = lazy(() => import('./landing/compare').then(m => ({ default: m.CompareSection })))
+const PricingSection = lazy(() => import('./landing/pricing').then(m => ({ default: m.PricingSection })))
+const DeliverySection = lazy(() => import('./landing/delivery').then(m => ({ default: m.DeliverySection })))
+const FaqSection = lazy(() => import('./landing/faq').then(m => ({ default: m.FaqSection })))
 
-const HASH_TARGETS = new Set(['mechanism', 'sovereignty', 'compare', 'pricing', 'delivery', 'faq', 'closing'])
+const destinations = new Map<string, string>([
+  ...Object.entries(PAGE_SECTIONS).flatMap(([path, sections]) => sections.map(id => [id, path] as const)),
+  ['mechanism-benchmarks', '/product'], ['lab', '/research'], ['plan', '/plan'], ['trial', '/solutions'], ['api', '/docs'],
+])
+const navigation = ['product', 'solutions', 'pricing', 'docs', 'enterprise'] as const
 
-function readInitialHashTarget(): string | null {
-  if (typeof window === 'undefined') return null
-  const raw = window.location.hash.replace(/^#/, '')
-  return HASH_TARGETS.has(raw) ? raw : null
+function PricingFaqSchema() {
+  const { t } = useTranslation()
+  const items = t('landing.faq.items', { returnObjects: true }) as unknown as Array<{ q: string; a: string }>
+  const mainEntity = items.map(({ q, a }, i) => ({
+    '@type': 'Question', name: q,
+    acceptedAnswer: { '@type': 'Answer', text: REGISTRATION_CLOSED && i === items.length - 1 ? t('landing.faq.inviteOnlyAnswer') : a },
+  }))
+  return <script type="application/ld+json">{formatJsonCompact({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity })}</script>
+}
+
+function PagePosition() {
+  const { pathname, hash, search, key } = useLocation()
+  const action = useNavigationType()
+  const previous = useRef<{ pathname: string; hash: string } | null>(null)
+  useLayoutEffect(() => {
+    const changedPage = previous.current?.pathname !== pathname
+    const returnHome = !hash && !search && action !== 'POP' && pathname === localizedPublicPath(pathname, '/')
+    if (!changedPage && previous.current?.hash === hash && !returnHome) return
+    previous.current = { pathname, hash }
+    if (changedPage) {
+      const y = consumeLandingScroll()
+      if (action === 'POP' && y !== null && document.getElementById('pricing')) {
+        window.scrollTo({ top: y, behavior: 'instant' })
+        return
+      }
+    }
+    if (hash === '#trial') return
+    const target = hash && document.getElementById(hash.slice(1))
+    if (target) target.scrollIntoView({ behavior: 'instant' })
+    else if ((changedPage || returnHome) && window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [pathname, hash, search, key, action])
+  return null
+}
+
+function Announcement({ mobile }: { mobile: boolean }) {
+  const { t, i18n } = useTranslation()
+  const { data } = useQuery({
+    queryKey: announcementsKeys.public, queryFn: fetchPublicAnnouncements,
+    staleTime: 5 * 60_000, retry: 1, refetchOnWindowFocus: false,
+  })
+  const item = data?.[0]
+  const [dismissed, setDismissed] = useState(() => {
+    try { return sessionStorage.getItem(SK.landingAnnouncementClosed) } catch { return null }
+  })
+  if (!item || item.id === dismissed) return null
+  const path = announcementPublicActionPath(item)
+  const body = announcementBody(item, i18n.language ?? 'zh')
+  return <div className="border-b border-enterprise-border bg-enterprise-raised text-xs text-enterprise-muted">
+    <div className={`${sectionInner} flex min-h-11 items-center justify-between gap-3 py-2`}>
+      <div className="line-clamp-2 min-w-0">
+        <span className={`${statusDot} mr-2 inline-block`} />[{t(`announcements.kind.${item.kind}`)}] {announcementTitle(item, i18n.language ?? 'zh')}
+        {body && <span> · {body}</span>}
+        {path && !(mobile && /^\/(?:en\/)?(?:login|register)(?:[?#]|$)/.test(path)) &&
+          <Link className="ml-2 text-enterprise-indigo underline" to={path}>{t('announcements.cta')}</Link>}
+      </div>
+      <button type="button" className="p-2" aria-label={t('landing.closeAnnouncement')} onClick={() => {
+        setDismissed(item.id)
+        try { sessionStorage.setItem(SK.landingAnnouncementClosed, item.id) } catch {}
+      }}><X size={15} /></button>
+    </div>
+  </div>
 }
 
 export function Landing() {
+  const { pathname, search, hash } = useLocation()
+  const path = isEnPublicPath(pathname) ? toZhPath(pathname) : pathname
+  const home = path === '/'
+  const legacy = home && destinations.get(hash.slice(1))
+  if (legacy || (home && hash === '#resources')) {
+    return <Navigate replace to={{ pathname: localizedPublicPath(pathname, legacy || '/product'), search, hash: legacy ? hash : '' }} />
+  }
+  return <SitePage key={path} path={path} />
+}
+
+function SitePage({ path }: { path: string }) {
   const { t, i18n } = useTranslation()
-  const navigationType = useNavigationType()
   const { refresh } = useAuth()
   const { user, onSignupCta } = useSignupCta()
-  const isMobile = useIsMobileViewport()
+  const mobile = useIsMobileViewport()
   const inviteOnly = REGISTRATION_CLOSED && !user
-  const [demoOpen, setDemoOpen] = useState(false)
-  const [contactOpen, setContactOpen] = useState(false)
-  const [contactInquiry, setContactInquiry] = useState<ContactInquiry | null>(null)
-  const [pastHero, setPastHero] = useState(false)
+  const [demo, setDemo] = useState(false)
+  const [contact, setContact] = useState<ContactInquiry | null | undefined>()
+  const [navOpen, setNavOpen] = useState(false)
   const scrolled = useScrolled(16)
-  const activeSection = useActiveSection(LANDING_SECTIONS)
-  const initialHash = readInitialHashTarget()
-  const [forceSections, setForceSections] = useState<boolean>(() => initialHash !== null)
-  const pendingHashRef = useRef<string | null>(initialHash)
-
-  const openContact = useCallback((inquiry?: ContactInquiry) => {
-    setContactInquiry(inquiry ?? null)
-    setContactOpen(true)
-  }, [])
-
-  const alignHashTarget = useCallback((targetId?: string) => {
-    const id = targetId ?? pendingHashRef.current
-    if (!id) return
-    const el = document.getElementById(id)
-    if (!el) return
-    el.scrollIntoView({ behavior: 'auto' })
-  }, [])
-
-  const onSectionMounted = useCallback((sectionId: string) => {
-    if (!pendingHashRef.current) return
-    requestAnimationFrame(() => {
-      alignHashTarget()
-      if (pendingHashRef.current === sectionId) {
-        window.setTimeout(() => {
-          alignHashTarget(sectionId)
-          if (pendingHashRef.current === sectionId) pendingHashRef.current = null
-        }, 120)
-      }
-    })
-  }, [alignHashTarget])
-
-  const onAnchorNavigate = useCallback((href: string) => {
-    const id = href.replace(/^#/, '')
-    if (!HASH_TARGETS.has(id)) return
-    pendingHashRef.current = id
-    setForceSections(true)
-    requestAnimationFrame(() => alignHashTarget(id))
-  }, [alignHashTarget])
-  const announcementsQ = useQuery({
-    queryKey: announcementsKeys.public,
-    queryFn: fetchPublicAnnouncements,
-    enabled: !inviteOnly,
-    staleTime: 5 * 60_000,
-    retry: 1,
-    refetchOnWindowFocus: false,
-  })
-  const topAnnouncement = inviteOnly ? null : announcementsQ.data?.[0] ?? null
-
-  const [dismissedAnnouncement, setDismissedAnnouncement] = useState<string | null>(() => {
-    try {
-      return typeof window !== 'undefined' ? window.sessionStorage.getItem(SK.landingAnnouncementClosed) : null
-    } catch {
-      return null
-    }
-  })
+  const trial = useTrial()
+  const home = path === '/'
+  const name = path.slice(1)
+  const lang = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
+  const title = home ? t('landing.meta.title') : t(`landing.site.${name}Title`)
+  const description = home ? t('landing.meta.description') : t(`landing.site.${name}Text`)
+  const navLinks = [
+    { href: '/', label: t('landing.site.home') },
+    ...navigation.map(id => ({ href: `/${id}`, label: id === 'docs' ? t('landing.nav.docs') : t(`landing.site.${id}`) })),
+  ]
+  const openContact = (inquiry?: ContactInquiry) => setContact(inquiry ?? null)
+  const actions = { onOpenContact: openContact, onWatchDemo: () => setDemo(true) }
 
   useEffect(() => {
     void refresh()
     captureReferralCode(window.location.search)
     initLandingRum()
   }, [refresh])
-
   useEffect(() => {
-    const onHashChange = () => {
-      const target = readInitialHashTarget()
-      if (!target) return
-      pendingHashRef.current = target
-      setForceSections(true)
-      requestAnimationFrame(() => alignHashTarget(target))
-    }
-    window.addEventListener('hashchange', onHashChange)
-    return () => window.removeEventListener('hashchange', onHashChange)
-  }, [alignHashTarget])
+    applyLandingMeta({ title, description, locale: lang })
+  }, [title, description, lang])
 
-  useEffect(() => {
-    if (!pendingHashRef.current) return
-    const timer = window.setTimeout(() => {
-      alignHashTarget()
-      pendingHashRef.current = null
-    }, 1200)
-    return () => window.clearTimeout(timer)
-  }, [forceSections, alignHashTarget])
-
-  useEffect(() => {
-    const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
-    applyLandingMeta({
-      title: String(t('landing.meta.title')),
-      description: String(t('landing.meta.description')),
-      locale,
-    })
-  }, [i18n.language, t])
-
-  useEffect(() => {
-    const y = consumeLandingScroll()
-    if (y === null || navigationType !== 'POP') return
-    const frame = requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'instant' }))
-    return () => cancelAnimationFrame(frame)
-  }, [navigationType])
-
-  useEffect(() => {
-    for (const id of LANDING_SECTIONS) {
-      const el = document.getElementById(id)
-      if (!el) continue
-      if (activeSection === id) el.dataset.active = 'true'
-      else delete el.dataset.active
-    }
-  }, [activeSection])
-
-  useEffect(() => {
-    const hero = document.getElementById('hero')
-    if (!hero || typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0]
-        if (entry) setPastHero(!entry.isIntersecting)
-      },
-      { threshold: 0.05 },
-    )
-    observer.observe(hero)
-    return () => observer.disconnect()
-  }, [isMobile])
-
-  const closeAnnouncement = () => {
-    const key = topAnnouncement?.id ?? 'static'
-    setDismissedAnnouncement(key)
-    try {
-      window.sessionStorage.setItem(SK.landingAnnouncementClosed, key)
-    } catch {
-    }
-  }
-
-  const announcementVisible = topAnnouncement
-    ? dismissedAnnouncement !== topAnnouncement.id
-    : inviteOnly && dismissedAnnouncement !== 'static'
-
-  const railSections = useMemo(
-    () =>
-      LANDING_SECTIONS.map((id) => ({
-        id,
-        index: sectionIndex(id),
-        label: String(t(`landing.${id}.title`)),
-      })),
-    [t],
-  )
-
-  const NAV_LINKS: ReadonlyArray<{ href: string; label: string }> = [
-    { href: '#mechanism', label: t('landing.nav.mechanism') },
-    { href: '#sovereignty', label: t('landing.nav.sovereignty') },
-    { href: '#compare', label: t('landing.nav.compare') },
-    { href: '#pricing', label: t('landing.nav.pricing') },
-    { href: '#delivery', label: t('landing.nav.delivery') },
-  ]
-
-  const lang = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
-
-  return (
-    <>
-    {isMobile ? (
-      <LandingMobile
-        navLinks={NAV_LINKS}
-        activeSection={activeSection}
-        announcementVisible={announcementVisible}
-        topAnnouncement={topAnnouncement}
-        inviteOnly={inviteOnly}
-        onCloseAnnouncement={closeAnnouncement}
-        onAnchorNavigate={onAnchorNavigate}
-        onWatchDemo={() => setDemoOpen(true)}
-        onOpenContact={openContact}
-        pastHero={pastHero}
-      />
-    ) : (
-    <MotionConfig reducedMotion="user">
-    <div className="landing-shell min-h-screen overflow-x-clip bg-enterprise-bg text-enterprise-text antialiased">
-      {announcementVisible ? (
-        <div className="border-b border-enterprise-border bg-enterprise-raised font-mono text-xs leading-5 text-enterprise-muted">
-          <div className={`${sectionInner} flex min-h-11 min-w-0 items-center justify-between gap-3 py-2 sm:min-h-12`}>
-            <div className="min-w-0 flex-1 truncate sm:whitespace-normal sm:line-clamp-2">
-              {topAnnouncement ? (
-                <>
-                  <span className="mr-2 inline-flex items-center gap-1.5">
-                    <span className={statusDot} aria-hidden="true" />
-                    <span className="text-enterprise-subtle">[{t(`announcements.kind.${topAnnouncement.kind}`)}]</span>
-                    <span className="text-enterprise-text">{announcementTitle(topAnnouncement, i18n.language ?? 'zh')}</span>
-                  </span>
-                  {announcementBody(topAnnouncement, i18n.language ?? 'zh') ? (
-                    <>
-                      <span className="hidden mx-2 text-enterprise-subtle sm:inline" aria-hidden="true">·</span>
-                      <span className="hidden sm:inline">{announcementBody(topAnnouncement, i18n.language ?? 'zh')}</span>
-                    </>
-                  ) : null}
-                  {announcementPublicActionPath(topAnnouncement) ? (
-                    <Link
-                      to={announcementPublicActionPath(topAnnouncement)!}
-                      className="hidden text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo md:ml-2 md:inline"
-                    >
-                      {t('announcements.cta')}
-                    </Link>
-                  ) : null}
-                </>
-              ) : (
-                <>
-                  <span className="mr-2 inline-flex items-center gap-1.5">
-                    <span className={statusDot} aria-hidden="true" />
-                    <span className="text-enterprise-text">{t(inviteOnly ? 'landing.inviteOnly' : 'landing.newUserGift')}</span>
-                  </span>
-                  <span className="hidden mx-2 text-enterprise-subtle sm:inline" aria-hidden="true">·</span>
-                  <span className="hidden sm:inline">{t('landing.coldStart')}</span>
-                </>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={closeAnnouncement}
-              aria-label={t('landing.closeAnnouncement')}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center text-enterprise-subtle transition-transform duration-fast hover:-translate-y-px hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none sm:h-7 sm:w-7"
-            >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      <header className={`landing-nav border-b border-enterprise-border ${scrolled ? 'landing-nav--scrolled' : ''}`}>
-        <div className={`${sectionInner} flex h-16 min-w-0 items-center justify-between gap-4`}>
-          <div className="flex min-w-0 items-center gap-3">
-            <PublicLink to="/" className="flex min-w-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
-              <span className="flex min-w-0 items-center gap-2.5 text-xs tracking-wide text-enterprise-text">
-                <Logo className="h-9 w-auto sm:h-10" />
-              </span>
-            </PublicLink>
-          </div>
-          <nav className="flex items-center gap-1.5 sm:gap-2" aria-label={t('landing.nav.mainNav')}>
-            <div className="hidden items-center gap-1 lg:flex">
-              {NAV_LINKS.map((l) => {
-                const targetId = l.href.replace(/^#/, '')
-                const isActive = activeSection === targetId
-                return (
-                  <a
-                    key={l.href}
-                    href={l.href}
-                    onClick={() => onAnchorNavigate(l.href)}
-                    aria-current={isActive ? 'location' : undefined}
-                    className={isActive ? navLinkDesktopActive : navLinkDesktop}
-                  >
-                    {l.label}
-                    {isActive ? (
-                      <motion.span
-                        layoutId="landing-nav-underline"
-                        transition={SPRING_SNAPPY}
-                        aria-hidden="true"
-                        className="absolute inset-x-2 -bottom-0.5 h-[2px] bg-enterprise-indigo"
-                      />
-                    ) : null}
-                  </a>
-                )
-              })}
-              <PublicLink to="/docs" className={navLinkDesktop}>{t('landing.nav.docs')}</PublicLink>
-              <button type="button" onClick={() => openContact()} className={navLinkDesktop}>{t('landing.nav.contact')}</button>
-            </div>
-            <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-enterprise-border lg:inline-block" />
-            <ThemeToggle compact sharp className="hidden sm:inline-flex" />
-            {user ? (
-              <Link to="/dashboard" className={`${navPill} ml-1`}>{t('landing.nav.console')}</Link>
-            ) : AUTH_CLOSED ? null : (
-              <>
-                <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-enterprise-border lg:inline-block" />
-                <PublicLink to="/login" className={navLinkDesktop}>{t('auth.login')}</PublicLink>
-                {!REGISTRATION_CLOSED ? (
-                  <PublicLink to="/register" onClick={onSignupCta} className={`${navPill} hidden lg:inline-flex`}>{t('landing.nav.register')}</PublicLink>
-                ) : null}
-              </>
-            )}
-          </nav>
-        </div>
-        <ScrollProgress />
-      </header>
-
-      <HeroSection onWatchDemo={() => setDemoOpen(true)} onOpenContact={openContact} />
-      <MechanismSection />
-      <DeferredSection id="sovereignty" minHeight={420} forceVisible={forceSections} onRendered={() => onSectionMounted('sovereignty')}>
-        <SovereigntySection />
-      </DeferredSection>
-      <DeferredSection id="compare" minHeight={680} forceVisible={forceSections} onRendered={() => onSectionMounted('compare')}>
-        <CompareSection />
-      </DeferredSection>
-      <DeferredSection id="pricing" minHeight={820} forceVisible={forceSections} onRendered={() => onSectionMounted('pricing')}>
-        <PricingSection onOpenContact={openContact} />
-      </DeferredSection>
-      <DeferredSection id="delivery" minHeight={540} forceVisible={forceSections} onRendered={() => onSectionMounted('delivery')}>
-        <DeliverySection onOpenContact={openContact} />
-      </DeferredSection>
-      <DeferredSection id="faq" minHeight={480} forceVisible={forceSections} onRendered={() => onSectionMounted('faq')}>
-        <FaqSection />
-      </DeferredSection>
-      <DeferredSection id="closing" minHeight={420} forceVisible={forceSections} onRendered={() => onSectionMounted('closing')}>
-        <ClosingSection onOpenContact={openContact} />
-      </DeferredSection>
-
-      <footer>
-        <div className={`${railInner} grid gap-10 py-12 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr]`}>
-          <div className="min-w-0">
-            <span className="flex items-center gap-2.5 text-xs tracking-wide text-enterprise-text">
-              <Logo className="h-9 w-auto" />
-            </span>
-            <p className="mt-4 max-w-[32ch] font-sans text-sm leading-6 text-enterprise-muted">{t('landing.hero.subtitle')}</p>
-            <p className="mt-3 font-sans text-xs leading-5 text-enterprise-subtle">{t('landing.footer.entity')}</p>
-          </div>
-          {([
-            { titleKey: 'colProduct', items: [
-              { label: t('landing.nav.mechanism'), href: '#mechanism' },
-              { label: t('landing.nav.sovereignty'), href: '#sovereignty' },
-              { label: t('landing.nav.compare'), href: '#compare' },
-              { label: t('landing.nav.pricing'), href: '#pricing' },
-              { label: t('landing.nav.delivery'), href: '#delivery' },
-              { label: t('landing.nav.faq'), href: '#faq' },
-            ] },
-            { titleKey: 'colResources', items: [
-              { label: t('landing.nav.docs'), href: '/docs' },
-              { label: t('landing.footer.security'), href: '#sovereignty' },
-              { label: t('landing.hero.watchDemo'), action: 'demo' as const },
-              ...(AUTH_CLOSED || REGISTRATION_CLOSED || user ? [] : [{ label: t('landing.nav.register'), href: '/register' }]),
-            ] },
-            { titleKey: 'colCompany', items: [
-              { label: t('landing.nav.contact'), action: 'contact' as const },
-              { label: t('landing.footer.email'), href: `mailto:${String(t('landing.contact.email'))}`, external: true },
-            ] },
-            { titleKey: 'colLegal', items: [
-              { label: t('landing.footer.terms'), href: '/terms' },
-              { label: t('landing.footer.privacy'), href: '/privacy' },
-            ] },
-          ]).map((group) => (
-            <nav key={group.titleKey} aria-label={String(t(`landing.footer.${group.titleKey}`))}>
-              <h4 className="text-sm font-semibold text-enterprise-text">{t(`landing.footer.${group.titleKey}`)}</h4>
-              <ul className="mt-3 flex flex-col gap-2 font-sans text-sm">
-                {group.items.map((item) => (
-                  <li key={item.label}>
-                    {'action' in item && item.action === 'demo' ? (
-                      <button type="button" onClick={() => setDemoOpen(true)} className={`text-left ${footerLink}`}>{item.label}</button>
-                    ) : 'action' in item && item.action === 'contact' ? (
-                      <button type="button" onClick={() => openContact()} className={`text-left ${footerLink}`}>{item.label}</button>
-                    ) : 'external' in item && item.external ? (
-                      <a href={item.href} target="_blank" rel="noreferrer" className={footerLink}>{item.label}</a>
-                    ) : (
-                      <PublicLink to={item.href!} onClick={() => onAnchorNavigate(item.href!)} className={footerLink}>{item.label}</PublicLink>
-                    )}
-                  </li>
-                ))}
-              </ul>
+  return <MotionConfig reducedMotion="user">
+    <div className="landing-shell ridge-site min-h-screen overflow-x-clip antialiased">
+      {home && !inviteOnly && <Announcement mobile={mobile} />}
+      {mobile ? <MobileHeader inviteOnly={inviteOnly} navLinks={navLinks} currentPath={path} navOpen={navOpen}
+        onToggleNav={() => setNavOpen(v => !v)} onCloseNav={() => setNavOpen(false)} onOpenContact={openContact} scrolled={scrolled} /> :
+        <header className={`landing-nav ridge-header ${scrolled ? 'landing-nav--scrolled' : ''}`}>
+          <div>
+            <PublicLink to="/" aria-label="Togence"><Logo className="h-8 w-auto" /></PublicLink>
+            <nav aria-label={t('landing.nav.mainNav')}>
+              {navLinks.map(link => <PublicLink key={link.href} to={link.href} aria-current={path === link.href ? 'page' : undefined}>{link.label}</PublicLink>)}
             </nav>
-          ))}
-        </div>
-        <div className="border-t border-enterprise-border">
-          <div className={`${railInner} flex flex-wrap items-center gap-x-4 gap-y-2 py-4 font-sans text-sm text-enterprise-subtle`}>
-            <span>{t('landing.footer.copy')}</span>
-            <LanguageSwitch compact sharp />
-            <div className="flex flex-wrap gap-x-4 gap-y-2 sm:ml-auto">
-              <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer" className={beianLink}>{t('landing.footer.icp')}</a>
-              <a href="http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=51015602002020" target="_blank" rel="noreferrer" className={beianLink}>{t('landing.footer.gongan')}</a>
+            <div className="ridge-tools">
+              {inviteOnly && <span className="ridge-status">{t('landing.ridge.inviteOnly')}</span>}
+              <LanguageSwitch compact className="border-transparent bg-transparent" />
+              <ThemeToggle compact className="border-transparent bg-transparent" />
+              {user ? <><Link to="/deployments?new=1" className={navLinkDesktop}>{t('landing.nav.deploy')}</Link><Link to="/dashboard" className={navPill}>{t('landing.nav.console')}</Link></> : <>
+                {!AUTH_CLOSED && <PublicLink to="/login" className={navLinkDesktop}>{t('auth.login')}</PublicLink>}
+                {AUTH_CLOSED || REGISTRATION_CLOSED ? <button type="button" className={navPill} onClick={() => openContact()}>{t('landing.hero.applyCta')}</button> :
+                  <PublicLink to="/register" onClick={onSignupCta} className={navPill}>{t('landing.nav.register')}</PublicLink>}
+              </>}
             </div>
+          </div>
+        </header>}
+      <main>
+        {!home && <div className="site-intro">
+          <div className="ridge-wrap"><h1>{title}</h1><p>{description}</p>
+            {path === '/pricing' && <div className="trial-tools">
+              <a href="#pricing">{t('landing.nav.pricing')} ↓</a><a href="#compare">{t('landing.nav.compare')} ↓</a><a href="#faq">{t('landing.nav.faq')} ↓</a>
+            </div>}
+          </div>
+        </div>}
+        <Suspense fallback={<div role="status" className="ridge-wrap py-8">{t('common.loading')}</div>}>
+          {(home || path === '/solutions') && <HeroCompare {...trial} {...actions} mobile={mobile} solutions={!home} />}
+          {home && <ClosingSection mobile={mobile} onOpenContact={openContact} />}
+          {path === '/product' && (mobile ? <MobileMechanism /> : <MechanismSection />)}
+          {path === '/research' && <TestRecords />}
+          {path === '/enterprise' && (mobile ? <><MobileDelivery onOpenContact={openContact} /><MobileSovereignty /></> :
+            <><DeliverySection onOpenContact={openContact} /><SovereigntySection /></>)}
+          {path === '/pricing' && (mobile ? <MobilePricingPage {...actions} /> : <><PricingSection onOpenContact={openContact} /><CompareSection /><FaqSection /></>)}
+          {path === '/pricing' && <PricingFaqSchema />}
+          {path === '/plan' && <TrialPlan key={trial.industry} industry={trial.industry} onOpenContact={openContact} />}
+          <PagePosition />
+        </Suspense>
+      </main>
+      <footer className="site-footer">
+        <div className="ridge-wrap">
+          <div className="site-links">
+            <PublicLink to="/" aria-label="Togence"><Logo className="h-7 w-auto" /></PublicLink>
+            <PublicLink to="/research">{t('landing.ridge.lab')}</PublicLink>
+            <PublicLink to="/docs">{t('landing.nav.docs')}</PublicLink>
+            <PublicLink to="/pricing#faq">{t('landing.nav.faq')}</PublicLink>
+            <PublicLink to="/terms">{t('landing.footer.terms')}</PublicLink>
+            <PublicLink to="/privacy">{t('landing.footer.privacy')}</PublicLink>
+            <button type="button" onClick={() => openContact()}>{t('landing.nav.contact')}</button>
+          </div>
+          <div className="site-legal">
+            <span>{t('landing.footer.copy')}　{t('landing.footer.entity')}</span>
+            <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer" className={beianLink}>{t('landing.footer.icp')}</a>
+            <a href="http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=51015602002020" target="_blank" rel="noreferrer" className={beianLink}>{t('landing.footer.gongan')}</a>
           </div>
         </div>
       </footer>
-      <SectionRail
-        sections={railSections}
-        navLabel={String(t('landing.nav.sectionRail'))}
-        activeId={activeSection}
-        onNavigate={onAnchorNavigate}
-      />
     </div>
-    </MotionConfig>
-    )}
-      <DemoVideoModal
-        open={demoOpen}
-        onClose={() => setDemoOpen(false)}
-        lang={lang}
-      />
-      <ContactModal open={contactOpen} onClose={() => setContactOpen(false)} inquiry={contactInquiry} />
-    </>
-  )
+    <DemoVideoModal open={demo} onClose={() => setDemo(false)} lang={lang} />
+    <ContactModal open={contact !== undefined} onClose={() => setContact(undefined)} inquiry={contact}
+      planPath={path !== '/plan' && (contact?.intent === 'trial' || contact?.track === 'cloudDedicated') ? `/plan?case=${trial.industry}` : undefined} />
+  </MotionConfig>
 }

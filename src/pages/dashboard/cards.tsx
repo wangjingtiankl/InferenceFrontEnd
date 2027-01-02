@@ -1,10 +1,6 @@
 
 import * as React from 'react'
-import { Link } from 'react-router-dom'
-import { useTranslation } from 'react-i18next'
-import { Badge } from '@/components/ui/badge'
-import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
-import { useCountUp } from '@/lib/use-count-up'
+import { BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 
 export const stepCtaClass =
   'inline-flex min-h-9 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-sm font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
@@ -54,15 +50,6 @@ export function CapabilityCard({
   )
 }
 
-export type TuningMetrics = {
-  before?: number
-  after?: number
-  lossBefore?: number
-  lossAfter?: number
-  hasAcc: boolean
-  hasLoss: boolean
-}
-
 export function UsageMeter({
   label,
   used,
@@ -106,67 +93,3 @@ export function UsageMeter({
   )
 }
 
-export function TuningIncrementCard({ jobId, metrics }: { jobId?: unknown; metrics: TuningMetrics | null }) {
-  const { t } = useTranslation()
-  const afterPct = useCountUp(metrics?.hasAcc ? Math.round((metrics.after ?? 0) * 100) : 0)
-  const deltaPct = useCountUp(metrics?.hasAcc ? Math.round(((metrics.after ?? 0) - (metrics.before ?? 0)) * 100) : 0)
-  return (
-    <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
-      <BlueprintGridCell className="bg-enterprise-surface p-6">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-section text-enterprise-text">{t('dashboard.increment.title', { defaultValue: '调优效果增量' })}</h2>
-          <Badge variant="success" className="font-mono text-xs">{t('dashboard.increment.completed', { defaultValue: '已完成' })}</Badge>
-        </div>
-        <p className="mt-1 text-xs leading-5 text-enterprise-muted">
-          {t('dashboard.increment.basedOn', { defaultValue: '基于最新已完成任务' })}{' '}
-          {jobId != null && String(jobId) !== '' ? (
-            <Link
-              to={`/training/${String(jobId)}`}
-              title={String(jobId)}
-              className="break-all font-mono font-medium text-enterprise-text underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-            >
-              {String(jobId)}
-            </Link>
-          ) : null}
-        </p>
-        {metrics?.hasAcc ? (
-          <div className="mt-4 flex flex-wrap items-center gap-3 font-mono text-sm">
-            <span className="inline-flex items-center gap-2 rounded-full border border-enterprise-border bg-enterprise-bg px-3 py-1.5">
-              <span className="text-enterprise-muted">
-                <span className="font-sans">{t('dashboard.increment.before', { defaultValue: '调优前' })}</span> {Math.round((metrics.before ?? 0) * 100)}%
-              </span>
-              <span className="text-enterprise-subtle">→</span>
-              <span className="font-semibold text-enterprise-text">
-                <span className="font-sans">{t('dashboard.increment.after', { defaultValue: '调优后' })}</span> {afterPct}%
-              </span>
-              <span className="rounded-full bg-enterprise-success px-1.5 py-0.5 text-xs font-bold text-white">
-                {t('dashboard.increment.delta', { defaultValue: '+{{n}}%', n: deltaPct })}
-              </span>
-            </span>
-            {metrics.hasLoss ? (
-              <span className="font-mono text-xs text-enterprise-subtle">
-                {t('dashboard.increment.lossFallback', {
-                  defaultValue: 'loss ↓ {{before}}→{{after}}',
-                  before: String(metrics.lossBefore),
-                  after: String(metrics.lossAfter),
-                })}
-              </span>
-            ) : null}
-          </div>
-        ) : metrics?.hasLoss ? (
-          <div className="mt-4 font-mono text-xs text-enterprise-subtle">
-            {t('dashboard.increment.lossFallback', {
-              defaultValue: 'loss ↓ {{before}}→{{after}}',
-              before: String(metrics.lossBefore),
-              after: String(metrics.lossAfter),
-            })}
-          </div>
-        ) : (
-          <p className="mt-4 text-xs leading-5 text-enterprise-muted">
-            {t('dashboard.increment.noMetrics', { defaultValue: '暂无评测数据 · 完成后将展示准确率提升' })}
-          </p>
-        )}
-      </BlueprintGridCell>
-    </BlueprintGrid>
-  )
-}

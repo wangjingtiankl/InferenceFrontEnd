@@ -6,9 +6,11 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, makeQueryClient, seedOrg, resetOrg, ORG, flush, flushTask } from '@/test/testkit'
 import { useDeployWizard } from './useDeployWizard'
 import { startDeployment } from '@/lib/resources/deployments'
+import { fetchModels, fetchModelVersions } from '@/lib/resources/models'
 import { fetchReservedOptions, purchaseReservedDeployment, quoteReservedEndpoint } from '@/lib/resources/reservedEndpoints'
 import { ApiError } from '@/lib/api'
 import { onPreferenceStorageFailure, type PreferenceStorageFailure } from '@/lib/preferences'
+import { deployDraftKey } from '@/lib/storageKeys'
 import type * as modelsModule from '@/lib/resources/models'
 import type * as deploymentsModule from '@/lib/resources/deployments'
 import type * as reservedModule from '@/lib/resources/reservedEndpoints'
@@ -133,8 +135,96 @@ describe('useDeployWizard', () => {
 
   it('seeds step from searchParams: both ids → 3, model only → 2, none → 1', async () => {
     expect((await setup('/deployments?modelId=m1&versionId=v1')).result.current.step).toBe(3)
+    sessionStorage.removeItem(deployDraftKey(ORG.id))
     expect((await setup('/deployments?modelId=m1')).result.current.step).toBe(2)
+    sessionStorage.removeItem(deployDraftKey(ORG.id))
     expect((await setup('/deployments')).result.current.step).toBe(1)
+  })
+
+  it('restores an abandoned deploy plan for the same org when no ids are in the URL', async () => {
+    sessionStorage.setItem(
+      deployDraftKey(ORG.id),
+      new URLSearchParams({
+        modelId: 'm9',
+        versionId: 'v9',
+        name: 'kept-plan',
+        projectId: 'proj-9',
+        duration: 'week',
+        speedTps: '16',
+        contextLength: '2048',
+        speedRtf: '0',
+        concurrency: '2',
+      }).toString(),
+    )
+    const { result } = await setup('/deployments')
+    expect(result.current.modelId).toBe('m9')
+    expect(result.current.versionId).toBe('v9')
+    expect(result.current.name).toBe('kept-plan')
+    expect(result.current.projectId).toBe('proj-9')
+    expect(result.current.step).toBe(3)
+    expect(result.current.reservedDuration).toBe('week')
+  })
+
+  it('does not restore a draft for a different version than the URL selection', async () => {
+    sessionStorage.setItem(
+      deployDraftKey(ORG.id),
+      new URLSearchParams({
+        modelId: 'm9',
+        versionId: 'v9',
+        name: 'kept-plan',
+        projectId: 'proj-9',
+        duration: 'week',
+        speedTps: '16',
+        contextLength: '2048',
+        speedRtf: '0',
+        concurrency: '2',
+      }).toString(),
+    )
+    const { result } = await setup('/deployments?modelId=m1&versionId=v1')
+    expect(result.current.modelId).toBe('m1')
+    expect(result.current.versionId).toBe('v1')
+    expect(result.current.name).toBe('')
+  })
+
+  it('seeds step 3 from a versionId-only deep link', async () => {
+    const { result } = await setup('/deployments?versionId=v1')
+    expect(result.current.step).toBe(3)
+    expect(result.current.versionId).toBe('v1')
+  })
+
+  it('resolves the model owning a preselected versionId without clearing it, and stays on step 3', async () => {
+    vi.mocked(fetchModels).mockResolvedValue({
+      models: [{ id: 'm1', defaultVersionId: 'v-other' }],
+      total: 1,
+    } as never)
+    vi.mocked(fetchModelVersions).mockResolvedValue([
+      { id: 'v1', modelId: 'm1', lifecycleState: 'available' },
+    ] as never)
+
+    const { result } = await setup('/deployments?versionId=v1')
+    await flush()
+    await flushTask()
+
+    expect(result.current.modelId).toBe('m1')
+    expect(result.current.versionId).toBe('v1')
+    expect(result.current.step).toBe(3)
+    expect(fetchModelVersions).toHaveBeenCalledWith(ORG.id, 'm1')
+  })
+
+  it('resolves a versionId that is a model defaultVersionId', async () => {
+    vi.mocked(fetchModels).mockResolvedValue({
+      models: [{ id: 'm2', defaultVersionId: 'v9' }],
+      total: 1,
+    } as never)
+    vi.mocked(fetchModelVersions).mockResolvedValue([] as never)
+
+    const { result } = await setup('/deployments?versionId=v9')
+    await flush()
+    await flushTask()
+
+    expect(result.current.modelId).toBe('m2')
+    expect(result.current.versionId).toBe('v9')
+    expect(result.current.step).toBe(3)
   })
 
   it('handleModelSelect advances to step 2 and resets downstream state', async () => {
@@ -152,6 +242,35 @@ describe('useDeployWizard', () => {
       result.current.handleModelSelect('')
     })
     expect(result.current.step).toBe(1)
+  })
+
+  it('submitDeploy coalesces rapid repeat clicks into one purchase', async () => {
+    let releasePurchase: ((value: never) => void) | null = null
+    vi.mocked(purchaseReservedDeployment).mockImplementation(
+      () =>
+        new Promise<never>((resolve) => {
+          releasePurchase = resolve
+        }),
+    )
+    const { result } = await reachReservedStep4()
+
+    await act(async () => {
+      result.current.submitDeploy()
+      result.current.submitDeploy()
+      result.current.submitDeploy()
+    })
+    expect(purchaseReservedDeployment).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      releasePurchase?.({ deployment: { id: 'dep-1', state: 'provisioning' } } as never)
+    })
+    await flush()
+    await flushTask()
+
+    await act(async () => {
+      result.current.submitDeploy()
+    })
+    expect(purchaseReservedDeployment).toHaveBeenCalledTimes(2)
   })
 
   it('handleVersionSelect advances to step 3', async () => {

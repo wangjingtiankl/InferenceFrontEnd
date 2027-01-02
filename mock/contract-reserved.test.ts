@@ -483,10 +483,10 @@ describe('reserved endpoints (ADR-0558 / #47)', () => {
     expect(matchRoute(routes, 'GET', '/deployments/reserved/packages')).toBeNull()
   })
 
-  it('the metered sizing routes are GONE from the console contract', () => {
+  it('the metered sizing routes are operator-gated and /sizing/plan is present only behind the operator gate', () => {
     const routes = allRoutes()
     const sizingPatterns = routes.map((r) => r.pattern).filter((p) => p.startsWith('/sizing'))
-    expect(sizingPatterns).toEqual(['/sizing/serverless-estimate'])
+    expect(sizingPatterns).toEqual(['/sizing/plan', '/sizing/serverless-estimate'])
     expect(matchRoute(routes, 'POST', '/deployments/serverless')?.route.pattern).toBe('/deployments/serverless')
   })
 })

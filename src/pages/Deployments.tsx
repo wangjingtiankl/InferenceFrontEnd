@@ -5,8 +5,7 @@ import { useLocale } from '@/stores/locale'
 import { formatCount } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Check, ChevronDown } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { ChevronDown } from 'lucide-react'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import { useOpenOn } from '@/lib/use-open-on'
 import { PageHeader } from '@/components/PageHeader'
@@ -17,6 +16,7 @@ import { useDeploymentsList } from './deployments/useDeploymentsList'
 import { DeploymentList } from './deployments/DeploymentList'
 import { DeployWizardSteps } from './deployments/DeployWizardSteps'
 import { DeploymentStateDiagram } from './deployments/DeploymentStateDiagram'
+import { OperatorMeteredDeployPanel } from './deployments/OperatorMeteredDeployPanel'
 
 export function Deployments() {
   const { t } = useTranslation()
@@ -26,10 +26,15 @@ export function Deployments() {
   const dl = useDeploymentsList()
   const w = useDeployWizard()
   const { count, isPolling } = dl
-  const { expertMode, setExpertMode } = w
 
   const [wizardOpen, setWizardOpen] = useState(
-    () => !!(searchParams.get('modelId') || searchParams.get('versionId') || searchParams.get('new')),
+    () =>
+      !!(
+        searchParams.get('modelId') ||
+        searchParams.get('versionId') ||
+        searchParams.get('new') ||
+        searchParams.get('projectId')
+      ),
   )
   const openWizard = () => {
     setWizardOpen(true)
@@ -44,7 +49,7 @@ export function Deployments() {
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- syncing URL query param
-    if (searchParams.get('modelId') || searchParams.get('versionId') || searchParams.get('new')) setWizardOpen(true)
+    if (searchParams.get('modelId') || searchParams.get('versionId') || searchParams.get('new') || searchParams.get('projectId')) setWizardOpen(true)
   }, [searchParams])
 
   useEffect(() => {
@@ -95,7 +100,7 @@ export function Deployments() {
                   aria-controls="deploy-wizard-panel"
                   className="shrink-0 gap-1.5"
                 >
-                  {wizardOpen ? t('deployments.list.collapse') : t('deployments.list.newDeploy')}
+                  {wizardOpen ? t('studio.backList') : t('deployments.list.newDeploy')}
                   <ChevronDown className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${wizardOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
                 </Button>
               </>
@@ -109,38 +114,16 @@ export function Deployments() {
               <span className="font-mono text-eyebrow uppercase text-enterprise-subtle">
                 {t('deployments.list.newDeploy')}
               </span>
-              <button
-                type="button"
-                role="switch"
-                title={t('deployments.list.moreActions')}
-                aria-checked={expertMode}
-                onClick={() => setExpertMode((v) => !v)}
-                className={cn(
-                  'inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo',
-                  expertMode
-                    ? 'border-enterprise-indigo bg-enterprise-indigo/10 text-enterprise-indigo'
-                    : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:text-enterprise-text',
-                )}
-              >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'inline-flex h-3.5 w-3.5 items-center justify-center border border-enterprise-border',
-                    expertMode && 'border-enterprise-indigo bg-enterprise-indigo text-white',
-                  )}
-                >
-                  {expertMode ? <Check className="h-2.5 w-2.5" aria-hidden="true" /> : null}
-                </span>
-                <span>{t('deployments.expertMode')}</span>
-              </button>
             </div>
             <DeployWizardSteps w={w} list={dl.list} />
           </div>
         ) : null}
 
-        <DeploymentList dl={dl} onOpenWizard={openWizard} />
-
-        <DeploymentStateDiagram stateCounts={dl.stateCounts} glossaryOpen={w.glossaryOpen} setGlossaryOpen={w.setGlossaryOpen} />
+        {!wizardOpen && <>
+          <OperatorMeteredDeployPanel models={w.models} />
+          <DeploymentList dl={dl} onOpenWizard={openWizard} />
+          <DeploymentStateDiagram stateCounts={dl.stateCounts} glossaryOpen={w.glossaryOpen} setGlossaryOpen={w.setGlossaryOpen} />
+        </>}
       </div>
     </BlueprintShell>
   )

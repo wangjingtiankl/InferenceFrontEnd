@@ -1,5 +1,5 @@
 import { apiFetch } from '@/lib/api'
-import type { Deployment } from '@/types/api'
+import type { DedicatedProfilePublicSummary, Deployment } from '@/types/api'
 
 export type ReservedDuration = 'day' | 'week' | 'month' | 'quarter'
 
@@ -92,6 +92,7 @@ export type ReservedSellableQuote = {
   warnings: string[]
   startupClass: ReservedStartupClass
   startupEstimate: ReservedStartupEstimate | null
+  dedicated?: DedicatedProfilePublicSummary
 }
 
 export type ReservedUnsellableQuote = {
@@ -153,6 +154,7 @@ export type ReservedMenu = {
   speeds: ReservedMenuSpeed[]
   reasons?: ReservedRefusal[]
   alternatives?: ReservedAlternative[]
+  dedicated?: DedicatedProfilePublicSummary
 }
 
 export type ReservedPriceTable = {

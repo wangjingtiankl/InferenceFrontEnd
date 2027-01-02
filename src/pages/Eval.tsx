@@ -1,17 +1,20 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { useOrg } from '@/stores/org'
 import { useTranslation } from 'react-i18next'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { useLocale } from '@/stores/locale'
 import { formatApiError } from '@/lib/api'
 import { explainEvalRunError } from '@/lib/error-taxonomy'
 import { useOrgQuery } from '@/lib/queries'
-import { evalsKeys, fetchEvalRuns } from '@/lib/resources/evals'
+import { evalsKeys, fetchEvalRun, fetchEvalRuns } from '@/lib/resources/evals'
 import { shortId, formatDateLocale } from '@/lib/unwrap'
 import { formatCount, formatPrice } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
 import { isEvalActive } from '@/lib/states'
 import { isPartiallyChargedEvalRun } from '@/lib/evalCharge'
+import { useVersionModelDisplay } from '@/lib/modelDisplay'
+import { datasetsKeys, fetchDatasets } from '@/lib/resources/datasets'
 import { Button } from '@/components/ui/button'
 import { ChevronDown } from 'lucide-react'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
@@ -29,10 +32,23 @@ import type { EvalRun } from '@/types/api'
 const NO_RUNS: EvalRun[] = []
 
 export function Eval() {
+  const [params] = useSearchParams()
+  const { t } = useTranslation()
+  const orgId = useOrg(s => s.activeOrgId)
+  const retry = params.get('retry')
+  const original = useOrgQuery(evalsKeys.run(retry ?? ''), id => fetchEvalRun(id, retry!), { enabled: !!retry })
+  if (retry && orgId) {
+    if (original.isError) return <ListError message={t('eval.toast.rerunFailed')} onRetry={() => void original.refetch()} />
+    if (!original.data) return <ListSkeleton count={3} />
+  }
+  return <EvalWorkspace key={`${orgId}:${retry}`} previous={retry ? original.data?.run : undefined} />
+}
+
+function EvalWorkspace({ previous }: { previous?: EvalRun }) {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const orgGuard = useOrgGuard({ titleKey: 'common.noOrgTitle' })
-  const ec = useEvalCreate()
+  const ec = useEvalCreate(previous)
   const [search, setSearch] = useState('')
   const [stateFilter, setStateFilter] = useState<'all' | 'active' | 'completed' | 'failed'>('all')
 
@@ -46,6 +62,13 @@ export function Eval() {
   )
 
   const runs = runsQ.data?.runs ?? NO_RUNS
+  const versionDisplayMap = useVersionModelDisplay(runs.flatMap((r) => [r.candidateVersionId, r.baseVersionId]))
+  const datasetsQ = useOrgQuery(datasetsKeys.list, (orgId) => fetchDatasets(orgId), { enabled: runs.length > 0 })
+  const datasetNameById = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const d of datasetsQ.data?.datasets ?? []) map.set(String(d.id), String(d.name ?? d.id))
+    return map
+  }, [datasetsQ.data])
   const filteredRuns = useMemo(() => {
     const q = search.trim().toLowerCase()
     return runs.filter((r) => {
@@ -104,7 +127,7 @@ export function Eval() {
                   aria-controls="eval-form-panel"
                   className="shrink-0 gap-1.5"
                 >
-                  {ec.formOpen ? t('eval.submit.collapse') : t('eval.submit.title')}
+                  {ec.formOpen ? t('eval.detail.backToList') : t('eval.submit.title')}
                   <ChevronDown
                     className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${ec.formOpen ? 'rotate-180' : ''}`}
                     aria-hidden="true"
@@ -115,8 +138,13 @@ export function Eval() {
           />
         </div>
 
+        {previous && ec.formOpen && <div className="border-l-4 border-enterprise-warning bg-enterprise-surface p-4 text-sm" role="status">
+          <Link to={`/eval/${encodeURIComponent(previous.id)}`} className="font-semibold text-enterprise-indigo">{t('eval.detail.rerun')} · {previous.id}</Link>
+          <p>{t('studio.retry', { amount: previous.chargedCny == null ? '—' : formatPrice(previous.chargedCny, { locale }) })}</p>
+        </div>}
         <EvalCreatePanel ec={ec} />
 
+        {!ec.formOpen && <>
         {runs.length > 0 ? (
           <DataToolbar
             search={search}
@@ -166,8 +194,13 @@ export function Eval() {
               const num = String(idx + 1).padStart(2, '0')
               const h = humanStateLabel(r.state, { t, domain: 'eval' })
               const showsOutcome = !!(r.candidateSummary || r.error || r.errorCode)
+              const candidateDisplay = versionDisplayMap.get(r.candidateVersionId) ?? shortId(r.candidateVersionId)
+              const baseDisplay = r.baseVersionId ? (versionDisplayMap.get(r.baseVersionId) ?? shortId(r.baseVersionId)) : null
+              const datasetName = datasetNameById.get(r.datasetId) ?? shortId(r.datasetId)
+              const scorerLabel = t(`eval.scorers.${r.scorer.type}`, { defaultValue: r.scorer.type })
+              const nextStepText = r.state === 'failed' ? t('eval.list.nextFailed') : r.state === 'completed' ? t('eval.list.nextReview') : isEvalActive(r.state) ? t('eval.list.nextRunning') : null
               return (
-                <NumberedRow key={r.id} num={num} title={r.baseVersionId ? t('eval.list.runTitle', { candidate: shortId(r.candidateVersionId), base: shortId(r.baseVersionId) }) : t('eval.list.runTitleSingle', { candidate: shortId(r.candidateVersionId) })} description={`${r.scorer.type} · ${t('eval.examplesCount', { count: formatCount(r.examplesCount, locale) })}`} href={`/eval/${r.id}`}>
+                <NumberedRow key={r.id} num={num} title={baseDisplay ? t('eval.list.runTitle', { candidate: candidateDisplay, base: baseDisplay }) : t('eval.list.runTitleSingle', { candidate: candidateDisplay })} description={`${scorerLabel} · ${t('eval.examplesCount', { count: formatCount(r.examplesCount, locale) })}`} href={`/eval/${r.id}`}>
                   <span className="flex flex-wrap items-center gap-1.5">
                     <Badge variant={stateBadge(r.state)} className="font-mono text-xs tabular-nums" title={r.state}>{h.label}</Badge>
                     {isPartiallyChargedEvalRun(r) ? (
@@ -197,13 +230,21 @@ export function Eval() {
                     </span>
                   </span>
                   <span className="mt-1 flex flex-wrap items-center gap-1 text-xs text-enterprise-muted">
-                    <span>{t('eval.list.candidate')}</span> <CopyableId id={r.candidateVersionId} /> <span aria-hidden="true">·</span> <span>{t('eval.list.base')}</span> <CopyableId id={r.baseVersionId} /> <span aria-hidden="true">·</span> <span>{t('eval.list.dataset')}</span> <CopyableId id={r.datasetId} /> <span aria-hidden="true">·</span> <span className="font-mono">{formatDateLocale(r.createdAt, locale)}</span>
+                    <span>{t('eval.list.dataset')}</span> <span className="text-enterprise-text">{datasetName}</span> <span aria-hidden="true">·</span> <span className="font-mono">{formatDateLocale(r.createdAt, locale)}</span>
+                    {nextStepText ? <><span aria-hidden="true">·</span> <span>{nextStepText}</span></> : null}
                   </span>
+                  <details className="mt-1 text-xs text-enterprise-subtle">
+                    <summary className="cursor-pointer hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('eval.list.idsDetails')}</summary>
+                    <span className="mt-1 flex flex-wrap items-center gap-1">
+                      <CopyableId id={r.id} /><span>{t('eval.list.candidate')}</span><CopyableId id={r.candidateVersionId} /><span>{t('eval.list.base')}</span><CopyableId id={r.baseVersionId} /><span>{t('eval.list.dataset')}</span><CopyableId id={r.datasetId} />
+                    </span>
+                  </details>
                 </NumberedRow>
               )
             })}
           </BlueprintGrid>
         )}
+        </>}
       </div>
     </BlueprintShell>
   )

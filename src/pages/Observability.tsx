@@ -313,6 +313,10 @@ export function Observability() {
               <div className="flex items-center gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
                 <PieChart className="h-4 w-4 text-enterprise-muted" aria-hidden="true" />
                 <h2 className="text-sm font-semibold text-enterprise-text">{t('observability.statusDistribution')}</h2>
+                {(failedDepCount > 0 || jobOptions.some(j => j.state === 'failed')) && <div className="my-3 flex flex-wrap gap-3 text-sm text-enterprise-danger">
+                  {deploymentOptions.filter(d => d.state === 'failed').map(d => <Link key={d.id} to={`/deployments/${d.id}`}>{t('dashboard.nextStep.diagnose')} · {d.name} →</Link>)}
+                  {jobOptions.filter(j => j.state === 'failed').map(j => <Link key={j.id} to={`/training/${j.id}`}>{t('dashboard.nextStep.diagnose')} · {j.method} · {j.id} →</Link>)}
+                </div>}
                 <span className="text-xs tabular-nums text-enterprise-muted">{t('observability.groupedSubtitle')}</span>
               </div>
               <div className="p-4">

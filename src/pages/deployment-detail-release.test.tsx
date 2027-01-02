@@ -68,7 +68,7 @@ function row(overrides: Partial<Deployment> = {}): Deployment {
     updatedAt: '2026-10-20T00:00:00.000Z',
     billingMode: 'prepaid',
     keepWarm: true,
-    reservedUntil: '2026-10-27T00:00:00.000Z',
+    reservedUntil: '2099-01-01T00:00:00Z',
     declaredSpec: { speedTps: 64, contextLength: 2048, peakConcurrency: 1 },
     reservedDuration: 'week',
     ...overrides,
@@ -85,6 +85,7 @@ async function renderDetail(): Promise<{ root: { unmount: () => void }; containe
         <MemoryRouter initialEntries={['/deployments/dep-1']}>
           <Routes>
             <Route path="/deployments/:id" element={<DeploymentDetail />} />
+            <Route path="/deployments" element={<p>deployment-list-sentinel</p>} />
           </Routes>
         </MemoryRouter>
       </ToastProvider>
@@ -167,6 +168,28 @@ describe('DeploymentDetail — releasing an endpoint (gh #79)', () => {
     })
   })
 
+  it('returns to the deployments list after a successful release', async () => {
+    state.deployment = row()
+    const { root, container } = await renderDetail()
+    const box = await openReleaseDialog(container)
+
+    await typePhrase('RELEASE')
+    const confirm = buttonByText(box, '«deploymentDetail.release»')
+    await act(async () => {
+      confirm?.click()
+    })
+    await flush()
+    await flushTask()
+
+    expect(state.del).toHaveBeenCalledWith(ORG.id, 'dep-1')
+    expect(container.textContent).toContain('deployment-list-sentinel')
+    expect(buttonByText(container, '«deploymentDetail.release»')).toBeUndefined()
+
+    await act(async () => {
+      root.unmount()
+    })
+  })
+
   it('names the served window as not refunded', async () => {
     state.deployment = row({ state: 'ready' })
     const { root, container } = await renderDetail()
@@ -204,6 +227,26 @@ describe('DeploymentDetail — releasing an endpoint (gh #79)', () => {
     const desc = box.querySelector('#confirm-desc')?.textContent ?? ''
     expect(desc).toContain('«deploymentDetail.releaseDesc»')
     expect(desc).not.toContain('releaseRefund')
+
+    await act(async () => {
+      root.unmount()
+    })
+  })
+
+  it('release trigger is a weak red outline while the dialog confirm stays solid', async () => {
+    state.deployment = row()
+    const { root, container } = await renderDetail()
+
+    const trigger = buttonByText(container, '«deploymentDetail.release»')
+    expect(trigger).toBeDefined()
+    expect(trigger!.className).toContain('border-enterprise-danger')
+    expect(trigger!.className).toContain('text-enterprise-danger')
+    expect(trigger!.className).not.toContain('bg-enterprise-danger text-enterprise-on-accent')
+
+    const box = await openReleaseDialog(container)
+    const confirm = buttonByText(box, '«deploymentDetail.release»')
+    expect(confirm!.className).toContain('bg-enterprise-danger')
+    expect(confirm!.className).toContain('text-enterprise-on-accent')
 
     await act(async () => {
       root.unmount()

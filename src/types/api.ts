@@ -37,6 +37,7 @@ export type ModelVersion = {
   visibility: 'private' | 'public'
   manifestUri: string
   detectionResult: DetectionResult
+  quantization?: string | null
   detectedAt?: string | null
   lineageType: 'upload' | 'fine_tune' | null
   parentModelId?: string | null
@@ -61,6 +62,19 @@ type SpeechDeclaredSpec = {
 
 export type DeclaredSpec = LlmDeclaredSpec | SpeechDeclaredSpec
 
+export type ColdStartPhase = 'provisioning' | 'downloading' | 'downloading_weights' | 'loading_engine'
+
+export type ColdStartSourceClass = 'local_cache' | 'internal_fast' | 'network'
+
+export type ColdStartProgress = {
+  phase: ColdStartPhase
+  bytesDone: number
+  bytesTotal: number | null
+  bytesPerSec: number | null
+  sourceClass: ColdStartSourceClass | null
+  updatedAt: string
+}
+
 type GenDeployment = components['schemas']['Deployment']
 export type Deployment = Omit<
   GenDeployment,
@@ -72,9 +86,11 @@ export type Deployment = Omit<
   | 'idleTimeoutSeconds'
   | 'declaredSpec'
   | 'reservedDuration'
+  | 'coldStartProgress'
 > & {
   declaredSpec?: DeclaredSpec | null
   reservedDuration?: 'day' | 'week' | 'month' | 'quarter' | null
+  coldStartProgress?: ColdStartProgress | null
 }
 
 export type DeploymentTimeline = components['schemas']['DeploymentTimeline']
@@ -97,6 +113,15 @@ type EvalQuoteView = Omit<GenEvalQuote, 'tier'> & { tier: EvalTierView | null }
 
 export type EvalSettledLeg = components['schemas']['EvalSettledLeg']
 
+export type DeploymentPlan = components['schemas']['DeploymentPlan']
+
+export type GpuCatalog = components['schemas']['GpuCatalog']
+
+export type DedicatedProfilePublicSummary = components['schemas']['DedicatedProfilePublicSummary']
+export type DedicatedProfileInput = components['schemas']['DedicatedProfileInput']
+export type DedicatedProfilePatch = components['schemas']['DedicatedProfilePatch']
+export type DedicatedProfile = components['schemas']['DedicatedProfile']
+export type DedicatedProfilePlanSummary = components['schemas']['DedicatedProfilePlanSummary']
 export type Dataset = components['schemas']['Dataset']
 
 export type TrainingJob = components['schemas']['TrainingJob']
@@ -155,6 +180,8 @@ export type EvalRun = {
   createdAt: string
   updatedAt: string
 }
+
+export type HubVariantSummary = components['schemas']['HubVariantSummary']
 
 export type HubImportResult = Omit<Required<components['schemas']['HubImportResult']>, 'version' | 'detection'> & {
   version: ModelVersion

@@ -1,8 +1,11 @@
 import type { PublicTier } from '@/lib/publicRateCard'
 
-export type DeliveryTrack = 'cloudDedicated' | 'managedHandover' | 'selfServe' | 'privateLicense'
+export type DeliveryTrack = 'undecided' | 'cloudDedicated' | 'managedHandover' | 'selfServe' | 'privateLicense'
 
 export type ContactInquiry = {
+  task?: string
+  intent?: 'trial' | 'hosting'
+  budgetSummary?: string
   modelSizeB?: number
   contextTokens?: number
   peakConcurrency?: number
@@ -31,8 +34,15 @@ export const DELIVERABLE_ARTIFACTS: ReadonlyArray<{ roleKey: string; fileKey: st
 
 export const LANDING_SECTIONS = ['mechanism', 'sovereignty', 'compare', 'pricing', 'delivery', 'faq'] as const
 
-export type LandingSectionId = (typeof LANDING_SECTIONS)[number]
+export const PAGE_SECTIONS = {
+  '/product': ['mechanism'],
+  '/pricing': ['pricing', 'compare', 'faq'],
+  '/enterprise': ['delivery', 'sovereignty'],
+} as const
+
+export type LandingSectionId = (typeof PAGE_SECTIONS)[keyof typeof PAGE_SECTIONS][number]
 
 export function sectionIndex(id: LandingSectionId): string {
-  return String(LANDING_SECTIONS.indexOf(id) + 1).padStart(2, '0')
+  const sections = Object.values<readonly LandingSectionId[]>(PAGE_SECTIONS).find(group => group.includes(id))!
+  return String(sections.indexOf(id) + 1).padStart(2, '0')
 }

@@ -43,42 +43,7 @@
             "url": "https://togence.com/en/",
             "applicationCategory": "DeveloperApplication",
             "operatingSystem": "Web",
-            "description": "Declarative production infrastructure for open-weight LLMs with OpenAI / Anthropic-compatible APIs and annual private licensing."
-          },
-          {
-            "@type": "FAQPage",
-            "mainEntity": [
-              {
-                "@type": "Question",
-                "name": "Which models are supported?",
-                "acceptedAnswer": { "@type": "Answer", "text": "Native support for 13 open-weight model families including Qwen, DeepSeek, Llama, and GLM. Fine-tuning bases are limited to 16B. Unsupported architectures report the reason on import." }
-              },
-              {
-                "@type": "Question",
-                "name": "Who owns the model and data, and how does sign-off work?",
-                "acceptedAnswer": { "@type": "Answer", "text": "Base weights stay on ModelScope. Fine-tuned adapters and stored versions belong to your organization and can be downloaded anytime alongside paired eval reports and billing statements. Prompts and answers are used only for the current request and are neither stored nor logged." }
-              },
-              {
-                "@type": "Question",
-                "name": "How is pricing calculated?",
-                "acceptedAnswer": { "@type": "Answer", "text": "Published prices are starting prices. The console quotes the final price by model size, context, concurrency, and term. Training is billed per job and evaluation per run." }
-              },
-              {
-                "@type": "Question",
-                "name": "How do the first wake-up and peak concurrency limits work?",
-                "acceptedAnswer": { "@type": "Answer", "text": "When a dedicated deployment launches, the first wake-up typically completes within tens of seconds with live status in the console; the instance remains warm for the full term and does not sleep when idle. When requests reach your declared peak concurrency, excess traffic queues or receives an explicit rate-limit code with Retry-After." }
-              },
-              {
-                "@type": "Question",
-                "name": "What options does enterprise project delivery include?",
-                "acceptedAnswer": { "@type": "Answer", "text": "Three options: isolated dedicated cloud with zero hardware procurement, managed fine-tuning with full weight and sign-off bundle handover, and per-environment-year private licensing for air-gapped internal networks. Exact scope and sign-off criteria are confirmed 1-on-1 with our architects." }
-              },
-              {
-                "@type": "Question",
-                "name": "How do I open dedicated cloud or book enterprise project delivery?",
-                "acceptedAnswer": { "@type": "Answer", "text": "Click Sign up to open a dedicated cloud console directly. For isolated dedicated cloud, managed handover, private licensing, corporate contracts, or overseas workloads, contact us via WeChat or email; prices are settled in CNY." }
-              }
-            ]
+            "description": "For companies and vertical-software developers: train a dedicated small model on your business data, verify it on the same questions, then deploy it as an API; four steps — data, training, paired eval, launch — or deploy an open-weight model directly, with OpenAI / Anthropic-compatible APIs."
           }
         ]
       }

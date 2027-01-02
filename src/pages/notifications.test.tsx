@@ -120,13 +120,13 @@ function LocationProbe() {
 
 const mounted: Array<() => void> = []
 
-function mount() {
+function mount(entry = '/notifications') {
   const container = document.createElement('div')
   document.body.appendChild(container)
   const root = createRoot(container)
   const tree: ReactElement = (
     <QueryClientProvider client={makeQueryClient()}>
-      <MemoryRouter initialEntries={['/notifications']}>
+      <MemoryRouter initialEntries={[entry]}>
         <LocationProbe />
         <Notifications />
       </MemoryRouter>
@@ -219,6 +219,28 @@ describe('Notifications inbox', () => {
       '/deployments/dep_qwentest0000000000000',
     ])
     expect([...container.querySelectorAll('button')].filter((b) => (b.textContent ?? '').includes('notifications.markRead'))).toHaveLength(1)
+  })
+
+  it('honours ?status=read — only read notices show and the read fetch goes out', async () => {
+    state.items = [
+      notice({ id: 'ntf_unread_one' }),
+      notice({
+        id: 'ntf_read_one',
+        title: 'Deployment ready',
+        readAt: '2026-09-25T00:00:00.000Z',
+      }),
+    ]
+
+    const { container, text } = mount('/notifications?status=read')
+    await settle()
+
+    expect(state.calls.length).toBeGreaterThan(0)
+    expect(state.calls.every((c) => c.status === 'read')).toBe(true)
+    expect(container.querySelectorAll('li')).toHaveLength(1)
+    expect(text()).toContain('Deployment ready')
+    expect(text()).not.toContain('Top up ¥19.00 to cover the next billing cycle')
+    const readFilter = buttonByText(container, 'notifications.filters.read')
+    expect(readFilter?.getAttribute('aria-pressed')).toBe('true')
   })
 
   it('renders the empty state when the inbox has nothing', async () => {

@@ -167,6 +167,42 @@ async function putWithRetry(
 }
 
 
+function canonicalBlobKey(sha256: string): string {
+  return `blobs/${sha256}`
+}
+
+const UPLOAD_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function isTransientError(e: unknown): boolean {
+  const status = (e as { status?: unknown } | null)?.status
+  return typeof status !== 'number' || status >= 500
+}
+
+async function completeSingleUpload(
+  orgId: string,
+  payload: { sha256: string; size: number; originalPath: string; uploadId: string },
+  signal: AbortSignal | undefined,
+): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    throwIfAborted(signal)
+    try {
+      await completeBlobUpload(orgId, payload)
+      return
+    } catch (e) {
+      if (isAbort(e)) throw e
+      if (attempt > 0 && e instanceof ApiError && e.status === 404) {
+        try {
+          const probe = await initBlobUpload(orgId, payload.sha256)
+          if (probe.exists === true) return
+        } catch {
+        }
+        throw e
+      }
+      if (!isTransientError(e) || attempt >= SINGLE_PUT_RETRIES) throw e
+    }
+  }
+}
+
 async function singlePutUpload(
   file: File,
   orgId: string,
@@ -174,13 +210,13 @@ async function singlePutUpload(
   signal: AbortSignal | undefined,
   onProgress: ((p: UploadProgress) => void) | undefined,
 ): Promise<UploadResult> {
+  const canonical = canonicalBlobKey(sha256)
   const init = await initBlobUpload(orgId, sha256)
   throwIfAborted(signal)
   if (init.exists === true) {
-    await completeBlobUpload(orgId, { sha256, size: file.size, originalPath: file.name })
-    return { sha256, blobKey: init.blobKey }
+    return { sha256, blobKey: canonical }
   }
-  if (!init.uploadUrl) throw new UploadError('UPLOAD_FAILED', 'init-upload returned no uploadUrl')
+  if (!init.uploadUrl || !init.uploadId || !UPLOAD_ID_RE.test(init.uploadId)) throw new UploadError('UPLOAD_FAILED', 'init-upload returned no uploadUrl/uploadId')
   try {
     await putWithRetry(
       init.uploadUrl,
@@ -194,12 +230,11 @@ async function singlePutUpload(
     if (isAbort(e)) throw e
     const re = await initBlobUpload(orgId, sha256)
     if (re.exists !== true) throw e
-    await completeBlobUpload(orgId, { sha256, size: file.size, originalPath: file.name })
-    return { sha256, blobKey: re.blobKey }
+    return { sha256, blobKey: canonical }
   }
   throwIfAborted(signal)
-  await completeBlobUpload(orgId, { sha256, size: file.size, originalPath: file.name })
-  return { sha256, blobKey: init.blobKey }
+  await completeSingleUpload(orgId, { sha256, size: file.size, originalPath: file.name, uploadId: init.uploadId }, signal)
+  return { sha256, blobKey: canonical }
 }
 
 
@@ -257,7 +292,7 @@ async function multipartUpload(
       for (const p of serverParts) etagByPart[p.partNumber] = p.etag
       session = { uploadId: saved.uploadId, key: saved.key, partSize: saved.partSize }
     } catch (e) {
-      if (e instanceof ApiError && e.status === 404) {
+      if (e instanceof ApiError && (e.status === 404 || e.status === 400)) {
         clearResume(storageKey)
       } else {
         throw e
@@ -267,8 +302,7 @@ async function multipartUpload(
   if (!session) {
     const init = await initMultipartUpload(orgId, { blobKey: sha256, sizeBytes: file.size, partSize: UPLOAD_PART_SIZE })
     if (init.exists === true) {
-      await completeBlobUpload(orgId, { sha256, size: file.size, originalPath: file.name })
-      return { sha256, blobKey: init.key }
+      return { sha256, blobKey: canonicalBlobKey(sha256) }
     }
     if (!init.uploadId) throw new UploadError('UPLOAD_FAILED', 'multipart init returned no uploadId')
     session = { uploadId: init.uploadId, key: init.key, partSize: init.partSize }
@@ -342,10 +376,11 @@ async function multipartUpload(
       await completeMultipartUpload(orgId, { uploadId, key, sha256, size: file.size, originalPath: file.name, parts })
     } catch (e) {
       if (!(e instanceof ApiError && e.status === 409)) throw e
-      await completeBlobUpload(orgId, { sha256, size: file.size, originalPath: file.name })
+      const re = await initMultipartUpload(orgId, { blobKey: sha256, sizeBytes: file.size, partSize: UPLOAD_PART_SIZE })
+      if (re.exists !== true) throw e
     }
     clearResume(storageKey)
-    return { sha256, blobKey: key }
+    return { sha256, blobKey: canonicalBlobKey(sha256) }
   } catch (e) {
     if (isAbort(e)) {
       clearResume(storageKey)

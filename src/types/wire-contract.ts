@@ -77,7 +77,17 @@ import type {
   ReservedSellableQuote,
   ReservedUnsellableQuote,
 } from '@/lib/resources/reservedEndpoints'
-import type { ServerlessDeployResponse, ServerlessEstimate } from '@/lib/resources/sizing'
+import type {
+  GpuCatalogWire,
+  ServerlessDeployResponse,
+  ServerlessEstimate,
+  SizingPlanWire,
+} from '@/lib/resources/sizing'
+import type {
+  DedicatedProfilesListWire,
+  DedicatedProfileDetailWire,
+  DedicatedProfileDeletedWire,
+} from '@/lib/resources/dedicatedProfiles'
 
 
 type Keys<T> = Extract<keyof T, string>
@@ -107,6 +117,7 @@ type SpecModelVersion = paths['/api/models/{modelId}/versions/{versionId}']['get
 type SpecModelVersionCreate = paths['/api/models/{modelId}/versions']['post']['responses'][200]['content']['application/json']
 
 type SpecDeploymentsList = paths['/api/deployments']['get']['responses'][200]['content']['application/json']
+type SpecDeploymentCreate = paths['/api/deployments']['post']['responses'][201]['content']['application/json']
 type SpecDeploymentDetail = paths['/api/deployments/{deploymentId}']['get']['responses'][200]['content']['application/json']
 type SpecDeploymentPatch = paths['/api/deployments/{deploymentId}']['patch']['responses'][200]['content']['application/json']
 type SpecDeploymentDelete = paths['/api/deployments/{deploymentId}']['delete']['responses'][200]['content']['application/json']
@@ -171,6 +182,14 @@ type SpecMemberRoleUpdate = paths['/api/orgs/{orgId}/members/{userId}']['patch']
 type SpecServerlessEstimate = paths['/api/sizing/serverless-estimate']['post']['responses'][200]['content']['application/json']
 type SpecServerlessEstimatePayload = NonNullable<SpecServerlessEstimate['estimate']>
 type SpecServerlessDeploy = paths['/api/deployments/serverless']['post']['responses'][200]['content']['application/json']
+type SpecGpuCatalog = paths['/api/gpu/catalog']['get']['responses'][200]['content']['application/json']
+type SpecSizingPlan = paths['/api/sizing/plan']['post']['responses'][200]['content']['application/json']['data']
+type SpecDedicatedProfilesList = paths['/api/admin/dedicated-model-profiles']['get']['responses'][200]['content']['application/json']['data']
+type SpecDedicatedProfileCreate = paths['/api/admin/dedicated-model-profiles']['post']['responses'][201]['content']['application/json']['data']
+type SpecDedicatedProfileGet = paths['/api/admin/dedicated-model-profiles/{profileId}']['get']['responses'][200]['content']['application/json']['data']
+type SpecDedicatedProfilePut = paths['/api/admin/dedicated-model-profiles/{profileId}']['put']['responses'][200]['content']['application/json']['data']
+type SpecDedicatedProfilePatch = paths['/api/admin/dedicated-model-profiles/{profileId}']['patch']['responses'][200]['content']['application/json']['data']
+type SpecDedicatedProfileDelete = paths['/api/admin/dedicated-model-profiles/{profileId}']['delete']['responses'][200]['content']['application/json']['data']
 
 type SpecInbox = paths['/api/notifications/inbox']['get']['responses'][200]['content']['application/json']['data']
 type SpecNotificationRead = paths['/api/notifications/inbox/{notificationId}/read']['post']['responses'][200]['content']['application/json']['data']
@@ -199,6 +218,7 @@ export type ModelVersionCreateContract = Assert<ExactKeys<ModelVersionWire, Spec
 export type ModelDeleteContract = Assert<ExactKeys<ModelDeletedWire, SpecModelDelete>>
 
 export type DeploymentsListContract = Assert<ExactKeys<DeploymentListPage, SpecDeploymentsList>>
+export type DeploymentCreateContract = Assert<ExactKeys<DeploymentDetailWire, SpecDeploymentCreate>>
 export type DeploymentDetailContract = Assert<ExactKeys<DeploymentDetailWire, SpecDeploymentDetail>>
 export type DeploymentPatchContract = Assert<ExactKeys<DeploymentDetailWire, SpecDeploymentPatch>>
 export type DeploymentDeleteContract = Assert<ExactKeys<DeploymentDeletedWire, SpecDeploymentDelete>>
@@ -280,3 +300,11 @@ export type ServerlessEstimateContract = Assert<DigsKey<SpecServerlessEstimate, 
 
 export type ServerlessEstimatePayloadContract = Assert<ExactKeys<ServerlessEstimate, SpecServerlessEstimatePayload>>
 export type ServerlessDeployContract = Assert<ExactKeys<ServerlessDeployResponse, SpecServerlessDeploy>>
+export type GpuCatalogContract = Assert<ExactKeys<GpuCatalogWire, SpecGpuCatalog>>
+export type SizingPlanContract = Assert<ExactKeys<SizingPlanWire, SpecSizingPlan>>
+export type DedicatedProfilesListContract = Assert<ExactKeys<DedicatedProfilesListWire, SpecDedicatedProfilesList>>
+export type DedicatedProfileCreateContract = Assert<ExactKeys<DedicatedProfileDetailWire, SpecDedicatedProfileCreate>>
+export type DedicatedProfileGetContract = Assert<ExactKeys<DedicatedProfileDetailWire, SpecDedicatedProfileGet>>
+export type DedicatedProfilePutContract = Assert<ExactKeys<DedicatedProfileDetailWire, SpecDedicatedProfilePut>>
+export type DedicatedProfilePatchContract = Assert<ExactKeys<DedicatedProfileDetailWire, SpecDedicatedProfilePatch>>
+export type DedicatedProfileDeleteContract = Assert<ExactKeys<DedicatedProfileDeletedWire, SpecDedicatedProfileDelete>>

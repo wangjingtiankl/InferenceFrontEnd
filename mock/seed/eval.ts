@@ -25,7 +25,7 @@ export function seedEval(ctx: SeedCtx): void {
     createdAt: iso(t - 2 * 864e5 - 60_000),
     updatedAt: iso(t - 2 * 864e5),
   }
-  evalCompleted.report = buildEvalReport(evalCompleted)
+  evalCompleted.report = buildEvalReport(db, evalCompleted)
   evalCompleted.candidateSummary = evalCompleted.report.candidate.summary
   evalCompleted.baseSummary = evalCompleted.report.base?.summary ?? null
   evalCompleted.chargedCny = Number(((evalCompleted.candidateSummary.chargedCny ?? 0) + (evalCompleted.baseSummary?.chargedCny ?? 0)).toFixed(4))
@@ -59,7 +59,7 @@ export function seedEval(ctx: SeedCtx): void {
     createdAt: iso(t - 12 * 3600_000 - 60_000),
     updatedAt: iso(t - 12 * 3600_000),
   }
-  evalJudge.report = buildEvalReport(evalJudge)
+  evalJudge.report = buildEvalReport(db, evalJudge)
   evalJudge.candidateSummary = evalJudge.report.candidate.summary
   evalJudge.baseSummary = evalJudge.report.base?.summary ?? null
   evalJudge.chargedCny = Number(((evalJudge.candidateSummary.chargedCny ?? 0) + (evalJudge.baseSummary?.chargedCny ?? 0)).toFixed(4))
@@ -88,7 +88,7 @@ export function seedEval(ctx: SeedCtx): void {
     createdAt: iso(t - 864e5 - 60_000),
     updatedAt: iso(t - 864e5),
   }
-  const failedReport = buildEvalReport(evalFailed)
+  const failedReport = buildEvalReport(db, evalFailed)
   evalFailed.candidateSummary = failedReport.candidate.summary
   evalFailed.chargedCny = failedReport.candidate.summary.chargedCny
   db.evalRuns.push(evalFailed)
@@ -114,7 +114,7 @@ export function seedEval(ctx: SeedCtx): void {
     createdAt: iso(t - 6 * 3600_000 - 60_000),
     updatedAt: iso(t - 6 * 3600_000),
   }
-  evalSingle.report = buildEvalReport(evalSingle)
+  evalSingle.report = buildEvalReport(db, evalSingle)
   evalSingle.candidateSummary = evalSingle.report.candidate.summary
   evalSingle.chargedCny = evalSingle.candidateSummary.chargedCny
   evalSingle.reportUri = `models/${evalSingle.orgId}/eval-runs/${evalSingle.id}/report.json`

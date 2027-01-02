@@ -59,7 +59,7 @@ Repo paths below are frontend paths unless explicitly marked backend. `openapi.y
 
 ### Training and eval
 
-- Training submit accepts `lora|qlora` only on detected bases ≤16B. The platform derives the machine; a client-supplied card is ignored and there is no GPU catalog client. Job views are explicit allow-lists, never rest-spreads.
+- Training submit accepts `lora|qlora` only on detected bases ≤40B. Bases over 16B (up to 40B) train only as recorded 8-bit (FP8) checkpoints with LoRA: any non-FP8 large base (explicit 16/32-bit, or `quantization` null/unknown/unquantized) is blocked for both methods, strict FP8+QLoRA is blocked (use LoRA), and ≤16B keeps LoRA/QLoRA. The platform derives the machine; client cards are ignored, no GPU catalog client. Job views are explicit allow-lists, never rest-spreads.
 - Resume budget is derived `job.resume={count,limit,resumedFrom}` (render `count/limit`). Verdict order is quota → non-recoverable failure → resume limit → missing checkpoint. OOM is the runner's flag, never an error-text match.
 - Training cost preview is one price plus confidence/provenance, not a locked quote. A refused preview carries no price.
 - Eval has one customer fee slot: `chargedCny`. Failed-but-drawn runs expose `settledLegs` and billing rows with `id:null, partiallyCharged:true` (`src/lib/evalCharge.ts`). Never show measured cost, rate, or price basis.
@@ -69,6 +69,15 @@ Repo paths below are frontend paths unless explicitly marked backend. `openapi.y
 - Subscriptions, checkout, and cancel routes are retired. Funding is prepaid top-up or contract transfer; auto-top-up is a mandate on the balance, not a subscription.
 - Billing renders settled CNY, not card-seconds or machine quantities. Operator ledger copy lives only in `src/locales/operator.*.json`, imported by the Billing chunk.
 - Public pricing, sovereignty, and `/calculator` red lines live in [docs/public-rules.md](docs/public-rules.md).
+
+### Navigation and project chain
+
+- Six primary entries lead `src/lib/nav.ts` (ADR-0642); training/eval/settings stay sub-navigation, deep links intact.
+- Project chain data → training → eval → go-live only via `?projectId=` filters plus strict published-`projectId` checks; unattributed rows never enter delivery pickers. Version history binds per output version (`candidateVersionId`/`versionId === outputVersionId`); fees come only from `quote.priceCents` and matched `chargedCny`; non-project versions are direct-base; latest-of-each stitching is forbidden (ADR-0643).
+- "Datasets used" derives from `datasetId` references by project training/eval — usage evidence, never attribution.
+- `ServiceAccessPanel` consolidates deployment status/term/keys/debug/observability/renew; billing leads with `BillingSummary` (real balance/orders only).
+- Generated `TrainingJob` omits the API's `projectId` — carry it into eval/deploy; org switch clears selections. Quotes are integer `priceCents` (windows ≠ missing quotes); eval `chargedCny` pairs by question index.
+- Public mobile carries no console entry points; invite-only docs key shortcut is signed-in desktop only.
 
 ## 6. Flow constraints
 

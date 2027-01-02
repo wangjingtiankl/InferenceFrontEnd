@@ -17,7 +17,7 @@ Only durable business and compliance rules that tests cannot infer on their own.
 
 ## Ownership, claims & copy
 
-- Base weights stay on ModelScope (read-only pull, no platform copy). Use “导入” for base weights and “上传” only for LoRA adapters and datasets.
+- Base weights stay on ModelScope (read-only pull from upstream, cached on nodes, never stored in platform object storage). Use “导入” for base weights and “上传” only for LoRA adapters and datasets.
 - Promise only provable sovereignty: requests/responses are not persisted to disk or fed back into training; only metering and error codes are retained. Any network-isolation claim must name the delivery form (annual private deployment license).
 - Model-family counts follow the enum in `openapi.yaml`, not hardcoded historical numbers.
 

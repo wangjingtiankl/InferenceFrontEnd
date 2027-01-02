@@ -24,6 +24,7 @@ vi.mock('react-i18next', async () => {
 const state = vi.hoisted(() => ({
   announcements: undefined as PublicAnnouncement[] | undefined,
   announcementsError: false,
+  jobs: [] as Array<Record<string, unknown>>,
 }))
 
 vi.mock('@/lib/resources/announcements', async (importOriginal) => {
@@ -57,7 +58,7 @@ vi.mock('@/lib/resources/training', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/resources/training')>()
   return {
     ...actual,
-    fetchTrainingJobs: vi.fn(async () => ({ jobs: [] })),
+    fetchTrainingJobs: vi.fn(async () => ({ jobs: state.jobs })),
     fetchTrainingLimits: vi.fn(async () => ({ concurrency: { limit: 1, running: 0 } })),
   }
 })
@@ -127,6 +128,7 @@ async function settle() {
 beforeEach(() => {
   state.announcements = undefined
   state.announcementsError = false
+  state.jobs = []
   useLocale.setState({ locale: 'en' })
   resetOrg()
   seedOrg()
@@ -171,6 +173,17 @@ describe('Dashboard 最新动态区块', () => {
 
     expect(container.querySelector('section[role="region"]')).toBeNull()
     expect(text()).not.toContain('dashboard.updates.title')
+    expect(text()).toContain('dashboard.title')
+  })
+
+  it('does not render the placeholder tuning-increment card for a completed job', async () => {
+    state.announcements = []
+    state.jobs = [{ id: 'job-done', state: 'completed', method: 'lora' }]
+
+    const { text } = mount()
+    await settle()
+
+    expect(text()).not.toContain('dashboard.increment')
     expect(text()).toContain('dashboard.title')
   })
 

@@ -101,7 +101,7 @@ export default {
       },
       fontSize: {
 
-        h1: ['clamp(1.875rem, 4vw, 2.5rem)', { lineHeight: '1.1', letterSpacing: '-0.02em', fontWeight: '700' }],
+        h1: ['clamp(1.5rem, 2.5vw, 1.875rem)', { lineHeight: '1.15', letterSpacing: '-0.02em', fontWeight: '700' }],
         h2: ['1.625rem', { lineHeight: '1.2', letterSpacing: '-0.02em', fontWeight: '700' }],
         h3: ['1.25rem', { lineHeight: '1', letterSpacing: '-0.01em', fontWeight: '700' }],
 

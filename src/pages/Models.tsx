@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
@@ -6,9 +6,16 @@ import { useOrgGuard } from '@/components/OrgGuard'
 import { explainError } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { modelsKeys, fetchModels } from '@/lib/resources/models'
-import { importFromHub } from '@/lib/resources/hubImport'
+import { importFromHub, hubVariantChoices } from '@/lib/resources/hubImport'
+import {
+  curatedImportSource,
+  dedicatedCatalogKeys,
+  fetchDedicatedModels,
+  type DedicatedCatalogEntry,
+} from '@/lib/resources/dedicatedCatalog'
+import { CuratedModels } from '@/pages/models/CuratedModels'
 import { Button } from '@/components/ui/button'
-import { Input, Label } from '@/components/ui/input'
+import { Input, Label, Textarea } from '@/components/ui/input'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { CopyableId } from '@/components/CopyableId'
 import { DataToolbar } from '@/components/ui/data-toolbar'
@@ -25,7 +32,7 @@ import { useTranslation } from 'react-i18next'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import { useOpenOn } from '@/lib/use-open-on'
 import { useToast } from '@/components/ui/toast'
-import type { HubImportResult, Model } from '@/types/api'
+import type { HubImportResult, HubVariantSummary, Model } from '@/types/api'
 
 const NO_MODELS: Model[] = []
 
@@ -46,8 +53,22 @@ export function Models() {
   const [hubSource, setHubSource] = useState('')
   const [hubName, setHubName] = useState('')
   const [hubTag, setHubTag] = useState('')
+  const [hubIncludePaths, setHubIncludePaths] = useState('')
+  const [hubAdvancedOpen, setHubAdvancedOpen] = useState(false)
   const [hubResult, setHubResult] = useState<HubImportResult | null>(null)
   const [hubErr, setHubErr] = useState<string | null>(null)
+  const [variantChoices, setVariantChoices] = useState<HubVariantSummary[] | null>(null)
+  const hubSourceRef = useRef('')
+  const hubFlightSourceRef = useRef('')
+  const onHubSourceChange = (value: string) => {
+    setHubSource(value)
+    hubSourceRef.current = value.trim()
+    setVariantChoices(null)
+    setHubIncludePaths('')
+    setHubAdvancedOpen(false)
+    setHubErr(null)
+  }
+  const hubFlightStale = () => hubFlightSourceRef.current !== hubSourceRef.current
   const [formOpen, setFormOpen] = useState(() => !!searchParams.get('new'))
   const [search, setSearch] = useState('')
   const [stateFilter, setStateFilter] = useState<'all' | 'active' | 'other'>('all')
@@ -63,26 +84,59 @@ export function Models() {
 
   const list = useOrgQuery(modelsKeys.list, (orgId) => fetchModels(orgId))
 
-  const hubImport = useOrgMutation(
-    (orgId) => {
-      const payload: { source: string; name?: string; tag?: string } = { source: hubSource.trim() }
+  const curated = useOrgQuery(dedicatedCatalogKeys.list, (orgId) => fetchDedicatedModels(orgId), {
+    retry: false,
+    staleTime: 60_000,
+  })
+
+  const prefillCurated = (entry: DedicatedCatalogEntry) => {
+    const source = curatedImportSource(entry.modelKey)
+    if (!source) return
+    onHubSourceChange(source)
+    setFormOpen(true)
+    window.setTimeout(() => {
+      const el = document.getElementById('hub-source') as HTMLInputElement | null
+      el?.scrollIntoView?.({ behavior: motionSafeScrollBehavior(), block: 'center' })
+      el?.focus()
+    }, 60)
+  }
+
+  const hubImport = useOrgMutation<string[] | undefined, HubImportResult>(
+    (orgId, includePathsOverride) => {
+      const payload: { source: string; name?: string; tag?: string; includePaths?: string[] } = { source: hubSource.trim() }
       const trimmedName = hubName.trim()
       if (trimmedName) payload.name = trimmedName
       const trimmedTag = hubTag.trim()
       if (trimmedTag) payload.tag = trimmedTag
+      const includePaths = includePathsOverride ?? hubIncludePaths.split('\n').map((p) => p.trim()).filter(Boolean)
+      if (includePaths.length) payload.includePaths = includePaths
+      hubFlightSourceRef.current = payload.source
       return importFromHub(orgId, payload)
     },
     {
       onSuccess: (data) => {
+        void qc.invalidateQueries({ queryKey: modelsKeys.all(activeOrgId) })
+        if (hubFlightStale()) return
         setHubResult(data)
         setHubSource('')
         setHubName('')
         setHubTag('')
+        setHubIncludePaths('')
+        setHubAdvancedOpen(false)
         setHubErr(null)
-        void qc.invalidateQueries({ queryKey: modelsKeys.all(activeOrgId) })
+        setVariantChoices(null)
+        hubSourceRef.current = ''
         toast({ variant: 'success', title: t('models.hubImport.successTitle'), description: data.model.name })
       },
       onError: (e: unknown) => {
+        if (hubFlightStale()) return
+        const choices = hubVariantChoices(e)
+        if (choices) {
+          setVariantChoices(choices)
+          setHubAdvancedOpen(true)
+          setHubErr(null)
+          return
+        }
         const msg = explainError(e, { scope: 'models', fallback: t('models.hubImport.failed'), t }).message
         setHubErr(msg)
         toast({ variant: 'error', title: t('models.hubImport.failedTitle'), description: msg })
@@ -239,12 +293,23 @@ export function Models() {
           />
         </div>
 
+        {curated.isSuccess && curated.data.length ? (
+          <>
+            <nav className="flex items-center gap-6 bg-enterprise-surface px-4 py-3 text-sm font-medium text-enterprise-indigo">
+              <a href="#model-bases">{t('studio.bases')} · {curated.data.length}</a>
+              <a href="#my-models">{t('studio.mine')} · {count}</a>
+            </nav>
+            <div id="model-bases" className="scroll-mt-24"><CuratedModels models={curated.data} onPrefill={prefillCurated} /></div>
+          </>
+        ) : null}
+
         {formOpen ? (
           <BlueprintGrid id="models-create-panel" cols={1} className="gap-px border-b border-enterprise-border bg-enterprise-border">
             <BlueprintGridCell className="bg-enterprise-surface p-4">
               <div className="space-y-1">
                 <h2 className="text-section text-enterprise-text">{t('models.hubImport.title')}</h2>
                 <p className="text-xs tabular-nums text-enterprise-muted">{t('models.hubImport.desc')}</p>
+                <p className="text-xs tabular-nums text-enterprise-muted">{t('models.hubImport.selfHint')}</p>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-1.5">
                 <span className="font-mono text-eyebrow uppercase text-enterprise-subtle">
@@ -254,7 +319,7 @@ export function Models() {
                   <button
                     key={repo}
                     type="button"
-                    onClick={() => setHubSource(repo)}
+                    onClick={() => onHubSourceChange(repo)}
                     className="inline-flex h-7 items-center rounded-full border border-enterprise-border bg-enterprise-bg px-2.5 font-mono text-xs text-enterprise-muted transition-colors hover:border-enterprise-indigo hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                   >
                     {repo}
@@ -265,7 +330,8 @@ export function Models() {
                 onSubmit={(e) => {
                   e.preventDefault()
                   if (!hubSource.trim()) return
-                  hubImport.mutate()
+                  setVariantChoices(null)
+                  hubImport.mutate(undefined)
                 }}
                 className="mt-4 grid gap-3 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end"
               >
@@ -274,7 +340,7 @@ export function Models() {
                   <Input
                     id="hub-source"
                     value={hubSource}
-                    onChange={(e) => setHubSource(e.target.value)}
+                    onChange={(e) => onHubSourceChange(e.target.value)}
                     placeholder={t('models.hubImport.sourcePlaceholder')}
                     required
                     className="rounded-none"
@@ -313,6 +379,52 @@ export function Models() {
                   <span className="hidden h-3 sm:block" aria-hidden="true" />
                 </div>
               </form>
+              <div className="mt-3 space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => setHubAdvancedOpen((v) => !v)}
+                  aria-expanded={hubAdvancedOpen}
+                  aria-controls="hub-include-paths-wrap"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                >
+                  {t('models.hubImport.advancedOptions')} <ChevronDown className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${hubAdvancedOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                </button>
+                <div id="hub-include-paths-wrap" hidden={!hubAdvancedOpen} className="space-y-1.5">
+                  <Label htmlFor="hub-include-paths">{t('models.hubImport.includePathsLabel')}</Label>
+                  <Textarea
+                    id="hub-include-paths"
+                    value={hubIncludePaths}
+                    onChange={(e) => setHubIncludePaths(e.target.value)}
+                    placeholder={t('models.hubImport.includePathsPlaceholder')}
+                    rows={3}
+                    className="rounded-none font-mono text-xs"
+                  />
+                  <span className="block text-xs tabular-nums leading-none text-enterprise-muted">{t('models.hubImport.includePathsHint')}</span>
+                </div>
+              </div>
+              {variantChoices?.length ? (
+                <div className="mt-3 space-y-2 rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3">
+                  <p className="text-sm font-medium text-enterprise-text">{t('models.hubImport.variantChoicesTitle')}</p>
+                  <p className="text-xs tabular-nums text-enterprise-muted">{t('models.hubImport.variantChoicesHint')}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {variantChoices.map((choice) => (
+                      <button
+                        key={choice.id}
+                        type="button"
+                        disabled={hubImport.isPending}
+                        aria-label={choice.label}
+                        onClick={() => {
+                          setHubIncludePaths(choice.includePaths.join('\n'))
+                          hubImport.mutate(choice.includePaths)
+                        }}
+                        className="inline-flex h-8 items-center rounded-full border border-enterprise-border bg-enterprise-bg px-3 font-mono text-xs text-enterprise-text transition-colors hover:border-enterprise-indigo hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {choice.label} · {choice.kind} · {formatCount(choice.fileCount, locale)} {t('models.hubImport.variantFiles')}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
               {hubResult && (
                 <div className="mt-3 space-y-1.5 rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 text-xs tabular-nums text-enterprise-text">
                   <div className="flex flex-wrap items-center gap-2">
@@ -322,6 +434,11 @@ export function Models() {
                   <div className="text-enterprise-muted">
                     {t('models.hubImport.summaryStaged', { staged: formatCount(hubResult.stagedFiles, locale), hub: formatCount(hubResult.hubFiles, locale) })}
                   </div>
+                  {hubResult.selectedVariant ? (
+                    <div className="text-enterprise-muted">
+                      {t('models.hubImport.selectedVariant', { label: hubResult.selectedVariant.label })}
+                    </div>
+                  ) : null}
                   <div className="text-enterprise-muted">{t('models.hubImport.weightsHint')}</div>
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     <Link
@@ -344,6 +461,7 @@ export function Models() {
           </BlueprintGrid>
         ) : null}
 
+        <h2 id="my-models" className="scroll-mt-24 bg-enterprise-surface px-4 py-3 text-base font-semibold">{t('studio.mine')}</h2>
         {models.length > 0 ? (
           <DataToolbar
             search={search}

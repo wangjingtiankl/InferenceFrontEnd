@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
 import { TerminalCard } from '@/components/blueprint/TerminalCard'
+import { DedicatedPublicSummaryCard } from '@/components/DedicatedBadgeCard'
 import type { ModelVersion } from '@/types/api'
 import { isDeploymentPollable } from '@/lib/states'
 import { DEPLOYMENT_POLL_MS } from '@/lib/constants'
@@ -48,6 +49,7 @@ export function ServerlessEstimatePanel({
       return fetchServerlessEstimate(orgId, {
         detection: selected.detectionResult,
         slo: { ttftSensitive, concurrency: 1 },
+        versionId: selected.id,
       })
     },
     {
@@ -73,6 +75,7 @@ export function ServerlessEstimatePanel({
         tokenPriceCnyPerMTokens: r.tokenPriceCnyPerMTokens,
         status: r.status,
         warnings: r.warnings ?? [],
+        ...(r.dedicated ? { dedicated: r.dedicated } : {}),
       })
       if (r.deploymentId && r.deploymentId !== 'pending') {
         await startDeployment(orgId, r.deploymentId)
@@ -111,6 +114,27 @@ export function ServerlessEstimatePanel({
 
   const busy = estimateM.isPending || deployM.isPending
   const working = busy
+
+  if (meteredAllowedQ.isLoading) return null
+
+  if (!meteredAllowed) {
+    const ctaVersionId = available[0]?.id
+    const ctaHref = `/deployments?modelId=${encodeURIComponent(modelId)}${ctaVersionId ? `&versionId=${encodeURIComponent(ctaVersionId)}` : ''}`
+    return (
+      <TerminalCard
+        title={t('serverless.dedicatedTitle')}
+        subtitle={t('serverless.dedicatedDesc')}
+        className="rounded-none border-0 shadow-none"
+      >
+        <Link
+          to={ctaHref}
+          className="inline-flex h-8 items-center rounded-full bg-enterprise-indigo px-3.5 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+        >
+          {t('serverless.dedicatedCta')} <span aria-hidden="true" className="ml-1">→</span>
+        </Link>
+      </TerminalCard>
+    )
+  }
 
   if (available.length === 0) return null
 
@@ -176,19 +200,15 @@ export function ServerlessEstimatePanel({
           >
             {t('serverless.estimate')}
           </Button>
-          {meteredAllowed ? (
-            <Button
-              size="sm"
-              loading={deployM.isPending}
-              disabled={!versionId || working || estimate?.status === 'undeployable'}
-              onClick={() => deployM.mutate()}
-              className="rounded-full text-xs"
-            >
-              {t('serverless.deploy')} <span aria-hidden="true" className="ml-1">→</span>
-            </Button>
-          ) : (
-            <span className="text-xs leading-4 text-enterprise-muted">{t('serverless.deployOperatorOnly')}</span>
-          )}
+          <Button
+            size="sm"
+            loading={deployM.isPending}
+            disabled={!versionId || working || estimate?.status === 'undeployable'}
+            onClick={() => deployM.mutate()}
+            className="rounded-full text-xs"
+          >
+            {t('serverless.deploy')} <span aria-hidden="true" className="ml-1">→</span>
+          </Button>
         </div>
 
         <div aria-live="polite" className="space-y-2">
@@ -232,6 +252,7 @@ export function ServerlessEstimatePanel({
                   ))}
                 </ul>
               )}
+              <DedicatedPublicSummaryCard dedicated={estimate.dedicated} className="mt-2.5" />
             </div>
           )}
           {deployedQ.data && (
