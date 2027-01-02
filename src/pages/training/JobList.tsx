@@ -71,6 +71,8 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
   }, [jobs, groupFilter, search])
 
   const resumeTarget = confirmResumeId ? jobs.find((j) => String(j.id) === confirmResumeId) : undefined
+  const resumeSpent = resumeTarget?.resume.count ?? 0
+  const resumeCeiling = resumeTarget?.resume.limit ?? 0
   if (children) return children
   return (
     <>
@@ -318,7 +320,7 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
           if (!open) setConfirmResumeId(null)
         }}
         title={t('trainingDetail.resumeConfirmTitle')}
-        description={[t('trainingDetail.resumeConfirmDesc', { current: resumeTarget?.resume.count ?? 0, max: resumeTarget?.resume.limit ?? 0 }), resumeTarget?.error && ['oom', 'quota'].includes(classifyTrainingFailure(String(resumeTarget.error))) ? t('trainingDetail.resumeConfirmServerDecides') : null].filter(Boolean).join(' ')}
+        description={[t('trainingDetail.resumeConfirmDesc', { current: resumeSpent, max: resumeCeiling }), resumeTarget?.error && ['oom', 'quota'].includes(classifyTrainingFailure(String(resumeTarget.error))) ? t('trainingDetail.resumeConfirmServerDecides') : null].filter(Boolean).join(' ')}
         confirmText={t('trainingDetail.resume')}
         cancelText={t('common.cancel')}
         variant="default"
